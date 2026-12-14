@@ -1,0 +1,116 @@
+# ─────────────────────────────────────────────
+#  Sextant — .gitignore
+# ─────────────────────────────────────────────
+
+# ── Agentes de IA: nada de esto se sube ──────
+CLAUDE.md
+CLAUDE.local.md
+AGENTS.md
+GEMINI.md
+.claude/
+.claude-*/
+.mcp.json
+.gemini/
+.antigravity/
+.agents/
+.agent/
+.cursor/
+.cursorrules
+.aider*
+.codex/
+.context-mode/
+graphify-out/
+.codegraph/
+.code-review-graph/
+*.transcript*
+*.conversation*
+
+# ── Secretos y credenciales ──────────────────
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+credentials*.json
+token*.json
+*.secret
+*.secrets
+
+# ── Python ───────────────────────────────────
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+build/
+dist/
+*.egg-info/
+.eggs/
+pip-wheel-metadata/
+.installed.cfg
+*.egg
+
+# Entornos virtuales
+.venv/
+venv/
+env/
+ENV/
+.python-version
+.uv/
+uv.lock.bak
+
+# Tests y cobertura
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+.tox/
+.nox/
+coverage.xml
+*.cover
+
+# Type checkers y linters
+.mypy_cache/
+.ruff_cache/
+.pytype/
+.pyre/
+.dmypy.json
+
+# Jupyter (por si se usa para pruebas)
+.ipynb_checkpoints/
+*.ipynb
+
+# ── Textual / logs ───────────────────────────
+*.log
+textual.log
+.textual/
+
+# ── Salidas generadas por Sextant ────────────
+exports/
+*.png
+!docs/img/*.png
+sextant_history*
+.sextant/
+
+# ── macOS ────────────────────────────────────
+.DS_Store
+.AppleDouble
+.LSOverride
+._*
+.Spotlight-V100
+.Trashes
+
+# ── Editores ─────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.history/
+
+# ── Borradores personales ────────────────────
+notas/
+scratch/
+*.local.*
