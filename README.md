@@ -31,7 +31,18 @@ En la interfaz:
 - **Calc**: escribe una expresión y pulsa Enter. Con ↑ y ↓ recuperas las anteriores.
 - **Complejos** y **Sistemas**: un formulario por función. Cada casilla acepta lo mismo que Calc (`3+4j`, `rect(10, -30)`, `ans`, variables…). Si una casilla pide varios valores, se separan con comas: `10, 20, 5j`.
 - Las variables y `ans` se comparten entre todas las pestañas.
-- `Ctrl+Q` sale de la app.
+
+Todo se puede hacer con el teclado (el ratón también funciona):
+
+| Tecla | Acción |
+|---|---|
+| `Enter` | calcula |
+| `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
+| `↑` / `↓` (en Calc) | recupera expresiones anteriores |
+| `Esc` | va a la barra de pestañas |
+| `←` / `→` o `1`–`8` (en la barra) | cambia de pestaña |
+| `Enter` o `↓` (en la barra) | entra en la pestaña |
+| `Ctrl+Q` | sale de la app |
 
 ## Chuleta de Calc
 

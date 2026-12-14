@@ -5,9 +5,10 @@ import pkgutil
 
 from rich.text import Text
 from textual.app import App, ComposeResult
+from textual.binding import Binding
 from textual.containers import Vertical
 from textual.theme import Theme
-from textual.widgets import Footer, Input, RichLog, TabbedContent, TabPane
+from textual.widgets import Footer, Input, RichLog, TabbedContent, TabPane, Tabs
 
 import sextant.modules
 from sextant.evaluator import evaluate
@@ -93,10 +94,21 @@ class CalcTab(Vertical):
 
 
 class SextantApp(App):
-    """Sextant: calculadora de ingeniería."""
+    """Sextant: calculadora de ingeniería.
+
+    Teclado: Esc lleva a la barra de pestañas; ahí ←/→ o 1-8 eligen pestaña
+    y Enter o ↓ entran en ella.
+    """
 
     TITLE = "Sextant"
-    BINDINGS = [("ctrl+q", "quit", "Salir")]
+    BINDINGS = [
+        Binding("escape", "focus_tabs", "Pestañas"),
+        Binding("1", "pick_tab(1)", "Elegir", key_display="1-8"),
+        *[Binding(str(n), f"pick_tab({n})", show=False) for n in range(2, 9)],
+        Binding("enter", "enter_tab", "Entrar"),
+        Binding("down", "enter_tab", show=False),
+        Binding("ctrl+q", "quit", "Salir"),
+    ]
 
     def __init__(self) -> None:
         super().__init__()
@@ -116,6 +128,29 @@ class SextantApp(App):
         self.register_theme(THEME)
         self.theme = "sextant"
         self.query_one(CalcTab).query_one(Input).focus()
+
+    def check_action(self, action: str, parameters: tuple) -> bool:
+        """Los números, Enter y ↓ solo cambian de pestaña si el foco está en la barra."""
+        if action in ("pick_tab", "enter_tab"):
+            return isinstance(self.focused, Tabs)
+        return True
+
+    def action_focus_tabs(self) -> None:
+        self.query_one(TabbedContent).query_one(Tabs).focus()
+
+    def action_pick_tab(self, number: int) -> None:
+        tabs = self.query_one(TabbedContent)
+        panes = list(tabs.query(TabPane))
+        if number <= len(panes):
+            tabs.active = panes[number - 1].id
+
+    def action_enter_tab(self) -> None:
+        """Pone el cursor en la primera casilla de la pestaña activa."""
+        pane = self.query_one(TabbedContent).active_pane
+        if pane is not None:
+            boxes = pane.query(Input)
+            if boxes:
+                boxes.first().focus()
 
 
 def run() -> None:

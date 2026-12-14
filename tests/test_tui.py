@@ -1,6 +1,6 @@
 import asyncio
 
-from textual.widgets import Input, RichLog, Static, TabbedContent
+from textual.widgets import Input, RichLog, Static, TabbedContent, Tabs
 
 from sextant.modules import phasors
 from sextant.tui.app import SextantApp
@@ -80,5 +80,37 @@ def test_var_args_form_accepts_comma_list():
             await pilot.pause()
             assert str(form.query_one(".result", Static).render()) == "5"
             assert app.session["ans"] == 5
+
+    run(test)
+
+
+def test_keyboard_tab_navigation():
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            tabs = app.query_one(TabbedContent)
+            await pilot.press("escape")
+            assert isinstance(app.focused, Tabs)
+            await pilot.press("2")
+            assert tabs.active == "phasors"
+            await pilot.press("right")
+            assert tabs.active == "systems"
+            await pilot.press("1", "enter")
+            assert tabs.active == "calc"
+            assert app.focused is app.query_one("CalcTab Input")
+            await pilot.press("escape", "3", "down")
+            assert tabs.active == "systems"
+            assert isinstance(app.focused, Input)
+
+    run(test)
+
+
+def test_numbers_in_inputs_do_not_switch_tabs():
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            await pilot.press("2", "3")
+            assert app.query_one(TabbedContent).active == "calc"
+            assert app.query_one("CalcTab Input", Input).value == "23"
 
     run(test)
