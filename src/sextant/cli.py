@@ -24,7 +24,9 @@ error_console = Console(stderr=True, highlight=False)
 def main(ctx: typer.Context) -> None:
     """Sin subcomando abre la interfaz en la pestaña Calc."""
     if ctx.invoked_subcommand is None:
-        error_console.print("La interfaz aún no está disponible. Usa: sextant calc \"<expr>\"")
+        from sextant.tui.app import run
+
+        run()
 
 
 @app.command(
