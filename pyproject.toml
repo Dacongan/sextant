@@ -1,0 +1,36 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "sextant"
+dynamic = ["version"]
+description = "Calculadora de ingeniería para la terminal"
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+requires-python = ">=3.11"
+authors = [{ name = "David Conesa Pagán" }]
+dependencies = [
+    "textual>=0.80",
+    "typer>=0.12",
+    "rich>=13",
+    "sympy>=1.12",
+    "numpy>=1.26",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+sextant = "sextant.cli:app"
+sx = "sextant.cli:app"
+
+[tool.hatch.version]
+path = "src/sextant/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/sextant"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
