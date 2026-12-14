@@ -1,0 +1,135 @@
+"""Evalúa las expresiones de la caja Calc.
+
+AVISO: el filtro de este archivo NO es un sandbox. Solo evita errores y usos
+obvios (import, open, __class__...). Sextant evalúa lo que escribe el propio
+usuario en su terminal; no uses este evaluador con texto que venga de otra
+persona o de internet.
+
+Hay dos caminos:
+- Rápido: números con cmath (sqrt(-4) da 2j). No importa SymPy.
+- Simbólico: si la expresión usa x, solve, diff... se evalúa con SymPy y el
+  resultado es exacto (sqrt(8) da 2*sqrt(2)).
+"""
+
+import ast
+import cmath
+import math
+import re
+
+from sextant.format import is_sympy
+
+# Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
+FORBIDDEN = re.compile(r"import|__|\b(open|exec|eval|os)\b")
+
+# Nombres que obligan a usar SymPy.
+SYMBOLIC_NAMES = {
+    "x", "y", "z", "t", "s",
+    "solve", "nsolve", "diff", "integrate", "limit", "series",
+    "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
+    "Rational", "oo", "I", "N",
+}
+
+
+def _real_if_possible(f):
+    """Envuelve una función de cmath para que devuelva float si no hay parte imaginaria."""
+
+    def wrapper(*args):
+        result = f(*args)
+        if isinstance(result, complex) and result.imag == 0:
+            return result.real
+        return result
+
+    return wrapper
+
+
+def _fast_namespace() -> dict:
+    """Namespace numérico: complejos con cmath, sin SymPy."""
+    namespace = {
+        "j": 1j, "pi": math.pi, "e": math.e, "inf": math.inf,
+        "abs": abs, "round": round, "min": min, "max": max, "sum": sum,
+        "degrees": math.degrees, "radians": math.radians, "atan2": math.atan2,
+        "phase": cmath.phase,
+    }
+    for name in ["sqrt", "exp", "log", "log10", "sin", "cos", "tan",
+                 "asin", "acos", "atan", "sinh", "cosh", "tanh"]:
+        namespace[name] = _real_if_possible(getattr(cmath, name))
+    namespace["ln"] = namespace["log"]
+    return namespace
+
+
+def _symbolic_namespace() -> dict:
+    """Namespace simbólico: todo con SymPy, resultados exactos."""
+    import sympy as sp
+
+    x, y, z, t, s = sp.symbols("x y z t s")
+    namespace = {
+        "j": sp.I, "I": sp.I, "pi": sp.pi, "e": sp.E, "oo": sp.oo,
+        "abs": sp.Abs, "ln": sp.log, "phase": sp.arg,
+        "x": x, "y": y, "z": z, "t": t, "s": s,
+        "min": sp.Min, "max": sp.Max, "round": round, "sum": sum,
+    }
+    for name in ["sqrt", "exp", "log", "sin", "cos", "tan", "asin", "acos",
+                 "atan", "atan2", "sinh", "cosh", "tanh",
+                 "solve", "nsolve", "diff", "integrate", "limit", "series",
+                 "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
+                 "Rational", "N"]:
+        namespace[name] = getattr(sp, name)
+    return namespace
+
+
+def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
+    """Comprueba el árbol y devuelve (variable a asignar o None, expresión)."""
+    if len(tree.body) != 1:
+        raise ValueError("Escribe una sola expresión")
+    node = tree.body[0]
+    target = None
+    if isinstance(node, ast.Assign):
+        if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+            raise ValueError("Solo se admite asignar a un nombre: a = ...")
+        target = node.targets[0].id
+    elif not isinstance(node, ast.Expr):
+        raise ValueError("Solo se admiten expresiones y asignaciones")
+
+    for child in ast.walk(node):
+        if isinstance(child, ast.Attribute) and child.attr.startswith("_"):
+            raise ValueError(f"Atributo no permitido: {child.attr}")
+        if isinstance(child, ast.Name) and child.id.startswith("_"):
+            raise ValueError(f"Nombre no permitido: {child.id}")
+    return target, node.value
+
+
+def evaluate(expr: str, session: dict) -> object:
+    """Evalúa una expresión de Calc y guarda el resultado en session["ans"]."""
+    text = expr.strip().replace("^", "**")
+    if not text:
+        raise ValueError("Expresión vacía")
+    if FORBIDDEN.search(text):
+        raise ValueError("Expresión no permitida")
+
+    try:
+        tree = ast.parse(text, mode="exec")
+    except SyntaxError:
+        raise ValueError("Sintaxis no válida") from None
+    target, value_node = _check(tree)
+
+    # Elegir camino: simbólico si aparece un nombre simbólico o una variable de SymPy.
+    names = {n.id for n in ast.walk(value_node) if isinstance(n, ast.Name)}
+    symbolic = bool(names & SYMBOLIC_NAMES) or any(
+        is_sympy(session[n]) for n in names if n in session
+    )
+    namespace = _symbolic_namespace() if symbolic else _fast_namespace()
+    namespace.update(session)
+    namespace["__builtins__"] = {}
+
+    code = compile(ast.Expression(body=value_node), "<calc>", "eval")
+    try:
+        result = eval(code, namespace)
+    except NameError as error:
+        raise ValueError(f"Nombre desconocido: {error.name}") from None
+    except ZeroDivisionError:
+        raise ValueError("División por cero") from None
+
+    if target:
+        session[target] = result
+    session["ans"] = result
+    return result

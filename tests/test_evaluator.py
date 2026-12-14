@@ -1,0 +1,94 @@
+import subprocess
+import sys
+
+import pytest
+
+from sextant.evaluator import evaluate
+
+
+def calc(expr, session=None):
+    return evaluate(expr, {} if session is None else session)
+
+
+def test_basic_arithmetic():
+    assert calc("2+2") == 4
+
+
+def test_complex_product():
+    assert calc("(3+4j)*(2-1j)") == 10 + 5j
+
+
+def test_j_as_name():
+    assert calc("3+4*j") == 3 + 4j
+
+
+def test_sqrt_negative_gives_complex():
+    assert calc("sqrt(-4)") == 2j
+
+
+def test_sqrt_positive_gives_real():
+    result = calc("sqrt(4)")
+    assert result == 2 and isinstance(result, float)
+
+
+def test_caret_is_power():
+    assert calc("2^3") == 8
+
+
+def test_ans_chains_results():
+    session = {}
+    calc("2+3", session)
+    assert calc("ans*2", session) == 10
+
+
+def test_assignment_is_kept():
+    session = {}
+    assert calc("a = 5", session) == 5
+    assert calc("a*2", session) == 10
+
+
+@pytest.mark.parametrize(
+    "expr", ["import os", "().__class__", "open('x')", "exec('1')", "os", "__import__('os')"]
+)
+def test_rejects_dangerous(expr):
+    with pytest.raises(ValueError):
+        calc(expr)
+
+
+def test_cos_is_not_blocked():
+    assert calc("cos(0)") == 1
+
+
+def test_unknown_name():
+    with pytest.raises(ValueError, match="Nombre desconocido"):
+        calc("foo + 1")
+
+
+def test_syntax_error():
+    with pytest.raises(ValueError, match="Sintaxis"):
+        calc("2+")
+
+
+def test_division_by_zero():
+    with pytest.raises(ValueError, match="División por cero"):
+        calc("1/0")
+
+
+def test_symbolic_solve():
+    assert calc("solve(x**2-4, x)") == [-2, 2]
+
+
+def test_symbolic_session_variable_switches_to_sympy():
+    session = {}
+    calc("r = solve(x^2-8, x)", session)
+    assert str(calc("sqrt(r[1]^2)", session)) == "2*sqrt(2)"
+
+
+def test_fast_path_does_not_import_sympy():
+    code = (
+        "import sys\n"
+        "from sextant.evaluator import evaluate\n"
+        "evaluate('2+2', {})\n"
+        "assert 'sympy' not in sys.modules\n"
+    )
+    subprocess.run([sys.executable, "-c", code], check=True)
