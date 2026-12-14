@@ -58,11 +58,24 @@ def _approx(value) -> str | None:
     return _complex(complex(value))
 
 
+def _round_floats(value):
+    """Los decimales de SymPy (también dentro de expresiones y listas) con 5 cifras."""
+    import sympy as sp
+
+    if isinstance(value, (list, tuple)):
+        return type(value)(_round_floats(v) for v in value)
+    if isinstance(value, (sp.Basic, sp.MatrixBase)):
+        return value.xreplace({f: sp.Float(f, 5) for f in value.atoms(sp.Float)})
+    return value
+
+
 def _sympy(value) -> str:
     """Forma exacta (pretty print) y, si es un número, su valor decimal."""
     import sympy as sp
 
-    exact = sp.pretty(value, use_unicode=True)
+    if isinstance(value, sp.Float):
+        return _number(float(value))
+    exact = sp.pretty(_round_floats(value), use_unicode=True)
     approx = _approx(value)
     if approx is None:
         return exact

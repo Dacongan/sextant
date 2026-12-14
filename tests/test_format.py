@@ -41,3 +41,9 @@ def test_sympy_list():
 def test_plain_list_and_tuple():
     assert format_result([1.0, 2.5]) == "[1, 2.5]"
     assert format_result((5.0, 53.130102)) == "(5, 53.13)"
+
+
+def test_sympy_floats_five_figures():
+    assert format_result(sp.Float("0.739085133215161")) == "0.73909"
+    x = sp.Symbol("x")
+    assert format_result([sp.Float("0.739085133215161"), 2 * x]) == "[0.73909, 2⋅x]"
