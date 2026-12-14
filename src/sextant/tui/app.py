@@ -45,6 +45,12 @@ def discover_modules() -> list:
     return modules
 
 
+def _preload_libraries() -> None:
+    """Importa las librerías pesadas mientras el usuario empieza a escribir."""
+    import numpy  # noqa: F401
+    import sympy  # noqa: F401
+
+
 class CalcTab(Vertical):
     """Caja Calc: historial arriba y línea de entrada abajo. ↑/↓ recuperan expresiones."""
 
@@ -114,6 +120,8 @@ class SextantApp(App):
         super().__init__()
         self.session: dict = {}   # ans y variables, compartidas por todas las pestañas
         self.modules = discover_modules()
+        # Sin animaciones: menos redibujados y la terminal va más fluida.
+        self.animation_level = "none"
 
     def compose(self) -> ComposeResult:
         with TabbedContent():
@@ -127,7 +135,11 @@ class SextantApp(App):
     def on_mount(self) -> None:
         self.register_theme(THEME)
         self.theme = "sextant"
+        for box in self.query(Input):
+            box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
         self.query_one(CalcTab).query_one(Input).focus()
+        # SymPy y NumPy se cargan en segundo plano, así el primer solve() no se nota.
+        self.run_worker(_preload_libraries, thread=True)
 
     def check_action(self, action: str, parameters: tuple) -> bool:
         """Los números, Enter y ↓ solo cambian de pestaña si el foco está en la barra."""
