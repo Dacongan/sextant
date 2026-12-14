@@ -92,3 +92,16 @@ def test_fast_path_does_not_import_sympy():
         "assert 'sympy' not in sys.modules\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+def test_module_shortcuts():
+    r, ang = calc("pol(3+4j)")
+    assert r == pytest.approx(5) and ang == pytest.approx(53.130, abs=1e-3)
+    assert calc("par(10, 10)") == pytest.approx(5)
+    assert calc("power(230, rect(10, -30))").imag == pytest.approx(1150)
+    assert calc("linear([[2, 1], [1, -1]], [3, 0])") == pytest.approx([1, 1])
+
+
+def test_symbolic_has_radians_and_log10():
+    assert str(calc("x*sin(radians(30))")) == "x/2"
+    assert str(calc("x + log10(100)")) == "x + 2"

@@ -17,6 +17,14 @@ import math
 import re
 
 from sextant.format import is_sympy
+from sextant.modules import phasors, systems
+
+# Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
+SHORTCUTS = {
+    "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
+    "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
+    "linear": systems.linear,
+}
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
 FORBIDDEN = re.compile(r"import|__|\b(open|exec|eval|os)\b")
@@ -74,6 +82,9 @@ def _symbolic_namespace() -> dict:
                  "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
                  "Rational", "N"]:
         namespace[name] = getattr(sp, name)
+    namespace["degrees"] = lambda a: a * 180 / sp.pi
+    namespace["radians"] = lambda a: a * sp.pi / 180
+    namespace["log10"] = lambda a: sp.log(a, 10)
     return namespace
 
 
@@ -118,6 +129,7 @@ def evaluate(expr: str, session: dict) -> object:
         is_sympy(session[n]) for n in names if n in session
     )
     namespace = _symbolic_namespace() if symbolic else _fast_namespace()
+    namespace.update(SHORTCUTS)
     namespace.update(session)
     namespace["__builtins__"] = {}
 
