@@ -242,3 +242,96 @@ def test_import_does_not_load_coolprop():
         "assert 'CoolProp' not in sys.modules\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+# --- Tablas tipo Çengel ---
+
+from sextant.modules.thermo import table  # noqa: E402
+
+
+def test_saturation_table_by_temperature_water():
+    # Çengel A-4, agua a 100 °C: Psat 101.42 kPa, vf 0.001043, vg 1.6720, hfg 2256.4, sg 7.3542.
+    tab = table("agua", "satT", 50, 150, 50)
+    assert tab.columns[:2] == ["T", "P"]
+    assert list(tab.T.to("degC").magnitude) == [50, 100, 150]
+    assert mag(tab.P[1], "kPa") == pytest.approx(101.42, abs=0.02)
+    assert mag(tab.vf[1], "m^3/kg") == pytest.approx(0.001043, abs=1e-6)
+    assert mag(tab.vg[1], "m^3/kg") == pytest.approx(1.6720, abs=1e-3)
+    assert mag(tab.hfg[1], "kJ/kg") == pytest.approx(2256.4, abs=0.2)
+    assert mag(tab.sg[1], "kJ/(kg*K)") == pytest.approx(7.3542, abs=1e-3)
+    assert tab.title == "Saturación por temperatura"
+
+
+def test_saturation_table_by_pressure_water():
+    tab = table("agua", "satP", 5, 10, 5)
+    assert tab.columns[:2] == ["P", "T"]
+    assert mag(tab.T[-1], "degC") == pytest.approx(179.88, abs=0.02)
+    assert mag(tab.hg[-1], "kJ/kg") == pytest.approx(2777.1, abs=0.2)
+
+
+def test_saturation_table_skips_rows_above_critical():
+    tab = table("agua", "satT", 350, 400, 25)
+    assert tab.skipped == [375.0, 400.0]
+    assert len(tab.T) == 1
+
+
+def test_r134a_saturation_table():
+    # Çengel A-11, R134a a −10 °C: Psat 200.74 kPa, hf 38.55, hg 244.51.
+    tab = table("R134a", "satT", -10, 0, 10)
+    assert mag(tab.P[0], "kPa") == pytest.approx(200.74, abs=0.3)
+    assert mag(tab.hf[0], "kJ/kg") == pytest.approx(38.55, abs=0.05)
+    assert mag(tab.hg[0], "kJ/kg") == pytest.approx(244.51, abs=0.05)
+    assert tab.reference == "ASHRAE"
+
+
+def test_superheated_table_water():
+    # Çengel A-6, agua a 1 MPa: Sat. 179.88 °C, v 0.19436; 200 °C: v 0.20602, h 2828.3, s 6.6956.
+    tab = table("agua", "sobrecalentado", 100, 300, 100, P=10)
+    assert tab.saturation_row == 0
+    assert list(tab.T.to("degC").magnitude)[1:] == [200, 300]   # 100 °C es líquido: no sale
+    assert mag(tab.T[0], "degC") == pytest.approx(179.88, abs=0.02)
+    assert mag(tab.v[0], "m^3/kg") == pytest.approx(0.19436, abs=1e-4)
+    assert mag(tab.v[1], "m^3/kg") == pytest.approx(0.20602, abs=1e-4)
+    assert mag(tab.h[1], "kJ/kg") == pytest.approx(2828.3, abs=0.2)
+    assert mag(tab.s[1], "kJ/(kg*K)") == pytest.approx(6.6956, abs=1e-3)
+    assert mag(tab.pressure, "bar") == pytest.approx(10)
+
+
+def test_compressed_liquid_table_water():
+    # Çengel A-7, agua a 5 MPa y 20 °C: v 0.0009995, h 88.61, s 0.2954. Sat. a 263.94 °C.
+    tab = table("agua", "liquido", 20, 300, 20, P="5 MPa")
+    assert mag(tab.v[0], "m^3/kg") == pytest.approx(0.0009995, abs=1e-7)
+    assert mag(tab.h[0], "kJ/kg") == pytest.approx(88.61, abs=0.05)
+    assert mag(tab.s[0], "kJ/(kg*K)") == pytest.approx(0.2954, abs=1e-3)
+    assert tab.saturation_row == len(tab.T) - 1   # la fila de saturación va al final
+    assert mag(tab.T[-1], "degC") == pytest.approx(263.94, abs=0.02)
+
+
+def test_supercritical_table_has_no_saturation_row():
+    tab = table("agua", "sobrecalentado", 400, 500, 50, P=300)
+    assert tab.saturation_row is None
+    assert len(tab.T) == 3
+
+
+def test_mixture_table_has_bubble_and_dew_columns():
+    tab = table("R407C", "satP", 1, 10, 3)
+    assert tab.columns[:3] == ["P", "Tf", "Tg"]
+    assert all(g > f for f, g in zip(tab.Tf.magnitude, tab.Tg.magnitude))
+    mixture = table("R454B", "satT", -10, 10, 10)
+    assert mixture.columns[:3] == ["T", "Pf", "Pg"]
+    assert mixture.warning == "aproximado (reglas de mezcla)"
+
+
+@pytest.mark.parametrize("args, kwargs, message", [
+    (("agua", "rara", 0, 10, 1), {}, "Tipo de tabla"),
+    (("agua", "satT", 0, 10, 0), {}, "paso"),
+    (("agua", "satT", 10, 0, 1), {}, "mayor que el inicio"),
+    (("agua", "satT", 0, 1000, 1), {}, "Demasiadas filas"),
+    (("agua", "satT", 0, 10, 5), {"P": 10}, "no llevan P"),
+    (("agua", "sobrecalentado", 200, 300, 50), {}, "presión"),
+    (("agua", "satT", 400, 500, 50), {}, "Ningún valor"),
+    (("agua", "liquido", 200, 300, 50), {"P": 1}, "Ninguna temperatura"),
+])
+def test_table_errors(args, kwargs, message):
+    with pytest.raises(ValueError, match=message):
+        table(*args, **kwargs)

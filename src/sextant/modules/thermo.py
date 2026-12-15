@@ -10,7 +10,7 @@ módulos al abrirse.
 from functools import cache
 from types import SimpleNamespace
 
-from sextant.modules.units import Q_, quantity
+from sextant.modules.units import Q_, quantity, registry
 
 DIAGRAMS = ("T-s", "p-h", "P-v", "h-s")
 REFERENCES = ("ASHRAE", "IIR", "NBP")
@@ -394,3 +394,135 @@ def coords(st: SimpleNamespace, diagram: str) -> tuple[float, float]:
     }
     x_key, y_key = AXES[diagram]
     return values[x_key], values[y_key]
+
+
+# --- Tablas tipo Çengel ---
+
+TABLE_KINDS = {
+    "satT": "satT", "satP": "satP",
+    "super": "super", "sobrecalentado": "super",
+    "liquid": "liquid", "liquido": "liquid", "líquido": "liquid",
+}
+TABLE_TITLES = {
+    "satT": "Saturación por temperatura",
+    "satP": "Saturación por presión",
+    "super": "Vapor sobrecalentado",
+    "liquid": "Líquido comprimido",
+}
+SATURATION_COLUMNS = ["vf", "vg", "uf", "ufg", "ug", "hf", "hfg", "hg", "sf", "sfg", "sg"]
+SINGLE_PHASE_COLUMNS = ["T", "v", "u", "h", "s"]
+MAX_ROWS = 200
+
+
+def _range(start, stop, step, unit: str) -> list[float]:
+    """Valores de start a stop (incluido) cada step, en la unidad dada."""
+    first = quantity(start, unit).to(unit).magnitude
+    last = quantity(stop, unit).to(unit).magnitude
+    step = float(step)
+    if step <= 0:
+        raise ValueError("El paso debe ser positivo")
+    if last < first:
+        raise ValueError("El final del rango debe ser mayor que el inicio")
+    count = int((last - first) / step + 1e-9) + 1
+    if count > MAX_ROWS:
+        raise ValueError(f"Demasiadas filas ({count}); el máximo es {MAX_ROWS}")
+    return [round(first + i * step, 10) for i in range(count)]
+
+
+def _column(values: list):
+    """Lista de cantidades Pint → una cantidad con un valor por fila."""
+    unit = values[0].units
+    return registry().Quantity([v.to(unit).magnitude for v in values], unit)
+
+
+def _saturation_value(sat: SimpleNamespace, column: str):
+    """Valor de una columna de la tabla de saturación: T, P, Tf, Pg, hf, hfg, sg..."""
+    if column in ("ufg", "hfg", "sfg"):
+        return getattr(sat, column)
+    if column in ("T", "P"):
+        return getattr(sat.liquid, column)
+    side = sat.liquid if column.endswith("f") else sat.vapor
+    return getattr(side, column[:-1])
+
+
+def _has_glide(rows: list[SimpleNamespace]) -> bool:
+    """True si líquido y vapor saturados no comparten T y P (mezclas zeotrópicas)."""
+    for sat in rows:
+        for prop in ("T", "P"):
+            f = getattr(sat.liquid, prop).to_base_units().magnitude
+            g = getattr(sat.vapor, prop).to_base_units().magnitude
+            if abs(f - g) > 1e-6 * abs(f):
+                return True
+    return False
+
+
+def table(fluid: str, kind: str, start, stop, step, ref: str = "ASHRAE", P=None) -> SimpleNamespace:
+    """Tabla tipo Çengel: saturación por T (satT) o por P (satP), sobrecalentado o líquido comprimido"""
+    if kind not in TABLE_KINDS:
+        raise ValueError("Tipo de tabla desconocido. Usa satT, satP, sobrecalentado o liquido")
+    kind = TABLE_KINDS[kind]
+    name = resolve(fluid)
+    skipped = []
+
+    if kind in ("satT", "satP"):
+        if P is not None:
+            raise ValueError("Las tablas de saturación no llevan P: el rango ya es de T o de P")
+        key, unit = ("T", "degC") if kind == "satT" else ("P", "bar")
+        rows = []
+        for value in _range(start, stop, step, unit):
+            try:
+                rows.append(saturation(fluid, ref, **{key: Q_(value, unit)}))
+            except ValueError:
+                skipped.append(value)   # por encima del punto crítico, por ejemplo
+        if not rows:
+            raise ValueError("Ningún valor del rango tiene saturación (¿por encima del punto crítico?)")
+        other = "P" if key == "T" else "T"
+        # En las mezclas zeotrópicas, burbuja (f) y rocío (g) tienen distinta T o P.
+        firsts = [key, other + "f", other + "g"] if _has_glide(rows) else [key, other]
+        columns = firsts + SATURATION_COLUMNS
+        data = {c: _column([_saturation_value(sat, c) for sat in rows]) for c in columns}
+        first = rows[0]
+        saturation_row = None
+        pressure = None
+    else:
+        if P is None:
+            raise ValueError("Da la presión de la tabla, por ejemplo P=10")
+        pressure = quantity(P, "bar")
+        try:
+            sat = saturation(fluid, ref, P=pressure)
+            limit = sat.vapor if kind == "super" else sat.liquid
+        except ValueError:
+            limit = None   # presión supercrítica: no hay fila de saturación
+        states = []
+        for t in _range(start, stop, step, "degC"):
+            if limit is not None:
+                t_sat = limit.T.to("degC").magnitude
+                if (kind == "super" and t <= t_sat) or (kind == "liquid" and t >= t_sat):
+                    continue
+            try:
+                states.append(state(fluid, ref, P=pressure, T=Q_(t, "degC")))
+            except ValueError:
+                skipped.append(t)
+        if not states:
+            raise ValueError("Ninguna temperatura del rango cae en esa fase a esa presión")
+        # La fila de saturación va donde la pone Çengel: arriba en el vapor, abajo en el líquido.
+        saturation_row = None
+        if limit is not None:
+            states = [limit] + states if kind == "super" else states + [limit]
+            saturation_row = 0 if kind == "super" else len(states) - 1
+        columns = SINGLE_PHASE_COLUMNS
+        data = {c: _column([getattr(st, c) for st in states]) for c in columns}
+        first = states[0]
+
+    return SimpleNamespace(
+        fluid=name.removesuffix(".mix"),
+        reference=first.reference,
+        warning=first.warning,
+        kind=kind,
+        title=TABLE_TITLES[kind],
+        pressure=pressure,   # presión de las tablas de sobrecalentado y líquido
+        columns=columns,
+        saturation_row=saturation_row,
+        skipped=skipped,
+        **data,
+    )
