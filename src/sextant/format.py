@@ -237,6 +237,80 @@ def is_thermo(value) -> bool:
     return isinstance(value, SimpleNamespace) and (hasattr(value, "phase") or hasattr(value, "liquid"))
 
 
+# --- Psicrometría ---
+
+# Filas del estado del aire húmedo: (atributo, etiqueta, unidad si no es la de Pint).
+# «a.s.» = por kg de aire seco.
+PSYCHRO_ROWS = [
+    ("T", "T", None), ("Twb", "T húmeda", None), ("Tdp", "T rocío", None),
+    ("HR", "HR", "%"), ("W", "W", "kg/kg a.s."), ("Ws", "Ws", "kg/kg a.s."),
+    ("sat_degree", "μ (grado sat.)", ""), ("pv", "pv", None),
+    ("h", "h", "kJ/kg a.s."), ("v", "v", "m³/kg a.s."), ("rho", "ρ", None),
+    ("cp", "cp", "kJ/kg a.s.·K"), ("mu", "viscosidad", None), ("k", "k", None),
+    ("P", "P", None),
+]
+# Filas cortas para comparar entrada y salida de un proceso.
+PROCESS_ROWS = [("T", "T", None), ("HR", "HR", "%"), ("W", "W", "kg/kg a.s."),
+                ("h", "h", "kJ/kg a.s."), ("Twb", "T húmeda", None)]
+
+
+def is_air(value) -> bool:
+    """True si es un estado de aire húmedo de psychro.air()."""
+    return isinstance(value, SimpleNamespace) and hasattr(value, "Twb")
+
+
+def air_rows(state: SimpleNamespace, rows=PSYCHRO_ROWS) -> list[tuple[str, str, str, str]]:
+    """Filas (atributo, etiqueta, valor, unidad) de un estado de aire húmedo."""
+    result = []
+    for attr, label, unit in rows:
+        value = getattr(state, attr)
+        result.append((attr, label, _value(value), _unit(value) if unit is None else unit))
+    return result
+
+
+def process_notes(result: SimpleNamespace) -> list[str]:
+    """Líneas de balance de un proceso, una mezcla o una impulsión."""
+    notes = []
+    if hasattr(result, "Qs"):
+        water = result.water.to("kg/h").magnitude
+        kind = "añadida" if water > 0 else "condensada" if water < 0 else "sin cambio"
+        notes += [
+            f"ṁ aire seco = {_quantity(result.m_da)}   V entrada = {_quantity(result.V_in)}",
+            f"Q sensible = {_quantity(result.Qs)}   Q latente = {_quantity(result.Ql)}"
+            f"   Q total = {_quantity(result.Q)}",
+            f"agua = {_quantity(result.water)} ({kind})"
+            + (f"   SHF = {_number(result.SHF)}" if result.SHF is not None else ""),
+        ]
+    elif hasattr(result, "fraction_a"):
+        notes.append(f"ṁ aire seco = {_quantity(result.m_da)}   V salida = {_quantity(result.V_out)}"
+                     f"   fracción de la primera corriente = {_number(result.fraction_a)}")
+    elif hasattr(result, "supply"):
+        notes.append(f"SHF = {_number(result.SHF)}   ṁ aire seco = {_quantity(result.m_da)}"
+                     f"   V impulsión = {_quantity(result.V_supply)}")
+    return notes
+
+
+def _psychro(value: SimpleNamespace) -> str:
+    if is_air(value):
+        rows = [row[1:] for row in air_rows(value)]
+        return "Aire húmedo\n" + _columns(rows)
+    if hasattr(value, "inlet"):
+        inlet = air_rows(value.inlet, PROCESS_ROWS)
+        outlet = air_rows(value.outlet, PROCESS_ROWS)
+        rows = [("", "entrada", "salida", "")]
+        rows += [(a[1], a[2], b[2], a[3]) for a, b in zip(inlet, outlet)]
+        return "\n".join(["Proceso", _columns(rows), *process_notes(value)])
+    state, title = (value.supply, "Impulsión") if hasattr(value, "supply") else (value.outlet, "Mezcla")
+    rows = [row[1:] for row in air_rows(state, PROCESS_ROWS)]
+    return "\n".join([title, _columns(rows), *process_notes(value)])
+
+
+def is_psychro(value) -> bool:
+    """True si es un estado o un resultado de psychro.py (proceso, mezcla, impulsión)."""
+    return is_air(value) or (isinstance(value, SimpleNamespace) and (
+        hasattr(value, "inlet") or hasattr(value, "fraction_a") or hasattr(value, "supply")))
+
+
 def format_result(value) -> str:
     """Convierte cualquier resultado en el texto que ve el usuario."""
     if value is None:
@@ -249,6 +323,8 @@ def format_result(value) -> str:
         return _table(value)
     if is_thermo(value):
         return _thermo(value)
+    if is_psychro(value):
+        return _psychro(value)
     if isinstance(value, bool):
         return str(value)
     if isinstance(value, int):

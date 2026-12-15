@@ -11,7 +11,8 @@ app = typer.Typer(
         "  sextant                         abre la interfaz\n\n"
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
-        "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)"
+        "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
+        "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)"
     ),
     add_completion=False,
     rich_markup_mode="rich",
@@ -161,3 +162,40 @@ TABLE_EXAMPLES = (
 )
 app.command("table", context_settings=NEGATIVE_VALUES, epilog=TABLE_EXAMPLES)(table)
 app.command("tabla", hidden=True, context_settings=NEGATIVE_VALUES, epilog=TABLE_EXAMPLES)(table)
+
+
+def psychro(
+    props: list[str] = typer.Argument(None, help="Dos datos: T=25 HR=50. Opcional: P=95kPa o altitud=1500."),
+) -> None:
+    """Estado del aire húmedo. Sin argumentos abre la pestaña Psicro."""
+    from sextant.evaluator import parse_assignments
+    from sextant.format import format_result
+    from sextant.modules import psychro as ps
+
+    if not props:
+        from sextant.tui.app import run
+
+        run(tab="psychro")
+        return
+    try:
+        values = parse_assignments(props)
+        P = values.pop("P", None)
+        altitude = values.pop("altitud", None)
+        state = ps.air(P=P, altitude=altitude, **values)
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(state), markup=False)
+
+
+PSYCHRO_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant psychro T=25 HR=50              aire a 1 atm\n\n"
+    "  sextant psychro T=30 Twb=22             con la temperatura húmeda\n\n"
+    "  sextant psychro T=25 HR=50 altitud=1500 a 1500 m (atmósfera estándar)\n\n"
+    "  sextant psicro T=20 W=8g/kg P=95kPa     alias en español\n\n"
+    "Datos: T, Twb (húmeda), Tdp (rocío), HR (%), W (kg/kg a.s.), h (kJ/kg a.s.), v (m³/kg a.s.).\n\n"
+    "Sin unidad: T en °C y P en kPa. Los procesos (mezcla, batería...) se calculan en Calc."
+)
+app.command("psychro", context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
+app.command("psicro", hidden=True, context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)

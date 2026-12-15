@@ -138,3 +138,14 @@ def test_table_shortcut_and_indexing():
     session = {}
     calc('tabla("agua", "sobrecalentado", 200, 300, 100, P=10)', session)
     assert calc("ans.h[1]", session).to("kJ/kg").magnitude == pytest.approx(2828.3, abs=0.1)
+
+
+def test_psychro_shortcuts():
+    session = {}
+    calc("a = aire(T=30, HR=80)", session)
+    r = calc('proceso(a, aire(T=14, HR=100), "10 m^3/min")', session)
+    assert r.water.to("kg/min").magnitude == pytest.approx(-0.131, abs=0.002)
+    m = calc('mezcla(aire(T=14, HR=100), "50 m^3/min", aire(T=32, HR=60), "20 m^3/min")', session)
+    assert m.outlet.W == pytest.approx(0.0122, abs=1e-4)
+    assert calc("altitud(1500)", session).to("kPa").magnitude == pytest.approx(84.56, abs=0.05)
+    assert calc("bateria(aire(T=27, HR=50), 1, 10, 0.1).Q", session).magnitude < 0

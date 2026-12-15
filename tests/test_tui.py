@@ -188,3 +188,58 @@ def test_thermo_tab_shows_errors():
             assert "e1" not in app.session
 
     run(test)
+
+
+# --- Pestaña Psicro ---
+
+def test_psychro_tab_states_process_and_send_to_calc():
+    from textual.widgets import Checkbox, DataTable
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.press("escape", "5", "enter")
+            await pilot.pause()
+            assert app.query_one(TabbedContent).active == "psychro"
+            tab = app.query_one("PsychroTab")
+            for a, b in [("T=19", "W=12 g/kg"), ("T=26", "W=12 g/kg")]:
+                app.query_one("#air1", Input).value = a
+                app.query_one("#air2", Input).value = b
+                tab.calculate()
+            await pilot.pause()
+            table = app.query_one("PsychroTab DataTable", DataTable)
+            assert table.get_row("T")[1] == "26"
+            assert "a2" in app.session
+            process = str(app.query_one("#psychro-process").render())
+            assert "Proceso 1 → 2" in process and "SHF" in process
+            for box in app.query(Checkbox):   # cambiar las líneas no rompe el dibujo
+                box.value = not box.value
+                await pilot.pause()
+            table.focus()
+            table.move_cursor(row=8, column=1)   # fila h
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.session["h2"].to("kJ/kg").magnitude == pytest.approx(56.73, abs=0.05)
+
+    run(test)
+
+
+def test_psychro_tab_altitude_and_errors():
+    async def test():
+        app = SextantApp(tab="psychro")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause()
+            tab = app.query_one("PsychroTab")
+            app.query_one("#air1", Input).value = "T=25"
+            app.query_one("#air2", Input).value = "HR=50"
+            app.query_one("#air-pressure", Input).value = "altitud=1500"
+            tab.calculate()
+            await pilot.pause()
+            assert app.session["a1"].P.to("kPa").magnitude == pytest.approx(84.56, abs=0.05)
+            app.query_one("#air-pressure", Input).value = "Z=3"
+            tab.calculate()
+            await pilot.pause()
+            assert "P=... o altitud" in str(app.query_one("#psychro-message").render())
+            assert "a2" not in app.session
+
+    run(test)

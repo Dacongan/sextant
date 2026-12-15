@@ -80,3 +80,18 @@ def test_table_errors():
     assert result.exit_code == 1 and "presión" in result.output
     result = runner.invoke(app, ["table", "agua", "satT", "0", "10", "5", "T=3"])
     assert result.exit_code == 1 and "Solo se admite P" in result.output
+
+
+def test_psychro_state():
+    result = runner.invoke(app, ["psychro", "T=30", "HR=50"])
+    assert result.exit_code == 0
+    assert "Aire húmedo" in result.output and "kg/kg a.s." in result.output
+    assert "22.001" in result.output   # T húmeda
+
+
+def test_psychro_alias_altitude_and_error():
+    result = runner.invoke(app, ["psicro", "T=25", "HR=50", "altitud=1500"])
+    assert result.exit_code == 0 and "84.556" in result.output
+    result = runner.invoke(app, ["psychro", "T=25"])
+    assert result.exit_code == 1 and "dos datos" in result.output
+    assert "Ejemplos" in runner.invoke(app, ["psychro", "--help"]).output

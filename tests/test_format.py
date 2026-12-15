@@ -91,3 +91,15 @@ def test_rounding_noise_is_zero_in_thermo_tables():
 
     text = format_result(state("R134a", T=-40, x=0))
     assert "h   0 " in text or "h   0\n" in text
+
+
+def test_air_and_process_text():
+    from sextant.modules.psychro import air, mix, process, supply
+
+    text = format_result(air(T=30, HR=50))
+    assert text.startswith("Aire húmedo") and "kJ/kg a.s." in text and "HR              50" in text
+    r = process(air(T=30, HR=80), air(T=14, HR=100), "10 m^3/min")
+    text = format_result(r)
+    assert "entrada" in text and "salida" in text and "(condensada)" in text and "SHF" in text
+    assert format_result(mix(air(T=14, HR=100), 1, air(T=32, HR=60), 1)).startswith("Mezcla")
+    assert format_result(supply(air(T=24, HR=50), 10, 3, 14)).startswith("Impulsión")

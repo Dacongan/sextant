@@ -132,11 +132,14 @@ class SextantApp(App):
             for module in self.modules:
                 with TabPane(module.TAB_NAME, id=module.__name__.rsplit(".", 1)[-1]):
                     yield build_module_tab(module)
-            # Termo tiene vista propia. Se importa aquí porque usa los colores de este archivo.
+            # Termo y Psicro tienen vista propia. Se importan aquí porque usan los colores de este archivo.
+            from sextant.tui.psychro_tab import PsychroTab
             from sextant.tui.thermo_tab import ThermoTab
 
             with TabPane("Termo", id="thermo"):
                 yield ThermoTab()
+            with TabPane("Psicro", id="psychro"):
+                yield PsychroTab()
         yield Footer()
 
     def on_mount(self) -> None:

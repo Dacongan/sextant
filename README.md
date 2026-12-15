@@ -4,7 +4,7 @@ Calculadora de ingeniería para la terminal. Sirve para cálculos pesados y cons
 
 Tiene dos modos:
 
-- **Interfaz (TUI)**: `sextant` abre una app con pestañas (Calc, Complejos, Sistemas, Termo…).
+- **Interfaz (TUI)**: `sextant` abre una app con pestañas (Calc, Complejos, Sistemas, Termo, Psicro…).
 - **Modo rápido (CLI)**: `sextant calc "<expresión>"` da el resultado al momento.
 
 `sx` es un alias corto de `sextant`.
@@ -25,6 +25,7 @@ sextant calc "(3+4j)*(2-1j)"         # 10 + 5j  =  11.180 ∠ 26.57°
 sx calc "solve(x^2-2, x)"            # [-√2, √2]  ≈ [-1.4142, 1.4142]
 sextant thermo agua P=10bar T=300C   # tabla de propiedades del estado
 sextant thermo                       # abre la interfaz en la pestaña Termo
+sextant psychro T=25 HR=50           # aire húmedo (sin datos: pestaña Psicro)
 sextant --help                       # ayuda con ejemplos
 ```
 
@@ -33,6 +34,7 @@ En la interfaz:
 - **Calc**: escribe una expresión y pulsa Enter. Con ↑ y ↓ recuperas las anteriores.
 - **Complejos** y **Sistemas**: un formulario por función. Cada casilla acepta lo mismo que Calc (`3+4j`, `rect(10, -30)`, `ans`, variables…). Si una casilla pide varios valores, se separan con comas: `10, 20, 5j`.
 - **Termo**: ver [Termodinámica](#termodinámica).
+- **Psicro**: ver [Psicrometría](#psicrometría).
 - Las variables y `ans` se comparten entre todas las pestañas.
 
 Todo se puede hacer con el teclado (el ratón también funciona):
@@ -125,6 +127,36 @@ En Calc:
 | `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se arrastran) |
 | `tabla("agua", "satT", 0, 100, 10)` | tabla de saturación |
 | `ans.hg[3]` | un valor de la tabla anterior (columna `hg`, cuarta fila) |
+
+## Psicrometría
+
+Aire húmedo con CoolProp (modelo de gas real, también bajo cero):
+
+```
+sextant psychro T=25 HR=50               # a 1 atm
+sextant psychro T=30 Twb=22              # con la temperatura húmeda
+sextant psychro T=25 HR=50 altitud=1500  # a 1500 m (atmósfera estándar)
+sextant psicro T=20 W=8g/kg P=95kPa      # alias en español
+```
+
+- Datos: `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (%), `W` (kg/kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Dos cualesquiera, salvo Twb con h o con v, y h con v.
+- Sin unidad: T en °C y P en kPa. Sin presión ni altitud, 1 atm.
+
+En la pestaña **Psicro**, cada estado se dibuja en el diagrama psicrométrico (T frente a W) y se une al anterior; a la derecha sale el balance del proceso por kg de aire seco (q sensible, latente y total, ΔW y SHF). Cada estado queda en Calc como `a1`, `a2`…
+
+Procesos en Calc. El caudal sin unidad es kg/s de aire seco; con unidad puede ser volumétrico a la entrada (`"10 m^3/min"`):
+
+| Escribe | Calcula |
+|---|---|
+| `a = aire(T=30, HR=80)` | estado del aire húmedo |
+| `proceso(a, aire(T=14, HR=100), "10 m^3/min")` | balance entre dos estados (Q, agua condensada, SHF) |
+| `sensible(a, 1, 40)` | calentamiento o enfriamiento sensible hasta 40 °C |
+| `bateria(a, 1, 10, 0.1)` | batería de frío: ADP 10 °C, factor de bypass 0.1 |
+| `humidificar(a, 1, HR=60)` | humidificación con vapor |
+| `evaporativo(a, 1, efficiency=0.8)` | enfriamiento evaporativo |
+| `mezcla(a, 1, aire(T=14, HR=100), 2)` | mezcla adiabática de dos corrientes |
+| `impulsion(aire(T=24, HR=50), 10, 3, 14)` | aire de impulsión a 14 °C para 10 kW sensibles y 3 kW latentes |
+| `altitud(1500)` | presión atmosférica a 1500 m |
 
 ## Desarrollo
 

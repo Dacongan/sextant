@@ -17,7 +17,7 @@ import math
 import re
 
 from sextant.format import is_sympy
-from sextant.modules import phasors, systems, thermo
+from sextant.modules import phasors, psychro, systems, thermo
 
 
 def water(**props):
@@ -36,6 +36,10 @@ SHORTCUTS = {
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
     "linear": systems.linear,
     "agua": water, "estado": thermo.state, "sat": sat, "tabla": thermo.table,
+    "aire": psychro.air, "mezcla": psychro.mix, "proceso": psychro.process,
+    "sensible": psychro.sensible, "bateria": psychro.cooling_coil,
+    "humidificar": psychro.steam, "evaporativo": psychro.evaporative,
+    "impulsion": psychro.supply, "altitud": psychro.pressure_at,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
