@@ -4,6 +4,8 @@ import typer
 from rich.console import Console
 from rich.markup import escape
 
+from sextant import SIGNATURE
+
 app = typer.Typer(
     help="Sextant: calculadora de ingeniería para la terminal.",
     epilog=(
@@ -12,7 +14,8 @@ app = typer.Typer(
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
-        "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)"
+        "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
+        f"{SIGNATURE}"
     ),
     add_completion=False,
     rich_markup_mode="rich",
@@ -23,8 +26,14 @@ error_console = Console(stderr=True, highlight=False)
 
 
 @app.callback(invoke_without_command=True)
-def main(ctx: typer.Context) -> None:
+def main(
+    ctx: typer.Context,
+    version: bool = typer.Option(False, "--version", "-V", help="Muestra la versión y el autor."),
+) -> None:
     """Sin subcomando abre la interfaz en la pestaña Calc."""
+    if version:
+        console.print(SIGNATURE, markup=False)
+        raise typer.Exit()
     if ctx.invoked_subcommand is None:
         from sextant.tui.app import run
 

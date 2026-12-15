@@ -95,3 +95,14 @@ def test_psychro_alias_altitude_and_error():
     result = runner.invoke(app, ["psychro", "T=25"])
     assert result.exit_code == 1 and "dos datos" in result.output
     assert "Ejemplos" in runner.invoke(app, ["psychro", "--help"]).output
+
+
+def test_version_shows_author():
+    from sextant import AUTHOR, __version__
+
+    for flag in ("--version", "-V"):
+        result = runner.invoke(app, [flag])
+        assert result.exit_code == 0
+        assert __version__ in result.output and AUTHOR in result.output
+        assert "github.com/Dacongan" in result.output
+    assert AUTHOR in runner.invoke(app, ["--help"]).output

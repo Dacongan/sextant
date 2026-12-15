@@ -6,11 +6,12 @@ import pkgutil
 from rich.text import Text
 from textual.app import App, ComposeResult
 from textual.binding import Binding
-from textual.containers import Vertical
+from textual.containers import Horizontal, Vertical
 from textual.theme import Theme
-from textual.widgets import Footer, Input, RichLog, TabbedContent, TabPane, Tabs
+from textual.widgets import Footer, Input, RichLog, Static, TabbedContent, TabPane, Tabs
 
 import sextant.modules
+from sextant import SIGNATURE
 from sextant.evaluator import evaluate
 from sextant.format import format_result
 from sextant.tui.module_tab import build_module_tab
@@ -108,6 +109,13 @@ class SextantApp(App):
     """
 
     TITLE = "Sextant"
+    # La firma va en la misma línea que los atajos, a la derecha y en gris tenue.
+    CSS = """
+    #bottom { dock: bottom; height: 1; }
+    #bottom Footer { dock: none; width: 1fr; }
+    #signature { width: auto; max-width: 50%; padding: 0 1; color: $secondary;
+                 background: $panel; text-wrap: nowrap; text-overflow: ellipsis; }
+    """
     BINDINGS = [
         Binding("escape", "focus_tabs", "Pestañas"),
         Binding("1", "pick_tab(1)", "Elegir", key_display="1-8"),
@@ -140,7 +148,9 @@ class SextantApp(App):
                 yield ThermoTab()
             with TabPane("Psicro", id="psychro"):
                 yield PsychroTab()
-        yield Footer()
+        with Horizontal(id="bottom"):
+            yield Footer()
+            yield Static(SIGNATURE, id="signature")
 
     def on_mount(self) -> None:
         self.register_theme(THEME)

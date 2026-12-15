@@ -22,6 +22,11 @@ dependencies = [
     "textual-plotext>=1,<2",
 ]
 
+[project.urls]
+Homepage = "https://github.com/Dacongan/sextant"
+Repository = "https://github.com/Dacongan/sextant"
+Issues = "https://github.com/Dacongan/sextant/issues"
+
 [project.optional-dependencies]
 dev = ["pytest>=8"]
 

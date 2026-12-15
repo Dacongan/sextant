@@ -243,3 +243,14 @@ def test_psychro_tab_altitude_and_errors():
             assert "a2" not in app.session
 
     run(test)
+
+
+def test_signature_is_shown():
+    from sextant import SIGNATURE
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 30)):
+            assert str(app.query_one("#signature", Static).render()) == SIGNATURE
+
+    run(test)

@@ -172,4 +172,4 @@ Para añadir un módulo, mira [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Licencia
 
-MIT.
+MIT. Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
