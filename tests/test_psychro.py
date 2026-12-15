@@ -149,6 +149,7 @@ def test_shf_line_of_one_is_horizontal():
 
 @pytest.mark.parametrize("call, message", [
     (lambda: cooling_coil(air(T=27, HR=50), 1, adp=10, bypass=1.2), "bypass"),
+    (lambda: cooling_coil(air(T=30, HR=80), 1, adp=10, bypass=0.1), "niebla"),
     (lambda: steam(air(T=20, HR=30), 1, HR=60, W=0.01), "solo una"),
     (lambda: evaporative(air(T=36, HR=20), 1), "eficiencia"),
     (lambda: evaporative(air(T=36, HR=20), 1, efficiency=2), "de 0 a 1"),

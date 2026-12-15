@@ -178,7 +178,13 @@ def cooling_coil(inlet: SimpleNamespace, flow, adp, bypass: float) -> SimpleName
     # La salida está en la recta entre la superficie (ADP) y la entrada.
     W = surface.W + bypass * (inlet.W - surface.W)
     h = surface.h + bypass * (inlet.h - surface.h)
-    result = process(inlet, _same(inlet, W=W, h=h), flow)
+    try:
+        outlet = _same(inlet, W=W, h=h)
+    except ValueError:
+        # Con aire de entrada muy húmedo, esa recta corta la curva de saturación.
+        raise ValueError("Con esa ADP y ese bypass la salida queda sobresaturada (niebla): "
+                         "sube la ADP o el factor de bypass") from None
+    result = process(inlet, outlet, flow)
     result.adp = surface
     return result
 
