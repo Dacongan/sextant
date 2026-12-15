@@ -84,6 +84,14 @@ def test_symbolic_session_variable_switches_to_sympy():
     assert str(calc("sqrt(r[1]^2)", session)) == "2*sqrt(2)"
 
 
+def test_session_variable_shadows_symbol():
+    session = {}
+    calc("z = 3+4j", session)
+    result = calc("sqrt(z)", session)
+    assert isinstance(result, complex)
+    assert result == pytest.approx(2 + 1j)
+
+
 def test_fast_path_does_not_import_sympy():
     code = (
         "import sys\n"

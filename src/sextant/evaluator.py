@@ -124,8 +124,9 @@ def evaluate(expr: str, session: dict) -> object:
     target, value_node = _check(tree)
 
     # Elegir camino: simbólico si aparece un nombre simbólico o una variable de SymPy.
+    # Un nombre guardado en la sesión (z = 3+4j) ya no cuenta como símbolo.
     names = {n.id for n in ast.walk(value_node) if isinstance(n, ast.Name)}
-    symbolic = bool(names & SYMBOLIC_NAMES) or any(
+    symbolic = bool((names - session.keys()) & SYMBOLIC_NAMES) or any(
         is_sympy(session[n]) for n in names if n in session
     )
     namespace = _symbolic_namespace() if symbolic else _fast_namespace()
