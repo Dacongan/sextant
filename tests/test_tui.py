@@ -1,5 +1,7 @@
 import asyncio
 
+import pytest
+
 from textual.widgets import Input, RichLog, Static, TabbedContent, Tabs
 
 from sextant.modules import phasors
@@ -112,5 +114,77 @@ def test_numbers_in_inputs_do_not_switch_tabs():
             await pilot.press("2", "3")
             assert app.query_one(TabbedContent).active == "calc"
             assert app.query_one("CalcTab Input", Input).value == "23"
+
+    run(test)
+
+
+# --- Pestaña Termo ---
+
+async def open_thermo(pilot, app):
+    await pilot.press("escape", "4", "enter")
+    await pilot.pause()
+    assert app.query_one(TabbedContent).active == "thermo"
+
+
+def test_thermo_tab_state_table_and_session():
+    from textual.widgets import DataTable
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(160, 45)) as pilot:
+            await open_thermo(pilot, app)
+            app.query_one("#prop1", Input).value = "P=10 bar"
+            app.query_one("#prop2", Input).value = "T=300 C"
+            app.query_one("#prop2", Input).focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            table = app.query_one("ThermoTab DataTable", DataTable)
+            assert table.get_row("h")[1] == "3051.6"
+            assert app.session["e1"].phase == "vapor sobrecalentado"
+            # Enter en la celda del valor de h la envía a Calc como h1.
+            table.focus()
+            table.move_cursor(row=2, column=1)
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.1)
+
+    run(test)
+
+
+def test_thermo_tab_saturation_columns_and_diagrams():
+    from textual.widgets import DataTable, RadioSet
+
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause()
+            assert app.query_one(TabbedContent).active == "thermo"
+            app.query_one("#fluid", Input).value = "R134a"
+            app.query_one("#prop1", Input).value = "T=-10"
+            tab = app.query_one("ThermoTab")
+            tab.calculate()
+            await pilot.pause()
+            table = app.query_one("ThermoTab DataTable", DataTable)
+            assert len(table.columns) == 5
+            assert table.get_row("T")[1] == "-10"
+            for index in range(4):   # cada diagrama se dibuja sin errores
+                app.query_one(RadioSet).query("RadioButton")[index].value = True
+                await pilot.pause()
+                assert tab.diagram == ["T-s", "p-h", "P-v", "h-s"][index]
+                assert "Error" not in str(app.query_one("#message").render())
+
+    run(test)
+
+
+def test_thermo_tab_shows_errors():
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause()
+            app.query_one("#prop1", Input).value = "P 10"
+            app.query_one("ThermoTab").calculate()
+            await pilot.pause()
+            assert "propiedad=valor" in str(app.query_one("#message").render())
+            assert "e1" not in app.session
 
     run(test)

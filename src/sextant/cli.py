@@ -10,7 +10,8 @@ app = typer.Typer(
         "Ejemplos:\n\n"
         "  sextant                         abre la interfaz\n\n"
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
-        '  sx calc "solve(x^2-4, x)"       alias corto'
+        '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
+        "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)"
     ),
     add_completion=False,
     rich_markup_mode="rich",
@@ -50,3 +51,73 @@ def calc(expr: str = typer.Argument(..., help="Expresión a evaluar, entre comil
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
     console.print(format_result(value), markup=False)
+
+
+def _thermo_table(result):
+    """Tabla Rich de un estado o una saturación."""
+    from rich.table import Table
+
+    from sextant.format import saturation_notes, saturation_rows, state_rows, thermo_title
+
+    table = Table(title=thermo_title(result), title_justify="left", box=None,
+                  header_style="bold", pad_edge=False)
+    if hasattr(result, "phase"):
+        for name in ("", "valor", "unidad"):
+            table.add_column(name, justify="right" if name == "valor" else "left")
+        for _, label, value, unit in state_rows(result):
+            table.add_row(label, value, unit)
+    else:
+        for name in ("", "líquido (f)", "vapor (g)", "fg", "unidad"):
+            table.add_column(name, justify="left" if name in ("", "unidad") else "right")
+        for _, label, f, g, fg, unit in saturation_rows(result):
+            table.add_row(label, f, g, fg, unit)
+        table.caption = "   ".join(saturation_notes(result)) or None
+        table.caption_justify = "left"
+    return table
+
+
+def thermo(
+    fluid: str = typer.Argument(None, help="Fluido: agua, R134a, amoniaco, R454B…"),
+    props: list[str] = typer.Argument(None, help="Propiedades: P=10bar T=300C. Con una sola, saturación."),
+    ref: str = typer.Option("ASHRAE", "--ref", help="Referencia de refrigerantes: ASHRAE, IIR o NBP."),
+    show_list: bool = typer.Option(False, "--lista", help="Muestra los fluidos disponibles."),
+) -> None:
+    """Estado o saturación de un fluido. Sin argumentos abre la pestaña Termo."""
+    from sextant.evaluator import parse_assignments
+    from sextant.modules import thermo as th
+
+    if show_list:
+        for group, names in th.fluids().items():
+            console.print(f"[bold]{group}[/bold] ({len(names)})")
+            console.print("  " + ", ".join(names), markup=False)
+        return
+    if fluid is None:
+        from sextant.tui.app import run
+
+        run(tab="thermo")
+        return
+    try:
+        values = parse_assignments(props or [])
+        if len(values) == 1:
+            result = th.saturation(fluid, ref, **values)
+        else:
+            result = th.state(fluid, ref, **values)
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(_thermo_table(result))
+
+
+THERMO_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant thermo agua P=10bar T=300C      vapor sobrecalentado\n\n"
+    "  sextant thermo R134a P=2bar x=1         vapor saturado\n\n"
+    "  sextant thermo agua P=10                saturación a 10 bar\n\n"
+    "  sextant thermo R454B T=-10              mezcla: T de burbuja y de rocío\n\n"
+    "  sextant thermo R134a T=0 x=0 --ref IIR  otra referencia\n\n"
+    "  sextant thermo --lista                  fluidos disponibles\n\n"
+    "Sin unidad: T en °C, P en bar, h y u en kJ/kg, s en kJ/kg·K, v en m³/kg."
+)
+NEGATIVE_VALUES = {"ignore_unknown_options": True}   # T=-10 no es una opción
+app.command("thermo", context_settings=NEGATIVE_VALUES, epilog=THERMO_EXAMPLES)(thermo)
+app.command("termo", hidden=True, context_settings=NEGATIVE_VALUES, epilog=THERMO_EXAMPLES)(thermo)

@@ -19,6 +19,7 @@ dependencies = [
     "numpy>=1.26,<3",
     "pint>=0.24,<1",
     "CoolProp>=7,<9",
+    "textual-plotext>=1,<2",
 ]
 
 [project.optional-dependencies]

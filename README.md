@@ -4,7 +4,7 @@ Calculadora de ingeniería para la terminal. Sirve para cálculos pesados y cons
 
 Tiene dos modos:
 
-- **Interfaz (TUI)**: `sextant` abre una app con pestañas (Calc, Complejos, Sistemas…).
+- **Interfaz (TUI)**: `sextant` abre una app con pestañas (Calc, Complejos, Sistemas, Termo…).
 - **Modo rápido (CLI)**: `sextant calc "<expresión>"` da el resultado al momento.
 
 `sx` es un alias corto de `sextant`.
@@ -23,6 +23,8 @@ pipx install git+https://github.com/Dacongan/sextant
 sextant                              # abre la interfaz en la pestaña Calc
 sextant calc "(3+4j)*(2-1j)"         # 10 + 5j  =  11.180 ∠ 26.57°
 sx calc "solve(x^2-2, x)"            # [-√2, √2]  ≈ [-1.4142, 1.4142]
+sextant thermo agua P=10bar T=300C   # tabla de propiedades del estado
+sextant thermo                       # abre la interfaz en la pestaña Termo
 sextant --help                       # ayuda con ejemplos
 ```
 
@@ -30,6 +32,7 @@ En la interfaz:
 
 - **Calc**: escribe una expresión y pulsa Enter. Con ↑ y ↓ recuperas las anteriores.
 - **Complejos** y **Sistemas**: un formulario por función. Cada casilla acepta lo mismo que Calc (`3+4j`, `rect(10, -30)`, `ans`, variables…). Si una casilla pide varios valores, se separan con comas: `10, 20, 5j`.
+- **Termo**: ver [Termodinámica](#termodinámica).
 - Las variables y `ans` se comparten entre todas las pestañas.
 
 Todo se puede hacer con el teclado (el ratón también funciona):
@@ -73,11 +76,41 @@ Sextant elige el modo según lo que escribas:
 
 - **Rápido** (por defecto): opera con números y da resultados decimales, también complejos. No carga SymPy, así que responde al instante.
   `sqrt(8)` → `2.8284`
-- **Simbólico**: se activa cuando la expresión usa `x y z t s`, `solve`, `diff`, `integrate`, `Rational`… o una variable que ya guarda un resultado simbólico. Da el resultado exacto y su aproximación.
+- **Simbólico**: se activa cuando la expresión usa `x y z t s` (salvo que ya tengas una variable con ese nombre, como `z = 3+4j`), `solve`, `diff`, `integrate`, `Rational`… o una variable que ya guarda un resultado simbólico. Da el resultado exacto y su aproximación.
   `sqrt(8)*x` → `2⋅√2⋅x`
   `solve(x^2-8, x)` → `[-2⋅√2, 2⋅√2]` y `≈ [-2.8284, 2.8284]`
 
 Para obtener un resultado exacto sin incógnitas, usa `Rational`: `sqrt(Rational(8))` → `2⋅√2  ≈ 2.8284`.
+
+## Termodinámica
+
+Propiedades de fluidos calculadas con [CoolProp](http://www.coolprop.org): agua (IAPWS-95), refrigerantes puros (R134a, R32, R1234yf, R744, amoniaco, propano…), mezclas (R404A, R407C, R410A, R454B, R513A…) y gases como el aire o el nitrógeno. `sextant thermo --lista` muestra todos.
+
+```
+sextant thermo agua P=10bar T=300C       # estado con dos propiedades
+sextant thermo agua P=10                 # con una sola: saturación (columnas f, g y fg)
+sextant thermo R134a P=2bar x=1          # vapor saturado
+sextant thermo R454B P=5                 # mezcla: T de burbuja, de rocío y deslizamiento
+sextant thermo R134a T=0 x=0 --ref IIR   # otra referencia de entalpía
+```
+
+- Propiedades que se pueden dar: `T P h s u v rho x` (dos para un estado, una para la saturación). El par T-u no se admite.
+- Sin unidad: T en °C, P en bar, h y u en kJ/kg, s en kJ/kg·K y v en m³/kg. Con unidad: `P=1MPa`, `T=573K`, `T=212F`, `s=7.12kJ/kg·K`. `C` y `F` son grados.
+- Cada tabla dice la referencia de entalpía y entropía. Los refrigerantes usan **ASHRAE** (h = 0 y s = 0 en el líquido saturado a −40 °C, como Çengel); se puede cambiar a IIR o NBP. El agua usa siempre la de IAPWS.
+- Las mezclas sin modelo propio en CoolProp salen marcadas como «aproximado (reglas de mezcla)».
+
+En la pestaña **Termo**: escribe el fluido y las propiedades (`P=10 bar`, `T=300 C`) y pulsa Enter. El diagrama (T-s, p-h, P-v o h-s) marca el estado en ámbar con su isobara o isoterma, y los anteriores del mismo fluido con su número. **Enter sobre una celda** de la tabla envía ese valor a Calc (`h1`, `hf2`, `sfg3`…) y cada estado queda como `e1`, `e2`…
+
+En Calc:
+
+| Escribe | Resultado |
+|---|---|
+| `agua(P=10, T=300)` | tabla del estado |
+| `h1 = agua(P=10, T=300).h` | `3051.6 kJ/kg` |
+| `sat(P=10)` | saturación del agua a 10 bar |
+| `sat("R134a", T=-10).vapor.h` | entalpía del vapor saturado |
+| `estado("R410A", P=10, T=40)` | cualquier fluido |
+| `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se arrastran) |
 
 ## Desarrollo
 

@@ -113,3 +113,22 @@ def test_module_shortcuts():
 def test_symbolic_has_radians_and_log10():
     assert str(calc("x*sin(radians(30))")) == "x/2"
     assert str(calc("x + log10(100)")) == "x + 2"
+
+
+def test_thermo_shortcuts_with_units():
+    session = {}
+    calc("h1 = agua(P=10, T=300).h", session)
+    calc("h2 = sat(P=10).liquid.h", session)
+    assert calc("h1 - h2", session).to("kJ/kg").magnitude == pytest.approx(2289.1, abs=0.1)
+    r134a = calc('estado("R134a", P=2, x=1).h', session)
+    assert r134a.to("kJ/kg").magnitude == pytest.approx(244.46, abs=0.1)
+
+
+def test_parse_assignments():
+    from sextant.evaluator import parse_assignments
+
+    assert parse_assignments(["P=10 bar", " T = 300C "]) == {"P": "10 bar", "T": "300C"}
+    with pytest.raises(ValueError, match="propiedad=valor"):
+        parse_assignments(["P 10"])
+    with pytest.raises(ValueError, match="dos veces"):
+        parse_assignments(["P=1", "P=2"])

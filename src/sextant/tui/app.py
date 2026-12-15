@@ -1,4 +1,4 @@
-"""Aplicación Textual: pestaña Calc y una pestaña por cada módulo con TAB_NAME."""
+"""Aplicación Textual: pestaña Calc, una pestaña por cada módulo con TAB_NAME y Termo."""
 
 import importlib
 import pkgutil
@@ -49,6 +49,7 @@ def _preload_libraries() -> None:
     """Importa las librerías pesadas mientras el usuario empieza a escribir."""
     import numpy  # noqa: F401
     import sympy  # noqa: F401
+    import CoolProp.CoolProp  # noqa: F401
 
 
 class CalcTab(Vertical):
@@ -116,20 +117,26 @@ class SextantApp(App):
         Binding("ctrl+q", "quit", "Salir"),
     ]
 
-    def __init__(self) -> None:
+    def __init__(self, tab: str = "calc") -> None:
         super().__init__()
+        self.start_tab = tab      # pestaña con la que se abre: "calc", "thermo"...
         self.session: dict = {}   # ans y variables, compartidas por todas las pestañas
         self.modules = discover_modules()
         # Sin animaciones: menos redibujados y la terminal va más fluida.
         self.animation_level = "none"
 
     def compose(self) -> ComposeResult:
-        with TabbedContent():
+        with TabbedContent(initial=self.start_tab):
             with TabPane("Calc", id="calc"):
                 yield CalcTab()
             for module in self.modules:
                 with TabPane(module.TAB_NAME, id=module.__name__.rsplit(".", 1)[-1]):
                     yield build_module_tab(module)
+            # Termo tiene vista propia. Se importa aquí porque usa los colores de este archivo.
+            from sextant.tui.thermo_tab import ThermoTab
+
+            with TabPane("Termo", id="thermo"):
+                yield ThermoTab()
         yield Footer()
 
     def on_mount(self) -> None:
@@ -137,8 +144,11 @@ class SextantApp(App):
         self.theme = "sextant"
         for box in self.query(Input):
             box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
-        self.query_one(CalcTab).query_one(Input).focus()
-        # SymPy y NumPy se cargan en segundo plano, así el primer solve() no se nota.
+        if self.start_tab == "calc":
+            self.query_one(CalcTab).query_one(Input).focus()
+        else:
+            self.call_after_refresh(self.action_enter_tab)
+        # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
         self.run_worker(_preload_libraries, thread=True)
 
     def check_action(self, action: str, parameters: tuple) -> bool:
@@ -165,6 +175,6 @@ class SextantApp(App):
                 boxes.first().focus()
 
 
-def run() -> None:
-    """Arranca la interfaz."""
-    SextantApp().run()
+def run(tab: str = "calc") -> None:
+    """Arranca la interfaz en la pestaña indicada."""
+    SextantApp(tab).run()

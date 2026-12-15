@@ -47,3 +47,29 @@ def test_sympy_floats_five_figures():
     assert format_result(sp.Float("0.739085133215161")) == "0.73909"
     x = sp.Symbol("x")
     assert format_result([sp.Float("0.739085133215161"), 2 * x]) == "[0.73909, 2⋅x]"
+
+
+def test_quantity_with_class_units():
+    from sextant.modules.units import Q_
+
+    assert format_result(Q_(3051.632, "kJ/kg")) == "3051.6 kJ/kg"
+    assert format_result(Q_(7.12462, "kJ/(kg*K)")) == "7.1246 kJ/kg·K"
+    assert format_result(Q_(300, "degC")) == "300 °C"
+    assert format_result(Q_(0.25799, "m^3/kg")) == "0.25799 m³/kg"
+
+
+def test_thermo_state_table():
+    from sextant.modules.thermo import state
+
+    text = format_result(state("agua", P=10, T=300))
+    assert text.startswith("Water · vapor sobrecalentado · referencia IAPWS")
+    assert "h   3051.6" in text and "W/m·K" in text and "Pa·s" in text
+    assert "x   —" in text
+
+
+def test_thermo_saturation_table():
+    from sextant.modules.thermo import saturation
+
+    text = format_result(saturation("R407C", P=5))
+    assert "líquido (f)" in text and "fg" in text
+    assert "deslizamiento = 6.2149 K" in text

@@ -17,13 +17,25 @@ import math
 import re
 
 from sextant.format import is_sympy
-from sextant.modules import phasors, systems
+from sextant.modules import phasors, systems, thermo
+
+
+def water(**props):
+    """agua(P=10, T=300): estado del agua con dos propiedades"""
+    return thermo.state("Water", **props)
+
+
+def sat(fluid: str = "Water", ref: str = "ASHRAE", **prop):
+    """sat(P=10) o sat("R134a", T=-10): saturación (agua si no se dice el fluido)"""
+    return thermo.saturation(fluid, ref, **prop)
+
 
 # Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
 SHORTCUTS = {
     "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
     "linear": systems.linear,
+    "agua": water, "estado": thermo.state, "sat": sat,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
@@ -36,6 +48,20 @@ SYMBOLIC_NAMES = {
     "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
     "Rational", "oo", "I", "N",
 }
+
+
+def parse_assignments(texts: list[str]) -> dict[str, str]:
+    """["P=10 bar", "T=300C"] → {"P": "10 bar", "T": "300C"} (para Termo y la CLI)."""
+    props = {}
+    for text in texts:
+        name, equals, value = text.partition("=")
+        name, value = name.strip(), value.strip()
+        if not equals or not name or not value:
+            raise ValueError(f"Escribe propiedad=valor, por ejemplo P=10 bar (no «{text}»)")
+        if name in props:
+            raise ValueError(f"{name} aparece dos veces")
+        props[name] = value
+    return props
 
 
 def _real_if_possible(f):
