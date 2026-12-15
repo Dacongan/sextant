@@ -121,3 +121,43 @@ THERMO_EXAMPLES = (
 NEGATIVE_VALUES = {"ignore_unknown_options": True}   # T=-10 no es una opción
 app.command("thermo", context_settings=NEGATIVE_VALUES, epilog=THERMO_EXAMPLES)(thermo)
 app.command("termo", hidden=True, context_settings=NEGATIVE_VALUES, epilog=THERMO_EXAMPLES)(thermo)
+
+
+def table(
+    fluid: str = typer.Argument(..., help="Fluido: agua, R134a, amoniaco, R454B…"),
+    kind: str = typer.Argument(..., help="satT, satP, sobrecalentado o liquido."),
+    start: str = typer.Argument(..., help="Primer valor (T en °C o P en bar, o con unidad)."),
+    stop: str = typer.Argument(..., help="Último valor."),
+    step: str = typer.Argument(..., help="Paso, en la misma unidad."),
+    extra: list[str] = typer.Argument(None, help="P=10 en las tablas de sobrecalentado y líquido."),
+    ref: str = typer.Option("ASHRAE", "--ref", help="Referencia de refrigerantes: ASHRAE, IIR o NBP."),
+) -> None:
+    """Tabla tipo Çengel: saturación por T o por P, vapor sobrecalentado o líquido comprimido."""
+    from sextant.evaluator import parse_assignments
+    from sextant.modules import thermo as th
+
+    try:
+        values = parse_assignments(extra or [])
+        if set(values) - {"P"}:
+            raise ValueError("Solo se admite P=..., para sobrecalentado y líquido")
+        tab = th.table(fluid, kind, start, stop, step, ref, P=values.get("P"))
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    # Texto plano: con muchas columnas, Rich las recortaría con «…» en terminales estrechas.
+    from sextant.format import format_result
+
+    console.print(format_result(tab), markup=False)
+
+
+TABLE_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant table agua satT 0 100 10                  saturación cada 10 °C\n\n"
+    "  sextant table agua satP 1 10 1                    saturación de 1 a 10 bar\n\n"
+    "  sextant table agua sobrecalentado 200 600 50 P=10 vapor a 10 bar\n\n"
+    "  sextant table agua liquido 20 260 20 P=5MPa       líquido comprimido\n\n"
+    "  sextant tabla R134a satT -40 40 5                 refrigerante (alias: tabla)\n\n"
+    "En las de saturación, el rango es de T (satT) o de P (satP). Máximo 200 filas."
+)
+app.command("table", context_settings=NEGATIVE_VALUES, epilog=TABLE_EXAMPLES)(table)
+app.command("tabla", hidden=True, context_settings=NEGATIVE_VALUES, epilog=TABLE_EXAMPLES)(table)

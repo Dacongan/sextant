@@ -73,3 +73,21 @@ def test_thermo_saturation_table():
     text = format_result(saturation("R407C", P=5))
     assert "líquido (f)" in text and "fg" in text
     assert "deslizamiento = 6.2149 K" in text
+
+
+def test_cengel_table_text():
+    from sextant.modules.thermo import table
+
+    text = format_result(table("agua", "satT", 350, 400, 25))
+    lines = text.splitlines()
+    assert lines[0] == "Water · Saturación por temperatura · referencia IAPWS"
+    assert lines[1].split()[:3] == ["T", "P", "vf"]
+    assert lines[2].split()[:3] == ["°C", "bar", "m³/kg"]
+    assert lines[-1] == "Sin datos en: 375, 400"
+
+
+def test_rounding_noise_is_zero_in_thermo_tables():
+    from sextant.modules.thermo import state
+
+    text = format_result(state("R134a", T=-40, x=0))
+    assert "h   0 " in text or "h   0\n" in text

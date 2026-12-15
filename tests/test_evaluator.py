@@ -132,3 +132,9 @@ def test_parse_assignments():
         parse_assignments(["P 10"])
     with pytest.raises(ValueError, match="dos veces"):
         parse_assignments(["P=1", "P=2"])
+
+
+def test_table_shortcut_and_indexing():
+    session = {}
+    calc('tabla("agua", "sobrecalentado", 200, 300, 100, P=10)', session)
+    assert calc("ans.h[1]", session).to("kJ/kg").magnitude == pytest.approx(2828.3, abs=0.1)

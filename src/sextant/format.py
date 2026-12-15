@@ -9,6 +9,10 @@ from types import SimpleNamespace
 TINY = 1e-12
 
 
+# Por debajo de esto, un valor de una tabla termodinámica es ruido de redondeo (h = -2.8e-14).
+NOISE = 1e-10
+
+
 def _number(value: float) -> str:
     """Número real con 5 cifras significativas."""
     if math.isfinite(value) and value == int(value) and abs(value) < 1e15:
@@ -124,7 +128,8 @@ def _value(value) -> str:
     """Número de una tabla (sin unidad): 5 cifras significativas o — si falta."""
     if value is None:
         return EMPTY
-    return _number(float(value.magnitude if is_quantity(value) else value))
+    number = float(value.magnitude if is_quantity(value) else value)
+    return _number(0.0 if abs(number) < NOISE else number)
 
 
 def _unit(value) -> str:
@@ -169,11 +174,52 @@ def _quantity(q) -> str:
     return f"{_number(float(q.magnitude))} {unit_label(q.units)}"
 
 
-def _columns(rows: list[tuple]) -> str:
-    """Tabla de texto con columnas alineadas a la izquierda."""
+def _columns(rows: list, right: bool = False) -> str:
+    """Tabla de texto con columnas alineadas (a la derecha si son números)."""
     widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
-    return "\n".join("  ".join(cell.ljust(w) for cell, w in zip(row, widths)).rstrip()
+    align = str.rjust if right else str.ljust
+    return "\n".join("  ".join(align(cell, w) for cell, w in zip(row, widths)).rstrip()
                      for row in rows)
+
+
+def is_table(value) -> bool:
+    """True si es una tabla tipo Çengel de thermo.table()."""
+    return isinstance(value, SimpleNamespace) and hasattr(value, "columns")
+
+
+def table_title(tab: SimpleNamespace) -> str:
+    """Encabezado: fluido · tipo de tabla (y presión) · referencia (y aviso de mezcla)."""
+    title = f"{tab.fluid} · {tab.title}"
+    if tab.pressure is not None:
+        title += f" a {_quantity(tab.pressure)}"
+    title += f" · referencia {tab.reference}"
+    return title + (f" · {tab.warning}" if tab.warning else "")
+
+
+def table_cells(tab: SimpleNamespace) -> tuple[list[str], list[str], list[list[str]]]:
+    """Nombres de columna, unidades y filas de texto. La fila de saturación lleva «sat»."""
+    columns = [getattr(tab, name) for name in tab.columns]
+    units = [unit_label(column.units) for column in columns]
+    rows = []
+    for i in range(len(columns[0].magnitude)):
+        row = [_value(float(column.magnitude[i])) for column in columns]
+        if i == tab.saturation_row:
+            row[0] = "sat " + row[0]
+        rows.append(row)
+    return list(tab.columns), units, rows
+
+
+def table_notes(tab: SimpleNamespace) -> list[str]:
+    """Filas que no se pudieron calcular (por encima del punto crítico, por ejemplo)."""
+    if not tab.skipped:
+        return []
+    return ["Sin datos en: " + ", ".join(_number(v) for v in tab.skipped)]
+
+
+def _table(tab: SimpleNamespace) -> str:
+    names, units, rows = table_cells(tab)
+    return "\n".join([table_title(tab), _columns([names, units, *rows], right=True),
+                      *table_notes(tab)])
 
 
 def _thermo(result: SimpleNamespace) -> str:
@@ -199,6 +245,8 @@ def format_result(value) -> str:
         value = value.tolist()
     if is_quantity(value):
         return _quantity(value)
+    if is_table(value):
+        return _table(value)
     if is_thermo(value):
         return _thermo(value)
     if isinstance(value, bool):

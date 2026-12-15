@@ -35,7 +35,7 @@ SHORTCUTS = {
     "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
     "linear": systems.linear,
-    "agua": water, "estado": thermo.state, "sat": sat,
+    "agua": water, "estado": thermo.state, "sat": sat, "tabla": thermo.table,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".

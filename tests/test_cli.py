@@ -59,3 +59,24 @@ def test_thermo_list_and_help():
     assert result.exit_code == 0 and "R454B" in result.output
     result = runner.invoke(app, ["thermo", "--help"])
     assert "Ejemplos" in result.output
+
+
+def test_table_command():
+    result = runner.invoke(app, ["table", "agua", "sobrecalentado", "200", "300", "100", "P=10"])
+    assert result.exit_code == 0
+    assert "Vapor sobrecalentado a 10 bar" in result.output
+    assert "sat 179.88" in result.output and "2828.3" in result.output
+
+
+def test_table_alias_negative_values_and_no_truncation():
+    result = runner.invoke(app, ["tabla", "R134a", "satT", "-40", "-20", "10"])
+    assert result.exit_code == 0
+    assert "…" not in result.output
+    assert "225.86" in result.output
+
+
+def test_table_errors():
+    result = runner.invoke(app, ["table", "agua", "sobrecalentado", "200", "300", "50"])
+    assert result.exit_code == 1 and "presión" in result.output
+    result = runner.invoke(app, ["table", "agua", "satT", "0", "10", "5", "T=3"])
+    assert result.exit_code == 1 and "Solo se admite P" in result.output

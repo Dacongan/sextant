@@ -94,6 +94,18 @@ sextant thermo R454B P=5                 # mezcla: T de burbuja, de rocío y des
 sextant thermo R134a T=0 x=0 --ref IIR   # otra referencia de entalpía
 ```
 
+Tablas como las de Çengel, con el rango y el paso que quieras (máximo 200 filas):
+
+```
+sextant table agua satT 0 100 10                    # saturación por temperatura (A-4)
+sextant table agua satP 1 10 1                      # saturación por presión (A-5)
+sextant table agua sobrecalentado 200 600 50 P=10   # vapor sobrecalentado (A-6)
+sextant table agua liquido 20 260 20 P=5MPa         # líquido comprimido (A-7)
+sextant tabla R134a satT -40 40 5                   # cualquier fluido (alias: tabla)
+```
+
+La fila «sat» es la de saturación a esa presión. En las mezclas con deslizamiento salen dos columnas, burbuja (f) y rocío (g), para la T o la P.
+
 - Propiedades que se pueden dar: `T P h s u v rho x` (dos para un estado, una para la saturación). El par T-u no se admite.
 - Sin unidad: T en °C, P en bar, h y u en kJ/kg, s en kJ/kg·K y v en m³/kg. Con unidad: `P=1MPa`, `T=573K`, `T=212F`, `s=7.12kJ/kg·K`. `C` y `F` son grados.
 - Cada tabla dice la referencia de entalpía y entropía. Los refrigerantes usan **ASHRAE** (h = 0 y s = 0 en el líquido saturado a −40 °C, como Çengel); se puede cambiar a IIR o NBP. El agua usa siempre la de IAPWS.
@@ -111,6 +123,8 @@ En Calc:
 | `sat("R134a", T=-10).vapor.h` | entalpía del vapor saturado |
 | `estado("R410A", P=10, T=40)` | cualquier fluido |
 | `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se arrastran) |
+| `tabla("agua", "satT", 0, 100, 10)` | tabla de saturación |
+| `ans.hg[3]` | un valor de la tabla anterior (columna `hg`, cuarta fila) |
 
 ## Desarrollo
 
