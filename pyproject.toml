@@ -12,11 +12,11 @@ license-files = ["LICENSE"]
 requires-python = ">=3.11"
 authors = [{ name = "David Conesa Pagán" }]
 dependencies = [
-    "textual>=0.80",
-    "typer>=0.12",
-    "rich>=13",
-    "sympy>=1.12",
-    "numpy>=1.26",
+    "textual>=8,<9",
+    "typer>=0.12,<1",
+    "rich>=13,<16",
+    "sympy>=1.12,<2",
+    "numpy>=1.26,<3",
 ]
 
 [project.optional-dependencies]
