@@ -1,0 +1,396 @@
+"""Propiedades termodinámicas con CoolProp: estados, saturación y campana.
+
+Funciones puras: no dibujan nada. La pestaña Termo usa dome(), isoline() y
+coords() para pintar los diagramas.
+
+CoolProp se importa en diferido (tarda ~1 s): la interfaz importa todos los
+módulos al abrirse.
+"""
+
+from functools import cache
+from types import SimpleNamespace
+
+from sextant.modules.units import Q_, quantity
+
+DIAGRAMS = ("T-s", "p-h", "P-v", "h-s")
+REFERENCES = ("ASHRAE", "IIR", "NBP")
+MIXTURE_WARNING = "aproximado (reglas de mezcla)"
+
+# Nombres en español. Los números R (R717, R744, R290...) ya los conoce CoolProp.
+ALIASES = {
+    "agua": "Water", "aire": "Air", "amoniaco": "Ammonia", "amoníaco": "Ammonia",
+    "nitrogeno": "Nitrogen", "nitrógeno": "Nitrogen", "oxigeno": "Oxygen",
+    "oxígeno": "Oxygen", "hidrogeno": "Hydrogen", "hidrógeno": "Hydrogen",
+    "helio": "Helium", "argon": "Argon", "argón": "Argon", "metano": "Methane",
+    "etano": "Ethane", "propano": "n-Propane", "butano": "n-Butane",
+    "isobutano": "IsoButane", "propileno": "Propylene", "etileno": "Ethylene",
+    "dioxido de carbono": "CarbonDioxide", "dióxido de carbono": "CarbonDioxide",
+}
+
+# Refrigerantes naturales. Junto con los que empiezan por R, usan la referencia elegida.
+NATURAL_REFRIGERANTS = ("Ammonia", "CarbonDioxide", "n-Propane", "IsoButane",
+                        "n-Butane", "Propylene")
+
+# Mezclas predefinidas que CoolProp 8 no consigue inicializar (comprobado; lo vigila un test).
+BROKEN_MIXTURES = {
+    "R401A", "R401B", "R401C", "R402A", "R402B", "R403A", "R403B", "R405A",
+    "R406A", "R408A", "R409A", "R409B", "R412A", "R413A", "R414A", "R414B",
+    "R416A", "R424A", "R426A", "R429A", "R435A", "R437A", "R438A", "R446A",
+    "R453A", "R458A", "R461A", "R468A", "R468B", "R468C", "R473A",
+}
+
+# Lo que puede dar el usuario: nombre → (clave de CoolProp, unidad SI, unidad por defecto).
+INPUTS = {
+    "T": ("T", "K", "degC"),
+    "P": ("P", "Pa", "bar"),
+    "h": ("H", "J/kg", "kJ/kg"),
+    "s": ("S", "J/(kg*K)", "kJ/(kg*K)"),
+    "u": ("U", "J/kg", "kJ/kg"),
+    "rho": ("D", "kg/m^3", "kg/m^3"),
+    "v": ("D", "m^3/kg", "m^3/kg"),  # se pasa a densidad: D = 1/v
+    "x": ("Q", None, None),
+}
+
+PHASES = {
+    "liquid": "líquido comprimido",
+    "gas": "vapor sobrecalentado",
+    "twophase": "mezcla saturada",
+    "supercritical": "fluido supercrítico",
+    "supercritical_gas": "gas supercrítico",
+    "supercritical_liquid": "líquido supercrítico",
+    "critical_point": "punto crítico",
+}
+
+
+def _cp():
+    """Módulo de CoolProp, importado la primera vez que hace falta."""
+    import CoolProp.CoolProp as CP
+
+    return CP
+
+
+def _key(name: str) -> str:
+    """Clave para comparar nombres: sin mayúsculas, espacios ni guiones."""
+    return name.upper().replace(" ", "").replace("-", "")
+
+
+@cache
+def _pure_fluids() -> list[str]:
+    return sorted(_cp().get_global_param_string("FluidsList").split(","), key=str.upper)
+
+
+@cache
+def _mixtures() -> list[str]:
+    """Mezclas de refrigerantes que funcionan y no tienen modelo propio."""
+    names = _cp().get_global_param_string("predefined_mixtures").split(",")
+    pure = {_key(f) for f in _pure_fluids()}
+    found = {n.rsplit(".", 1)[0].upper() for n in names if n.upper().startswith("R")}
+    return sorted(m for m in found if m not in BROKEN_MIXTURES and _key(m) not in pure)
+
+
+@cache
+def _lookup() -> dict[str, str]:
+    """Clave normalizada → nombre de CoolProp ("R454B.mix" en las mezclas)."""
+    CP = _cp()
+    table = {_key(m): m + ".mix" for m in _mixtures()}
+    for fluid in _pure_fluids():
+        for alias in CP.get_fluid_param_string(fluid, "aliases").split(","):
+            if alias:
+                table[_key(alias)] = fluid
+        table[_key(fluid)] = fluid
+    for alias, fluid in ALIASES.items():
+        table[_key(alias)] = fluid
+    return table
+
+
+def resolve(fluid: str) -> str:
+    """Nombre del usuario ("r134a", "amoniaco", "R454B") → nombre de CoolProp"""
+    key = _key(fluid)
+    if key in _lookup():
+        return _lookup()[key]
+    if key in BROKEN_MIXTURES:
+        raise ValueError(f"CoolProp no puede calcular la mezcla {fluid}")
+    raise ValueError(f"Fluido desconocido: {fluid}")
+
+
+def fluids() -> dict[str, list[str]]:
+    """Fluidos disponibles, por grupos"""
+    pure = _pure_fluids()
+    natural = [f for f in pure if f in NATURAL_REFRIGERANTS]
+    pseudo = [f for f in pure if f.startswith("R") and _cp().get_fluid_param_string(f, "formula") == "N/A"]
+    synthetic = [f for f in pure if f.startswith("R") and f not in pseudo]
+    used = {"Water", *natural, *pseudo, *synthetic}
+    return {
+        "Agua": ["Water"],
+        "Refrigerantes naturales": natural,
+        "Refrigerantes sintéticos": synthetic,
+        "Mezclas (modelo propio)": pseudo,
+        "Mezclas aproximadas (reglas de mezcla)": _mixtures(),
+        "Otros fluidos": [f for f in pure if f not in used],
+    }
+
+
+def _apply_reference(name: str, ref: str) -> str:
+    """Fija en CoolProp el estado de referencia y devuelve cuál se usa."""
+    if ref not in REFERENCES:
+        raise ValueError(f"Referencia desconocida: {ref}. Usa ASHRAE, IIR o NBP")
+    if name.endswith(".mix"):
+        return "CoolProp por defecto"
+    CP = _cp()
+    if name == "Water":
+        CP.set_reference_state(name, "DEF")
+        return "IAPWS"
+    if not (name.startswith("R") or name in NATURAL_REFRIGERANTS):
+        CP.set_reference_state(name, "DEF")
+        return "CoolProp por defecto"
+    try:
+        CP.set_reference_state(name, ref)
+        return ref
+    except ValueError:
+        CP.set_reference_state(name, "DEF")
+        return f"CoolProp por defecto ({ref} no aplicable)"
+
+
+def _to_coolprop(name: str, value) -> tuple[str, float]:
+    """Una propiedad del usuario → (clave de CoolProp, valor en SI)."""
+    if name not in INPUTS:
+        raise ValueError(f"Propiedad desconocida: {name}. Usa T, P, h, s, u, v, rho o x")
+    key, si_unit, default_unit = INPUTS[name]
+    if name == "x":
+        x = float(value)
+        if not 0 <= x <= 1:
+            raise ValueError("El título x va de 0 a 1")
+        return key, x
+    si = quantity(value, default_unit).to(si_unit).magnitude
+    return key, (1 / si if name == "v" else si)
+
+
+def _optional(CP, output: str, key1: str, value1: float, key2: str, value2: float, name: str):
+    """Propiedad que CoolProp puede no tener (transporte, mezclas): None si falla."""
+    try:
+        return CP.PropsSI(output, key1, value1, key2, value2, name)
+    except ValueError:
+        return None
+
+
+def state(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
+    """Estado de un fluido a partir de dos propiedades: T, P, h, s, u, v, rho o x"""
+    if len(props) != 2:
+        raise ValueError("Da exactamente dos propiedades, por ejemplo P=10 y T=300")
+    name = resolve(fluid)
+    (k1, v1), (k2, v2) = (_to_coolprop(n, v) for n, v in props.items())
+    if k1 == k2:
+        raise ValueError("Las dos propiedades deben ser distintas (v y rho son la misma)")
+    CP = _cp()
+    reference = _apply_reference(name, ref)
+
+    def get(output):
+        return CP.PropsSI(output, k1, v1, k2, v2, name)
+
+    try:
+        T, P, h, s, u, rho, x = (get(o) for o in ("T", "P", "H", "S", "U", "D", "Q"))
+    except ValueError as error:
+        raise ValueError(f"CoolProp no puede calcular ese estado ({error})") from None
+
+    two_phase = 0 <= x <= 1
+    if x == 0:
+        phase = "líquido saturado"
+    elif x == 1:
+        phase = "vapor saturado"
+    elif two_phase:
+        phase = PHASES["twophase"]
+    else:
+        try:
+            phase = PHASES.get(CP.PhaseSI(k1, v1, k2, v2, name), "desconocida")
+        except ValueError:
+            phase = "desconocida"
+
+    def extra(output):
+        """cp, cv, c y las de transporte no están definidas dentro de la campana."""
+        if 0 < x < 1:
+            return None
+        return _optional(CP, output, k1, v1, k2, v2, name)
+
+    cp, cv, c, mu, k, pr = (extra(o) for o in ("CPMASS", "CVMASS", "A", "V", "L", "Prandtl"))
+
+    def q(value, si_unit, unit):
+        return None if value is None else Q_(value, si_unit).to(unit)
+
+    return SimpleNamespace(
+        fluid=name.removesuffix(".mix"),
+        reference=reference,
+        warning=MIXTURE_WARNING if name.endswith(".mix") else None,
+        phase=phase,
+        T=Q_(T, "K").to("degC"),
+        P=Q_(P, "Pa").to("bar"),
+        h=Q_(h, "J/kg").to("kJ/kg"),
+        s=Q_(s, "J/(kg*K)").to("kJ/(kg*K)"),
+        u=Q_(u, "J/kg").to("kJ/kg"),
+        v=Q_(1 / rho, "m^3/kg"),
+        rho=Q_(rho, "kg/m^3"),
+        x=x if two_phase else None,
+        cp=q(cp, "J/(kg*K)", "kJ/(kg*K)"),
+        cv=q(cv, "J/(kg*K)", "kJ/(kg*K)"),
+        gamma=cp / cv if cp and cv else None,
+        c=q(c, "m/s", "m/s"),
+        mu=q(mu, "Pa*s", "Pa*s"),
+        k=q(k, "W/(m*K)", "W/(m*K)"),
+        Pr=pr,
+    )
+
+
+def saturation(fluid: str, ref: str = "ASHRAE", **prop) -> SimpleNamespace:
+    """Saturación a una T o una P: líquido (f), vapor (g), diferencias fg y σ"""
+    if len(prop) != 1 or next(iter(prop)) not in ("T", "P"):
+        raise ValueError("Da solo la temperatura o la presión, por ejemplo P=10")
+    (key, value), = prop.items()
+    try:
+        liquid = state(fluid, ref, x=0, **{key: value})
+        vapor = state(fluid, ref, x=1, **{key: value})
+    except ValueError as error:
+        raise ValueError(f"Sin saturación ahí: ¿por encima del punto crítico? ({error})") from None
+
+    name = resolve(fluid)
+    glide = vapor.T.to("K") - liquid.T.to("K")
+    sigma = _optional(_cp(), "I", "T", liquid.T.to("K").magnitude, "Q", 0, name)
+    return SimpleNamespace(
+        fluid=liquid.fluid,
+        reference=liquid.reference,
+        warning=liquid.warning,
+        liquid=liquid,
+        vapor=vapor,
+        hfg=vapor.h - liquid.h,
+        sfg=vapor.s - liquid.s,
+        ufg=vapor.u - liquid.u,
+        vfg=vapor.v - liquid.v,
+        # Deslizamiento de las mezclas: T de rocío − T de burbuja a la misma P (None si es puro).
+        glide=glide if key == "P" and abs(glide.magnitude) > 1e-6 else None,
+        sigma=None if sigma is None else Q_(sigma, "N/m"),
+    )
+
+
+# Diagramas: qué se pinta en cada eje (salidas de CoolProp) y su paso a unidades de usuario.
+AXES = {"T-s": ("S", "T"), "p-h": ("H", "P"), "P-v": ("D", "P"), "h-s": ("S", "H")}
+PLOT_UNITS = {
+    "S": lambda si: si / 1e3,      # kJ/(kg·K)
+    "H": lambda si: si / 1e3,      # kJ/kg
+    "T": lambda si: si - 273.15,   # °C
+    "P": lambda si: si / 1e5,      # bar
+    "D": lambda si: 1 / si,        # v en m³/kg
+}
+
+
+def _check_diagram(diagram: str) -> None:
+    if diagram not in DIAGRAMS:
+        raise ValueError(f"Diagrama desconocido: {diagram}. Usa {', '.join(DIAGRAMS)}")
+
+
+def _point(CP, diagram, key1, value1, key2, value2, name):
+    """(x, y) del diagrama en unidades de usuario, o None si CoolProp falla."""
+    try:
+        return tuple(PLOT_UNITS[o](CP.PropsSI(o, key1, value1, key2, value2, name))
+                     for o in AXES[diagram])
+    except ValueError:
+        return None
+
+
+def _limits(CP, name) -> tuple[float, float | None, float | None]:
+    """T mínima de los diagramas, T y P críticas (None si CoolProp no las da)."""
+    def get(prop) -> float | None:
+        try:
+            return CP.PropsSI(prop, name)
+        except ValueError:
+            return None
+
+    t_crit, p_crit = get("Tcrit"), get("pcrit")
+    t_low = CP.PropsSI("Tmin", name)
+    if t_crit:
+        t_low = max(t_low, 0.4 * t_crit)  # sin bajar hasta el punto triple de los gases
+    return t_low, t_crit, p_crit
+
+
+def dome(fluid: str, diagram: str, ref: str = "ASHRAE", n: int = 80) -> tuple[list, list]:
+    """Campana de saturación: puntos (x, y) del líquido y del vapor hasta el punto crítico"""
+    _check_diagram(diagram)
+    name = resolve(fluid)
+    CP = _cp()
+    _apply_reference(name, ref)
+    t_low, t_crit, p_crit = _limits(CP, name)
+    liquid, vapor = [], []
+
+    if name.endswith(".mix") or t_crit is None:
+        # Mezclas: se recorre la presión y se salta lo que CoolProp no resuelve.
+        p_low = CP.PropsSI("P", "T", t_low, "Q", 0, name)
+        p_high = 0.999 * (p_crit or 50 * p_low)
+        for i in range(n):
+            p = p_low * (p_high / p_low) ** (i / (n - 1))
+            for q, line in ((0, liquid), (1, vapor)):
+                point = _point(CP, diagram, "P", p, "Q", q, name)
+                if point:
+                    line.append(point)
+        return liquid, vapor
+
+    # Fluido puro: más puntos cerca del crítico, donde la campana se curva.
+    for i in range(n):
+        t = t_crit - (t_crit - t_low) * (1 - i / n) ** 2
+        for q, line in ((0, liquid), (1, vapor)):
+            point = _point(CP, diagram, "T", t, "Q", q, name)
+            if point:
+                line.append(point)
+    critical = _point(CP, diagram, "T", t_crit, "D", CP.PropsSI("rhocrit", name), name)
+    if critical:
+        liquid.append(critical)
+        vapor.append(critical)
+    return liquid, vapor
+
+
+def isoline(fluid: str, st: SimpleNamespace, diagram: str, ref: str = "ASHRAE", n: int = 80) -> list:
+    """Isobara (T-s, h-s) o isoterma (p-h, P-v) que pasa por el estado st"""
+    _check_diagram(diagram)
+    name = resolve(fluid)
+    CP = _cp()
+    _apply_reference(name, ref)
+    t_low, t_crit, p_crit = _limits(CP, name)
+    t_top = t_crit or 1.5 * t_low
+
+    if diagram in ("T-s", "h-s"):
+        fixed, fixed_value = "P", st.P.to("Pa").magnitude
+        varying = "T"
+        low, high = t_low, max(1.25 * t_top, 1.1 * st.T.to("K").magnitude)
+        values = [low + (high - low) * i / (n - 1) for i in range(n)]
+    else:
+        fixed, fixed_value = "T", st.T.to("K").magnitude
+        varying = "P"
+        low = CP.PropsSI("P", "T", t_low, "Q", 1, name)
+        high = max(3 * (p_crit or 1e7), 2 * st.P.to("Pa").magnitude)
+        values = [low * (high / low) ** (i / (n - 1)) for i in range(n)]
+
+    # (valor que varía, orden dentro de la campana, punto). Al subir T se pasa de
+    # líquido (x=0) a vapor (x=1); al subir P, al revés.
+    points = []
+    for value in values:
+        point = _point(CP, diagram, fixed, fixed_value, varying, value, name)
+        if point:
+            points.append((value, 0.5, point))
+    for q in (0, 1):
+        sat = _point(CP, diagram, fixed, fixed_value, "Q", q, name)
+        if sat:
+            sat_value = CP.PropsSI(varying, fixed, fixed_value, "Q", q, name)
+            order = q if varying == "T" else 1 - q
+            points.append((sat_value, order, sat))
+    points.sort(key=lambda item: (item[0], item[1]))
+    return [point for _, _, point in points]
+
+
+def coords(st: SimpleNamespace, diagram: str) -> tuple[float, float]:
+    """Posición (x, y) de un estado en el diagrama, en las unidades de los ejes"""
+    _check_diagram(diagram)
+    values = {
+        "S": st.s.to("kJ/(kg*K)").magnitude,
+        "H": st.h.to("kJ/kg").magnitude,
+        "T": st.T.to("degC").magnitude,
+        "P": st.P.to("bar").magnitude,
+        "D": st.v.to("m^3/kg").magnitude,
+    }
+    x_key, y_key = AXES[diagram]
+    return values[x_key], values[y_key]
