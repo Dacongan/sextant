@@ -1,0 +1,316 @@
+"""Psicrometría: aire húmedo con HAPropsSI de CoolProp, procesos y diagrama.
+
+Funciones puras: la pestaña Psicro solo dibuja lo que devuelven.
+
+Unidades sin indicar: T en °C, HR en %, W en kg de agua por kg de aire seco,
+h en kJ/kg de aire seco, v en m³/kg de aire seco y P en kPa (1 atm si no se da).
+Los caudales sin unidad son kg/s de aire seco; con unidad pueden ser
+volumétricos ("3000 m^3/h"), medidos a la entrada.
+"""
+
+from types import SimpleNamespace
+from typing import TYPE_CHECKING
+
+from sextant.modules.units import Q_, quantity
+
+if TYPE_CHECKING:
+    import pint
+
+# Lo que puede dar el usuario: nombre → (clave de HAPropsSI, unidad SI, unidad por defecto).
+INPUTS = {
+    "T": ("T", "K", "degC"),
+    "Twb": ("Twb", "K", "degC"),
+    "Tdp": ("Tdp", "K", "degC"),
+    "HR": ("R", None, None),      # en %, a HAPropsSI va de 0 a 1
+    "W": ("W", "kg/kg", "kg/kg"),
+    "h": ("H", "J/kg", "kJ/kg"),
+    "v": ("V", "m^3/kg", "m^3/kg"),
+}
+# Pares que HAPropsSI no resuelve (Tdp y W son en realidad el mismo dato).
+UNSUPPORTED = [{"Twb", "h"}, {"Twb", "v"}, {"h", "v"}, {"Tdp", "W"}]
+ATMOSPHERE = "101.325 kPa"
+
+
+def _ha():
+    """HAPropsSI de CoolProp, importado la primera vez que hace falta."""
+    from CoolProp.HumidAirProp import HAPropsSI
+
+    return HAPropsSI
+
+
+def pressure_at(altitude) -> "pint.Quantity":
+    """Presión de la atmósfera estándar a una altitud (m), según ASHRAE Fundamentals"""
+    z = quantity(altitude, "m").to("m").magnitude
+    return Q_(101.325 * (1 - 2.25577e-5 * z) ** 5.2559, "kPa")
+
+
+def _pressure(P, altitude) -> float:
+    """Presión en Pa a partir de P o de la altitud (1 atm si no se da ninguna)."""
+    if P is not None and altitude is not None:
+        raise ValueError("Da la presión o la altitud, no las dos")
+    if altitude is not None:
+        return pressure_at(altitude).to("Pa").magnitude
+    return quantity(ATMOSPHERE if P is None else P, "kPa").to("Pa").magnitude
+
+
+def _to_coolprop(name: str, value) -> tuple[str, float]:
+    """Una propiedad del usuario → (clave de HAPropsSI, valor en SI)."""
+    if name not in INPUTS:
+        raise ValueError(f"Propiedad desconocida: {name}. Usa T, Twb, Tdp, HR, W, h o v")
+    key, si_unit, default_unit = INPUTS[name]
+    if name == "HR":
+        hr = float(str(value).strip().rstrip("%"))
+        if not 0 <= hr <= 100:
+            raise ValueError("La humedad relativa va de 0 a 100 %")
+        return key, hr / 100
+    return key, quantity(value, default_unit).to(si_unit).magnitude
+
+
+def air(P=None, altitude=None, **props) -> SimpleNamespace:
+    """Estado del aire húmedo con dos datos: T, Twb, Tdp, HR, W, h o v"""
+    if len(props) != 2:
+        raise ValueError("Da exactamente dos datos, por ejemplo T=25 y HR=50")
+    if set(props) in UNSUPPORTED:
+        raise ValueError(f"CoolProp no admite el par {' y '.join(props)}: usa otro dato")
+    p = _pressure(P, altitude)
+    (k1, v1), (k2, v2) = (_to_coolprop(n, v) for n, v in props.items())
+    HA = _ha()
+
+    def get(output):
+        return HA(output, "P", p, k1, v1, k2, v2)
+
+    try:
+        T, Twb, Tdp, R, W, h, v, rho_inv = (
+            get(o) for o in ("T", "Twb", "Tdp", "R", "W", "H", "V", "Vha"))
+        Ws = HA("W", "P", p, "T", T, "R", 1)
+        cp, mu, k, pw = (get(o) for o in ("cp", "mu", "k", "P_w"))
+    except ValueError as error:
+        raise ValueError("CoolProp no puede calcular ese estado: ¿lleva más agua de la que "
+                         f"admite el aire (HR > 100 %)? ({error})") from None
+    if R > 1 + 1e-6:
+        raise ValueError(f"Ese estado tiene HR = {100 * R:.1f} %: el aire no admite tanta agua")
+
+    return SimpleNamespace(
+        P=Q_(p, "Pa").to("kPa"),
+        T=Q_(T, "K").to("degC"),
+        Twb=Q_(Twb, "K").to("degC"),
+        Tdp=Q_(Tdp, "K").to("degC"),
+        HR=100 * R,               # %
+        W=W,                      # kg de agua / kg de aire seco
+        Ws=Ws,                    # W del aire saturado a la misma T
+        sat_degree=W / Ws,        # grado de saturación μ
+        pv=Q_(pw, "Pa").to("kPa"),
+        h=Q_(h, "J/kg").to("kJ/kg"),
+        v=Q_(v, "m^3/kg"),
+        rho=Q_(1 / rho_inv, "kg/m^3"),   # aire húmedo
+        cp=Q_(cp, "J/(kg*K)").to("kJ/(kg*K)"),
+        mu=Q_(mu, "Pa*s"),
+        k=Q_(k, "W/(m*K)"),
+    )
+
+
+# --- Procesos ---
+
+def _same(state: SimpleNamespace, **props) -> SimpleNamespace:
+    """Otro estado a la misma presión que state."""
+    return air(P=state.P, **props)
+
+
+def _dry_air_flow(flow, inlet: SimpleNamespace) -> float:
+    """Caudal de aire seco en kg/s: másico (kg/s, kg/h) o volumétrico a la entrada (m³/h)."""
+    try:
+        return quantity(flow, "kg/s").to("kg/s").magnitude
+    except ValueError:
+        pass
+    try:
+        return (quantity(flow, "m^3/s") / inlet.v).to("kg/s").magnitude
+    except ValueError:
+        raise ValueError("El caudal va en kg/s (aire seco) o en m³/h (a la entrada)") from None
+
+
+def _liquid_water_h(T) -> float:
+    """Entalpía del agua líquida saturada a T, en J/kg (condensado o agua pulverizada)."""
+    from CoolProp.CoolProp import PropsSI
+
+    return PropsSI("H", "T", T.to("K").magnitude, "Q", 0, "Water")
+
+
+def process(inlet: SimpleNamespace, outlet: SimpleNamespace, flow, water_h=None) -> SimpleNamespace:
+    """Balance entre dos estados: Q sensible, latente y total, agua y SHF"""
+    m = _dry_air_flow(flow, inlet)
+    h1, h2 = inlet.h.to("J/kg").magnitude, outlet.h.to("J/kg").magnitude
+    # Sensible: cambio de T con W fija. Latente: cambio de W con T fija. El punto
+    # intermedio va a la T más alta con la W del estado más frío, para no pasar del 100 %.
+    if outlet.T >= inlet.T:
+        h_mid = _same(inlet, T=outlet.T, W=inlet.W).h.to("J/kg").magnitude
+        Qs, Ql = m * (h_mid - h1), m * (h2 - h_mid)
+    else:
+        h_mid = _same(inlet, T=inlet.T, W=outlet.W).h.to("J/kg").magnitude
+        Ql, Qs = m * (h_mid - h1), m * (h2 - h_mid)
+    water = m * (outlet.W - inlet.W)      # kg/s: + añadida, − condensada
+    hw = _liquid_water_h(outlet.T) if water_h is None else water_h
+    Q = m * (h2 - h1) - water * hw         # el agua que entra o sale también lleva energía
+    return SimpleNamespace(
+        inlet=inlet,
+        outlet=outlet,
+        m_da=Q_(m, "kg/s"),
+        V_in=Q_(m * inlet.v.magnitude, "m^3/s").to("m^3/h"),
+        Qs=Q_(Qs, "W").to("kW"),
+        Ql=Q_(Ql, "W").to("kW"),
+        Q=Q_(Q, "W").to("kW"),
+        water=Q_(water, "kg/s").to("kg/h"),
+        SHF=Qs / (Qs + Ql) if abs(Qs + Ql) > 1e-9 else None,
+    )
+
+
+def sensible(inlet: SimpleNamespace, flow, T) -> SimpleNamespace:
+    """Calentamiento o enfriamiento sensible (W constante) hasta la temperatura T"""
+    if quantity(T, "degC").to("K") < inlet.Tdp.to("K"):
+        raise ValueError("Por debajo del punto de rocío condensa: usa cooling_coil")
+    return process(inlet, _same(inlet, T=T, W=inlet.W), flow)
+
+
+def cooling_coil(inlet: SimpleNamespace, flow, adp, bypass: float) -> SimpleNamespace:
+    """Batería de frío con deshumidificación: punto de rocío del aparato (ADP) y factor de bypass"""
+    if not 0 <= bypass < 1:
+        raise ValueError("El factor de bypass va de 0 a 1")
+    surface = _same(inlet, T=adp, HR=100)
+    # La salida está en la recta entre la superficie (ADP) y la entrada.
+    W = surface.W + bypass * (inlet.W - surface.W)
+    h = surface.h + bypass * (inlet.h - surface.h)
+    result = process(inlet, _same(inlet, W=W, h=h), flow)
+    result.adp = surface
+    return result
+
+
+def steam(inlet: SimpleNamespace, flow, HR=None, W=None, T_steam=100) -> SimpleNamespace:
+    """Humidificación con vapor saturado (a T_steam, 100 °C por defecto) hasta HR o W"""
+    if HR is not None and W is not None:
+        raise ValueError("Da la humedad de salida: HR o W (solo una)")
+    from CoolProp.CoolProp import PropsSI
+
+    hg = PropsSI("H", "T", quantity(T_steam, "degC").to("K").magnitude, "Q", 1, "Water")
+    # Balance de energía: h2 = h1 + (W2 − W1)·hg. Se busca la T a la que se cumple con la HR pedida.
+    h1 = inlet.h.to("J/kg").magnitude
+    if W is not None:
+        W2 = quantity(W, "kg/kg").to("kg/kg").magnitude
+        outlet = _same(inlet, W=W2, h=Q_(h1 + (W2 - inlet.W) * hg, "J/kg"))
+    elif HR is not None:
+        outlet = _steam_outlet(inlet, float(HR), hg)
+    else:
+        raise ValueError("Da la humedad de salida: HR o W")
+    return process(inlet, outlet, flow, water_h=hg)
+
+
+def _steam_outlet(inlet: SimpleNamespace, HR: float, hg: float) -> SimpleNamespace:
+    """Estado tras inyectar vapor hasta HR: bisección en W (la T sube muy poco)."""
+    h1 = inlet.h.to("J/kg").magnitude
+
+    def after(W2):
+        return _same(inlet, W=W2, h=Q_(h1 + (W2 - inlet.W) * hg, "J/kg"))
+
+    low, high = inlet.W, _same(inlet, T=inlet.T.magnitude + 30, HR=100).W
+    for _ in range(60):
+        W2 = (low + high) / 2
+        try:
+            too_wet = after(W2).HR > HR
+        except ValueError:   # sobresaturado: CoolProp no lo admite
+            too_wet = True
+        low, high = (low, W2) if too_wet else (W2, high)
+    return after(low)
+
+
+def evaporative(inlet: SimpleNamespace, flow, efficiency=None, HR=None) -> SimpleNamespace:
+    """Enfriamiento evaporativo (T húmeda constante) por eficiencia (0-1) o hasta una HR"""
+    if efficiency is not None and HR is not None:
+        raise ValueError("Da la eficiencia o la HR de salida (solo una)")
+    if HR is not None:
+        outlet = _same(inlet, Twb=inlet.Twb, HR=HR)
+    elif efficiency is None:
+        raise ValueError("Da la eficiencia o la HR de salida")
+    else:
+        if not 0 <= efficiency <= 1:
+            raise ValueError("La eficiencia va de 0 a 1")
+        T1, Twb = inlet.T.to("K").magnitude, inlet.Twb.to("K").magnitude
+        outlet = _same(inlet, Twb=inlet.Twb, T=Q_(T1 - efficiency * (T1 - Twb), "K"))
+    return process(inlet, outlet, flow)
+
+
+def mix(a: SimpleNamespace, flow_a, b: SimpleNamespace, flow_b) -> SimpleNamespace:
+    """Mezcla adiabática de dos corrientes de aire"""
+    if abs((a.P - b.P).to("kPa").magnitude) > 1e-6:
+        raise ValueError("Las dos corrientes deben estar a la misma presión")
+    ma, mb = _dry_air_flow(flow_a, a), _dry_air_flow(flow_b, b)
+    m = ma + mb
+    W = (ma * a.W + mb * b.W) / m
+    h = (ma * a.h + mb * b.h) / m
+    outlet = _same(a, W=W, h=h)
+    return SimpleNamespace(
+        outlet=outlet,
+        m_da=Q_(m, "kg/s"),
+        V_out=Q_(m * outlet.v.magnitude, "m^3/s").to("m^3/h"),
+        fraction_a=ma / m,
+    )
+
+
+def shf_line(room: SimpleNamespace, shf: float, T) -> SimpleNamespace:
+    """Estado de la recta de factor de calor sensible del local a la temperatura T"""
+    if not 0 < shf <= 1:
+        raise ValueError("El factor de calor sensible va de 0 a 1")
+    # Desde el local: primero solo sensible hasta T (W fijo) y luego latente a T,
+    # de modo que (sensible) / (total) = SHF.
+    sensible_only = _same(room, T=T, W=room.W)
+    h = room.h - (room.h - sensible_only.h) / shf
+    return _same(room, T=T, h=h)
+
+
+def supply(room: SimpleNamespace, Qs, Ql, T) -> SimpleNamespace:
+    """Aire de impulsión a T para vencer las cargas sensible Qs y latente Ql de un local"""
+    qs, ql = quantity(Qs, "kW").to("W").magnitude, quantity(Ql, "kW").to("W").magnitude
+    if qs <= 0:
+        raise ValueError("La carga sensible debe ser positiva (local que hay que enfriar)")
+    shf = qs / (qs + ql)
+    state = shf_line(room, shf, T)
+    m = (qs + ql) / (room.h - state.h).to("J/kg").magnitude
+    return SimpleNamespace(
+        supply=state,
+        room=room,
+        SHF=shf,
+        m_da=Q_(m, "kg/s"),
+        V_supply=Q_(m * state.v.magnitude, "m^3/s").to("m^3/h"),
+    )
+
+
+# --- Diagrama psicrométrico ---
+
+def chart(P=None, altitude=None, T_min: float = -10, T_max: float = 50,
+          W_max: float = 30) -> dict[str, list]:
+    """Líneas del diagrama psicrométrico: puntos (T en °C, W en g/kg) de HR, h, Twb y v"""
+    p = _pressure(P, altitude)
+    HA = _ha()
+    temps = [T_min + i for i in range(int(T_max - T_min) + 1)]
+
+    def line(key, value):
+        """Puntos de una línea con key=value fija, dentro del diagrama y sin pasar del 100 %."""
+        points = []
+        for t in temps:
+            try:
+                T = t + 273.15
+                W = HA("W", "P", p, "T", T, key, value)
+                if 0 <= W * 1000 <= W_max and HA("R", "P", p, "T", T, "W", W) <= 1 + 1e-9:
+                    points.append((t, W * 1000))
+            except ValueError:
+                continue
+        return points
+
+    return {
+        "HR": [(f"{hr} %", line("R", hr / 100)) for hr in range(10, 101, 10)],
+        "h": [(f"{h} kJ/kg", line("H", h * 1000)) for h in range(0, 121, 10)],
+        "Twb": [(f"{t} °C", line("Twb", t + 273.15)) for t in range(-10, 36, 5)],
+        "v": [(f"{v:.2f} m³/kg", line("V", v)) for v in (0.76, 0.80, 0.84, 0.88, 0.92, 0.96)],
+    }
+
+
+def chart_point(state: SimpleNamespace) -> tuple[float, float]:
+    """Posición de un estado en el diagrama: (T en °C, W en g/kg)"""
+    return state.T.to("degC").magnitude, state.W * 1000
