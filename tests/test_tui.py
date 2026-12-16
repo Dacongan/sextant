@@ -4,7 +4,7 @@ import pytest
 
 from textual.widgets import Input, RichLog, Static, TabbedContent, Tabs
 
-from sextant.modules import phasors
+from sextant.modules import odes, phasors
 from sextant.tui.app import SextantApp
 from sextant.tui.module_tab import FunctionForm, public_functions
 
@@ -82,6 +82,24 @@ def test_var_args_form_accepts_comma_list():
             await pilot.pause()
             assert str(form.query_one(".result", Static).render()) == "5"
             assert app.session["ans"] == 5
+
+    run(test)
+
+
+def test_str_params_take_raw_text():
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            await pilot.click("#--content-tab-odes")
+            await pilot.pause()
+            form = next(f for f in app.query(FunctionForm) if f.func is odes.solve_ode)
+            eq, ics = form.query(Input)
+            eq.value = "y'' + 4*y = 0"
+            ics.value = '"y(0)=1, y\'(0)=0"'
+            form.calculate()
+            await pilot.pause()
+            assert not form.query_one(".result", Static).has_class("error")
+            assert str(app.session["ans"]) == "Eq(y(x), cos(2*x))"
 
     run(test)
 

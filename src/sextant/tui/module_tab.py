@@ -2,7 +2,8 @@
 
 Por cada función: su docstring como título, un Input por parámetro, un botón
 y el resultado. Lo que se escribe en cada Input se evalúa como en Calc, así que
-vale "3+4j", "rect(10, -30)" o una variable de la sesión.
+vale "3+4j", "rect(10, -30)" o una variable de la sesión. Los parámetros de tipo
+str reciben el texto tal cual (por ejemplo, la EDO "y'' + 4*y = 0").
 """
 
 import inspect
@@ -26,6 +27,8 @@ def public_functions(module) -> list:
 
 def _placeholder(param: inspect.Parameter) -> str:
     """Texto de ayuda del Input: nombre y tipo del parámetro."""
+    if param.annotation is str:
+        return f"{param.name}  (texto)"
     hint = param.annotation
     hint = "" if hint is inspect.Parameter.empty else getattr(hint, "__name__", str(hint))
     if param.kind is inspect.Parameter.VAR_POSITIONAL:
@@ -78,7 +81,12 @@ class FunctionForm(Vertical):
         args = []
         for param, box in zip(self.params, self.query(Input)):
             text = box.value.strip()
-            if param.kind is inspect.Parameter.VAR_POSITIONAL:
+            if param.annotation is str and text:
+                # Texto tal cual; si lo ponen entre comillas, se quitan.
+                if len(text) >= 2 and text[0] == text[-1] and text[0] in "'\"":
+                    text = text[1:-1]
+                args.append(text)
+            elif param.kind is inspect.Parameter.VAR_POSITIONAL:
                 if text:
                     args.extend(evaluate(f"({text},)", session))
             elif text:
