@@ -17,7 +17,7 @@ import math
 import re
 
 from sextant.format import is_sympy
-from sextant.modules import calculus, odes, phasors, psychro, systems, thermo
+from sextant.modules import calculus, odes, phasors, plot, psychro, systems, thermo
 
 
 def water(**props):
@@ -47,6 +47,7 @@ SHORTCUTS = {
     "edo": odes.solve_ode, "euler": odes.explicit_euler, "euler_exp": odes.explicit_euler,
     "euler_imp": odes.implicit_euler, "heun": odes.heun,
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
+    "plot": plot.plot,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".

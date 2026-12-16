@@ -15,6 +15,7 @@ app = typer.Typer(
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
+        '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
         f"{SIGNATURE}"
     ),
     add_completion=False,
@@ -61,6 +62,33 @@ def calc(expr: str = typer.Argument(..., help="Expresión a evaluar, entre comil
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
     console.print(format_result(value), markup=False)
+
+
+
+@app.command(
+    context_settings={"ignore_unknown_options": True},
+    epilog=(
+        "Ejemplos:\n\n"
+        '  sextant plot "sin(x), cos(x), (x, 0, 2*pi)"\n\n'
+        '  sextant plot "sin(x)*cos(y), (x, -3, 3), (y, -3, 3)"   (3D: gira con las flechas)\n\n'
+        '  sextant plot "rk4(x+y, 0, 1, 0.1, 1), euler(x+y, 0, 1, 0.1, 1)"\n\n'
+        "En el visor: ←→ azimut, ↑↓ elevación (Mayús: de 1° en 1°), r vista clásica,\n"
+        "e exportar a PDF/SVG/PNG con la vista que se ve, Esc salir.\n\n"
+        'Sin visor, en texto: sextant calc "plot(sin(x), (x, 0, 2*pi))"'
+    ),
+)
+def plot(args: str = typer.Argument(..., help="Lo que va dentro de plot(...), entre comillas.")) -> None:
+    """Abre una gráfica 2D o 3D en el visor; en 3D se gira con el teclado."""
+    from sextant.evaluator import evaluate
+
+    try:
+        value = evaluate(f"plot({args})", {})
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    from sextant.tui.plot_view import PlotApp
+
+    PlotApp(value).run()
 
 
 def _thermo_table(result):

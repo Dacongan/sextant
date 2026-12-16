@@ -175,3 +175,12 @@ def test_ode_shortcuts():
         result = calc(f"{name}(x+y, 0, 1, 0.1, 0.3)")
         expected = method(calc("x+y"), 0, 1, 0.1, 0.3)
         assert [row[2] for row in result.rows] == pytest.approx([row[2] for row in expected.rows])
+
+
+def test_plot_shortcut(tmp_path):
+    p = calc("plot(sin(x), (x, 0, 2*pi))")
+    assert p.dim == 2 and p.series[0].label == "sin(x)"
+    p = calc(f"plot(x*y, (x, 0, 1), (y, 0, 1), view=(20, 45), file='{tmp_path / 'g.pdf'}')")
+    assert p.dim == 3 and p.view == (20, 45) and (tmp_path / "g.pdf").exists()
+    p = calc("plot(rk4(x+y, 0, 1, 0.1, 1), euler(x+y, 0, 1, 0.1, 1))")
+    assert [s.label for s in p.series][:1] == ["RK4"]

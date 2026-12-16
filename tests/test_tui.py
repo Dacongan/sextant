@@ -327,3 +327,61 @@ def test_command_palette_has_one_entry_per_tab():
             assert app.query_one(TabbedContent).active == "psychro"
 
     run(test)
+
+
+def test_calc_opens_plot_viewer_and_turns_3d(tmp_path):
+    from textual_plotext import PlotextPlot
+
+    from sextant.tui.plot_view import PlotScreen
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(100, 40)) as pilot:
+            await pilot.press(*"plot(x*y, (x, -1, 1), (y, -1, 1))", "enter")
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, PlotScreen) and screen.view == (30, -60)
+            assert "Gráfica 3D: x*y" in log_text(app)
+            assert screen.query_one(PlotextPlot)
+
+            await pilot.press("left", "left", "up", "shift+right")
+            assert screen.view == (40, -79)
+            await pilot.press("r")
+            assert screen.view == (30, -60)
+
+            await pilot.press("down", "e")
+            box = screen.query_one(Input)
+            assert box.has_class("visible") and box.value == "grafica.pdf"
+            box.value = str(tmp_path / "vista.svg")
+            await pilot.press("enter")
+            await pilot.pause()
+            assert (tmp_path / "vista.svg").exists() and not box.has_class("visible")
+
+            await pilot.press("escape")
+            await pilot.pause()
+            assert not isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
+def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
+    from sextant.tui.plot_view import PlotScreen
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(100, 40)) as pilot:
+            await pilot.press(*"plot(sin(x), (x, 0, 3))", "enter")
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, PlotScreen) and screen.view is None
+            await pilot.press("left", "e")
+            box = screen.query_one(Input)
+            box.value = "mal.jpg"
+            await pilot.press("enter")
+            await pilot.pause()
+            assert "Formato" in str(screen.message) and box.has_class("visible")
+            await pilot.press("escape", "escape")
+            await pilot.pause()
+            assert not isinstance(app.screen, PlotScreen)
+
+    run(test)

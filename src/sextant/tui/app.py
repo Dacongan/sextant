@@ -108,6 +108,16 @@ class CalcTab(Vertical):
         except Exception as error:
             log.write(Text(f"Error: {error}", style=RED))
             return
+        from sextant.tui.plot_view import PlotScreen, is_plot
+
+        if is_plot(result):
+            # La gráfica se abre en el visor; en el historial queda una línea.
+            names = ", ".join(s.label for s in result.series)
+            saved = f" · guardada en {result.file}" if result.file else ""
+            log.write(Text(f"Gráfica {result.dim}D: {names}{saved}  (ans la vuelve a abrir)",
+                           style=GREEN))
+            self.app.push_screen(PlotScreen(result))
+            return
         log.write(Text(format_result(result), style=GREEN))
 
     def action_history(self, step: int) -> None:

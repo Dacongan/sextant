@@ -112,3 +112,13 @@ def test_version_shows_author():
         assert __version__ in result.output and AUTHOR in result.output
         assert "github.com/Dacongan" in result.output
     assert AUTHOR in runner.invoke(app, ["--help"]).output
+
+
+def test_calc_plot_as_text():
+    result = runner.invoke(app, ["calc", "plot(-x**2, (x, -1, 1))"])
+    assert result.exit_code == 0 and "-x**2" in result.output
+
+
+def test_plot_command_error():
+    result = runner.invoke(app, ["plot", "x+y+z"])
+    assert result.exit_code != 0 and "Demasiadas variables" in result.output
