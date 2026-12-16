@@ -7,6 +7,7 @@ from functools import lru_cache
 
 from rich.text import Text
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.suggester import SuggestFromList
 from textual.widgets import (
@@ -70,6 +71,8 @@ class ThermoTab(Horizontal):
     ThermoTab DataTable { height: 1fr; background: $background; }
     ThermoTab #hint { color: $secondary; padding: 0 1; }
     """
+
+    BINDINGS = [Binding("e", "export", "Exportar diagrama")]
 
     def __init__(self) -> None:
         super().__init__()
@@ -193,6 +196,24 @@ class ThermoTab(Horizontal):
         sheet = self.app.query_one("SheetTab")
         name = sheet.add_line("e", self.current["n"], sheet_call(self.current), "Termo")
         self.show_message(f"{name} → Hoja (usa {name}.h, {name}.s...)", "active")
+
+    def action_export(self) -> None:
+        """e: abre el diagrama en el visor, con los estados del mismo fluido, para exportarlo."""
+        if self.current is None:
+            self.show_message("Calcula un estado antes de exportar el diagrama", "error")
+            return
+        fluid, ref = self.current["result"].fluid, self.current["ref"]
+        states = [e["result"] for e in self.history
+                  if e["result"].fluid == fluid and e["ref"] == ref]
+        try:
+            plot = thermo.diagram(states, self.diagram)
+        except ValueError as error:
+            self.show_message(f"Error: {error}", "error")
+            return
+        from sextant.tui.plot_view import PlotScreen
+
+        name = self.diagram.replace("-", "").lower() + ".pdf"   # ts.pdf, ph.pdf...
+        self.app.push_screen(PlotScreen(plot, file_name=name, ask_file=True))
 
     def draw(self) -> None:
         """Campana, isolínea del estado activo y estados del historial del mismo fluido."""

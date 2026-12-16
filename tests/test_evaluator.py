@@ -199,6 +199,24 @@ def test_plot_shortcut(tmp_path):
     assert [s.label for s in p.series][:1] == ["RK4"]
 
 
+def test_diagram_shortcut(tmp_path):
+    s = {}
+    calc("e1 = agua(P=10, T=300)", s)
+    calc("e2 = sat(P=1)", s)
+    d = calc("diagrama(e1, e2, 'p-h')", s)
+    assert d.yscale == "log" and len(d.series[-1].xs) == 3   # sat cuenta como dos
+    assert calc("diagrama(e1)", s).title.startswith("Water · T-s")
+    calc("a1 = aire(T=30, HR=50)", s)
+    calc("a2 = aire(T=14, HR=95)", s)
+    d = calc(f"diagrama(a1, a2, join=False, file='{tmp_path / 'carta.pdf'}')", s)
+    assert d.title.startswith("Diagrama psicrométrico") and (tmp_path / "carta.pdf").exists()
+    assert not [x for x in d.series if x.style == "main"]
+    with pytest.raises(ValueError, match="Termo y de Psicro"):
+        calc("diagrama(e1, a1)", s)
+    with pytest.raises(ValueError, match="no tiene tipos"):
+        calc("diagrama(a1, 'T-s')", s)
+
+
 def test_reserved_names():
     from sextant.evaluator import reserved_names
 

@@ -30,6 +30,23 @@ def sat(fluid: str = "Water", ref: str = "ASHRAE", **prop):
     return thermo.saturation(fluid, ref, **prop)
 
 
+def diagram(*items, file: str = "", join: bool = True):
+    """diagrama(e1, e2, 'p-h') de Termo o diagrama(a1, a2) psicrométrico; file='d.pdf' lo exporta"""
+    kinds = [i for i in items if isinstance(i, str)]
+    states = [s for i in items if not isinstance(i, str)
+              for s in (i if isinstance(i, (list, tuple)) else [i])]
+    air = [hasattr(s, "Twb") for s in states]
+    if any(air) and not all(air):
+        raise ValueError("Mezclas estados de Termo y de Psicro: van en diagramas distintos")
+    if len(kinds) > 1:
+        raise ValueError(f"Da un solo tipo de diagrama, no {', '.join(kinds)}")
+    if states and all(air):
+        if kinds:
+            raise ValueError("El diagrama psicrométrico no tiene tipos: diagrama(a1, a2)")
+        return psychro.diagram(states, join=join, file=file)
+    return thermo.diagram(states, kinds[0] if kinds else "T-s", file=file)
+
+
 # Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
 SHORTCUTS = {
     "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
@@ -49,7 +66,7 @@ SHORTCUTS = {
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
     "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
     "rk4_sis": odes.rk4_system,
-    "plot": plot.plot,
+    "plot": plot.plot, "diagrama": diagram,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
 }

@@ -7,6 +7,7 @@ from functools import lru_cache
 
 from rich.text import Text
 from textual.app import ComposeResult
+from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Checkbox, DataTable, Input, Label, OptionList, Static
 from textual_plotext import PlotextPlot
@@ -52,6 +53,8 @@ class PsychroTab(Horizontal):
     PsychroTab DataTable { height: 1fr; background: $background; }
     PsychroTab #psychro-process { padding: 0 1; height: auto; }
     """
+
+    BINDINGS = [Binding("e", "export", "Exportar diagrama")]
 
     def __init__(self) -> None:
         super().__init__()
@@ -142,6 +145,23 @@ class PsychroTab(Horizontal):
             table.add_row(label, value, unit, key=attr)
         self.query_one("#psychro-process", Static).update(self.process_text(entry))
         self.draw()
+
+    def action_export(self) -> None:
+        """e: abre la carta en el visor, con los estados a la misma presión, para exportarla."""
+        if self.current is None:
+            self.show_message("Calcula un estado antes de exportar el diagrama", "error")
+            return
+        P = self.current["state"].P
+        states = [e["state"] for e in self.history
+                  if abs((e["state"].P - P).to("Pa").magnitude) < 1e-3]
+        try:
+            plot = psychro.diagram(states)
+        except ValueError as error:
+            self.show_message(f"Error: {error}", "error")
+            return
+        from sextant.tui.plot_view import PlotScreen
+
+        self.app.push_screen(PlotScreen(plot, file_name="carta.pdf", ask_file=True))
 
     def previous(self, entry: dict) -> dict | None:
         """Estado anterior del historial a la misma presión (el proceso parte de él)."""

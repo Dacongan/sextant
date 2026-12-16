@@ -164,11 +164,28 @@ def _thermo_table(result):
     return table
 
 
+def _show_diagram(make) -> None:
+    """Con --file guarda el diagrama y dice dónde; si no, lo abre en el visor."""
+    try:
+        plot = make()
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    if plot.file:
+        console.print(f"Diagrama guardado en {plot.file}", markup=False)
+        return
+    from sextant.tui.plot_view import PlotApp
+
+    PlotApp(plot, session_theme).run()
+
+
 def thermo(
     fluid: str = typer.Argument(None, help="Fluido: agua, R134a, amoniaco, R454B…"),
     props: list[str] = typer.Argument(None, help="Propiedades: P=10bar T=300C. Con una sola, saturación."),
     ref: str = typer.Option("ASHRAE", "--ref", help="Referencia de refrigerantes: ASHRAE, IIR o NBP."),
     show_list: bool = typer.Option(False, "--lista", help="Muestra los fluidos disponibles."),
+    diagram: str = typer.Option(None, "--diagram", help="Abre el diagrama T-s, p-h, P-v o h-s en el visor."),
+    file: str = typer.Option("", "--file", help="Exporta el diagrama a PDF, SVG o PNG (T-s si no se dice)."),
 ) -> None:
     """Estado o saturación de un fluido. Sin argumentos abre la pestaña Termo."""
     from sextant.evaluator import parse_assignments
@@ -194,6 +211,8 @@ def thermo(
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
     console.print(_thermo_table(result))
+    if diagram or file:
+        _show_diagram(lambda: th.diagram(result, diagram or "T-s", file=file))
 
 
 THERMO_EXAMPLES = (
@@ -204,6 +223,8 @@ THERMO_EXAMPLES = (
     "  sextant thermo R454B T=-10              mezcla: T de burbuja y de rocío\n\n"
     "  sextant thermo R134a T=0 x=0 --ref IIR  otra referencia\n\n"
     "  sextant thermo --lista                  fluidos disponibles\n\n"
+    "  sextant thermo agua P=10 T=300 --diagram p-h         diagrama en el visor\n\n"
+    "  sextant thermo agua P=10 T=300 --file ts.pdf         diagrama T-s a PDF\n\n"
     "Sin unidad: T en °C, P en bar, h y u en kJ/kg, s en kJ/kg·K, v en m³/kg."
 )
 NEGATIVE_VALUES = {"ignore_unknown_options": True}   # T=-10 no es una opción
@@ -253,6 +274,8 @@ app.command("tabla", hidden=True, context_settings=NEGATIVE_VALUES, epilog=TABLE
 
 def psychro(
     props: list[str] = typer.Argument(None, help="Dos datos: T=25 HR=50. Opcional: P=95kPa o altitud=1500."),
+    diagram: bool = typer.Option(False, "--diagram", help="Abre el diagrama psicrométrico en el visor."),
+    file: str = typer.Option("", "--file", help="Exporta el diagrama psicrométrico a PDF, SVG o PNG."),
 ) -> None:
     """Estado del aire húmedo. Sin argumentos abre la pestaña Psicro."""
     from sextant.evaluator import parse_assignments
@@ -273,6 +296,8 @@ def psychro(
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
     console.print(format_result(state), markup=False)
+    if diagram or file:
+        _show_diagram(lambda: ps.diagram(state, file=file))
 
 
 PSYCHRO_EXAMPLES = (
@@ -281,6 +306,8 @@ PSYCHRO_EXAMPLES = (
     "  sextant psychro T=30 Twb=22             con la temperatura húmeda\n\n"
     "  sextant psychro T=25 HR=50 altitud=1500 a 1500 m (atmósfera estándar)\n\n"
     "  sextant psicro T=20 W=8g/kg P=95kPa     alias en español\n\n"
+    "  sextant psychro T=30 HR=50 --diagram    diagrama en el visor\n\n"
+    "  sextant psychro T=30 HR=50 --file carta.pdf   diagrama a PDF\n\n"
     "Datos: T, Twb (húmeda), Tdp (rocío), HR (%), W (kg/kg a.s.), h (kJ/kg a.s.), v (m³/kg a.s.).\n\n"
     "Sin unidad: T en °C y P en kPa. Los procesos (mezcla, batería...) se calculan en la Hoja."
 )
