@@ -82,7 +82,7 @@ class ThermoTab(Horizontal):
                          allow_blank=False, id="ref")
             yield Label("Propiedades")
             yield Input(placeholder="P=10 bar", id="prop1")
-            yield Input(placeholder="T=300 C · vacía: saturación", id="prop2")
+            yield Input(placeholder="T=300 C (vacía: sat.)", id="prop2")
             yield Button("Calcular", id="calculate")
             yield Label("Historial")
             yield OptionList(id="history")
