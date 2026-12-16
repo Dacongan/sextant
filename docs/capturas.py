@@ -37,6 +37,7 @@ x2 = (e1.s - s2.liquid.s)/(s2.vapor.s - s2.liquid.s)
 h2 = s2.liquid.h + x2*(s2.vapor.h - s2.liquid.h)
 m = 2.5 [kg/s]
 W = m*(e1.h - h2) [kW]   // potencia ideal
+3 [MW] = m_3*(e1.h - h2)   "caudal para 3 MW"
 
 "Alterna"
 Z = par(10, 5j, -8j)

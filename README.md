@@ -119,7 +119,7 @@ La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fós
 
 ### Hoja
 
-<img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
+<img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
 Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Las variables de la Hoja valen también en las casillas de las demás pestañas.
 
@@ -153,7 +153,8 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 |---|---|
 | `Enter` | calcula (en la Hoja, nueva línea: se calcula sola) |
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
-| `Ctrl+S` o `F2` (en la Hoja) | guarda la hoja en un `.sx` |
+| `Ctrl+S` (en la Hoja) | guarda la hoja en un `.sx` |
+| `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: recalcula al momento (en la v0.7 resolverá sistemas de ecuaciones) |
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
 | `Esc` | va a la barra de pestañas |
@@ -178,6 +179,7 @@ Las líneas se calculan de arriba abajo. Una variable se usa en las líneas de d
 | `"comentario"` o `// comentario` | comentarios, como en EES |
 | `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |
 | `ans` | el resultado de la línea anterior |
+| `P_1 * V_1 [m^3] = W_12` | despeja la única incógnita (ver abajo) |
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
 - **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`.
@@ -206,6 +208,23 @@ Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
 - **Constantes:** `pi e j`.
 - **Símbolos:** `x y z t s`.
 - **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
+
+### Despejar una incógnita
+
+Si una línea es una ecuación con **una sola variable sin valor**, Sextant la despeja y la guarda:
+
+```
+P_1 = 5 [bar]
+W_12 = 30 [kJ]
+P_1 * V_1 [m^3] = W_12      → 0.06 m³   ⚠ despejada V_1
+Q = m*cp*(T_2 - T_1)        → T_2 en °C si T_1 está en °C
+```
+
+- La columna marca cada línea despejada con «⚠ despejada V_1», para que un nombre mal escrito no pase por una incógnita sin que te des cuenta.
+- **Unidades**: antes de resolver, Pint comprueba que los dos lados sean compatibles; si no, el error dice qué da cada lado. La unidad de la incógnita sale del análisis dimensional. Para pedir otra, pega el corchete a la incógnita: `V_1 [L]`. Un corchete detrás de un número sigue siendo la unidad del número (`= 30 [kJ]`).
+- **Cómo resuelve**: con las magnitudes en SI, primero de forma exacta con SymPy y, si no hay solución analítica, numérica con SciPy (lo avisa). Si hay varias soluciones (`x^2 = 4`), las muestra todas y asigna la positiva.
+- `W = P*V` con `W` ya definida también es una ecuación (despeja `V`); con `W` sin definir es una asignación normal.
+- Con dos incógnitas o más, el error dice cuáles: resolver sistemas de ecuaciones en cualquier orden llegará en la v0.7.
 
 ### Modo rápido y modo simbólico
 
@@ -535,6 +554,7 @@ src/sextant/
 ├── cli.py              línea de comandos (Typer)
 ├── evaluator.py        expresiones: modo rápido o simbólico y atajos
 ├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
+├── solver.py           despeja la incógnita de una ecuación (sistemas en la v0.7)
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── tui/                interfaz (Textual): app, Hoja, formularios, Termo, Psicro y visor de gráficas
 └── modules/
