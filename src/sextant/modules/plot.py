@@ -14,6 +14,8 @@ y Psicro) preparen sus series y usen este mismo exportador:
 - tex_labels: nombres de los ejes tal cual para el PDF ("$s$ [kJ/(kg·K)]").
 - title: título de la gráfica.
 - texts: lista de (texto, x, y) que se escriben junto al punto (x, y).
+- yaxis: "left" (por defecto) o "right": lado del eje y en el archivo exportado
+  (el diagrama psicrométrico lo lleva a la derecha, como las cartas de ASHRAE).
 - style de cada serie: "main" (por defecto), "guide" (gris), "faint" (gris claro)
   o "dots" (solo puntos, sin línea). Las "guide" y "faint" no salen en la leyenda.
 """
@@ -245,6 +247,9 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
     tex_labels = getattr(p, "tex_labels", None) or [f"${name}$" for name in p.labels]
     ax.set_xlabel(tex_labels[0])
     ax.set_ylabel(tex_labels[1])
+    if getattr(p, "yaxis", "left") == "right":
+        ax.yaxis.tick_right()
+        ax.yaxis.set_label_position("right")
     ax.set_xscale(getattr(p, "xscale", "linear"))
     ax.set_yscale(getattr(p, "yscale", "linear"))
     if getattr(p, "xlim", None):

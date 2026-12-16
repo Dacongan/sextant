@@ -324,3 +324,58 @@ def chart(P=None, altitude=None, T_min: float = -10, T_max: float = 50,
 def chart_point(state: SimpleNamespace) -> tuple[float, float]:
     """Posición de un estado en el diagrama: (T en °C, W en g/kg)"""
     return state.T.to("degC").magnitude, state.W * 1000
+
+
+def diagram(states, join: bool = True, file: str = "") -> SimpleNamespace:
+    """Diagrama psicrométrico con los estados numerados (y unidos si join); file="carta.pdf" lo exporta"""
+    import math
+
+    points = list(states) if isinstance(states, (list, tuple)) else [states]
+    if not points:
+        raise ValueError("Da al menos un estado: diagram([a1, a2])")
+    pressures = [st.P.to("kPa").magnitude for st in points]
+    if max(pressures) - min(pressures) > 1e-3:
+        raise ValueError("Los estados están a presiones distintas ("
+                         + ", ".join(f"{p:.4g} kPa" for p in pressures)
+                         + "): el diagrama es de una sola presión")
+
+    xy = [chart_point(st) for st in points]
+    T_min = min(-10, math.floor(min(t for t, _ in xy)) - 5)
+    T_max = max(50, math.ceil(max(t for t, _ in xy)) + 5)
+    W_max = max(30, math.ceil(max(w for _, w in xy)) + 5)
+    lines = chart(P=points[0].P, T_min=T_min, T_max=T_max, W_max=W_max)
+
+    def line(xy, style):
+        return SimpleNamespace(kind="line", label="", tex="", style=style,
+                               xs=[p[0] for p in xy], ys=[p[1] for p in xy])
+
+    series, texts = [], []
+    for label, curve in lines["HR"]:
+        if curve:
+            series.append(line(curve, "guide"))
+            # Etiqueta lejos del borde de arriba y del eje W. Las curvas que salen por
+            # arriba van muy juntas: ahí solo se etiquetan las de 20 en 20.
+            inside = [p for p in curve if p[1] <= 0.8 * W_max and p[0] <= T_max - 6]
+            reaches_right = inside and inside[-1][0] >= T_max - 7
+            if inside and (reaches_right or int(label.split()[0]) % 20 == 0):
+                texts.append((label.replace(" ", ""), *inside[-1]))
+    for group in ("h", "Twb", "v"):
+        series += [line(curve, "faint") for _, curve in lines[group] if curve]
+    if join and len(xy) > 1:
+        series.append(line(xy, "main"))
+    series.append(SimpleNamespace(kind="points", label="", tex="", style="dots",
+                                  xs=[p[0] for p in xy], ys=[p[1] for p in xy]))
+    texts += [(str(i), t, w) for i, (t, w) in enumerate(xy, start=1)]
+
+    result = SimpleNamespace(
+        dim=2, view=None, file="", series=series, texts=texts,
+        labels=("T seca [°C]", "W [g/kg a.s.]"),
+        tex_labels=("$T$ [°C]", "$W$ [g/kg aire seco]"),
+        xlim=(T_min, T_max), ylim=(0, W_max), yaxis="right",
+        title=f"Diagrama psicrométrico · P = {pressures[0]:.4g} kPa",
+    )
+    if file:
+        from sextant.modules.plot import export
+
+        result.file = export(result, file)
+    return result

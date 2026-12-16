@@ -230,6 +230,54 @@ def test_coords():
     assert coords(st, "P-v") == pytest.approx((0.25799, 10), abs=1e-4)
 
 
+def test_diagram_ts_water_with_isobar_through_the_state(tmp_path):
+    st = state("agua", P=10, T=300)
+    d = thermo.diagram(st, "T-s", file=str(tmp_path / "ts.pdf"))
+    assert (tmp_path / "ts.pdf").stat().st_size > 1000 and d.file.endswith("ts.pdf")
+    styles = [s.style for s in d.series]
+    assert styles == ["guide", "guide", "main", "dots"]
+    dots = d.series[-1]
+    assert (dots.xs[0], dots.ys[0]) == pytest.approx((7.1246, 300), abs=1e-3)
+    isobar = d.series[2]
+    assert isobar.label == "P = 10 bar"
+    assert any(abs(x - 7.1246) < 0.15 and abs(y - 300) < 15 for x, y in zip(isobar.xs, isobar.ys))
+    assert d.texts == [("1", *coords(st, "T-s"))]
+    assert d.labels == ("s [kJ/(kg·K)]", "T [°C]") and "IAPWS" in d.title
+
+
+def test_diagram_scales_and_isotherms():
+    states = [state("agua", P=10, T=300), state("agua", P=1, T=300)]
+    ph = thermo.diagram(states, "p-h")
+    assert (ph.xscale, ph.yscale) == ("linear", "log")
+    assert [s.label for s in ph.series if s.style == "main"] == ["T = 300 °C"]  # sin repetir
+    pv = thermo.diagram(states, "P-v")
+    assert (pv.xscale, pv.yscale) == ("log", "log")
+    assert [t for t, _, _ in pv.texts] == ["1", "2"]
+
+
+def test_diagram_saturation_counts_as_two_states():
+    d = thermo.diagram(saturation("agua", P=10), "T-s")
+    assert len(d.series[-1].xs) == 2 and [t for t, _, _ in d.texts] == ["1", "2"]
+
+
+def test_diagram_errors():
+    with pytest.raises(ValueError, match="fluidos distintos"):
+        thermo.diagram([state("agua", P=10, T=300), state("R134a", P=2, x=1)])
+    with pytest.raises(ValueError, match="referencias distintas"):
+        thermo.diagram([state("R134a", P=2, x=1), state("R134a", P=2, x=1, ref="IIR")])
+    with pytest.raises(ValueError, match="al menos un estado"):
+        thermo.diagram([])
+    with pytest.raises(ValueError, match="Diagrama"):
+        thermo.diagram(state("agua", P=10, T=300), "x-y")
+
+
+def test_diagram_draws_in_the_terminal():
+    from sextant.modules.plot_format import format_result
+
+    text = format_result(thermo.diagram(state("agua", P=10, T=300), "h-s"))
+    assert "Water · h-s" in text and "P = 10 bar" in text
+
+
 def test_unknown_diagram():
     with pytest.raises(ValueError, match="Diagrama"):
         dome("agua", "x-y")

@@ -137,6 +137,18 @@ def test_export_3d_with_chosen_view(tmp_path):
     assert (tmp_path / "silla.pdf").stat().st_size > 1000 and path.endswith("silla.pdf")
 
 
+def test_export_with_y_axis_on_the_right():
+    from matplotlib.figure import Figure
+
+    from sextant.modules.plot import _export_2d
+
+    p = plot(sp.sin(x), (x, 0, 3))
+    p.yaxis = "right"
+    figure = Figure()
+    _export_2d(figure, p)
+    assert figure.axes[0].yaxis.get_label_position() == "right"
+
+
 def test_export_bad_format(tmp_path):
     with pytest.raises(ValueError, match="Formato"):
         plot(sp.sin(x), file=str(tmp_path / "g.jpg"))
