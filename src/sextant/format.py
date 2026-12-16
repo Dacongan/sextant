@@ -65,6 +65,8 @@ def _approx(value) -> str | None:
         return "[" + ", ".join(shown) + "]"
     if not isinstance(value, sp.Basic) or not value.is_number:
         return None
+    if not value.is_finite:  # oo, -oo, zoo y nan no tienen aproximación decimal
+        return None
     if isinstance(value, (sp.Integer, sp.Float)):
         return None
     return _complex(complex(value))

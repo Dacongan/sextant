@@ -103,3 +103,14 @@ def test_air_and_process_text():
     assert "entrada" in text and "salida" in text and "(condensada)" in text and "SHF" in text
     assert format_result(mix(air(T=14, HR=100), 1, air(T=32, HR=60), 1)).startswith("Mezcla")
     assert format_result(supply(air(T=24, HR=50), 10, 3, 14)).startswith("Impulsión")
+
+
+def test_infinity_has_no_approximation():
+    assert format_result(sp.oo) == "∞"
+    assert format_result(-sp.oo) == "-∞"
+    assert format_result([sp.oo, sp.Integer(1)]) == "[∞, 1]"
+
+
+def test_nan_and_complex_infinity_have_no_approximation():
+    assert "≈" not in format_result(sp.zoo)
+    assert "≈" not in format_result(sp.nan)
