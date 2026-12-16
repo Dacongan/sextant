@@ -137,6 +137,49 @@ def test_sheet_marks_solved_equations_and_ctrl_r_recalculates():
     run(test)
 
 
+def test_sheet_ctrl_r_solves_the_system_and_editing_goes_back_to_live():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("x + y = 3\nx - y = 1\nx ~ 5\nz = x*y\n0 <= y <= 10")
+            await settle(pilot, app)
+            column = sheet_column(app).splitlines()
+            assert column[0] == column[1] == "⧗ sistema · Ctrl+R"
+            assert column[2] == "~ 5  valor inicial"
+            assert column[4] == "0 ≤ y ≤ 10  límites"
+
+            await pilot.press("ctrl+r")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            column = sheet_column(app).splitlines()
+            assert column[:2] == ["x = 2", "y = 1"]   # con su nombre: no es la de la izquierda
+            assert column[3] == "2"
+            assert column[4] == "0 ≤ y ≤ 10  límites  ✓ dentro"
+            assert "✓ resuelto: 3 incógnitas" in str(app.query_one("#sheet-status").render())
+            editor.move_cursor((0, 0))
+            await pilot.pause()
+            detail = str(app.query_one("#sheet-detail-text", Static).render())
+            assert "resuelve x · bloque de 2 (x, y)" in detail
+            assert "Solución del sistema" in detail and "z  =  2" in detail
+
+            # Al editar, vuelve el modo en vivo.
+            editor.insert("\n", (4, 12))
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines()[0] == "⧗ sistema · Ctrl+R"
+            assert "Solución" not in str(app.query_one("#sheet-detail-text", Static).render())
+
+            # Si no se puede resolver, la línea del error sale en rojo y el aviso abajo.
+            editor.load_text("a = 1\nb = 1/0")
+            await pilot.press("ctrl+r")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert sheet_column(app).splitlines()[1] == "✗ Línea 2: División por cero"
+            assert "✗ Línea 2" in str(app.query_one("#sheet-status").render())
+
+    run(test)
+
+
 def test_sheet_opens_file_at_start(tmp_path):
     async def test():
         path = tmp_path / "ciclo.sx"

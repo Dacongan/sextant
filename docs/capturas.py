@@ -55,6 +55,36 @@ async def sheet(pilot) -> None:
     editor.move_cursor((3, 0))   # la línea de e1: su tabla completa sale abajo
 
 
+SYSTEM = """\
+"Turbina: ¿a qué presión sale para dar 3 MW?"
+3 [MW] = m*(h1 - h2)
+h2 = estado('Water', P=P2, s=s1).h
+h1 = estado('Water', P=P1, T=T1).h
+s1 = estado('Water', P=P1, T=T1).s
+m = 4 [kg/s]
+P1 = 10 [bar]
+T1 = 300 [C]
+P2 ~ 1 [bar]
+0.01 [bar] <= P2 <= 10 [bar]
+P2 [kPa]
+
+"Circuito en alterna: corrientes de malla"
+V = 230 [V]
+(10 + 5j) [ohm]*I1 + 4 [ohm]*(I1 - I2) = V
+0 [V] = -8j [ohm]*I2 - 4 [ohm]*(I1 - I2)
+"""
+
+
+async def system(pilot) -> None:
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text(SYSTEM)
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    await pilot.press("ctrl+r")   # resuelve la hoja como sistema
+    await pilot.app.workers.wait_for_complete()
+    editor.move_cursor((1, 0))    # la ecuación de los 3 MW: su bloque y la tabla abajo
+
+
 async def phasor_forms(pilot) -> None:
     await pilot.press("escape", "2", "enter")
     for form in pilot.app.query(FunctionForm):
@@ -115,6 +145,7 @@ async def naval_forms(pilot) -> None:
 
 CAPTURES = [
     ("hoja", "hoja", sheet),
+    ("sistemas", "hoja", system),
     ("complejos", "hoja", phasor_forms),
     ("termo", "thermo", thermo_water),
     ("termo-r134a", "thermo", thermo_r134a),

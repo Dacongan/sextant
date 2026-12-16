@@ -13,7 +13,8 @@ class SheetGroup(TyperGroup):
 
     def parse_args(self, ctx, args):
         # El archivo va al final, también con opciones delante: sextant --theme x ciclo.sx
-        if args and args[-1].endswith(".sx") and not {"hoja", "sheet"} & set(args):
+        # (pero no si ya hay un subcomando: sextant solve ciclo.sx).
+        if args and args[-1].endswith(".sx") and not set(self.commands) & set(args):
             args = [*args[:-1], "hoja", args[-1]]
         return super().parse_args(ctx, args)
 
@@ -25,6 +26,7 @@ app = typer.Typer(
         "Ejemplos:\n\n"
         "  sextant                         abre la interfaz en la Hoja\n\n"
         "  sextant ciclo.sx                abre esa hoja (alias: sextant hoja ciclo.sx)\n\n"
+        "  sextant solve ciclo.sx          resuelve la hoja como sistema (alias: resolver)\n\n"
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
@@ -74,7 +76,7 @@ SHEET_EXAMPLES = (
     "  sextant hoja ciclo.sx   abre la hoja (si no existe, se crea al guardar)\n\n"
     "  sextant ciclo.sx        lo mismo\n\n"
     "En la Hoja: Ctrl+S guarda, Ctrl+O abre otra, Ctrl+G abre la gráfica de la línea\n"
-    "y Ctrl+R (o F2) recalcula al momento."
+    "y Ctrl+R (o F2) resuelve la hoja entera como un sistema de ecuaciones."
 )
 
 
@@ -87,6 +89,56 @@ def sheet(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
 
 app.command("sheet", epilog=SHEET_EXAMPLES)(sheet)
 app.command("hoja", hidden=True, epilog=SHEET_EXAMPLES)(sheet)
+
+
+SOLVE_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant solve ciclo.sx      tabla con la solución, los bloques y los residuos\n\n"
+    "  sextant resolver ciclo.sx   lo mismo\n\n"
+    "En el archivo, cada línea con «=» es una ecuación, en cualquier orden.\n"
+    "T2 ~ 300 [C] da un valor inicial y 0 <= x2 <= 1 (o x2 >= 0) unos límites."
+)
+
+
+def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> None:
+    """Resuelve una hoja .sx como sistema de ecuaciones, sin abrir la interfaz."""
+    from rich.table import Table
+
+    from sextant.format import short_result
+    from sextant.sheet import block_rows, read_sheet, solution_rows, solution_summary, solve_sheet
+
+    try:
+        results, _, report = solve_sheet(read_sheet(path))
+    except OSError as error:
+        error_console.print(f"[red]Error:[/red] no se pudo abrir {escape(path)}: "
+                            f"{escape(error.strerror or str(error))}")
+        raise typer.Exit(1)
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+
+    table = Table(title=f"Solución de {path}", title_justify="left", box=None,
+                  header_style="bold", pad_edge=False)
+    table.add_column("variable")
+    table.add_column("valor")
+    for name, value in solution_rows(report):
+        table.add_row(name, value)
+    console.print(table)
+    shown = [(n, r) for n, r in enumerate(results, 1)
+             if r.kind is None and (r.value is not None or r.error is not None)]
+    if shown:   # las líneas sin «=» se evalúan con la solución: «m [kg/h]»
+        console.print("\nOtras líneas:", markup=False)
+        for n, r in shown:
+            text = f"✗ {r.error}" if r.error is not None else short_result(r.value)
+            console.print(f"  {n:>3}  {r.code}  →  {text}", markup=False)
+    console.print("\nBloques, en el orden en que se resuelven:", markup=False)
+    for row in block_rows(report):
+        console.print(f"  {row}", markup=False)
+    console.print(f"\n{solution_summary(report)}", markup=False)
+
+
+app.command("solve", epilog=SOLVE_EXAMPLES)(solve)
+app.command("resolver", hidden=True, epilog=SOLVE_EXAMPLES)(solve)
 
 
 @app.command(
