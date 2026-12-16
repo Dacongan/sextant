@@ -209,3 +209,142 @@ def test_import_is_lazy():
         "assert 'scipy' not in sys.modules and 'numpy' not in sys.modules\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+# --- Ajustes por mínimos cuadrados ---
+
+FX = [1, 2, 3, 4, 5]
+FY = [2.1, 3.9, 6.2, 7.8, 10.1]
+
+
+def test_fit_linear_matches_class_formulas():
+    import numpy as np
+
+    r = st.fit_linear(FX, FY)
+    x, y, n = np.array(FX), np.array(FY), len(FX)
+    sxx, sxy = np.sum((x - x.mean()) ** 2), np.sum((x - x.mean()) * (y - y.mean()))
+    m = sxy / sxx
+    b = y.mean() - m * x.mean()
+    s = np.sqrt(np.sum((y - m * x - b) ** 2) / (n - 2))
+    (_, m_fit, se_m, low, high), (_, b_fit, se_b, _, _) = r.params
+    assert m_fit == pytest.approx(m) and b_fit == pytest.approx(b)
+    assert se_m == pytest.approx(s / np.sqrt(sxx))
+    assert se_b == pytest.approx(s * np.sqrt(1 / n + x.mean() ** 2 / sxx))
+    t = sps.t.ppf(0.975, n - 2)
+    assert (low, high) == pytest.approx((m - t * se_m, m + t * se_m))
+    assert r.s == pytest.approx(s)
+    assert r.r2 == pytest.approx(r.r**2)
+    assert r.equation == "y = 1.99*x + 0.05"
+
+
+def test_fit_accepts_sheet_columns_and_two_column_matrix():
+    rows = sp.Matrix([[x, y] for x, y in zip(FX, FY)])
+    by_columns = st.fit_linear(sp.Matrix(FX), sp.Matrix(FY).T)
+    pasted = st.fit_linear(rows)
+    for got, expected in zip(pasted.params, by_columns.params):
+        assert got[1:] == pytest.approx(expected[1:])
+
+
+def test_fit_poly_recovers_parabola_and_matches_linear():
+    xs = [0, 1, 2, 3, 4, 5]
+    r = st.fit_poly(xs, [2 - 3 * x + 0.5 * x**2 for x in xs], degree=2)
+    assert [p[1] for p in r.params] == pytest.approx([2, -3, 0.5])
+    assert r.r2 == pytest.approx(1)
+    line = st.fit_poly(FX, FY, degree=1)
+    linear = st.fit_linear(FX, FY)
+    assert line.params[1][1:] == pytest.approx(linear.params[0][1:])   # a1 = m, con su error
+
+
+def test_fit_exp_and_power_recover_parameters():
+    from math import exp
+
+    xs = [0.5, 1, 1.5, 2, 2.5]
+    r = st.fit_exp(xs, [3 * exp(0.7 * x) for x in xs])
+    assert [p[1] for p in r.params] == pytest.approx([3, 0.7])
+    assert "linealizado" in r.note
+    p = st.fit_power(xs, [4 * x**-1.5 for x in xs])
+    assert [q[1] for q in p.params] == pytest.approx([4, -1.5])
+    a, value, _, low, high = p.params[0]
+    assert low <= value <= high
+
+
+def test_fit_curve_three_parameters():
+    import numpy as np
+
+    xs = np.linspace(0, 5, 12)
+    ys = 4 * np.exp(-0.6 * xs) + 1 + 0.01 * np.sin(7 * xs)   # casi exacto
+    r = st.fit_curve("y = a*exp(-b*x) + c", xs.tolist(), ys.tolist(), p0=[3, 1, 1])
+    assert [p[0] for p in r.params] == ["a", "b", "c"]
+    assert [p[1] for p in r.params] == pytest.approx([4, 0.6, 1], abs=0.02)
+    assert r.r2 > 0.999
+
+
+def test_fit_errors():
+    with pytest.raises(ValueError, match="mismos"):
+        st.fit_linear([1, 2, 3], [1, 2])
+    with pytest.raises(ValueError, match="al menos 3"):
+        st.fit_linear([1, 2], [1, 2])
+    with pytest.raises(ValueError, match="y > 0"):
+        st.fit_exp([1, 2, 3], [1, -2, 3])
+    with pytest.raises(ValueError, match="x > 0"):
+        st.fit_power([0, 1, 2], [1, 2, 3])
+    with pytest.raises(ValueError, match="dos columnas"):
+        st.fit_linear([1, 2, 3])
+    with pytest.raises(ValueError, match="depender de x"):
+        st.fit_curve("a*t + b", FX, FY)
+    with pytest.raises(ValueError, match="p0"):
+        st.fit_curve("a*x + b", FX, FY, p0=[1])
+
+
+def test_fit_format():
+    r = st.fit_exp([0, 1, 2, 3], [2, 5.4, 14.8, 40.2])
+    text = format_result(r)
+    assert text.startswith("y = 1.9946*exp(1.001*x)   (r² = ")
+    assert "IC 95 %" in text and "⚠ ajuste linealizado" in text
+    assert short_result(st.fit_linear(FX, FY)).startswith("y = 1.99*x + 0.05")
+
+
+def test_fit_plot_series_and_export(tmp_path):
+    fit = st.fit_linear(FX, FY)
+    p = st.fit_plot(fit, xlabel="t [s]")
+    dots, line = p.series
+    assert dots.style == "dots" and dots.xs == FX and dots.ys == FY
+    assert line.style == "main" and line.label == fit.equation
+    assert line.ys[0] == pytest.approx(1.99 * 1 + 0.05)
+    assert p.labels == ("t [s]", "y") and short_result(p) == "▸ gráfica 2D"
+    out = st.fit_plot(fit, file=str(tmp_path / "ajuste.pdf"))
+    assert (tmp_path / "ajuste.pdf").stat().st_size > 1000 and out.file.endswith("ajuste.pdf")
+    with pytest.raises(ValueError, match="ajuste"):
+        st.fit_plot(st.describe(FX))
+
+
+# --- Columnas desde CSV ---
+
+def test_read_columns_comma(tmp_path):
+    path = tmp_path / "datos.csv"
+    path.write_text("x,y\n1,2.5\n2,4.5\n3,6.5\n")
+    d = st.read_columns(str(path))
+    assert d.x == [1, 2, 3] and d.y == [2.5, 4.5, 6.5] and d.c1 == d.y
+    assert st.fit_linear(d.x, d.y).params[0][1] == pytest.approx(2)
+
+
+def test_read_columns_semicolon_decimal_comma_and_headers(tmp_path):
+    path = tmp_path / "medidas.csv"
+    path.write_text("t (s);T [°C];file\n0;20,5;1\n1;25,1;2\n2;29,8;\n", encoding="utf-8")
+    d = st.read_columns(str(path))
+    assert d.t == [0, 1, 2] and d.T == [20.5, 25.1, 29.8]
+    assert d.c2 == [1, 2] and d.file.endswith("medidas.csv")   # «file» no pisa el campo
+    assert "3 columnas, 3 filas" in format_result(d)
+
+
+def test_read_columns_without_header_and_errors(tmp_path):
+    path = tmp_path / "sin.csv"
+    path.write_text("1\t10\n2\t20\n")
+    d = st.read_columns(str(path))
+    assert d.c0 == [1, 2] and d.c1 == [10, 20]
+    bad = tmp_path / "mal.csv"
+    bad.write_text("x,y\n1,2\n2,hola\n")
+    with pytest.raises(ValueError, match="Fila 3, columna 2"):
+        st.read_columns(str(bad))
+    with pytest.raises(ValueError, match="No existe"):
+        st.read_columns(str(tmp_path / "no.csv"))

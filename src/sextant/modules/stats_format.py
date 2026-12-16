@@ -1,5 +1,5 @@
 """Cómo se muestran los resultados de stats.py: colas de las distribuciones, descriptiva,
-intervalos y contrastes. La primera línea es el resumen que sale en la columna de la Hoja.
+intervalos, contrastes, ajustes y columnas de un CSV. La primera línea es el resumen que sale en la columna de la Hoja.
 
 Las inversas (zq, tq, chi2q, fq) devuelven un float: lo muestra format.py.
 """
@@ -75,8 +75,31 @@ def _test(r: SimpleNamespace) -> str:
             + columns(rows) + f"\n\np = {number(r.p)} {sign} α = {number(r.alpha)}: {decision}")
 
 
+def _fit(r: SimpleNamespace) -> str:
+    rows = [["parámetro", "valor", "± error típico", f"IC {_percent(r.conf)}"]]
+    rows += [[name, number(value), number(se), f"[{number(low)}, {number(high)}]"]
+             for name, value, se, low, high in r.params]
+    quality = [f"n = {r.n}"] + ([f"r = {number(r.r)}"] if r.r is not None else [])
+    quality += [f"r² = {number(r.r2)}", f"s = {number(r.s)}"]
+    lines = [f"{r.equation}   (r² = {number(r.r2)})", f"Ajuste {r.model}", columns(rows),
+             "   ".join(quality)]
+    if r.note:
+        lines.append(f"⚠ {r.note}")
+    return "\n".join(lines)
+
+
+def _columns(r: SimpleNamespace) -> str:
+    rows = [["columna", "también", "cabecera", "datos", "primeros"]]
+    for name, alias, header in r.names:
+        values = getattr(r, alias)
+        first = ", ".join(number(v) for v in values[:3]) + (", …" if len(values) > 3 else "")
+        rows.append([name, alias if alias != name else "", header, str(len(values)), first])
+    return (f"{len(r.names)} columnas, {r.rows} filas · {r.file}\n" + columns(rows))
+
+
 FORMATS = {"probability": _probability, "describe": _describe, "interval": _interval,
-           "variance_interval": _variance_interval, "test": _test}
+           "variance_interval": _variance_interval, "test": _test, "fit": _fit,
+           "columns": _columns}
 
 
 def format_result(value) -> str | None:
