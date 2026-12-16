@@ -566,3 +566,14 @@ def test_psychro_tab_export_key_uses_states_at_the_same_pressure():
             assert screen.query_one(Input).value == "carta.pdf"
 
     run(test)
+
+
+def test_optional_params_placeholder():
+    import inspect
+
+    from sextant.modules import stats
+    from sextant.tui.module_tab import _placeholder
+
+    params = inspect.signature(stats.ci_mean).parameters.values()
+    assert [_placeholder(p) for p in params][:3] == [
+        "data  (list, opcional)", "conf  (float)", "sigma  (float, opcional)"]

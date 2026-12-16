@@ -7,6 +7,8 @@ str reciben el texto tal cual (por ejemplo, la EDO "y'' + 4*y = 0").
 """
 
 import inspect
+import types
+from typing import get_args
 
 from rich.text import Text
 from textual.app import ComposeResult
@@ -30,7 +32,16 @@ def _placeholder(param: inspect.Parameter) -> str:
     if param.annotation is str:
         return f"{param.name}  (texto)"
     hint = param.annotation
+    optional = False
+    if type(hint) is types.UnionType and type(None) in get_args(hint):
+        # «float | None» → «float, opcional»
+        optional = True
+        rest = [a for a in get_args(hint) if a is not type(None)]
+        if len(rest) == 1:
+            hint = rest[0]
     hint = "" if hint is inspect.Parameter.empty else getattr(hint, "__name__", str(hint))
+    if optional:
+        hint = f"{hint}, opcional"
     if param.kind is inspect.Parameter.VAR_POSITIONAL:
         return f"{param.name}1, {param.name}2, …  ({hint})"
     return f"{param.name}  ({hint})" if hint else param.name
