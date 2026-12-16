@@ -149,3 +149,29 @@ def test_psychro_shortcuts():
     assert m.outlet.W == pytest.approx(0.0122, abs=1e-4)
     assert calc("altitud(1500)", session).to("kPa").magnitude == pytest.approx(84.56, abs=0.05)
     assert calc("bateria(aire(T=27, HR=50), 1, 10, 0.1).Q", session).magnitude < 0
+
+
+# --- Atajos de cálculo y EDOs ---
+
+def test_inf_works_in_symbolic_path():
+    assert calc("integral(exp(-x), 0, inf)").value == 1
+
+
+def test_calculus_shortcuts():
+    assert str(calc("primitiva(1/x)")) == "log(x)"
+    assert str(calc("derivada(x**3, n=2)")) == "6*x"
+    assert calc("limite(sin(x)/x, 0)") == 1
+    assert calc("trapecios(x**2, 0, 1, n=4)").value == pytest.approx(0.34375)
+    assert calc("simpson([1, 2, 3], h=0.5)").value == pytest.approx(2)
+    assert calc("simpson38(x**3, 0, 3, n=3)").value == pytest.approx(81 / 4)
+
+
+def test_ode_shortcuts():
+    from sextant.modules import odes
+
+    assert str(calc('edo("y\' = y", "y(0)=1")')) == "Eq(y(x), exp(x))"
+    for name, method in [("euler", odes.explicit_euler), ("euler_imp", odes.implicit_euler),
+                         ("heun", odes.heun), ("rk2", odes.midpoint), ("rk4", odes.rk4)]:
+        result = calc(f"{name}(x+y, 0, 1, 0.1, 0.3)")
+        expected = method(calc("x+y"), 0, 1, 0.1, 0.3)
+        assert [row[2] for row in result.rows] == pytest.approx([row[2] for row in expected.rows])

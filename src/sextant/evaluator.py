@@ -1,4 +1,4 @@
-"""Evalúa las expresiones de la caja Calc.
+"""Evalúa las expresiones de la caja Calc y de `sextant calc`.
 
 AVISO: el filtro de este archivo NO es un sandbox. Solo evita errores y usos
 obvios (import, open, __class__...). Sextant evalúa lo que escribe el propio
@@ -17,7 +17,7 @@ import math
 import re
 
 from sextant.format import is_sympy
-from sextant.modules import phasors, psychro, systems, thermo
+from sextant.modules import calculus, odes, phasors, psychro, systems, thermo
 
 
 def water(**props):
@@ -40,6 +40,13 @@ SHORTCUTS = {
     "sensible": psychro.sensible, "bateria": psychro.cooling_coil,
     "humidificar": psychro.steam, "evaporativo": psychro.evaporative,
     "impulsion": psychro.supply, "altitud": psychro.pressure_at,
+    "primitiva": calculus.antiderivative, "integral": calculus.definite,
+    "derivada": calculus.derivative, "limite": calculus.limit_at,
+    "trapecios": calculus.trapezoid, "simpson": calculus.simpson,
+    "simpson38": calculus.simpson38,
+    "edo": odes.solve_ode, "euler": odes.explicit_euler, "euler_exp": odes.explicit_euler,
+    "euler_imp": odes.implicit_euler, "heun": odes.heun,
+    "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
@@ -101,7 +108,7 @@ def _symbolic_namespace() -> dict:
 
     x, y, z, t, s = sp.symbols("x y z t s")
     namespace = {
-        "j": sp.I, "I": sp.I, "pi": sp.pi, "e": sp.E, "oo": sp.oo,
+        "j": sp.I, "I": sp.I, "pi": sp.pi, "e": sp.E, "oo": sp.oo, "inf": sp.oo,
         "abs": sp.Abs, "ln": sp.log, "phase": sp.arg,
         "x": x, "y": y, "z": z, "t": t, "s": s,
         "min": sp.Min, "max": sp.Max, "round": round, "sum": sum,

@@ -11,6 +11,12 @@ def test_calc_complex():
     assert "10 + 5j" in result.output
 
 
+def test_calc_improper_integral():
+    result = runner.invoke(app, ["calc", "integral(exp(-x), 0, inf)"])
+    assert result.exit_code == 0
+    assert "∞" in result.output
+
+
 def test_calc_leading_minus_is_not_an_option():
     result = runner.invoke(app, ["calc", "-2+3"])
     assert result.exit_code == 0
