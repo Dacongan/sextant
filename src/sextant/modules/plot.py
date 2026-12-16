@@ -6,6 +6,16 @@ sin abrir ninguna ventana).
 
 En 3D, la vista es (elevación, azimut) en grados, como en matplotlib. Parte de la
 vista clásica (30°, -60°) y la TUI deja girarla con las teclas antes de exportar.
+
+Campos opcionales de una gráfica 2D, para que otros módulos (los diagramas de Termo
+y Psicro) preparen sus series y usen este mismo exportador:
+- xscale, yscale: "linear" (por defecto) o "log".
+- xlim, ylim: (mín, máx) de cada eje; sin ellos, el rango de los datos.
+- tex_labels: nombres de los ejes tal cual para el PDF ("$s$ [kJ/(kg·K)]").
+- title: título de la gráfica.
+- texts: lista de (texto, x, y) que se escriben junto al punto (x, y).
+- style de cada serie: "main" (por defecto), "guide" (gris), "faint" (gris claro)
+  o "dots" (solo puntos, sin línea). Las "guide" y "faint" no salen en la leyenda.
 """
 
 from types import SimpleNamespace
@@ -218,14 +228,34 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
 def _export_2d(figure, p: SimpleNamespace) -> None:
     ax = figure.add_subplot()
     for s in p.series:
-        if s.kind == "points":
-            ax.plot(s.xs, s.ys, "o--", markersize=4, linewidth=0.8, label=s.tex)
+        style = getattr(s, "style", "main")
+        if style == "guide":
+            ax.plot(s.xs, s.ys, color="0.45", linewidth=0.9)
+        elif style == "faint":
+            ax.plot(s.xs, s.ys, color="0.75", linewidth=0.5)
+        elif style == "dots":
+            ax.plot(s.xs, s.ys, "o", color="black", markersize=4, zorder=3, label=s.tex or None)
+        elif s.kind == "points":
+            ax.plot(s.xs, s.ys, "o--", markersize=4, linewidth=0.8, label=s.tex or None)
         else:
-            ax.plot(s.xs, s.ys, linewidth=1.5, label=s.tex)
-    ax.set_xlabel(f"${p.labels[0]}$")
-    ax.set_ylabel(f"${p.labels[1]}$")
+            ax.plot(s.xs, s.ys, linewidth=1.5, label=s.tex or None)
+    for text, x, y in getattr(p, "texts", []):
+        ax.annotate(text, (x, y), xytext=(3, 3), textcoords="offset points", fontsize=8)
+
+    tex_labels = getattr(p, "tex_labels", None) or [f"${name}$" for name in p.labels]
+    ax.set_xlabel(tex_labels[0])
+    ax.set_ylabel(tex_labels[1])
+    ax.set_xscale(getattr(p, "xscale", "linear"))
+    ax.set_yscale(getattr(p, "yscale", "linear"))
+    if getattr(p, "xlim", None):
+        ax.set_xlim(*p.xlim)
+    if getattr(p, "ylim", None):
+        ax.set_ylim(*p.ylim)
+    if getattr(p, "title", ""):
+        ax.set_title(p.title)
     ax.grid(True, alpha=0.3)
-    ax.legend(frameon=False)
+    if ax.get_legend_handles_labels()[0]:
+        ax.legend(frameon=False)
 
 
 def _export_3d(figure, p: SimpleNamespace, view: tuple) -> None:

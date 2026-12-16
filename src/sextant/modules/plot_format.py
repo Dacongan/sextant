@@ -35,18 +35,41 @@ def _style(palette: list | None, i: int) -> dict:
     return {"color": palette[i % len(palette)]} if palette else {}
 
 
-def _draw_2d(plt, p: SimpleNamespace, palette) -> None:
+def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
     markers = iter(MARKERS * 3)
-    for i, s in enumerate(p.series):
-        style = _style(palette, i)
-        if s.kind == "points":
-            plt.scatter(s.xs, s.ys, marker=next(markers), label=s.label, **style)
+    guide = {"color": axes_color} if axes_color else {}
+    i = 0   # las series "guide" y "faint" no gastan colores de la paleta
+    for s in p.series:
+        kind = getattr(s, "style", "main")
+        if kind in ("guide", "faint"):
+            for xs, ys in _segments(s.xs, s.ys):
+                plt.plot(xs, ys, marker="braille", **guide)
             continue
-        for k, (xs, ys) in enumerate(_segments(s.xs, s.ys)):
-            plt.plot(xs, ys, marker="braille", label=s.label if k == 0 else None, **style)
+        style = _style(palette, i)
+        i += 1
+        if kind == "dots":
+            for xs, ys in _segments(s.xs, s.ys):
+                plt.scatter(xs, ys, marker="●", label=s.label or None, **style)
+        elif s.kind == "points":
+            plt.scatter(s.xs, s.ys, marker=next(markers), label=s.label, **style)
+        else:
+            for k, (xs, ys) in enumerate(_segments(s.xs, s.ys)):
+                plt.plot(xs, ys, marker="braille", label=s.label if k == 0 else None, **style)
+    for text, x, y in getattr(p, "texts", []):
+        plt.text(text, x, y, **({"color": axes_color, "background": background}
+                                if axes_color else {}))
+
     # El rango pedido entero, aunque la curva tenga huecos (log(x) con x < 0).
-    xs = [x for s in p.series for x in s.xs]
-    plt.xlim(min(xs), max(xs))
+    xs = [x for s in p.series for x in s.xs if math.isfinite(x)]
+    plt.xlim(*(getattr(p, "xlim", None) or (min(xs), max(xs))))
+    if getattr(p, "ylim", None):
+        plt.ylim(*p.ylim)
+    if getattr(p, "xscale", "linear") == "log":
+        plt.xscale("log")
+    if getattr(p, "yscale", "linear") == "log":
+        plt.yscale("log")
+    if getattr(p, "title", ""):
+        plt.title(p.title)
     plt.xlabel(p.labels[0])
     plt.ylabel(p.labels[1])
 
@@ -98,7 +121,7 @@ def draw(plt, p: SimpleNamespace, view: tuple | None = None,
     """
     plt.clear_data()
     if p.dim == 2:
-        _draw_2d(plt, p, palette)
+        _draw_2d(plt, p, palette, axes_color, background)
     else:
         _draw_3d(plt, p, view or p.view, palette, axes_color, background)
 
