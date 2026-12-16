@@ -67,7 +67,9 @@ def _thermo_table(result):
     """Tabla Rich de un estado o una saturación."""
     from rich.table import Table
 
-    from sextant.format import saturation_notes, saturation_rows, state_rows, thermo_title
+    from sextant.modules.thermo_format import (
+        saturation_notes, saturation_rows, state_rows, thermo_title,
+    )
 
     table = Table(title=thermo_title(result), title_justify="left", box=None,
                   header_style="bold", pad_edge=False)

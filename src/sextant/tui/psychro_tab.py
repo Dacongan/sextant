@@ -11,8 +11,9 @@ from textual.widgets import Button, Checkbox, DataTable, Input, Label, OptionLis
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
-from sextant.format import air_rows, is_quantity
+from sextant.format import is_quantity
 from sextant.modules import psychro
+from sextant.modules.psychro_format import air_rows
 from sextant.tui.app import AMBER, GREEN, GREY, RED
 from sextant.tui.thermo_tab import rgb
 

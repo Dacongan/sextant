@@ -14,10 +14,11 @@ from textual.widgets import (
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
-from sextant.format import (
-    is_quantity, saturation_notes, saturation_rows, state_rows, thermo_title,
-)
+from sextant.format import is_quantity
 from sextant.modules import thermo
+from sextant.modules.thermo_format import (
+    saturation_notes, saturation_rows, state_rows, thermo_title,
+)
 from sextant.tui.app import AMBER, GREEN, GREY, RED
 
 AXIS_LABELS = {
