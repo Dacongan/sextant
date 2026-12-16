@@ -3,14 +3,27 @@
 import typer
 from rich.console import Console
 from rich.markup import escape
+from typer.core import TyperGroup
 
 from sextant import SIGNATURE
 
+
+class SheetGroup(TyperGroup):
+    """`sextant archivo.sx` es lo mismo que `sextant hoja archivo.sx`."""
+
+    def parse_args(self, ctx, args):
+        if args and args[0].endswith(".sx"):
+            args = ["hoja", *args]
+        return super().parse_args(ctx, args)
+
+
 app = typer.Typer(
+    cls=SheetGroup,
     help="Sextant: calculadora de ingeniería para la terminal.",
     epilog=(
         "Ejemplos:\n\n"
-        "  sextant                         abre la interfaz\n\n"
+        "  sextant                         abre la interfaz en la Hoja\n\n"
+        "  sextant ciclo.sx                abre esa hoja (alias: sextant hoja ciclo.sx)\n\n"
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
@@ -31,7 +44,7 @@ def main(
     ctx: typer.Context,
     version: bool = typer.Option(False, "--version", "-V", help="Muestra la versión y el autor."),
 ) -> None:
-    """Sin subcomando abre la interfaz en la pestaña Calc."""
+    """Sin subcomando abre la interfaz en la pestaña Hoja."""
     if version:
         console.print(SIGNATURE, markup=False)
         raise typer.Exit()
@@ -39,6 +52,25 @@ def main(
         from sextant.tui.app import run
 
         run()
+
+
+SHEET_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant hoja ciclo.sx   abre la hoja (si no existe, se crea al guardar)\n\n"
+    "  sextant ciclo.sx        lo mismo\n\n"
+    "En la Hoja: Ctrl+S o F2 guarda, Ctrl+O abre otra y Ctrl+G abre la gráfica de la línea."
+)
+
+
+def sheet(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> None:
+    """Abre la interfaz en la Hoja con un archivo .sx."""
+    from sextant.tui.app import run
+
+    run(path=path)
+
+
+app.command("sheet", epilog=SHEET_EXAMPLES)(sheet)
+app.command("hoja", hidden=True, epilog=SHEET_EXAMPLES)(sheet)
 
 
 @app.command(
@@ -234,7 +266,7 @@ PSYCHRO_EXAMPLES = (
     "  sextant psychro T=25 HR=50 altitud=1500 a 1500 m (atmósfera estándar)\n\n"
     "  sextant psicro T=20 W=8g/kg P=95kPa     alias en español\n\n"
     "Datos: T, Twb (húmeda), Tdp (rocío), HR (%), W (kg/kg a.s.), h (kJ/kg a.s.), v (m³/kg a.s.).\n\n"
-    "Sin unidad: T en °C y P en kPa. Los procesos (mezcla, batería...) se calculan en Calc."
+    "Sin unidad: T en °C y P en kPa. Los procesos (mezcla, batería...) se calculan en la Hoja."
 )
 app.command("psychro", context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
 app.command("psicro", hidden=True, context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)

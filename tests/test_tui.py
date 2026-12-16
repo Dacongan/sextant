@@ -2,7 +2,7 @@ import asyncio
 
 import pytest
 
-from textual.widgets import Input, RichLog, Static, TabbedContent, Tabs
+from textual.widgets import Input, Static, TabbedContent, Tabs, TextArea
 
 from sextant.modules import odes, phasors
 from sextant.tui.app import SextantApp
@@ -14,8 +14,16 @@ def run(test):
     asyncio.run(test())
 
 
-def log_text(app) -> str:
-    return "\n".join(line.text for line in app.query_one(RichLog).lines)
+async def settle(pilot, app):
+    """Espera a que la Hoja deje de recalcular (retardo de 0,3 s y el hilo)."""
+    await pilot.pause(0.4)
+    await app.workers.wait_for_complete()
+    await pilot.pause()
+
+
+def sheet_column(app) -> str:
+    """Texto de la columna de resultados de la Hoja."""
+    return str(app.query_one("#sheet-results", Static).render())
 
 
 def test_tabs_exist():
@@ -24,42 +32,95 @@ def test_tabs_exist():
         async with app.run_test():
             tabs = app.query_one(TabbedContent)
             labels = [str(tabs.get_tab(pane.id).label) for pane in tabs.query("TabPane")]
-            assert labels[:3] == ["Calc", "Complejos", "Sistemas"]
+            assert labels[:3] == ["Hoja", "Complejos", "Sistemas"]
 
     run(test)
 
 
-def test_calc_shows_result_and_keeps_ans():
+# --- Pestaña Hoja ---
+
+def test_sheet_results_per_line_and_dependencies():
     async def test():
         app = SextantApp()
-        async with app.run_test() as pilot:
-            await pilot.press(*"2+2", "enter")
-            await pilot.press(*"ans*10", "enter")
+        async with app.run_test(size=(120, 40)) as pilot:
+            editor = app.query_one(TextArea)
             await pilot.pause()
-            text = log_text(app)
-            assert "› 2+2\n4" in text
-            assert "40" in text
+            assert app.focused is editor
+            await pilot.press(*"2+2")
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines() == ["4"]
+            editor.load_text('a = 2+2\nb = a*10 [bar]  "comentario"\n\n1/0\nans')
+            await settle(pilot, app)
+            column = sheet_column(app).splitlines()
+            assert column[:2] == ["4", "40 bar"] and column[2] == ""
+            assert "División por cero" in column[3] and column[4] == "40 bar"
+            assert app.session["b"].to("bar").magnitude == 40
+            # Si cambia a, se recalcula b.
+            editor.replace("3", (0, 4), (0, 7))
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines()[1] == "30 bar"
 
     run(test)
 
 
-def test_calc_error_is_shown():
+def test_sheet_detail_shows_full_result_of_cursor_line():
     async def test():
         app = SextantApp()
-        async with app.run_test() as pilot:
-            await pilot.press(*"1/0", "enter")
+        async with app.run_test(size=(120, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("e1 = agua(P=10 [bar], T=300 [C])\nsolve(x^2-2, x)")
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines()[0].startswith("Water · vapor sobrecalentado")
+            editor.move_cursor((0, 0))
             await pilot.pause()
-            assert "División por cero" in log_text(app)
+            detail = str(app.query_one("#sheet-detail-text", Static).render())
+            assert "e1 =" in detail and "3051.6" in detail
+            assert sheet_column(app).splitlines()[1] == "≈ [-1.4142, 1.4142]"
 
     run(test)
 
 
-def test_calc_history_with_up_arrow():
+def test_sheet_save_open_and_f2(tmp_path):
     async def test():
-        app = SextantApp()
-        async with app.run_test() as pilot:
-            await pilot.press(*"3*7", "enter", "up")
-            assert app.query_one("CalcTab Input", Input).value == "3*7"
+        path = tmp_path / "nueva.sx"
+        app = SextantApp(path=str(path))   # aún no existe: se crea al guardar
+        async with app.run_test(size=(120, 40)) as pilot:
+            tab = app.query_one("SheetTab")
+            await pilot.press(*"5*5", "ctrl+s")
+            assert path.read_text() == "5*5\n"
+            assert "●" not in str(app.query_one("#sheet-status").render())
+            await pilot.press("enter", *"1+1", "f2")
+            assert path.read_text() == "5*5\n1+1\n"
+
+            other = tmp_path / "otra.sx"
+            other.write_text("P = 2 [bar]\nP [kPa]\n", encoding="utf-8")
+            await pilot.press("ctrl+o")
+            box = app.query_one("#sheet-file", Input)
+            assert box.has_class("visible")
+            box.value = str(other)
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert tab.path == other and not box.has_class("visible")
+            assert sheet_column(app).splitlines()[:2] == ["2 bar", "200 kPa"]
+
+            await pilot.press("ctrl+o")
+            app.query_one("#sheet-file", Input).value = str(tmp_path / "no-existe.sx")
+            await pilot.press("enter")
+            assert "No se pudo abrir" in str(app.query_one("#sheet-status").render())
+            await pilot.press("escape")
+            assert app.focused is app.query_one(TextArea)
+
+    run(test)
+
+
+def test_sheet_opens_file_at_start(tmp_path):
+    async def test():
+        path = tmp_path / "ciclo.sx"
+        path.write_text("m = 2\nm*3\n", encoding="utf-8")
+        app = SextantApp(path=str(path))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines()[:2] == ["2", "6"]
 
     run(test)
 
@@ -116,8 +177,8 @@ def test_keyboard_tab_navigation():
             await pilot.press("right")
             assert tabs.active == "systems"
             await pilot.press("1", "enter")
-            assert tabs.active == "calc"
-            assert app.focused is app.query_one("CalcTab Input")
+            assert tabs.active == "hoja"
+            assert app.focused is app.query_one(TextArea)
             await pilot.press("escape", "3", "down")
             assert tabs.active == "systems"
             assert isinstance(app.focused, Input)
@@ -130,8 +191,8 @@ def test_numbers_in_inputs_do_not_switch_tabs():
         app = SextantApp()
         async with app.run_test() as pilot:
             await pilot.press("2", "3")
-            assert app.query_one(TabbedContent).active == "calc"
-            assert app.query_one("CalcTab Input", Input).value == "23"
+            assert app.query_one(TabbedContent).active == "hoja"
+            assert app.query_one(TextArea).text == "23"
 
     run(test)
 
@@ -144,7 +205,7 @@ async def open_thermo(pilot, app):
     assert app.query_one(TabbedContent).active == "thermo"
 
 
-def test_thermo_tab_state_table_and_session():
+def test_thermo_tab_state_table_and_send_to_sheet():
     from textual.widgets import DataTable
 
     async def test():
@@ -158,13 +219,16 @@ def test_thermo_tab_state_table_and_session():
             await pilot.pause()
             table = app.query_one("ThermoTab DataTable", DataTable)
             assert table.get_row("h")[1] == "3051.6"
-            assert app.session["e1"].phase == "vapor sobrecalentado"
-            # Enter en la celda del valor de h la envía a Calc como h1.
+            # Enter en la tabla escribe en la Hoja la llamada que reproduce el estado.
             table.focus()
             table.move_cursor(row=2, column=1)
             await pilot.press("enter")
-            await pilot.pause()
-            assert app.session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.1)
+            await settle(pilot, app)
+            line = "e1 = estado('Water', P=10 [bar], T=300 [C])  \"Termo\""
+            assert app.query_one(TextArea).text == line
+            assert app.session["e1"].h.to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.1)
+            await pilot.press("enter")   # el mismo estado no se repite
+            assert app.query_one(TextArea).text == line
 
     run(test)
 
@@ -203,14 +267,14 @@ def test_thermo_tab_shows_errors():
             app.query_one("ThermoTab").calculate()
             await pilot.pause()
             assert "propiedad=valor" in str(app.query_one("#message").render())
-            assert "e1" not in app.session
+            assert app.query_one("ThermoTab").history == []
 
     run(test)
 
 
 # --- Pestaña Psicro ---
 
-def test_psychro_tab_states_process_and_send_to_calc():
+def test_psychro_tab_states_process_and_send_to_sheet():
     from textual.widgets import Checkbox, DataTable
 
     async def test():
@@ -227,7 +291,6 @@ def test_psychro_tab_states_process_and_send_to_calc():
             await pilot.pause()
             table = app.query_one("PsychroTab DataTable", DataTable)
             assert table.get_row("T")[1] == "26"
-            assert "a2" in app.session
             process = str(app.query_one("#psychro-process").render())
             assert "Proceso 1 → 2" in process and "SHF" in process
             for box in app.query(Checkbox):   # cambiar las líneas no rompe el dibujo
@@ -235,9 +298,13 @@ def test_psychro_tab_states_process_and_send_to_calc():
                 await pilot.pause()
             table.focus()
             table.move_cursor(row=8, column=1)   # fila h
+            # El nombre a2 ya está en uso en la hoja: se coge el siguiente libre.
+            app.query_one(TextArea).load_text("a2 = 1")
             await pilot.press("enter")
-            await pilot.pause()
-            assert app.session["h2"].to("kJ/kg").magnitude == pytest.approx(56.73, abs=0.05)
+            await settle(pilot, app)
+            text = app.query_one(TextArea).text
+            assert text == 'a2 = 1\na3 = aire(T=26, W=12 [g/kg])  "Psicro"'
+            assert app.session["a3"].h.to("kJ/kg").magnitude == pytest.approx(56.73, abs=0.05)
 
     run(test)
 
@@ -253,12 +320,18 @@ def test_psychro_tab_altitude_and_errors():
             app.query_one("#air-pressure", Input).value = "altitud=1500"
             tab.calculate()
             await pilot.pause()
+            assert "84.55" in str(app.query_one("#psychro-title").render())
+            table = app.query_one("PsychroTab DataTable")
+            table.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert "a1 = aire(T=25, HR=50, altitude=1500)" in app.query_one(TextArea).text
             assert app.session["a1"].P.to("kPa").magnitude == pytest.approx(84.56, abs=0.05)
             app.query_one("#air-pressure", Input).value = "Z=3"
             tab.calculate()
             await pilot.pause()
             assert "P=... o altitud" in str(app.query_one("#psychro-message").render())
-            assert "a2" not in app.session
+            assert len(tab.history) == 1
 
     run(test)
 
@@ -293,8 +366,8 @@ def test_tabs_follow_tab_order():
             tabs = app.query_one(TabbedContent)
             ids = [pane.id for pane in tabs.query("TabPane")]
             labels = [str(tabs.get_tab(i).label) for i in ids]
-            assert ids == ["calc"] + [tab_id(m) for m in discover_modules()]
-            assert labels[:5] == ["Calc", "Complejos", "Sistemas", "Termo", "Psicro"]
+            assert ids == ["hoja"] + [tab_id(m) for m in discover_modules()]
+            assert labels[:5] == ["Hoja", "Complejos", "Sistemas", "Termo", "Psicro"]
 
     run(test)
 
@@ -317,7 +390,7 @@ def test_command_palette_has_one_entry_per_tab():
         app = SextantApp()
         async with app.run_test(size=(160, 45)) as pilot:
             titles = [c.title for c in app.get_system_commands(app.screen)]
-            assert {"Pestaña Calc", "Pestaña Termo", "Pestaña Psicro"} <= set(titles)
+            assert {"Pestaña Hoja", "Pestaña Termo", "Pestaña Psicro"} <= set(titles)
             await pilot.press("ctrl+p")
             await pilot.pause()
             await pilot.press(*"Psicro")
@@ -329,7 +402,7 @@ def test_command_palette_has_one_entry_per_tab():
     run(test)
 
 
-def test_calc_opens_plot_viewer_and_turns_3d(tmp_path):
+def test_sheet_ctrl_g_opens_plot_viewer_and_turns_3d(tmp_path):
     from textual_plotext import PlotextPlot
 
     from sextant.tui.plot_view import PlotScreen
@@ -337,11 +410,15 @@ def test_calc_opens_plot_viewer_and_turns_3d(tmp_path):
     async def test():
         app = SextantApp()
         async with app.run_test(size=(100, 40)) as pilot:
-            await pilot.press(*"plot(x*y, (x, -1, 1), (y, -1, 1))", "enter")
+            app.query_one(TextArea).load_text("plot(x*y, (x, -1, 1), (y, -1, 1))")
+            await settle(pilot, app)
+            assert sheet_column(app) == "▸ gráfica 3D"
+            assert "Gráfica 3D: x*y" in str(app.query_one("#sheet-detail-text").render())
+            assert not isinstance(app.screen, PlotScreen)   # el visor no se abre solo
+            await pilot.press("ctrl+g")
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, PlotScreen) and screen.view == (30, -60)
-            assert "Gráfica 3D: x*y" in log_text(app)
             assert screen.query_one(PlotextPlot)
 
             await pilot.press("left", "left", "up", "shift+right")
@@ -370,7 +447,12 @@ def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
     async def test():
         app = SextantApp()
         async with app.run_test(size=(100, 40)) as pilot:
-            await pilot.press(*"plot(sin(x), (x, 0, 3))", "enter")
+            app.query_one(TextArea).load_text("2+2\nplot(sin(x), (x, 0, 3))")
+            await settle(pilot, app)
+            await pilot.press("ctrl+g")   # el cursor está en 2+2: no es una gráfica
+            assert "no es una gráfica" in str(app.query_one("#sheet-status").render())
+            app.query_one(TextArea).move_cursor((1, 0))
+            await pilot.press("ctrl+g")
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, PlotScreen) and screen.view is None

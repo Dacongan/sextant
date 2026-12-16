@@ -14,11 +14,11 @@ from textual.widgets import (
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
-from sextant.format import is_quantity
 from sextant.modules import thermo
 from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
 )
+from sextant.sheet import bracket_units
 from sextant.tui.app import AMBER, GREEN, GREY, RED
 
 AXIS_LABELS = {
@@ -29,13 +29,20 @@ AXIS_LABELS = {
 }
 LOG_AXES = {"p-h": ("y",), "P-v": ("x", "y")}
 
-# Columnas de la tabla de saturación → sufijo de la variable que se envía a Calc.
-SATURATION_SUFFIX = {1: "f", 2: "g", 3: "fg"}
-
-
 def rgb(color: str) -> tuple[int, int, int]:
     """"#33ff66" → (51, 255, 102), el formato de color de plotext."""
     return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
+
+
+def sheet_call(entry: dict) -> str:
+    """La llamada que reproduce el estado en la Hoja: estado('Water', P=10 [bar], T=300 [C])."""
+    result = entry["result"]
+    function = "estado" if hasattr(result, "phase") else "sat"
+    args = [f"'{result.fluid}'"]
+    if entry["ref"] != "ASHRAE":
+        args.append(f"ref='{entry['ref']}'")
+    args += [f"{name}={bracket_units(value)}" for name, value in entry["props"].items()]
+    return f"{function}({', '.join(args)})"
 
 
 @lru_cache(maxsize=32)
@@ -96,7 +103,7 @@ class ThermoTab(Horizontal):
             yield Static("Escribe dos propiedades y pulsa Enter", id="title")
             yield Static("", id="message")
             yield DataTable(cursor_type="cell", zebra_stripes=False)
-            yield Static("Enter en una celda: enviar a Calc", id="hint")
+            yield Static("Enter en la tabla: enviar el estado a la Hoja", id="hint")
 
     def on_mount(self) -> None:
         # La lista de fluidos necesita CoolProp (~1 s): se carga sin bloquear la interfaz.
@@ -140,9 +147,9 @@ class ThermoTab(Horizontal):
 
         n = len(self.history) + 1
         label = " ".join(text.replace(" ", "") for text in texts)   # "P=10bar T=300C"
-        entry = {"n": n, "fluid": fluid, "ref": ref, "label": label, "result": result}
+        entry = {"n": n, "fluid": fluid, "ref": ref, "label": label, "props": props,
+                 "result": result}
         self.history.append(entry)
-        self.app.session[f"e{n}"] = result    # en Calc: e1.h, e2.liquid.T...
         self.query_one("#history", OptionList).add_option(
             f"{n} ● {result.fluid}  {entry['label']}")
         self.show(entry)
@@ -182,30 +189,12 @@ class ThermoTab(Horizontal):
                 table.add_row(label, f, g, fg, unit, key=attr)
 
     def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
-        """Enter en una celda: guarda ese valor en Calc como h1, hf2, sfg3..."""
+        """Enter en la tabla: escribe en la Hoja la línea e1 = estado(...) "Termo"."""
         if self.current is None:
             return
-        attr = event.cell_key.row_key.value
-        if attr is None:
-            return
-        column = event.coordinate.column
-        result, n = self.current["result"], self.current["n"]
-        if hasattr(result, "phase"):
-            name, value = f"{attr}{n}", getattr(result, attr)
-        elif column in SATURATION_SUFFIX:
-            suffix = SATURATION_SUFFIX[column]
-            name = f"{attr}{suffix}{n}"
-            if suffix == "fg":
-                value = getattr(result, attr + "fg", None)
-            else:
-                value = getattr(result.liquid if suffix == "f" else result.vapor, attr)
-        else:
-            return
-        if value is None:
-            return
-        self.app.session[name] = value
-        shown = f"{value.magnitude:.5g} {value.units:~P}" if is_quantity(value) else f"{value:.5g}"
-        self.show_message(f"{name} = {shown}  → enviado a Calc", AMBER)
+        sheet = self.app.query_one("SheetTab")
+        name = sheet.add_line("e", self.current["n"], sheet_call(self.current), "Termo")
+        self.show_message(f"{name} → Hoja (usa {name}.h, {name}.s...)", AMBER)
 
     def draw(self) -> None:
         """Campana, isolínea del estado activo y estados del historial del mismo fluido."""

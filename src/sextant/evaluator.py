@@ -1,4 +1,4 @@
-"""Evalúa las expresiones de la caja Calc y de `sextant calc`.
+"""Evalúa las expresiones de la Hoja y de `sextant calc`.
 
 AVISO: el filtro de este archivo NO es un sandbox. Solo evita errores y usos
 obvios (import, open, __class__...). Sextant evalúa lo que escribe el propio
@@ -152,7 +152,7 @@ def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
 
 
 def evaluate(expr: str, session: dict) -> object:
-    """Evalúa una expresión de Calc y guarda el resultado en session["ans"]."""
+    """Evalúa una expresión de la Hoja y guarda el resultado en session["ans"]."""
     text = expr.strip().replace("^", "**")
     if not text:
         raise ValueError("Expresión vacía")

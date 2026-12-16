@@ -1,7 +1,7 @@
 """Genera la pestaña de un módulo a partir de sus funciones públicas.
 
 Por cada función: su docstring como título, un Input por parámetro, un botón
-y el resultado. Lo que se escribe en cada Input se evalúa como en Calc, así que
+y el resultado. Lo que se escribe en cada Input se evalúa como en la Hoja, así que
 vale "3+4j", "rect(10, -30)" o una variable de la sesión. Los parámetros de tipo
 str reciben el texto tal cual (por ejemplo, la EDO "y'' + 4*y = 0").
 """

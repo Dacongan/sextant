@@ -2,8 +2,8 @@ import pytest
 
 from sextant.format import format_result
 from sextant.modules.units import registry
-from sextant.sheet import (evaluate_sheet, line_names, read_sheet, replace_units,
-                           split_comment, write_sheet)
+from sextant.sheet import (bracket_units, evaluate_sheet, find_assignment, free_name,
+                           line_names, read_sheet, replace_units, split_comment, write_sheet)
 
 
 def values(text):
@@ -157,3 +157,36 @@ def test_sx_round_trip(tmp_path):
     path = write_sheet(tmp_path / "ciclo", text)
     assert path.name == "ciclo.sx"
     assert read_sheet(path) == text
+
+
+# --- Líneas que envían Termo y Psicro ---
+
+@pytest.mark.parametrize("text, expected", [
+    ("10 bar", "10 [bar]"), ("300C", "300 [C]"), ("-10 °C", "-10 [°C]"),
+    ("1e5 Pa", "1e5 [Pa]"), ("12 g/kg", "12 [g/kg]"), ("50", "50"), (" 0.5 ", "0.5"),
+])
+def test_bracket_units(text, expected):
+    assert bracket_units(text) == expected
+
+
+def test_free_name_skips_names_in_use():
+    text = 'e1 = 3\ne2 = 4  "e3 = 5 solo es un comentario"\nP == 2'
+    assert free_name(text, "e") == "e3"
+    assert free_name(text, "e", 5) == "e5"
+    assert free_name("", "a") == "a1"
+
+
+def test_find_assignment_ignores_comments():
+    text = 'e1 = estado(\'Water\', P=10 [bar], T=300 [C])  "Termo"\nb = 2'
+    assert find_assignment(text, "estado('Water', P=10 [bar], T=300 [C])") == "e1"
+    assert find_assignment(text, "3") is None
+
+
+def test_sent_state_lines_evaluate():
+    results, session = evaluate_sheet(
+        "e1 = estado('Water', P=10 [bar], T=300 [C])  \"Termo\"\n"
+        "s1 = sat('R134a', ref='IIR', T=-10 [C])\n"
+        "a1 = aire(T=25, HR=50, altitude=1500)  \"Psicro\"")
+    assert [r.error for r in results] == [None, None, None]
+    assert session["e1"].h.to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.1)
+    assert session["a1"].P.to("kPa").magnitude == pytest.approx(84.56, abs=0.05)

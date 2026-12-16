@@ -130,7 +130,7 @@ def quantity_text(q) -> str:
         return f"({_complex(magnitude)}) {unit_label(q.units)}"
     if is_sympy(magnitude) and magnitude.free_symbols:
         return f"{magnitude} {unit_label(q.units)}"
-    return f"{number(float(magnitude))} {unit_label(q.units)}"
+    return f"{number(float(magnitude))} {unit_label(q.units)}".rstrip()
 
 
 def cell(value) -> str:
@@ -197,3 +197,25 @@ def format_result(value) -> str:
         if text is not None:
             return text
     return str(value)
+
+
+# --- Resumen de una línea (columna de resultados de la Hoja) ---
+
+def is_plot(value) -> bool:
+    """True si el valor es una gráfica de plot.py."""
+    return hasattr(value, "series") and hasattr(value, "dim")
+
+
+def short_result(value) -> str:
+    """El resultado en una sola línea: el valor, o el título si es una tabla."""
+    if is_plot(value):
+        return f"▸ gráfica {value.dim}D"
+    text = format_result(value)
+    lines = text.splitlines()
+    if len(lines) <= 1:
+        return text
+    if is_sympy(value):
+        # El pretty print ocupa varias líneas: vale más la aproximación o la forma en texto.
+        last = lines[-1]
+        return last if last.startswith("≈ ") else str(value)
+    return lines[0] + " …"

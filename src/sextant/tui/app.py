@@ -1,4 +1,4 @@
-"""Aplicación Textual: pestaña Calc y una pestaña por cada módulo con TAB_NAME, en el orden de TAB_ORDER."""
+"""Aplicación Textual: pestaña Hoja y una pestaña por cada módulo con TAB_NAME, en el orden de TAB_ORDER."""
 
 import importlib
 import importlib.util
@@ -6,17 +6,14 @@ import pkgutil
 from collections.abc import Iterable
 from functools import partial
 
-from rich.text import Text
 from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
-from textual.containers import Horizontal, Vertical
+from textual.containers import Horizontal
 from textual.theme import Theme
-from textual.widgets import Footer, Input, RichLog, Static, TabbedContent, TabPane, Tabs
+from textual.widgets import Footer, Static, TabbedContent, TabPane, Tabs
 
 import sextant.modules
 from sextant import SIGNATURE
-from sextant.evaluator import evaluate
-from sextant.format import format_result
 from sextant.tui.module_tab import build_module_tab
 
 # Tema único de la app: terminal "hacker".
@@ -71,64 +68,6 @@ def _preload_libraries() -> None:
     import CoolProp.CoolProp  # noqa: F401
 
 
-class CalcTab(Vertical):
-    """Caja Calc: historial arriba y línea de entrada abajo. ↑/↓ recuperan expresiones."""
-
-    DEFAULT_CSS = """
-    CalcTab RichLog { height: 1fr; border: round $secondary; background: $background; }
-    CalcTab Input { border: round $accent; }
-    """
-
-    BINDINGS = [
-        ("up", "history(-1)", "Anterior"),
-        ("down", "history(1)", "Siguiente"),
-    ]
-
-    def __init__(self) -> None:
-        super().__init__()
-        self.inputs: list[str] = []   # expresiones escritas, para ↑/↓
-        self.position = 0
-
-    def compose(self) -> ComposeResult:
-        yield RichLog(wrap=True)
-        yield Input(placeholder="Expresión (ej. (3+4j)*(2-1j), solve(x^2-2, x), a = 5)")
-
-    def on_input_submitted(self, event: Input.Submitted) -> None:
-        expr = event.value.strip()
-        if not expr:
-            return
-        event.input.value = ""
-        self.inputs.append(expr)
-        self.position = len(self.inputs)
-
-        log = self.query_one(RichLog)
-        log.write(Text(f"› {expr}", style=GREY))
-        try:
-            result = evaluate(expr, self.app.session)
-        except Exception as error:
-            log.write(Text(f"Error: {error}", style=RED))
-            return
-        from sextant.tui.plot_view import PlotScreen, is_plot
-
-        if is_plot(result):
-            # La gráfica se abre en el visor; en el historial queda una línea.
-            names = ", ".join(s.label for s in result.series)
-            saved = f" · guardada en {result.file}" if result.file else ""
-            log.write(Text(f"Gráfica {result.dim}D: {names}{saved}  (ans la vuelve a abrir)",
-                           style=GREEN))
-            self.app.push_screen(PlotScreen(result))
-            return
-        log.write(Text(format_result(result), style=GREEN))
-
-    def action_history(self, step: int) -> None:
-        if not self.inputs:
-            return
-        self.position = max(0, min(len(self.inputs), self.position + step))
-        box = self.query_one(Input)
-        box.value = self.inputs[self.position] if self.position < len(self.inputs) else ""
-        box.cursor_position = len(box.value)
-
-
 class SextantApp(App):
     """Sextant: calculadora de ingeniería.
 
@@ -153,18 +92,22 @@ class SextantApp(App):
         Binding("ctrl+q", "quit", "Salir"),
     ]
 
-    def __init__(self, tab: str = "calc") -> None:
+    def __init__(self, tab: str = "hoja", path: str | None = None) -> None:
         super().__init__()
-        self.start_tab = tab      # pestaña con la que se abre: "calc", "thermo"...
-        self.session: dict = {}   # ans y variables, compartidas por todas las pestañas
+        self.start_tab = tab      # pestaña con la que se abre: "hoja", "thermo"...
+        self.path = path          # hoja .sx que se abre al arrancar
+        self.session: dict = {}   # variables de la Hoja; las usan también los formularios
         self.modules = discover_modules()
         # Sin animaciones: menos redibujados y la terminal va más fluida.
         self.animation_level = "none"
 
     def compose(self) -> ComposeResult:
+        # Se importa aquí porque sheet_tab.py usa los colores de este archivo.
+        from sextant.tui.sheet_tab import SheetTab
+
         with TabbedContent(initial=self.start_tab):
-            with TabPane("Calc", id="calc"):
-                yield CalcTab()
+            with TabPane("Hoja", id="hoja"):
+                yield SheetTab(self.path)
             for module in self.modules:
                 with TabPane(module.TAB_NAME, id=tab_id(module)):
                     yield build_tab(module)
@@ -175,10 +118,10 @@ class SextantApp(App):
     def on_mount(self) -> None:
         self.register_theme(THEME)
         self.theme = "sextant"
-        for box in self.query(Input):
+        for box in self.query("Input, TextArea"):
             box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
-        if self.start_tab == "calc":
-            self.query_one(CalcTab).query_one(Input).focus()
+        if self.start_tab == "hoja":
+            self.query_one("SheetTab TextArea").focus()
         else:
             self.call_after_refresh(self.action_enter_tab)
         # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
@@ -217,11 +160,11 @@ class SextantApp(App):
         """Pone el cursor en la primera casilla de la pestaña activa."""
         pane = self.query_one(TabbedContent).active_pane
         if pane is not None:
-            boxes = pane.query(Input)
+            boxes = pane.query("TextArea, Input")
             if boxes:
                 boxes.first().focus()
 
 
-def run(tab: str = "calc") -> None:
-    """Arranca la interfaz en la pestaña indicada."""
-    SextantApp(tab).run()
+def run(tab: str = "hoja", path: str | None = None) -> None:
+    """Arranca la interfaz en la pestaña indicada (y en la Hoja, con el archivo .sx dado)."""
+    SextantApp(tab, path).run()

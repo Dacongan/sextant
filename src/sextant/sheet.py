@@ -201,6 +201,51 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
     return results, session
 
 
+# --- Líneas que envían Termo y Psicro ---
+
+# Número y, opcionalmente, su unidad: «10 bar», «300C», «-10 °C», «1e5 Pa».
+NUMBER_AND_UNIT = re.compile(r"^([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*(.*)$")
+
+
+def bracket_units(text: str) -> str:
+    """'10 bar' → '10 [bar]', '300C' → '300 [C]', '50' → '50' (como se escribe en la Hoja)."""
+    match = NUMBER_AND_UNIT.match(text.strip())
+    if match is None:
+        return text.strip()
+    number, unit = match.groups()
+    return f"{number} [{unit.strip()}]" if unit.strip() else number
+
+
+def assigned_names(text: str) -> set[str]:
+    """Variables que asigna alguna línea de la hoja."""
+    names = set()
+    for line in text.splitlines():
+        code, _ = split_comment(line)
+        if ASSIGNMENT.match(code):
+            names.add(code.split("=", 1)[0].strip())
+    return names
+
+
+def free_name(text: str, prefix: str, start: int = 1) -> str:
+    """Primer nombre libre de la hoja: e1, y si ya se usa, e2, e3..."""
+    used = assigned_names(text)
+    n = start
+    while f"{prefix}{n}" in used:
+        n += 1
+    return f"{prefix}{n}"
+
+
+def find_assignment(text: str, expr: str) -> str | None:
+    """Nombre de la variable de la hoja que ya vale exactamente `expr`, si la hay."""
+    for line in text.splitlines():
+        code, _ = split_comment(line)
+        if ASSIGNMENT.match(code):
+            name, value = (part.strip() for part in code.split("=", 1))
+            if value == expr:
+                return name
+    return None
+
+
 # --- Archivos .sx ---
 
 def read_sheet(path: str | Path) -> str:

@@ -114,3 +114,18 @@ def test_infinity_has_no_approximation():
 def test_nan_and_complex_infinity_have_no_approximation():
     assert "≈" not in format_result(sp.zoo)
     assert "≈" not in format_result(sp.nan)
+
+
+def test_short_result_is_one_line():
+    import sympy as sp
+
+    from sextant.evaluator import evaluate
+    from sextant.format import short_result
+
+    x = sp.Symbol("x")
+    assert short_result(4) == "4"
+    assert short_result(sp.sqrt(8)) == "≈ 2.8284"
+    assert short_result(sp.Integral(sp.sin(x), x).doit() / x) == "-cos(x)/x"
+    assert short_result(evaluate("agua(P=10, T=300)", {})).startswith("Water · vapor")
+    assert short_result(evaluate("agua(P=10, T=300)", {})).endswith(" …")
+    assert short_result(evaluate("plot(sin(x), (x, 0, 1))", {})) == "▸ gráfica 2D"

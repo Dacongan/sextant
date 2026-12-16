@@ -122,3 +122,14 @@ def test_calc_plot_as_text():
 def test_plot_command_error():
     result = runner.invoke(app, ["plot", "x+y+z"])
     assert result.exit_code != 0 and "Demasiadas variables" in result.output
+
+
+def test_sx_file_opens_the_sheet(monkeypatch):
+    import sextant.tui.app as tui
+
+    calls = []
+    monkeypatch.setattr(tui, "run", lambda tab="hoja", path=None: calls.append(path))
+    assert runner.invoke(app, ["ciclo.sx"]).exit_code == 0
+    assert runner.invoke(app, ["hoja", "otra.sx"]).exit_code == 0
+    assert calls == ["ciclo.sx", "otra.sx"]
+    assert "2" in runner.invoke(app, ["calc", "1+1"]).output   # los subcomandos siguen igual

@@ -21,11 +21,6 @@ STEP, FINE = 10, 1                                    # grados por pulsación
 PALETTE = [GREEN, AMBER, "#00d7ff", "#ff5fd7", "#ffffff"]
 
 
-def is_plot(value) -> bool:
-    """True si el valor es una gráfica de plot.py."""
-    return hasattr(value, "series") and hasattr(value, "dim")
-
-
 class PlotScreen(Screen):
     """La gráfica, una línea de estado y la casilla del archivo al exportar."""
 

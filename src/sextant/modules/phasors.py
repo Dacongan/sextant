@@ -4,7 +4,7 @@ from cmath import phase
 from math import cos, degrees, radians, sin
 
 TAB_NAME = "Complejos"
-TAB_ORDER = 10   # orden de la pestaña (Calc siempre va primera)
+TAB_ORDER = 10   # orden de la pestaña (la Hoja siempre va primera)
 
 
 def polar(z: complex) -> tuple[float, float]:

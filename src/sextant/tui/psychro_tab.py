@@ -11,9 +11,9 @@ from textual.widgets import Button, Checkbox, DataTable, Input, Label, OptionLis
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
-from sextant.format import is_quantity
 from sextant.modules import psychro
 from sextant.modules.psychro_format import air_rows
+from sextant.sheet import bracket_units
 from sextant.tui.app import AMBER, GREEN, GREY, RED
 from sextant.tui.thermo_tab import rgb
 
@@ -25,6 +25,14 @@ OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
 def cached_chart(pressure_pa: float):
     """Las líneas del diagrama solo dependen de la presión: se calculan una vez."""
     return psychro.chart(P=f"{pressure_pa} Pa")
+
+
+def sheet_call(entry: dict) -> str:
+    """La llamada que reproduce el estado en la Hoja: aire(T=25 [C], HR=50)."""
+    args = [f"{name}={bracket_units(value)}" for name, value in entry["props"].items()]
+    for name, value in entry["where"].items():
+        args.append(f"{'altitude' if name == 'altitud' else name}={bracket_units(value)}")
+    return f"aire({', '.join(args)})"
 
 
 class PsychroTab(Horizontal):
@@ -103,9 +111,8 @@ class PsychroTab(Horizontal):
 
         n = len(self.history) + 1
         label = " ".join(text.replace(" ", "") for text in texts)
-        entry = {"n": n, "label": label, "state": state}
+        entry = {"n": n, "label": label, "props": props, "where": where, "state": state}
         self.history.append(entry)
-        self.app.session[f"a{n}"] = state    # en Calc: a1.h, proceso(a1, a2, 1)...
         self.query_one("#psychro-history", OptionList).add_option(f"{n} ● {label}")
         self.show(entry)
 
@@ -123,7 +130,7 @@ class PsychroTab(Horizontal):
         state = entry["state"]
         pressure = f"{state.P.to('kPa').magnitude:.5g} kPa"
         self.query_one("#psychro-title", Static).update(f"{entry['n']} · aire húmedo a {pressure}")
-        self.show_message(f"en Calc: a{entry['n']}", GREEN)
+        self.show_message("Enter en la tabla: enviar el estado a la Hoja", GREEN)
         table = self.query_one(DataTable)
         table.clear(columns=True)
         table.add_columns("", "valor", "unidad")
@@ -162,15 +169,12 @@ class PsychroTab(Horizontal):
         return "\n".join(lines)
 
     def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
-        """Enter en una celda: guarda ese valor en Calc como h1, W2, Twb3..."""
-        attr = event.cell_key.row_key.value
-        if self.current is None or attr is None:
+        """Enter en la tabla: escribe en la Hoja la línea a1 = aire(...) "Psicro"."""
+        if self.current is None:
             return
-        name = f"{attr}{self.current['n']}"
-        value = getattr(self.current["state"], attr)
-        self.app.session[name] = value
-        shown = f"{value.magnitude:.5g} {value.units:~P}" if is_quantity(value) else f"{value:.5g}"
-        self.show_message(f"{name} = {shown}  → enviado a Calc", AMBER)
+        sheet = self.app.query_one("SheetTab")
+        name = sheet.add_line("a", self.current["n"], sheet_call(self.current), "Psicro")
+        self.show_message(f"{name} → Hoja (usa {name}.h, proceso({name}, ...))", AMBER)
 
     def draw(self) -> None:
         """Diagrama psicrométrico con el historial a la presión del estado activo."""
