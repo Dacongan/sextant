@@ -129,3 +129,10 @@ def test_short_result_is_one_line():
     assert short_result(evaluate("agua(P=10, T=300)", {})).startswith("Water · vapor")
     assert short_result(evaluate("agua(P=10, T=300)", {})).endswith(" …")
     assert short_result(evaluate("plot(sin(x), (x, 0, 1))", {})) == "▸ gráfica 2D"
+
+
+def test_matrix_exact_and_decimal():
+    text = format_result(sp.Matrix([[sp.Rational(3, 5), 1]]))
+    assert text.splitlines()[0] == "[3/5  1]"
+    assert text.splitlines()[1:] == ["≈", "[0.6  1.0]"]
+    assert format_result(sp.Matrix([[1, 2]])) == "[1  2]"

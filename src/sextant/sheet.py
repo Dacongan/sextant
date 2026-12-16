@@ -8,6 +8,7 @@ Sintaxis de una línea:
 - `P1 = 10 [bar]` asigna; `P1 [kPa]` muestra P1 pasado a kPa.
 - Comentarios entre comillas dobles ("...") o tras //.
 - El texto de los argumentos va entre comillas simples: sat('R134a', T=-10).
+- Matrices al estilo MATLAB: `A = [2 1 -1; -3 -1 2]` (ver evaluator.matrices).
 - Una ecuación con una sola incógnita se despeja: `P_1 * V_1 [m^3] = W_12`
   (el corchete pegado a la incógnita es su unidad de salida). Ver solver.py.
 """
@@ -17,7 +18,7 @@ import re
 from pathlib import Path
 from typing import NamedTuple
 
-from sextant.evaluator import evaluate
+from sextant.evaluator import evaluate, matrices
 from sextant.modules.units import parse_unit
 from sextant.solver import solve_equation, split_equation, unknowns
 
@@ -146,8 +147,8 @@ def replace_units(code: str, whole: bool = True) -> str:
 def line_names(code: str) -> tuple[str | None, set[str]]:
     """'W = m*(h1 - h2)' → ('W', {'m', 'h1', 'h2'}). Sin asignación, target es None."""
     try:
-        tree = ast.parse(code.replace("^", "**"))
-    except SyntaxError:
+        tree = ast.parse(matrices(code.replace("^", "**")))
+    except (SyntaxError, ValueError):
         return None, set()
     target = None
     node = tree.body[0] if len(tree.body) == 1 else None

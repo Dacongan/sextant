@@ -90,6 +90,13 @@ def _sympy(value) -> str:
     if isinstance(value, sp.Float):
         return number(float(value))
     exact = sp.pretty(_round_floats(value), use_unicode=True)
+    if isinstance(value, sp.MatrixBase):
+        # Con fracciones o raíces, debajo la misma matriz en decimales.
+        numbers = value.atoms(sp.Number, sp.NumberSymbol)
+        inexact = any(not isinstance(n, (sp.Integer, sp.Float)) for n in numbers)
+        if not inexact:
+            return exact
+        return f"{exact}\n≈\n{sp.pretty(_round_floats(value.evalf(5)), use_unicode=True)}"
     approx = _approx(value)
     if approx is None:
         return exact

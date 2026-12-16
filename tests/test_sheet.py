@@ -284,3 +284,19 @@ def test_equation_with_state_attributes_keeps_units():
 def test_unknown_inside_a_function_is_for_v07():
     _, _, error, _ = solved("estado('Water', P=10 [bar], T=T_x).h = 3051.6 [kJ/kg]")
     assert "T_x va dentro de una función" in error and "v0.7" in error
+
+
+def test_sheet_matrices():
+    import sympy as sp
+
+    text = "A = [2 1 -1; -3 -1 2; -2 1 2]\nb = [8; -11; -3]\nA**-1*b\nC = [1 2; 3]"
+    a, b, x, c = values(text)
+    assert x == sp.Matrix([2, 3, -1])
+    assert c == "Fila 2: 1 elemento, se esperaban 2"
+    target, used = line_names("x = A**-1*[1; b]")
+    assert target == "x" and {"A", "b"} <= used
+
+
+def test_sheet_matrix_with_units_is_an_error():
+    *_, error = values("L = 2 [m]\nB = [L 1]")
+    assert "no admiten unidades" in error
