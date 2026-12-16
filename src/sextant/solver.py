@@ -295,7 +295,7 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
                          "(para comprobar una igualdad usa ==)")
     if len(found) > 1:
         raise ValueError(f"{len(found)} incógnitas ({', '.join(found)}): "
-                         "resolver sistemas llegará en la v0.7")
+                         "es un sistema: escribe sus ecuaciones y pulsa Ctrl+R")
     name = found[0]
 
     # La unidad pegada a la incógnita («V_1 [m^3]») es su unidad de salida.
@@ -323,8 +323,8 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
         solutions = [_numeric_solution(left, right, session, name, unit, start, bounds)]
         notes.append(f"solución numérica (scipy, desde {name} = {start:g} en SI)")
 
-    results = [_with_unit(s, unit, next(iter(wanted), None), left, right, session, name)
-               for s in solutions]
+    output = next(iter(wanted), None) or guess_unit(guess)
+    results = [_with_unit(s, unit, output, left, right, session, name) for s in solutions]
     if guess is None:
         chosen = _choose(solutions)
     else:
@@ -334,6 +334,11 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
         notes.append(f"{len(results)} soluciones: {', '.join(short_result(r) for r in results)}; "
                      f"se asigna {short_result(value)}")
     return name, value, " · ".join(notes)
+
+
+def guess_unit(guess) -> str | None:
+    """La unidad del valor inicial (T2 ~ 300 [C] → °C), para dar la solución en ella."""
+    return f"{guess.units}" if is_quantity(guess) and not guess.dimensionless else None
 
 
 def _with_unit(number, unit: str, wanted: str | None, left: str, right: str,
@@ -486,8 +491,9 @@ def blocks(equations: list[tuple[int, str, str]], unknowns: list[str],
     if missing:
         problems.append(f"faltan ecuaciones para {', '.join(missing)}")
     if problems:
-        raise ValueError(f"{len(equations)} ecuaciones y {len(unknowns)} incógnitas: "
-                         + "; ".join(problems))
+        n, m = len(equations), len(unknowns)
+        raise ValueError(f"{n} ecuaci{'ón' if n == 1 else 'ones'} y "
+                         f"{m} incógnita{'' if m == 1 else 's'}: " + "; ".join(problems))
 
     owner = {int(k): i for i, k in enumerate(match)}   # incógnita → su ecuación
     edges = [(i, owner[k]) for i, ks in enumerate(uses) for k in ks if owner[k] != i]
@@ -674,6 +680,11 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
         z0 = np.array([_inside(v, lo, hi) for v, lo, hi in zip(z0, low, high)])
         z = least_squares(residuals, z0, bounds=(low, high), xtol=1e-15, ftol=1e-15).x
         method = "scipy least_squares, con límites"
+        # least_squares se para cerca de la raíz; root la afina si no se sale de los límites.
+        polished = root(residuals, z, method="hybr", options={"xtol": 1e-13}).x
+        if (np.all((polished >= low) & (polished <= high))
+                and np.max(np.abs(residuals(polished))) < np.max(np.abs(residuals(z)))):
+            z = polished
     else:
         z = root(residuals, z0, method="hybr", options={"xtol": 1e-13}).x
         if np.max(np.abs(residuals(z))) > TOLERANCE:
@@ -693,8 +704,9 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
             number = complex(number).real
         line, left, right = next((eq for eq in rest if name in _equation_names(*eq[1:])),
                                  rest[0])
-        found[name] = _with_unit(number, units[name], wanted.get(name), left, right,
-                                 values, name)
+        found[name] = _with_unit(number, units[name],
+                                 wanted.get(name) or guess_unit(guesses.get(name)),
+                                 left, right, values, name)
         values[name] = found[name]
     for name, (_, expr) in definitions.items():
         found[name] = values[name] = evaluate(expr, dict(values))

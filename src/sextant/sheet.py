@@ -11,16 +11,24 @@ Sintaxis de una línea:
 - Matrices al estilo MATLAB: `A = [2 1 -1; -3 -1 2]` (ver evaluator.matrices).
 - Una ecuación con una sola incógnita se despeja: `P_1 * V_1 [m^3] = W_12`
   (el corchete pegado a la incógnita es su unidad de salida). Ver solver.py.
+- Sistemas (Ctrl+R, solve_sheet): todas las líneas con «=» son ecuaciones, en
+  cualquier orden. `T2 ~ 300 [C]` da el valor inicial de T2 y `0 <= x2 <= 1`
+  sus límites (también de un solo lado: `x2 >= 0`).
 """
 
 import ast
 import re
 from pathlib import Path
+from types import SimpleNamespace
 from typing import NamedTuple
 
-from sextant.evaluator import evaluate, matrices
+from sextant.evaluator import evaluate, matrices, reserved_names
+from sextant.format import short_result
 from sextant.modules.units import parse_unit
-from sextant.solver import solve_equation, split_equation, unknowns
+from sextant.solver import (
+    SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
+    split_equation, system_unknowns, unknowns,
+)
 
 # «nombre =» al principio de la línea (y no «==»).
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
@@ -33,10 +41,13 @@ class LineResult(NamedTuple):
     """Resultado de una línea de la hoja."""
     code: str              # la línea sin comentarios, tal como la escribió el usuario
     comment: str           # texto de los comentarios
-    target: str | None     # variable que asigna, si asigna
+    target: str | None     # variable que asigna (o la del valor inicial o los límites)
     value: object = None   # resultado (None si la línea está vacía o da error)
     error: str | None = None
     note: str | None = None   # aviso: «despejada V_1 · 2 soluciones...»
+    # None (línea normal), "guess" (T2 ~ 300 [C]), "limits" (0 <= x2 <= 1),
+    # "system" (espera a Ctrl+R) o "solved" (ecuación resuelta con Ctrl+R).
+    kind: str | None = None
 
 
 # --- Comentarios ---
@@ -180,6 +191,124 @@ def equation_sides(code: str, session: dict) -> tuple[str, str] | None:
     return left, right
 
 
+# --- Valores iniciales y límites (para resolver sistemas) ---
+
+# «T2 ~ 300 [C]»: valor inicial de T2.
+GUESS = re.compile(r"^([A-Za-z_]\w*)\s*~\s*(.+)$")
+
+
+def _variable(name: str) -> bool:
+    """True si el nombre es de la hoja y no del evaluador (x y z t s cuentan como de la hoja)."""
+    return name not in reserved_names() - SYMBOLS
+
+
+def guess_or_limits(code: str) -> tuple[str, str, object] | None:
+    """'T2 ~ 300 [C]' → ('guess', 'T2', 300 °C); '0 <= x2 <= 1' → ('limits', 'x2', (0, 1)).
+
+    Un límite puede tener un solo lado: 'x2 >= 0' → ('limits', 'x2', (0, None)).
+    Los valores son constantes, con unidad o sin ella. None si la línea no es ni
+    un valor inicial ni unos límites: 'a < b' compara dos variables.
+    """
+    match = GUESS.match(code)
+    if match:
+        name, expr = match.groups()
+        if not _variable(name):
+            raise ValueError(f"{name} es un nombre del evaluador, no una variable de la hoja")
+        return "guess", name, evaluate(replace_units(expr), {})
+    if "<" not in code and ">" not in code:
+        return None
+
+    python = replace_units(code, whole=False).replace("^", "**")
+    try:
+        node = ast.parse(python, mode="eval").body
+    except SyntaxError:
+        return None
+    if not isinstance(node, ast.Compare) or len(node.ops) > 2:
+        return None
+    operands = [node.left, *node.comparators]
+    if all(isinstance(op, (ast.Gt, ast.GtE)) for op in node.ops):
+        operands.reverse()   # 'x2 >= 0' es lo mismo que '0 <= x2'
+    elif not all(isinstance(op, (ast.Lt, ast.LtE)) for op in node.ops):
+        return None
+    found = [i for i, operand in enumerate(operands)
+             if isinstance(operand, ast.Name) and _variable(operand.id)]
+    if len(found) != 1 or (len(operands) == 3 and found != [1]):
+        return None
+    i = found[0]
+    texts = [ast.get_source_segment(python, operand) for operand in operands]
+    if any(_variable(name) for j, text in enumerate(texts) if j != i for name in names_in(text)):
+        return None   # a los lados hay otra variable: es una comparación normal
+    low = evaluate(texts[i - 1], {}) if i > 0 else None
+    high = evaluate(texts[i + 1], {}) if i + 1 < len(operands) else None
+    return "limits", operands[i].id, (low, high)
+
+
+def limits_text(name: str, limits: tuple) -> str:
+    """('x2', (0, 1)) → '0 ≤ x2 ≤ 1'; ('x2', (0, None)) → 'x2 ≥ 0'."""
+    low, high = limits
+    if low is None:
+        return f"{name} ≤ {short_result(high)}"
+    if high is None:
+        return f"{name} ≥ {short_result(low)}"
+    return f"{short_result(low)} ≤ {name} ≤ {short_result(high)}"
+
+
+def check_limits(name: str, limits: tuple, session: dict) -> str | None:
+    """'✓ dentro' o '✗ x2 = 1.2: fuera' si la variable ya tiene valor; si no, None."""
+    if name not in session:
+        return None
+    value = session[name]
+    low, high = limits
+    try:
+        inside = ((low is None or si_value(value) >= si_value(low))
+                  and (high is None or si_value(value) <= si_value(high)))
+    except Exception:
+        return None   # un complejo, una matriz o unidades que no cuadran: no se comprueba
+    return "✓ dentro" if inside else f"✗ {name} = {short_result(value)}: fuera"
+
+
+def _bounds(lines: list[str]) -> tuple[list, dict, dict]:
+    """Lo que da guess_or_limits en cada línea (o su error), los valores iniciales y los límites."""
+    found_lines, guesses, limits = [], {}, {}
+    for line in lines:
+        code, _ = split_comment(line)
+        try:
+            found = guess_or_limits(code) if code else None
+        except Exception as error:
+            found = error
+        found_lines.append(found)
+        if isinstance(found, tuple) and found[0] == "guess":
+            guesses[found[1]] = found[2]
+        elif isinstance(found, tuple):   # 'x >= 0' y 'x <= 1' en dos líneas se juntan
+            old_low, old_high = limits.get(found[1], (None, None))
+            low, high = found[2]
+            limits[found[1]] = (old_low if low is None else low,
+                                old_high if high is None else high)
+    return found_lines, guesses, limits
+
+
+def _mentions(lines: list[str], bounds: list) -> dict[str, int]:
+    """En cuántas líneas (sin contar valores iniciales ni límites) aparece cada nombre."""
+    count: dict[str, int] = {}
+    for line, found in zip(lines, bounds):
+        code, _ = split_comment(line)
+        if not code or found is not None:
+            continue
+        sides = split_equation(code)
+        try:
+            if sides is not None:
+                names = {n for side in sides
+                         for n in names_in(matrices(replace_units(side, whole=False)))}
+            else:
+                target, names = line_names(replace_units(code))
+                names = names | {target} - {None}
+        except Exception:
+            continue
+        for name in names:
+            count[name] = count.get(name, 0) + 1
+    return count
+
+
 # --- Evaluar la hoja ---
 
 MISSING = object()   # marca de «esta variable aún no existía»
@@ -191,17 +320,33 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
     `cache` guarda los resultados de la pasada anterior. Una línea solo se vuelve
     a calcular si cambia su texto o alguna de las variables que usa, así que un
     rk4 o un agua(...) que no han cambiado no se repiten al escribir otra línea.
+
+    Una línea que falla porque le falta una variable que sale en otra línea
+    (definida más abajo, o incógnita de varias ecuaciones) se marca como
+    "system": la resuelve Ctrl+R (solve_sheet).
     """
     cache = {} if cache is None else cache
     previous, cache_now = dict(cache), {}
     session: dict = {}
     results = []
+    lines = text.splitlines()
+    bounds, guesses, limits = _bounds(lines)
+    mentions = None   # se cuentan solo si alguna línea falla
+    failed = set()    # variables cuyas líneas han dado un error de verdad
 
-    for line in text.splitlines():
+    for line, found in zip(lines, bounds):
         code, comment = split_comment(line)
         if not code:
             results.append(LineResult(code, comment, None))
             continue
+        if isinstance(found, Exception):
+            results.append(LineResult(code, comment, None, error=str(found) or type(found).__name__))
+            continue
+        if found is not None:
+            kind, name, value = found
+            results.append(LineResult(code, comment, name, value, kind=kind))
+            continue
+
         sides = equation_sides(code, session)
         if sides is None:
             python = replace_units(code)
@@ -209,8 +354,12 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         else:
             python = " = ".join(sides)
             used = line_names(sides[0])[1] | line_names(sides[1])[1]
+        # Si cambia el valor inicial o los límites de una incógnita, se vuelve a despejar.
+        extra = [(n, guesses.get(n), limits.get(n)) for n in sorted(used)
+                 if n in guesses or n in limits]
+        key = python + (repr(extra) if extra else "")
         inputs = {name: session.get(name, MISSING) for name in used}
-        old = previous.get(python)
+        old = previous.get(key)
         if old is not None and old[0].keys() == inputs.keys() and all(
                 old[0][name] is inputs[name] for name in inputs):
             target, value, error, note = old[1:]
@@ -220,22 +369,140 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
                 if sides is None:
                     value = evaluate(python, dict(session))
                 else:
-                    target, value, note = solve_equation(*sides, session)
+                    found_names = set(unknowns(sides[0], session) + unknowns(sides[1], session))
+                    name = found_names.pop() if len(found_names) == 1 else None
+                    target, value, note = solve_equation(*sides, session, guesses.get(name),
+                                                         limits.get(name))
             except Exception as exc:
                 error = str(exc) or type(exc).__name__
                 if sides is not None:
                     target = None
-        cache_now[python] = (inputs, target, value, error, note)
+        cache_now[key] = (inputs, target, value, error, note)
 
-        if error is None:
+        kind = None
+        if error is not None:
+            missing = sorted(n for n in used if n not in session and _variable(n) and n != target)
+            if missing and not failed & set(missing):
+                if mentions is None:
+                    mentions = _mentions(lines, bounds)
+                if all(mentions.get(n, 0) >= 2 for n in missing):
+                    kind = "system"
+                    error = (f"forma parte de un sistema (sin valor: {', '.join(missing)}); "
+                             "Ctrl+R resuelve la hoja entera")
+            if kind is None and target:
+                failed.add(target)
+        else:
             if target:
                 session[target] = value
             session["ans"] = value
-        results.append(LineResult(code, comment, target, value, error, note))
+        results.append(LineResult(code, comment, target, value, error, note, kind))
+
+    # Los límites se comprueban con el valor final de su variable, si lo tiene.
+    for i, result in enumerate(results):
+        if result.kind == "limits":
+            results[i] = result._replace(note=check_limits(result.target, result.value, session))
 
     cache.clear()
     cache.update(cache_now)
     return results, session
+
+
+# --- Resolver la hoja como sistema (Ctrl+R) ---
+
+def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
+    """Resuelve la hoja entera como un sistema de ecuaciones escritas en cualquier orden.
+
+    Cada línea con «=» es una ecuación; `T2 ~ 300 [C]` da un valor inicial y
+    `0 <= x2 <= 1` unos límites. Las líneas sin «=» se evalúan después, con la
+    solución. Devuelve un resultado por línea, la sesión y el informe de
+    solver.solve_system (values, solved, blocks, residuals).
+    Si no se puede resolver: ValueError, con error.line si se sabe la línea.
+    """
+    lines = text.splitlines()
+    bounds, guesses, limits = _bounds(lines)
+    equations, parts = [], []
+    for number, (line, found) in enumerate(zip(lines, bounds), 1):
+        code, comment = split_comment(line)
+        if isinstance(found, Exception):
+            raise line_error(number, str(found) or type(found).__name__)
+        sides = split_equation(code) if code and found is None else None
+        if sides is not None:
+            # «W = m*(h1 - h2) [kW]»: la unidad del final es de todo el lado derecho.
+            whole = re.fullmatch(r"[A-Za-z_]\w*", sides[0]) is not None
+            equations.append((number, replace_units(sides[0], whole=False),
+                              replace_units(sides[1], whole=whole)))
+        parts.append((code, comment, found, sides))
+    if not equations:
+        raise ValueError("La hoja no tiene ecuaciones que resolver (líneas con «=»)")
+
+    names = system_unknowns(equations, {})
+    for number, found in enumerate(bounds, 1):
+        if isinstance(found, tuple) and found[1] not in names:
+            what = "valor inicial" if found[0] == "guess" else "límites"
+            raise line_error(number, f"{found[1]} tiene {what}, pero no sale en ninguna ecuación")
+
+    report = solve_system(equations, guesses=guesses, limits=limits)
+    session = dict(report.values)
+    blocks = {line: (block, method) for block, block_lines, method in report.blocks
+              for line in block_lines}
+    results = []
+    for number, (code, comment, found, sides) in enumerate(parts, 1):
+        if not code:
+            results.append(LineResult(code, comment, None))
+        elif found is not None:
+            kind, name, value = found
+            note = check_limits(name, value, session) if kind == "limits" else None
+            results.append(LineResult(code, comment, name, value, note=note, kind=kind))
+        elif sides is not None:
+            name = report.solved[number]
+            block, method = blocks[number]
+            note = f"resuelve {name} · {block_text(block, method)}"
+            results.append(LineResult(code, comment, name, session[name], note=note, kind="solved"))
+        else:
+            try:
+                value = evaluate(replace_units(code), dict(session))
+            except Exception as exc:
+                results.append(LineResult(code, comment, None, error=str(exc) or type(exc).__name__))
+                continue
+            session["ans"] = value
+            results.append(LineResult(code, comment, None, value))
+    return results, session, report
+
+
+def block_text(names: list[str], method: str) -> str:
+    """'directa', o 'bloque de 2 (T2, P2) · numérica' si se resuelven a la vez."""
+    if len(names) == 1:
+        return method
+    return f"bloque de {len(names)} ({', '.join(names)}) · {method}"
+
+
+def solution_rows(report: SimpleNamespace) -> list[tuple[str, str]]:
+    """[(variable, valor)] de la solución, en el orden en que aparecen las incógnitas."""
+    return [(name, short_result(value)) for name, value in report.values.items()]
+
+
+def block_rows(report: SimpleNamespace) -> list[str]:
+    """'2. T2, P2 · numérica · líneas 4, 7': los bloques en el orden en que se resuelven."""
+    rows = []
+    for i, (names, lines, method) in enumerate(report.blocks, 1):
+        where = f"línea{'s' if len(lines) > 1 else ''} {', '.join(map(str, lines))}"
+        rows.append(f"{i}. {', '.join(names)} · {method} · {where}")
+    return rows
+
+
+def solution_summary(report: SimpleNamespace) -> str:
+    """'8 incógnitas en 5 bloques · residuo máximo 3.2e-13 (línea 4)'."""
+    n, m = len(report.values), len(report.blocks)
+    text = f"{n} incógnita{'s' if n != 1 else ''} en {m} bloque{'s' if m != 1 else ''}"
+    if not report.residuals:
+        return text
+    line, worst = max(report.residuals, key=lambda item: item[1])
+    text += f" · residuo máximo {worst:.1e} (línea {line})"
+    high = [str(line) for line, residual in report.residuals if residual > TOLERANCE]
+    if high:
+        where = f"la línea {high[0]}" if len(high) == 1 else f"las líneas {', '.join(high)}"
+        text += f" · ⚠ por encima de {TOLERANCE:g} en {where}"
+    return text
 
 
 # --- Líneas que envían Termo y Psicro ---

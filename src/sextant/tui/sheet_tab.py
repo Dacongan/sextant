@@ -1,7 +1,9 @@
 """Pestaña Hoja: el editor a la izquierda y el resultado de cada línea a la derecha.
 
-Debajo, el resultado completo de la línea del cursor. Toda la lógica (comentarios,
-unidades, dependencias, archivos .sx) está en sheet.py; aquí solo se edita y se muestra.
+Debajo, el resultado completo de la línea del cursor. Al escribir, las líneas se
+evalúan de arriba abajo; Ctrl+R (o F2) resuelve la hoja entera como un sistema de
+ecuaciones y debajo sale la tabla de la solución. Toda la lógica (comentarios, unidades,
+dependencias, sistemas, archivos .sx) está en sheet.py; aquí solo se edita y se muestra.
 """
 
 from functools import partial
@@ -15,7 +17,10 @@ from textual.widgets import Input, Static, TextArea
 from textual.worker import get_current_worker
 
 from sextant.format import format_result, is_plot, short_result
-from sextant.sheet import evaluate_sheet, find_assignment, free_name, read_sheet, write_sheet
+from sextant.sheet import (
+    block_rows, evaluate_sheet, find_assignment, free_name, limits_text, read_sheet,
+    solution_rows, solution_summary, solve_sheet, write_sheet,
+)
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de recalcular
@@ -24,9 +29,10 @@ HELP = (
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
+    "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
+    "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
     '"comentario"  o  // comentario   ·   texto entre comillas simples: \'R134a\'\n'
-    "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea\n"
-    "Ctrl+R o F2 recalcula al momento (los sistemas de ecuaciones llegarán en la v0.7)"
+    "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea"
 )
 
 
@@ -62,6 +68,7 @@ class SheetTab(Vertical):
             self.saved_text = read_sheet(self.path)
         self.results: list = []   # un LineResult por línea, de la última pasada
         self.cache: dict = {}     # caché de evaluate_sheet
+        self.report = None        # informe de la última resolución (Ctrl+R); None al editar
         self.generation = 0       # número de la última pasada pedida
         self.timer = None
         self.asking = ""          # "save" u "open" mientras se pide un archivo
@@ -102,10 +109,25 @@ class SheetTab(Vertical):
         self.timer = self.set_timer(DELAY, self.recalculate)
 
     def action_solve(self) -> None:
-        """Ctrl+R o F2: recalcula ya, sin esperar. En la v0.7 resolverá los sistemas."""
+        """Ctrl+R o F2: resuelve la hoja entera como un sistema de ecuaciones."""
         if self.timer is not None:
             self.timer.stop()
-        self.recalculate()
+        self.generation += 1
+        self.show_status("resolviendo…", "active")
+        work = partial(self.solve, self.editor.text, self.generation)
+        self.run_worker(work, thread=True, exclusive=True, group="sheet")
+
+    def solve(self, text: str, generation: int) -> None:
+        """Resuelve en un hilo. Si falla, muestra la hoja en vivo con la línea del error."""
+        cache, report, error = dict(self.cache), None, None
+        try:
+            results, session, report = solve_sheet(text)
+        except Exception as exc:
+            error = exc
+            results, session = evaluate_sheet(text, cache)
+        if not get_current_worker().is_cancelled:
+            self.app.call_from_thread(self.receive, generation, results, session, cache,
+                                      report, error)
 
     def recalculate(self) -> None:
         """Evalúa la hoja en un hilo, para que un cálculo lento no congele el editor."""
@@ -120,14 +142,26 @@ class SheetTab(Vertical):
         if not get_current_worker().is_cancelled:
             self.app.call_from_thread(self.receive, generation, results, session, cache)
 
-    def receive(self, generation: int, results: list, session: dict, cache: dict) -> None:
-        """Muestra una pasada, salvo que ya se haya pedido otra más nueva."""
+    def receive(self, generation: int, results: list, session: dict, cache: dict,
+                report=None, error: Exception | None = None) -> None:
+        """Muestra una pasada, salvo que ya se haya pedido otra más nueva.
+
+        Con `report`, la hoja viene resuelta como sistema (Ctrl+R); con `error`,
+        la resolución ha fallado y se marca su línea, si se sabe.
+        """
         if generation != self.generation:
             return
-        self.results, self.cache = results, cache
+        line = getattr(error, "line", None)
+        if line is not None and line <= len(results):
+            results[line - 1] = results[line - 1]._replace(value=None, error=str(error), kind=None)
+        self.results, self.cache, self.report = results, cache, report
         self.app.session = session   # los formularios de los módulos usan estas variables
         self.show_results()
         self.show_detail()
+        if report is not None:
+            self.show_status(f"✓ resuelto: {solution_summary(report)}", "data")
+        elif error is not None:
+            self.show_status(f"✗ {error}", "error")
 
     # --- Mostrar ---
 
@@ -146,11 +180,23 @@ class SheetTab(Vertical):
         first = int(self.editor.scroll_y)
         lines = []
         for row, result in enumerate(self.results[first:], start=first):
-            if result.error is not None:
+            if result.kind == "system":
+                line = Text("⧗ sistema · Ctrl+R", style=c["active"])
+            elif result.error is not None:
                 line = Text(f"✗ {result.error}", style=c["error"])
+            elif result.kind == "guess":
+                line = Text(f"~ {short_result(result.value)}  valor inicial", style=c["dim"])
+            elif result.kind == "limits":
+                line = Text(f"{limits_text(result.target, result.value)}  límites", style=c["dim"])
+                if result.note:
+                    ok = result.note.startswith("✓")
+                    line.append(f"  {result.note}", style=c["data"] if ok else c["error"])
             elif result.value is not None:
-                line = Text(short_result(result.value), style=c["active"] if row == cursor else c["data"])
-                if result.note is not None:   # una ecuación: que se vea qué se ha despejado
+                value = short_result(result.value)
+                if result.kind == "solved" and result.code.split("=")[0].strip() != result.target:
+                    value = f"{result.target} = {value}"   # «3 [MW] = m*(h1 - h2)» resuelve P2
+                line = Text(value, style=c["active"] if row == cursor else c["data"])
+                if result.note is not None and result.kind is None:   # que se vea qué se ha despejado
                     line.append(f"  ⚠ despejada {result.target}", style=c["active"])
             else:
                 line = Text("")
@@ -166,9 +212,19 @@ class SheetTab(Vertical):
         result = self.cursor_result()
         if result is None or not result.code:
             text = Text(f"{result.comment}\n\n" if result and result.comment else "", style=c["dim"])
-            text.append(HELP, style=c["dim"])
+            if self.report is None:
+                text.append(HELP, style=c["dim"])
+        elif result.kind == "system":
+            text = Text(f"⧗ Esta línea {result.error}", style=c["active"])
         elif result.error is not None:
             text = Text(f"Error: {result.error}", style=c["error"])
+        elif result.kind == "guess":
+            text = Text(f"Valor inicial de {result.target}: {short_result(result.value)}\n"
+                        "Solo se usa al resolver: es el punto de partida del método numérico.",
+                        style=c["data"])
+        elif result.kind == "limits":
+            text = Text(f"Límites de {result.target}: {limits_text(result.target, result.value)}"
+                        + (f"   {result.note}" if result.note else ""), style=c["data"])
         elif is_plot(result.value):
             names = ", ".join(s.label for s in result.value.series)
             text = Text(f"Gráfica {result.value.dim}D: {names}\nCtrl+G la abre en el visor",
@@ -176,11 +232,31 @@ class SheetTab(Vertical):
         else:
             head = f"{result.target} =\n" if result.target else ""
             text = Text(head + format_result(result.value), style=c["data"])
-            if result.note:
+            if result.note and result.kind == "solved":
+                text.append(f"\n\n{result.note}", style=c["dim"])
+            elif result.note:
                 text.append(f"\n\n⚠ {result.note}", style=c["active"])
             if result.comment:
                 text.append(f"\n\n{result.comment}", style=c["dim"])
+        if self.report is not None:
+            if text.plain:
+                text.append("\n\n")
+            text.append(self.solution_text())
         self.query_one("#sheet-detail-text", Static).update(text)
+
+    def solution_text(self) -> Text:
+        """Tabla de la solución, los bloques en orden y el resumen de residuos."""
+        c = text_colors(self.app)
+        rows = solution_rows(self.report)
+        width = max(len(name) for name, _ in rows)
+        text = Text("Solución del sistema (Ctrl+R)\n", style=c["active"])
+        for name, value in rows:
+            text.append(f"  {name:<{width}}  =  {value}\n", style=c["data"])
+        text.append("\nBloques, en el orden en que se resuelven:\n", style=c["dim"])
+        for row in block_rows(self.report):
+            text.append(f"  {row}\n", style=c["dim"])
+        text.append(f"\n{solution_summary(self.report)}", style=c["dim"])
+        return text
 
     def show_status(self, message: str = "", role: str = "dim") -> None:
         """Línea de abajo: el archivo y un aviso con el color de su papel (data, active, error)."""

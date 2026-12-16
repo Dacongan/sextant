@@ -114,8 +114,10 @@ def test_error_stays_on_its_line():
     assert results[2].value == 2 and "b" not in session
 
 
-def test_use_before_definition_is_an_error():
-    assert values("b = a + 1\na = 2")[0] == "Nombre desconocido: a"
+def test_use_before_definition_waits_for_the_system():
+    results, _ = evaluate_sheet("b = a + 1\na = 2")
+    assert results[0].kind == "system" and "sin valor: a" in results[0].error
+    assert results[1].value == 2
 
 
 def test_deleted_line_removes_its_variable():
@@ -256,7 +258,7 @@ def test_no_analytic_solution_goes_numeric():
 @pytest.mark.parametrize("line, message", [
     ("V_3 + 1 [m^3] = W_12", "el lado izquierdo da m³ y el derecho J"),
     ("P_1 * V_1 [kJ] = W_12", "V_1 sale en m³ y [kJ] no es compatible"),
-    ("P_1 * V_1 = T_1", "2 incógnitas (V_1, T_1): resolver sistemas llegará en la v0.7"),
+    ("P_1 * V_1 = T_1", "2 incógnitas (V_1, T_1): es un sistema"),
     ("P_1 * 2 = W_12 / 3", "0 incógnitas"),
 ])
 def test_equation_errors(line, message):
@@ -300,3 +302,136 @@ def test_sheet_matrices():
 def test_sheet_matrix_with_units_is_an_error():
     *_, error = values("L = 2 [m]\nB = [L 1]")
     assert "no admiten unidades" in error
+
+
+# --- Valores iniciales, límites y sistemas (v0.7) ---
+
+from sextant.modules.units import Q_
+from sextant.sheet import (block_rows, check_limits, guess_or_limits, limits_text,
+                           solution_rows, solution_summary, solve_sheet)
+
+
+@pytest.mark.parametrize("code, expected", [
+    ("T2 ~ 300 [C]", ("guess", "T2", Q_(300, "degC"))),
+    ("x2 ~ 0.5", ("guess", "x2", 0.5)),
+    ("0 <= x2 <= 1", ("limits", "x2", (0, 1))),
+    ("x2 >= 0", ("limits", "x2", (0, None))),
+    ("x2 < 1", ("limits", "x2", (None, 1))),
+    ("1 >= x2 >= 0", ("limits", "x2", (0, 1))),
+    ("0 [bar] <= P2 <= 5 [bar]", ("limits", "P2", (Q_(0, "bar"), Q_(5, "bar")))),
+])
+def test_guess_and_limits_lines(code, expected):
+    assert guess_or_limits(code) == expected
+
+
+@pytest.mark.parametrize("code", ["a < b", "2 == 2", "P1 > 2*P2", "0 <= x2 >= 1", "x = 2",
+                                  "agua(P=10, T=300).h > 3000", "a"])
+def test_lines_that_are_not_guesses_or_limits(code):
+    assert guess_or_limits(code) is None
+
+
+def test_limits_text_and_check():
+    assert limits_text("x2", (0, 1)) == "0 ≤ x2 ≤ 1"
+    assert limits_text("x2", (0, None)) == "x2 ≥ 0"
+    assert limits_text("P", (None, Q_(5, "bar"))) == "P ≤ 5 bar"
+    assert check_limits("P", (None, Q_(5, "bar")), {"P": Q_(200, "kPa")}) == "✓ dentro"
+    assert check_limits("x", (0, 1), {"x": 1.5}) == "✗ x = 1.5: fuera"
+    assert check_limits("x", (0, 1), {}) is None
+
+
+def test_live_sheet_shows_guesses_and_checks_limits():
+    results, session = evaluate_sheet("T2 ~ 300 [C]\n0 <= x <= 1\nx = 2\ny >= 0")
+    assert results[0].kind == "guess" and results[0].target == "T2" and "T2" not in session
+    assert results[1].kind == "limits" and results[1].note == "✗ x = 2: fuera"
+    assert results[3].note is None   # y no tiene valor
+
+
+def test_live_equation_uses_its_guess_and_limits():
+    _, value, error, note = solved("x ~ -1\nx^2 = 4")
+    assert error is None and value == pytest.approx(-2)
+    _, value, _, _ = solved("x <= 0\nx^2 = 4")
+    assert value == pytest.approx(-2)
+
+
+def test_lines_of_a_system_wait_for_ctrl_r():
+    results, _ = evaluate_sheet("x + y = 3\nx - y = 1\nP_1*V_2 = T_9\na = 1/0\nb = a + 1\nb + c = 2")
+    assert [r.kind for r in results[:2]] == ["system", "system"]
+    # P_1, V_2 y T_9 solo salen en su línea: falta información, no es un sistema.
+    assert results[2].kind is None and "3 incógnitas (P_1, V_2, T_9): es un sistema" in results[2].error
+    # b falla porque a ha fallado: eso es un error de verdad, no un sistema.
+    assert results[4].kind is None and results[5].kind is None
+
+
+RANKINE = """"Turbina en cualquier orden"
+h2 = estado('Water', P=P2, s=s1).h
+s1 = estado('Water', P=P1, T=T1).s
+P1 = 10 [bar]
+T1 = 300 [C]
+P2 = 0.1 [bar]
+W = m*(h1 - h2) [kW]
+h1 = estado('Water', P=P1, T=T1).h
+3 [MW] = m*(h1 - h2)
+m [kg/h]
+0 <= m <= 10 [kg/s]"""
+
+
+def test_solve_sheet_rankine_in_any_order():
+    results, session, report = solve_sheet(RANKINE)
+    assert session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.5)   # Çengel A-6
+    assert session["W"].to("kW").magnitude == pytest.approx(3000)
+    assert results[1].kind == "solved" and results[1].target == "h2"
+    assert results[8].target == "m" and "resuelve m · despejada" in results[8].note
+    assert results[9].kind is None and results[9].value.to("kg/s").magnitude == pytest.approx(
+        session["m"].to("kg/s").magnitude)
+    assert results[10].kind == "limits" and results[10].note == "✓ dentro"
+    assert ("P1", "10 bar") in solution_rows(report)
+    assert block_rows(report)[0] == "1. P2 · directa · línea 6"
+    assert solution_summary(report).startswith("8 incógnitas en 8 bloques · residuo máximo")
+
+
+def test_solve_sheet_block_with_guess():
+    text = "x ~ 1\ny ~ 1\nx^2 + y^2 = 5\nx*y = 2\nx >= 0\ny >= 0\nz = x + y"
+    results, session, report = solve_sheet(text)
+    # Desde x = y = 1 (jacobiano singular), con límites: least_squares y luego root afina.
+    assert session["x"] == pytest.approx(2, abs=1e-12) and session["y"] == pytest.approx(1, abs=1e-12)
+    assert session["z"] == pytest.approx(3)
+    assert "bloque de 2 (x, y) · scipy least_squares, con límites" in results[2].note
+    assert solution_summary(report).startswith("3 incógnitas en 2 bloques")
+
+
+@pytest.mark.parametrize("text, line, message", [
+    ("a = 1\nb = 1/0", 2, "División por cero"),
+    ("T9 ~ 3\nx = 2", 1, "T9 tiene valor inicial, pero no sale en ninguna ecuación"),
+    ("x = 2\nq <= 4", 2, "q tiene límites"),
+    ("pi ~ 3\nx = 1", 1, "pi es un nombre del evaluador"),
+    ("x + y = 3", None, "1 ecuación y 2 incógnitas: faltan ecuaciones para y"),
+    ("2 + 2", None, "no tiene ecuaciones"),
+])
+def test_solve_sheet_errors(text, line, message):
+    with pytest.raises(ValueError, match=message) as info:
+        solve_sheet(text)
+    assert getattr(info.value, "line", None) == line
+
+
+TURBINE = """"Turbina: ¿a qué presión sale para dar 3 MW?"
+3 [MW] = m*(h1 - h2)
+h2 = estado('Water', P=P2, s=s1).h
+h1 = estado('Water', P=P1, T=T1).h
+s1 = estado('Water', P=P1, T=T1).s
+m = 4 [kg/s]
+P1 = 10 [bar]
+T1 = 300 [C]
+P2 ~ 1 [bar]
+0.01 [bar] <= P2 <= 10 [bar]"""
+
+
+def test_block_unknown_comes_out_in_the_unit_of_its_guess():
+    results, session, report = solve_sheet(TURBINE)
+    assert f"{session['P2'].units:~P}" == "bar"
+    h2 = session["m"] * (session["h1"] - session["h2"])
+    assert h2.to("MW").magnitude == pytest.approx(3)
+    assert "bloque de 2 (P2, h2)" in results[1].note and results[9].note == "✓ dentro"
+    _, session, _ = solve_sheet("estado('Water', P=P1, T=T2).h = 3051.6 [kJ/kg]\n"
+                                "P1 = 10 [bar]\nT2 ~ 200 [C]")
+    assert f"{session['T2'].units:~P}" == "°C"
+    assert session["T2"].magnitude == pytest.approx(300, abs=0.1)

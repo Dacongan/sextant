@@ -1,4 +1,4 @@
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 AUTHOR = "David Conesa Pagán"
 GITHUB = "https://github.com/Dacongan"
 SIGNATURE = f"Sextant {__version__} · {AUTHOR} · {GITHUB.removeprefix('https://')}"

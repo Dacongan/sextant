@@ -96,15 +96,16 @@ No hace falta compilar nada: todas las dependencias, también CoolProp, se insta
 
 | | Interfaz (TUI) | Línea de comandos (CLI) |
 |---|---|---|
-| **Cómo** | `sextant` | `sextant calc "…"`, `plot`, `thermo`, `table`, `psychro` |
+| **Cómo** | `sextant` | `sextant calc "…"`, `solve`, `plot`, `thermo`, `table`, `psychro` |
 | **Para qué** | sesiones de trabajo: historial, variables, diagramas | una respuesta al momento, o copiarla en un informe |
 | **Arranque** | la interfaz sale al instante; SymPy y CoolProp se cargan detrás | `sextant calc "2+2"` responde en menos de 1 s |
 
-`sx` es un alias corto de `sextant`, y los subcomandos tienen alias en español: `termo`, `tabla` y `psicro`.
+`sx` es un alias corto de `sextant`, y los subcomandos tienen alias en español: `resolver`, `termo`, `tabla` y `psicro`.
 
 ```console
 sextant                              # abre la interfaz en la pestaña Hoja
 sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
+sextant solve ciclo.sx               # resuelve la hoja como sistema, sin abrir la interfaz
 sextant thermo                       # abre la interfaz en la pestaña Termo
 sextant psychro                      # abre la interfaz en la pestaña Psicro
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
@@ -124,6 +125,10 @@ Se puede cambiar de tema con `Ctrl+P` → *Theme*: el texto y los diagramas toma
 <img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
 Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Las variables de la Hoja valen también en las casillas de las demás pestañas.
+
+<img src="docs/capturas/sistemas.svg" alt="Pestaña Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
+
+Con `Ctrl+R` (o `F2`), la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](#sistemas-de-ecuaciones-ctrlr).
 
 ### Complejos y Sistemas
 
@@ -170,7 +175,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Enter` | calcula (en la Hoja, nueva línea: se calcula sola) |
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
 | `Ctrl+S` (en la Hoja) | guarda la hoja en un `.sx` |
-| `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: recalcula al momento (en la v0.7 resolverá sistemas de ecuaciones) |
+| `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
 | `Esc` | va a la barra de pestañas |
@@ -185,7 +190,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 
 ## Hoja: cálculo por líneas
 
-Las líneas se calculan de arriba abajo. Una variable se usa en las líneas de debajo de donde se define.
+Mientras escribes, las líneas se calculan de arriba abajo: una variable se usa en las líneas de debajo de donde se define. Para escribir las ecuaciones en cualquier orden, `Ctrl+R` resuelve la hoja como un sistema (ver [Sistemas de ecuaciones](#sistemas-de-ecuaciones-ctrlr)).
 
 | Escribe | Qué hace |
 |---|---|
@@ -197,6 +202,9 @@ Las líneas se calculan de arriba abajo. Una variable se usa en las líneas de d
 | `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |
 | `ans` | el resultado de la línea anterior |
 | `P_1 * V_1 [m^3] = W_12` | despeja la única incógnita (ver abajo) |
+| `Ctrl+R` o `F2` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
+| `T2 ~ 300 [C]` | valor inicial de T2 para resolver el sistema |
+| `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
 - **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`.
@@ -241,7 +249,35 @@ Q = m*cp*(T_2 - T_1)        → T_2 en °C si T_1 está en °C
 - **Unidades**: antes de resolver, Pint comprueba que los dos lados sean compatibles; si no, el error dice qué da cada lado. La unidad de la incógnita sale del análisis dimensional. Para pedir otra, pega el corchete a la incógnita: `V_1 [L]`. Un corchete detrás de un número sigue siendo la unidad del número (`= 30 [kJ]`).
 - **Cómo resuelve**: con las magnitudes en SI, primero de forma exacta con SymPy y, si no hay solución analítica, numérica con SciPy (lo avisa). Si hay varias soluciones (`x^2 = 4`), las muestra todas y asigna la positiva.
 - `W = P*V` con `W` ya definida también es una ecuación (despeja `V`); con `W` sin definir es una asignación normal.
-- Con dos incógnitas o más, el error dice cuáles: resolver sistemas de ecuaciones en cualquier orden llegará en la v0.7.
+- Con dos incógnitas o más, la línea forma parte de un sistema: lo resuelve `Ctrl+R` (sección siguiente).
+
+### Sistemas de ecuaciones (Ctrl+R)
+
+Mientras escribes, las líneas que dependen de algo que aún no tiene valor (definido más abajo, o incógnita de varias ecuaciones) se marcan con `⧗ sistema · Ctrl+R`. Al pulsar `Ctrl+R` (o `F2`), toda la hoja se resuelve a la vez, como en EES:
+
+```
+"Turbina: ¿a qué presión sale para dar 3 MW?"
+3 [MW] = m*(h1 - h2)                    → P2 = 0.14117 bar
+h2 = estado('Water', P=P2, s=s1).h      → 2301.6 kJ/kg
+h1 = estado('Water', P=P1, T=T1).h      → 3051.6 kJ/kg
+s1 = estado('Water', P=P1, T=T1).s      → 7.1246 kJ/kg·K
+m = 4 [kg/s]                            → 4 kg/s
+P1 = 10 [bar]                           → 10 bar
+T1 = 300 [C]                            → 300 °C
+P2 ~ 1 [bar]                            → ~ 1 bar  valor inicial
+0.01 [bar] <= P2 <= 10 [bar]            → límites  ✓ dentro
+P2 [kPa]                                → 14.117 kPa
+```
+
+- **Cada línea con `=` es una ecuación**, también `P1 = 10 [bar]`. A su derecha sale la variable que resuelve (con su nombre si no es la de la izquierda: `P2 = 0.14117 bar`). Las líneas sin `=` (`P2 [kPa]`, `plot(...)`) se calculan después, con la solución.
+- **Bloques**: Sextant mira qué variables salen en cada ecuación, separa el sistema en los bloques más pequeños que hay que resolver a la vez y los resuelve en orden. Un bloque de una ecuación se despeja (SymPy o SciPy); uno mayor se resuelve con `scipy.optimize` (`root` y, si no converge, `least_squares`). Si sobran o faltan ecuaciones, el error dice cuáles.
+- **Valores iniciales y límites**: `T2 ~ 300 [C]` da el punto de partida; `0 <= x2 <= 1`, `x2 >= 0` o `x2 <= 1` dan los límites. Una incógnita que va dentro de `estado(...)` **necesita valor inicial**: CoolProp no puede empezar desde 1 en SI, y el error lo pide. La solución sale en la unidad del valor inicial (P2 en bar).
+- **Unidades**: antes de iterar, Pint comprueba cada ecuación y el error dice la línea que no cuadra. Una incógnita sale en la unidad pegada (`V_1 [L]`), en la de su valor inicial o en la que se deduce de la ecuación.
+- **Complejos**: las incógnitas pueden ser complejas (corrientes de malla en alterna); por dentro se separan en parte real e imaginaria.
+- **Termo en las ecuaciones**: `estado('Water', P=P2, s=s1).h`. Sirve cualquier función de Sextant.
+- Debajo salen la tabla de la solución, los bloques en orden y el residuo máximo. Si algo falla, la línea se marca en rojo y el pie dice por qué. Al volver a escribir, la hoja vuelve al cálculo en vivo.
+- En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
+- **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
 
 ### Modo rápido y modo simbólico
 
@@ -694,6 +730,8 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.4.3** Diagramas de Termo y Psicro exportables a PDF, SVG o PNG para LaTeX, desde la Hoja, las pestañas y la CLI.
 - [x] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso, estadística (normal, t, χ², F, intervalos y contrastes) y ajustes por mínimos cuadrados con su gráfica.
 - [x] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática (flotación, carena, KB, BM, KM y TPC).
+- [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
+- [ ] **v0.7.x** Tablas paramétricas en la Hoja (barrer una variable) y sus gráficas.
 - [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.

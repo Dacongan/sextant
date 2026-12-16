@@ -153,3 +153,23 @@ def test_psychro_diagram_to_file(tmp_path):
     path = tmp_path / "carta.svg"
     result = runner.invoke(app, ["psychro", "T=30", "HR=50", "--file", str(path)])
     assert result.exit_code == 0 and path.exists()
+
+
+def test_solve_command(tmp_path):
+    path = tmp_path / "gas.sx"
+    path.write_text('"Gas ideal"\nP*V = W\nW = 30 [kJ]\nP = 5 [bar]\nV [L]\n', encoding="utf-8")
+    result = runner.invoke(app, ["solve", str(path)])
+    assert result.exit_code == 0
+    assert "0.06 m³" in result.output
+    assert "5  V [L]  →  60 l" in result.output
+    assert "3 incógnitas en 3 bloques" in result.output
+    assert runner.invoke(app, ["resolver", str(path)]).exit_code == 0   # alias
+
+
+def test_solve_command_errors(tmp_path):
+    path = tmp_path / "mal.sx"
+    path.write_text("a = 1\nb = 1/0\n", encoding="utf-8")
+    result = runner.invoke(app, ["solve", str(path)])
+    assert result.exit_code == 1 and "Línea 2: División por cero" in result.output
+    result = runner.invoke(app, ["solve", str(tmp_path / "no-existe.sx")])
+    assert result.exit_code == 1 and "no se pudo abrir" in result.output
