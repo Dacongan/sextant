@@ -152,10 +152,10 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
 | `↑` / `↓` (en Calc) | recupera expresiones anteriores |
 | `Esc` | va a la barra de pestañas |
-| `←` / `→` o `1`–`8` (en la barra) | cambia de pestaña |
+| `←` / `→` o `1`–`9` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre una celda (Termo, Psicro) | envía ese valor a Calc |
-| `Ctrl+P` | paleta de comandos |
+| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella |
 | `Ctrl+Q` | sale de la app |
 
 ---
@@ -460,7 +460,7 @@ Las ideas que guían el código:
 
 1. **Las matemáticas no se programan a mano.** Las hacen librerías probadas durante años: SymPy (simbólico), NumPy (numérico), CoolProp (propiedades termodinámicas) y Pint (unidades). Sextant es la capa de interfaz, los atajos y el formato.
 2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
-3. **Un módulo, una pestaña.** Un módulo que declara `TAB_NAME` tiene su pestaña automáticamente: la interfaz la construye a partir de las funciones, sus tipos y sus descripciones.
+3. **Un módulo, una pestaña.** Un módulo que declara `TAB_NAME` (y `TAB_ORDER`, que fija su posición) tiene su pestaña automáticamente: la interfaz la construye a partir de las funciones, sus tipos y sus descripciones.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
 5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
 

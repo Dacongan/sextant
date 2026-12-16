@@ -16,6 +16,7 @@
    """Qué hace el módulo, en una línea."""
 
    TAB_NAME = "Nombre de la pestaña"
+   TAB_ORDER = 70
 
 
    def polar(z: complex) -> tuple[float, float]:
@@ -23,7 +24,10 @@
        ...
    ```
 
-   - `TAB_NAME` basta para que el módulo tenga su propia pestaña en la interfaz. No hay que tocar `tui/`.
+   - Con `TAB_NAME` y `TAB_ORDER`, el módulo tiene su propia pestaña en la interfaz. No hay que tocar `tui/`.
+   - `TAB_ORDER` solo decide el orden de las pestañas. Calc va siempre primera y las demás se ordenan de menor a mayor. Los números van espaciados de 10 en 10 para poder meter una pestaña entre dos sin renumerar: Complejos 10, Sistemas 20, Termo 30, Psicro 40, Cálculo 50, EDOs 60. Mira los que ya están ocupados (`grep -n TAB_ORDER src/sextant/modules/*.py`) y elige uno libre: un test comprueba que no se repiten.
+   - Las teclas `1`–`9` (en la barra de pestañas) abren las nueve primeras pestañas en ese orden. A cualquier pestaña se puede saltar también con la paleta de comandos (`Ctrl+P`), escribiendo su nombre.
+   - Si el módulo necesita una vista propia (como Termo o Psicro, con diagrama), créala en `src/sextant/tui/<módulo>_tab.py` con una función `build_tab()` que devuelva el widget. La interfaz la usa en lugar de los formularios. Eso ya es un cambio de la interfaz y va en una rama `core/`.
    - Cada función pública (las que no empiezan por `_`) aparece en la pestaña como un formulario:
      - el **docstring de una línea**, en español, es su título;
      - los **type hints** se muestran como ayuda en cada casilla;
