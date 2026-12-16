@@ -21,6 +21,7 @@ dependencies = [
     "pint>=0.24,<1",
     "CoolProp>=7,<9",
     "textual-plotext>=1,<2",
+    "matplotlib>=3.8,<4",
 ]
 
 [project.urls]
