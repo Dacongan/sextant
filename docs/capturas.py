@@ -13,7 +13,7 @@ from pathlib import Path
 
 from textual.widgets import Input, RadioButton
 
-from sextant.modules import phasors, stats
+from sextant.modules import naval, phasors, stats
 from sextant.tui.app import SextantApp
 from sextant.tui.module_tab import FunctionForm
 
@@ -98,6 +98,21 @@ async def stats_forms(pilot) -> None:
             form.scroll_visible(animate=False, top=True)
 
 
+# Cartilla de semimangas de un casco pequeño: 5 cuadernas (h = 10 m) × 3 flotaciones (h = 1 m).
+OFFSETS = "[0 0.9 1.2; 0 2.4 3.0; 0 3.0 3.6; 0 2.6 3.2; 0 1.0 1.4]"
+
+
+async def naval_forms(pilot) -> None:
+    for form in pilot.app.query(FunctionForm):
+        if form.func is naval.hydrostatics:
+            boxes = list(form.query(Input))
+            for box, text in zip(boxes, [OFFSETS, "10", "1"]):
+                box.value = text
+            form.calculate()
+            await pilot.pause(0.3)
+            form.scroll_visible(animate=False, top=True)
+
+
 CAPTURES = [
     ("hoja", "hoja", sheet),
     ("complejos", "hoja", phasor_forms),
@@ -105,6 +120,7 @@ CAPTURES = [
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),
     ("estadistica", "stats", stats_forms),
+    ("naval", "naval", naval_forms),
 ]
 
 

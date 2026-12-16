@@ -304,3 +304,20 @@ def test_fit_shortcuts(tmp_path):
     (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n")
     d = calc(f"columnas('{tmp_path / 'd.csv'}')")
     assert d.T == [20.1, 25.9, 32.2, 37.8]
+
+
+def test_naval_shortcuts():
+    # Gabarra de 100 × 20 m y calado 8 m, pegada como matriz MATLAB (11 cuadernas × 5 flotaciones).
+    offsets = "[" + "; ".join(["10 10 10 10 10"] * 11) + "]"
+    session = {}
+    calc(f"Y = {offsets}", session)
+    r = calc("hidrostaticas(Y, 10, 2)", session)
+    assert r.volume.to("m^3").magnitude == pytest.approx(16000)
+    assert r.kb.to("m").magnitude == pytest.approx(4)
+    f = calc("flotacion([0 3 4 3 0], 10)")
+    assert f.area.to("m^2").magnitude == pytest.approx(2 * 10 / 3 * (4 * 3 + 2 * 4 + 4 * 3))
+    assert calc("flotacion([0, 3, 4, 3], 10, rule='3/8')").rule_name == "Simpson 3/8"
+    v = calc("carena_cuadernas([0, 50, 80, 50, 0], 25)")
+    assert v.volume.to("m^3").magnitude == pytest.approx(25 / 3 * (4 * 50 + 2 * 80 + 4 * 50))
+    w = calc("carena_flotaciones([800, 900, 1000], 2)")
+    assert w.draft.to("m").magnitude == pytest.approx(4)

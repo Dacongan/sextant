@@ -137,6 +137,12 @@ Hay un formulario por función, con su descripción como título. Cada casilla a
 
 Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, intervalos de confianza, contrastes de hipótesis y ajustes por mínimos cuadrados, con el mismo formato de formularios. Las casillas opcionales lo indican; los intervalos y contrastes aceptan los datos o solo su resumen (media, s, n).
 
+### Naval
+
+<img src="docs/capturas/naval.svg" alt="Pestaña Naval: hidrostáticas de un casco pequeño a partir de su cartilla de semimangas, con el resumen (volumen, desplazamiento, KB, KM, TPC) y las tablas de Simpson de cuadernas y flotaciones" width="100%">
+
+Hidrostática con datos tabulados, como en Teoría del Buque: flotación, volumen de carena por cuadernas o por flotaciones, e hidrostáticas completas desde la cartilla de semimangas. Cada resultado trae la tabla de multiplicadores, productos y sumas de la regla elegida (Simpson 1/3, Simpson 3/8 o trapecios). La cartilla se pega como una matriz: `[0 0.9 1.2; 0 2.4 3.0; …]`.
+
 ### Termo
 
 <img src="docs/capturas/termo-r134a.svg" alt="Pestaña Termo con R134a saturado a −10 °C en el diagrama p-h: campana, isoterma, líquido y vapor saturados en ámbar y la tabla con columnas f, g y fg" width="100%">
@@ -307,6 +313,26 @@ Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una com
 - Los datos van como lista (`[1, 2, 3]`), fila (`[1 2 3]`) o columna (`[1; 2; 3]`). En los ajustes se puede pegar una matriz de dos columnas, x e y.
 - `alt` es `'two-sided'` (o `'≠'`), `'<'` o `'>'`; `conf=0.99` cambia el nivel de confianza.
 - `columnas` acepta `,`, `;` o tabulador como separador; con `;` o tabulador, la coma decimal.
+
+### Arquitectura naval
+
+```
+"Cartilla: filas = cuadernas (de popa a proa), columnas = flotaciones (desde la quilla)"
+Y = [0 0.9 1.2; 0 2.4 3.0; 0 3.0 3.6; 0 2.6 3.2; 0 1.0 1.4]
+r = hidrostaticas(Y, hx=10 [m], hz=1 [m])      ∇ = 324.89 m³, Δ = 333.01 t, KB = 1.2367 m, KM_T = 3.5407 m  (Simpson 1/3)
+r.kb                                           1.2367 m
+```
+
+| Escribe | Resultado |
+|---|---|
+| `flotacion([0 3 4 3 0], 10 [m])` | área de flotación A_F, centro de flotación XF e inercias I_T e I_L, con la tabla de Simpson |
+| `carena_cuadernas([0 8 12 9 0], 10 [m])` | volumen de carena ∇ y LCB con las áreas de las cuadernas (curva de áreas) |
+| `carena_flotaciones([0 186 231], 1 [m])` | volumen de carena ∇, KB y calado con las áreas de las flotaciones |
+| `hidrostaticas(Y, hx=10 [m], hz=1 [m])` | todo lo anterior desde la cartilla, más Δ, BM, KM y TPC (`rho=1.025` en t/m³) |
+
+- `rule='simpson'` (Simpson 1/3, por defecto), `rule='3/8'` o `rule='trapecios'`. Si el número de intervalos no vale para la regla, el error dice en qué cuaderna o flotación falla.
+- x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
+- Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.
 
 > **Seguridad.** La Hoja (y `sextant calc`) rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
 
@@ -631,6 +657,8 @@ src/sextant/
     ├── calculus.py     primitivas, integrales, límites; trapecios y Simpson
     ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
     ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
+    ├── stats.py        distribuciones, intervalos, contrastes y ajustes (SciPy)
+    ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios)
     └── units.py        unidades (Pint)
 ```
 
@@ -665,7 +693,7 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.4.2** La Hoja: cálculo por líneas con unidades entre corchetes y archivos `.sx`, en lugar de la caja Calc.
 - [x] **v0.4.3** Diagramas de Termo y Psicro exportables a PDF, SVG o PNG para LaTeX, desde la Hoja, las pestañas y la CLI.
 - [x] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso, estadística (normal, t, χ², F, intervalos y contrastes) y ajustes por mínimos cuadrados con su gráfica.
-- [ ] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática.
+- [x] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática (flotación, carena, KB, BM, KM y TPC).
 - [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
