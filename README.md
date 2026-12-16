@@ -143,11 +143,13 @@ La pestaña tiene tres zonas:
 
 Pulsando **Enter sobre la tabla**, el estado pasa a la Hoja como una línea que lo reproduce: `e1 = estado('Water', P=10 [bar], T=300 [C])  "Termo"`. Así queda escrito y se guarda con la hoja; luego usas `e1.h`, `e1.s`… Si `e1` ya existe, coge el siguiente nombre libre.
 
+La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estados del historial del mismo fluido, y propone guardarlo como `ts.pdf`, `ph.pdf`… (ver [Diagramas para LaTeX](#diagramas-para-latex)).
+
 ### Psicro
 
 <img src="docs/capturas/psicro.svg" alt="Pestaña Psicro: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso" width="100%">
 
-Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`.
+Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
 
 ### Teclado
 
@@ -163,6 +165,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `←` / `→` o `1`–`9` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
+| `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
 | `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Theme* para cambiar de tema |
 | `Ctrl+Q` | sale de la app |
 
@@ -288,6 +291,21 @@ En la Hoja, una gráfica sale como «▸ gráfica 2D» y `Ctrl+G` la abre en un 
 | `Esc` | cierra el visor (escribe `ans` para volver a abrirlo) |
 
 Abajo se ve la vista actual como `view=(elev, azim)`, para repetirla después en `plot(..., view=(...))`. En la terminal, la superficie es una malla transparente; en el PDF, una superficie con sombreado.
+
+### Diagramas para LaTeX
+
+Los diagramas de Termo y Psicro se exportan con el mismo exportador, en blanco y negro sobre fondo blanco:
+
+- **Termo** (T-s, p-h con P logarítmica, P-v log-log y h-s): la campana en gris, la isobara o isoterma de cada estado con su etiqueta y los estados numerados.
+- **Psicro**: humedad relativa del 10 al 100 %, líneas de h, T húmeda y v constantes en gris claro, el eje W a la derecha como en las cartas de ASHRAE y los estados numerados y unidos por los procesos.
+
+| Desde | Cómo |
+|---|---|
+| la Hoja | `diagrama(e1, e2, 'p-h')`, `diagrama(a1, a2, a3)`; con `file='ts.pdf'` lo guarda y con `Ctrl+G` lo abre en el visor |
+| las pestañas | tecla `e` en Termo o Psicro |
+| la CLI | `sextant thermo agua P=10bar T=300C --diagram p-h --file ph.pdf`, `sextant psychro T=30 HR=50 --file carta.pdf` (sin `--file`, `--diagram` lo abre en el visor) |
+
+En Termo, un `sat(...)` cuenta como dos estados (líquido y vapor saturados). Mezclar fluidos, referencias o presiones distintas en un mismo diagrama da error. En Psicro, `join=False` deja los puntos sin unir.
 
 ---
 
@@ -422,6 +440,7 @@ Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con 
 | `estado('R134a', 'IIR', T=0, x=0).h` | `200 kJ/kg` (otra referencia) |
 | `tabla('agua', 'satT', 0, 100, 10)` | una tabla tipo Çengel |
 | `ans.hg[3]` | un valor de esa tabla (columna `hg`, cuarta fila) |
+| `diagrama(e1, e2, 'T-s')` | el diagrama con los estados numerados (`file='ts.pdf'` lo exporta) |
 
 ---
 
@@ -599,6 +618,7 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos; gráficas 2D y 3D exportables a PDF.
 - [x] **v0.4.1** Sistemas de EDOs con Euler explícito, implícito y RK4.
 - [x] **v0.4.2** La Hoja: cálculo por líneas con unidades entre corchetes y archivos `.sx`, en lugar de la caja Calc.
+- [x] **v0.4.3** Diagramas de Termo y Psicro exportables a PDF, SVG o PNG para LaTeX, desde la Hoja, las pestañas y la CLI.
 - [ ] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso y estadística (normal, t, χ², F, intervalos y contrastes).
 - [ ] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática.
 - [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.

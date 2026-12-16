@@ -44,9 +44,12 @@ class PlotScreen(Screen):
         Binding("escape", "close", "Cerrar"),
     ]
 
-    def __init__(self, plot) -> None:
+    def __init__(self, plot, file_name: str = "grafica.pdf", ask_file: bool = False) -> None:
+        """file_name: nombre que se propone al exportar; ask_file: abre ya la casilla."""
         super().__init__()
         self.plot = plot
+        self.file_name = file_name
+        self.ask_file = ask_file
         self.view = plot.view   # None en 2D
         # El aviso de abajo: (texto, papel del color en el tema).
         self.message = (f"Guardada en {plot.file}", "data") if plot.file else ("", "data")
@@ -62,6 +65,8 @@ class PlotScreen(Screen):
     def on_mount(self) -> None:
         self.app.theme_changed_signal.subscribe(self, lambda _: self.redraw())
         self.redraw()
+        if self.ask_file:
+            self.action_ask_file()
 
     def redraw(self) -> None:
         widget = self.query_one(PlotextPlot)
@@ -95,7 +100,7 @@ class PlotScreen(Screen):
 
     def action_ask_file(self) -> None:
         box = self.query_one(Input)
-        box.value = self.plot.file or "grafica.pdf"
+        box.value = self.plot.file or self.file_name
         box.disabled = False
         box.add_class("visible")
         box.focus()

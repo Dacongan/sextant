@@ -296,6 +296,56 @@ def test_thermo_tab_shows_errors():
     run(test)
 
 
+def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
+    from textual.widgets import DataTable
+
+    from sextant.tui.plot_view import PlotScreen
+
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause()
+            tab = app.query_one("ThermoTab")
+            for a, b in [("P=10", "T=300"), ("P=0.1", "x=0.9")]:
+                app.query_one("#prop1", Input).value = a
+                app.query_one("#prop2", Input).value = b
+                tab.calculate()
+            app.query_one("#fluid", Input).value = "R134a"
+            app.query_one("#prop1", Input).value = "T=0"
+            app.query_one("#prop2", Input).value = ""
+            tab.calculate()   # otro fluido: no entra en el diagrama del agua
+            tab.show(tab.history[0])
+            app.query_one("ThermoTab DataTable", DataTable).focus()
+            await pilot.press("e")
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, PlotScreen)
+            assert len(screen.plot.series[-1].xs) == 2 and "Water" in screen.plot.title
+            box = screen.query_one(Input)
+            assert box.has_focus and box.value == "ts.pdf"
+            box.value = str(tmp_path / "ts.pdf")
+            await pilot.press("enter")
+            await pilot.pause()
+            assert (tmp_path / "ts.pdf").exists()
+            await pilot.press("escape")
+            await pilot.pause()
+            assert not isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
+def test_thermo_tab_export_without_state_says_so():
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause()
+            app.query_one("ThermoTab").action_export()
+            await pilot.pause()
+            assert "Calcula un estado" in str(app.query_one("#message").render())
+
+    run(test)
+
+
 # --- Pestaña Psicro ---
 
 def test_psychro_tab_states_process_and_send_to_sheet():
@@ -489,5 +539,30 @@ def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
             await pilot.press("escape", "escape")
             await pilot.pause()
             assert not isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
+def test_psychro_tab_export_key_uses_states_at_the_same_pressure():
+    from sextant.tui.plot_view import PlotScreen
+
+    async def test():
+        app = SextantApp(tab="psychro")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.pause()
+            tab = app.query_one("PsychroTab")
+            for a, b, where in [("T=30", "HR=50", ""), ("T=14", "HR=95", ""),
+                                ("T=20", "HR=50", "altitud=1500")]:
+                app.query_one("#air1", Input).value = a
+                app.query_one("#air2", Input).value = b
+                app.query_one("#air-pressure", Input).value = where
+                tab.calculate()
+            tab.show(tab.history[1])
+            tab.action_export()
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, PlotScreen)
+            assert len(screen.plot.series[-1].xs) == 2      # el de 1500 m no entra
+            assert screen.query_one(Input).value == "carta.pdf"
 
     run(test)

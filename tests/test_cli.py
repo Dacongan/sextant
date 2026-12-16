@@ -133,3 +133,23 @@ def test_sx_file_opens_the_sheet(monkeypatch):
     assert runner.invoke(app, ["hoja", "otra.sx"]).exit_code == 0
     assert calls == ["ciclo.sx", "otra.sx"]
     assert "2" in runner.invoke(app, ["calc", "1+1"]).output   # los subcomandos siguen igual
+
+
+def test_thermo_diagram_to_file(tmp_path):
+    path = tmp_path / "ph.pdf"
+    result = runner.invoke(app, ["thermo", "agua", "P=10bar", "T=300C",
+                                 "--diagram", "p-h", "--file", str(path)])
+    assert result.exit_code == 0 and path.exists()
+    assert "Diagrama guardado en" in result.output and "3051" in result.output
+
+
+def test_thermo_diagram_bad_kind():
+    result = runner.invoke(app, ["thermo", "agua", "P=10", "T=300", "--diagram", "x-y",
+                                 "--file", "x.pdf"])
+    assert result.exit_code == 1 and "Diagrama desconocido" in result.output
+
+
+def test_psychro_diagram_to_file(tmp_path):
+    path = tmp_path / "carta.svg"
+    result = runner.invoke(app, ["psychro", "T=30", "HR=50", "--file", str(path)])
+    assert result.exit_code == 0 and path.exists()
