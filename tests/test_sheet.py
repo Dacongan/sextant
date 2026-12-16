@@ -283,7 +283,7 @@ def test_equation_with_state_attributes_keeps_units():
 
 def test_unknown_inside_a_function_is_for_v07():
     _, _, error, _ = solved("estado('Water', P=10 [bar], T=T_x).h = 3051.6 [kJ/kg]")
-    assert "T_x va dentro de una función" in error and "v0.7" in error
+    assert "T_x va dentro de una función" in error and "T_x ~ 300 [C]" in error
 
 
 def test_sheet_matrices():
