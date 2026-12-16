@@ -125,7 +125,12 @@ def unit_label(units) -> str:
 
 def quantity_text(q) -> str:
     """Cantidad con su unidad de clase: 3051.6 kJ/kg"""
-    return f"{number(float(q.magnitude))} {unit_label(q.units)}"
+    magnitude = q.magnitude
+    if isinstance(magnitude, complex):
+        return f"({_complex(magnitude)}) {unit_label(q.units)}"
+    if is_sympy(magnitude) and magnitude.free_symbols:
+        return f"{magnitude} {unit_label(q.units)}"
+    return f"{number(float(magnitude))} {unit_label(q.units)}"
 
 
 def cell(value) -> str:

@@ -70,3 +70,34 @@ def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Q
     if result.dimensionality != default.dimensionality:
         raise ValueError(f"«{value}» no tiene unidades compatibles con {default_unit}")
     return result
+
+
+# "C" o "ºC" dentro de una unidad compuesta (kJ/kg·C) es un salto de temperatura.
+CELSIUS_IN_UNIT = re.compile(r"(?<![A-Za-z])[º°]?C(?![A-Za-z])")
+
+
+def parse_unit(text: str) -> "pint.Unit":
+    """Unidad escrita entre corchetes ("bar", "kJ/kg·K", "C") → unidad de Pint"""
+    text = text.strip()
+    if text in ("°C", "°F"):
+        pint_text = text
+    elif text in TEMPERATURE_UNITS:
+        pint_text = TEMPERATURE_UNITS[text]
+    else:
+        pint_text = _unit_text(CELSIUS_IN_UNIT.sub("delta_degC", text), temperature=False)
+    try:
+        return registry().Unit(pint_text)
+    except Exception:
+        raise ValueError(f"Unidad desconocida: {text}") from None
+
+
+def with_unit(value, unit: str) -> "pint.Quantity":
+    """unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte"""
+    target = parse_unit(unit)
+    ureg = registry()
+    if isinstance(value, ureg.Quantity):
+        try:
+            return value.to(target)
+        except Exception:
+            raise ValueError(f"No se puede pasar {value.units:~P} a {unit}") from None
+    return ureg.Quantity(value, target)

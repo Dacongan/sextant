@@ -17,7 +17,7 @@ import math
 import re
 
 from sextant.format import is_sympy
-from sextant.modules import calculus, odes, phasors, plot, psychro, systems, thermo
+from sextant.modules import calculus, odes, phasors, plot, psychro, systems, thermo, units
 
 
 def water(**props):
@@ -50,6 +50,8 @@ SHORTCUTS = {
     "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
     "rk4_sis": odes.rk4_system,
     "plot": plot.plot,
+    # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
+    "unidad": units.with_unit,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
