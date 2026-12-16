@@ -18,6 +18,7 @@ if TYPE_CHECKING:
     from sympy import Expr, Symbol
 
 TAB_NAME = "Cálculo"
+TAB_ORDER = 50
 
 
 def _expression(f) -> "Expr":
@@ -132,6 +133,7 @@ def limit_at(f: "Expr", point: float, var: "Symbol | None" = None, side: str = "
         result = sp.zoo
     if result is sp.zoo:  # los laterales no coinciden (1/x en 0 da ±∞)
         left, right = sp.limit(f, var, target, "-"), sp.limit(f, var, target, "+")
+        left, right = (str(v).replace("oo", "∞") for v in (left, right))
         raise ValueError(f"Los límites laterales no coinciden: {left} por la izquierda y "
                          f'{right} por la derecha. Usa side="-" o side="+"')
     return result
