@@ -27,13 +27,31 @@ def fill(app, values: dict[str, str]) -> None:
         app.query_one(selector, Input).value = text
 
 
-async def calc(pilot) -> None:
-    box = pilot.app.query_one("CalcTab Input", Input)
-    for expr in ["(3+4j)*(2-1j)", "par(10, 5j, -8j)", "solve(x^2 - 2*x - 4, x)",
-                 "h1 = agua(P=10, T=300).h", "h1 - sat(P=10).liquid.h",
-                 'aire(T=30, HR=50).Twb']:
-        box.value = expr
-        await pilot.press("enter")
+SHEET = """\
+"Turbina de vapor"
+P1 = 10 [bar]
+T1 = 300 [C]
+e1 = estado('Water', P=P1, T=T1)   "entrada"
+s2 = sat('Water', P=0.1 [bar])     "salida, saturado"
+x2 = (e1.s - s2.liquid.s)/(s2.vapor.s - s2.liquid.s)
+h2 = s2.liquid.h + x2*(s2.vapor.h - s2.liquid.h)
+m = 2.5 [kg/s]
+W = m*(e1.h - h2) [kW]   // potencia ideal
+
+"Alterna"
+Z = par(10, 5j, -8j)
+I = 230/Z
+solve(x^2 - 2*x - 4, x)
+plot(sin(x), cos(x), (x, 0, 2*pi))
+"""
+
+
+async def sheet(pilot) -> None:
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text(SHEET)
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    editor.move_cursor((3, 0))   # la línea de e1: su tabla completa sale abajo
 
 
 async def phasor_forms(pilot) -> None:
@@ -71,8 +89,8 @@ async def psychro(pilot) -> None:
 
 
 CAPTURES = [
-    ("calc", "calc", calc),
-    ("complejos", "calc", phasor_forms),
+    ("hoja", "hoja", sheet),
+    ("complejos", "hoja", phasor_forms),
     ("termo", "thermo", thermo_water),
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),

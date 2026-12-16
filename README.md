@@ -27,7 +27,7 @@ Sextant está pensado para clase: cálculos pesados y consultas rápidas sin sal
 - [Instalación](#instalación)
 - [Dos formas de usarlo](#dos-formas-de-usarlo)
 - [Recorrido por la interfaz](#recorrido-por-la-interfaz)
-- [Calc: la caja de cálculo](#calc-la-caja-de-cálculo)
+- [Hoja: cálculo por líneas](#hoja-cálculo-por-líneas)
 - [Gráficas 2D y 3D](#gráficas-2d-y-3d)
 - [Termodinámica](#termodinámica)
 - [Psicrometría](#psicrometría)
@@ -103,7 +103,8 @@ No hace falta compilar nada: todas las dependencias, también CoolProp, se insta
 `sx` es un alias corto de `sextant`, y los subcomandos tienen alias en español: `termo`, `tabla` y `psicro`.
 
 ```console
-sextant                              # abre la interfaz en la pestaña Calc
+sextant                              # abre la interfaz en la pestaña Hoja
+sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
 sextant thermo                       # abre la interfaz en la pestaña Termo
 sextant psychro                      # abre la interfaz en la pestaña Psicro
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
@@ -116,17 +117,17 @@ sextant --help                       # ayuda; cada comando trae ejemplos (sextan
 
 La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fósforo, el punto activo en ámbar y ejes y líneas en gris tenue. Todo se maneja con el teclado (el ratón también funciona).
 
-### Calc
+### Hoja
 
-<img src="docs/capturas/calc.svg" alt="Pestaña Calc con varias expresiones: complejos, impedancias en paralelo, una ecuación resuelta de forma exacta, entalpías del agua con unidades y la temperatura húmeda del aire" width="100%">
+<img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
-Escribes una expresión y pulsas Enter. El historial queda arriba, y con ↑ y ↓ recuperas lo que escribiste antes. Los complejos salen en binómica y en polar a la vez, las ecuaciones de forma exacta y aproximada, y las magnitudes con sus unidades. Todo lo que guardas (`h1 = …`) sigue disponible en el resto de pestañas.
+Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Las variables de la Hoja valen también en las casillas de las demás pestañas.
 
 ### Complejos y Sistemas
 
 <img src="docs/capturas/complejos.svg" alt="Pestaña Complejos: formularios para polar, rect, par, power y roots, cada uno con su resultado" width="100%">
 
-Hay un formulario por función, con su descripción como título. Cada casilla acepta lo mismo que Calc (`3+4j`, `rect(10, -30)`, `ans`, variables…). Cuando una casilla admite varios valores, se separan con comas: `10, 5j, -8j`. La pestaña **Sistemas** funciona igual: sistemas lineales (`linear`, admite complejos), resolución exacta (`symbolic`) y resolución numérica desde un punto inicial (`numeric`).
+Hay un formulario por función, con su descripción como título. Cada casilla acepta lo mismo que una línea de la Hoja (`3+4j`, `rect(10, -30)`, `ans`, variables…). Cuando una casilla admite varios valores, se separan con comas: `10, 5j, -8j`. La pestaña **Sistemas** funciona igual: sistemas lineales (`linear`, admite complejos), resolución exacta (`symbolic`) y resolución numérica desde un punto inicial (`numeric`).
 
 ### Termo
 
@@ -138,39 +139,58 @@ La pestaña tiene tres zonas:
 - **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**. Dibuja la campana de saturación, la isobara o isoterma del estado, el estado activo en ámbar y los anteriores con su número.
 - **Derecha:** todas las propiedades. En saturación, en columnas f, g y fg, como en las tablas de vapor.
 
-Pulsando **Enter sobre una celda**, ese valor pasa a Calc como variable (`h1`, `hf2`, `sfg3`…). Cada estado queda además como `e1`, `e2`…
+Pulsando **Enter sobre la tabla**, el estado pasa a la Hoja como una línea que lo reproduce: `e1 = estado('Water', P=10 [bar], T=300 [C])  "Termo"`. Así queda escrito y se guarda con la hoja; luego usas `e1.h`, `e1.s`… Si `e1` ya existe, coge el siguiente nombre libre.
 
 ### Psicro
 
 <img src="docs/capturas/psicro.svg" alt="Pestaña Psicro: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso" width="100%">
 
-Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF.
+Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`.
 
 ### Teclado
 
 | Tecla | Acción |
 |---|---|
-| `Enter` | calcula |
+| `Enter` | calcula (en la Hoja, nueva línea: se calcula sola) |
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
-| `↑` / `↓` (en Calc) | recupera expresiones anteriores |
+| `Ctrl+S` o `F2` (en la Hoja) | guarda la hoja en un `.sx` |
+| `Ctrl+O` (en la Hoja) | abre un `.sx` |
+| `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
 | `Esc` | va a la barra de pestañas |
 | `←` / `→` o `1`–`9` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
-| `Enter` sobre una celda (Termo, Psicro) | envía ese valor a Calc |
+| `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
 | `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella |
 | `Ctrl+Q` | sale de la app |
 
 ---
 
-## Calc: la caja de cálculo
+## Hoja: cálculo por líneas
+
+Las líneas se calculan de arriba abajo. Una variable se usa en las líneas de debajo de donde se define.
+
+| Escribe | Qué hace |
+|---|---|
+| `P1 = 10 [bar]` | asigna; las unidades van **siempre entre corchetes** |
+| `cp = 4.18 [kJ/kg·K]` | unidades compuestas, con `·`, `*` o `/` |
+| `P1 [kPa]` | muestra P1 en kPa |
+| `W = m*(h1 - h2) [kW]` | un corchete al final de la línea se aplica a todo el resultado |
+| `"comentario"` o `// comentario` | comentarios, como en EES |
+| `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |
+| `ans` | el resultado de la línea anterior |
+
+- Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
+- **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`.
+- Las comillas dobles son comentarios, así que el texto va entre comillas simples. Por eso tampoco hay división entera (`//`).
+
+Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
 
 | Escribe | Resultado |
 |---|---|
 | `2^3` o `2**3` | `8` (`^` es potencia) |
 | `3+4j` o `3+4*j` | número complejo |
 | `sqrt(-4)` | `2j  =  2.0000 ∠ 90.00°` |
-| `a = 5` y luego `a*2` | `10` (las variables duran toda la sesión) |
-| `ans*2` | usa el resultado anterior |
+| `a = 5` y en otra línea `a*2` | `10` |
 | `pol(3+4j)` | `(5, 53.13)`: módulo y ángulo en grados |
 | `rect(10, -30)` | `8.6603 - 5j  =  10.000 ∠ -30.00°` |
 | `par(10, 5j, -8j)` | `6.4 + 4.8j  =  8.0000 ∠ 36.87°` (impedancias en paralelo) |
@@ -202,7 +222,7 @@ flowchart LR
 - **Simbólico**: da el resultado exacto y su aproximación. Si ya tienes una variable que se llama como un símbolo (por ejemplo, `z = 3+4j`), `z` cuenta como esa variable, no como símbolo.
 - **Para obtener un resultado exacto sin incógnitas**, usa `Rational`: `sqrt(Rational(8))` da `2⋅√2  ≈ 2.8284`.
 
-### Cálculo y EDOs en Calc
+### Cálculo y EDOs
 
 | Escribe | Resultado |
 |---|---|
@@ -217,9 +237,9 @@ flowchart LR
 | `rk4_sis("y' = z, z' = -4*y", 0, [1, 0], 0.1, 1)` | sistema de EDOs: tabla con los k de cada incógnita en cada paso |
 | `rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | la pasa a sistema (y1 = y, y2 = y') y la resuelve igual |
 
-Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes. En Calc vale `inf` como extremo de una integral, igual que `oo`.
+Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes. Vale `inf` como extremo de una integral, igual que `oo`.
 
-> **Seguridad.** Calc rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
+> **Seguridad.** La Hoja (y `sextant calc`) rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
 
 ---
 
@@ -236,7 +256,7 @@ Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `
 | `plot(edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0"), (x, 0, 5))` | la solución de `dsolve` |
 | `plot(x^2 - y^2, (x, -1, 1), (y, -1, 1), view=(20, 45), file="silla.pdf")` | exporta en 3D con la vista que elijas |
 
-En Calc, la gráfica se abre en un **visor**; en la CLI, `sextant plot "…"` abre el mismo visor (`sextant calc "plot(…)"` la saca en texto).
+En la Hoja, una gráfica sale como «▸ gráfica 2D» y `Ctrl+G` la abre en un **visor**; en la CLI, `sextant plot "…"` abre el mismo visor (`sextant calc "plot(…)"` la saca en texto).
 
 | Tecla (en el visor) | Acción |
 |---|---|
@@ -367,19 +387,19 @@ h y s no tienen un cero absoluto: cada tabla los mide desde un estado de referen
 | **NBP** | h = 0 y s = 0 en el líquido saturado a 1 atm | |
 | **IAPWS** | la del agua (líquido en el punto triple) | siempre en el agua |
 
-Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con `estado("R134a", "IIR", …)` en Calc. Cuando una referencia no se puede aplicar a un fluido (por ejemplo, ASHRAE en R14, cuyo punto crítico está por debajo de −40 °C), se usa la de CoolProp y se indica. Las mezclas sin modelo propio salen marcadas como «aproximado (reglas de mezcla)».
+Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con `estado('R134a', 'IIR', …)` en la Hoja. Cuando una referencia no se puede aplicar a un fluido (por ejemplo, ASHRAE en R14, cuyo punto crítico está por debajo de −40 °C), se usa la de CoolProp y se indica. Las mezclas sin modelo propio salen marcadas como «aproximado (reglas de mezcla)».
 
-### Termodinámica en Calc
+### Termodinámica en la Hoja
 
 | Escribe | Resultado |
 |---|---|
 | `agua(P=10, T=300)` | la tabla del estado |
 | `h1 = agua(P=10, T=300).h` | `3051.6 kJ/kg` |
 | `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se mantienen al operar) |
-| `sat("R134a", T=-10).vapor.h` | `244.52 kJ/kg` |
-| `estado("R410A", P=10, T=40)` | cualquier fluido |
-| `estado("R134a", "IIR", T=0, x=0).h` | `200 kJ/kg` (otra referencia) |
-| `tabla("agua", "satT", 0, 100, 10)` | una tabla tipo Çengel |
+| `sat('R134a', T=-10).vapor.h` | `244.52 kJ/kg` |
+| `estado('R410A', P=10 [bar], T=40 [C])` | cualquier fluido |
+| `estado('R134a', 'IIR', T=0, x=0).h` | `200 kJ/kg` (otra referencia) |
+| `tabla('agua', 'satT', 0, 100, 10)` | una tabla tipo Çengel |
 | `ans.hg[3]` | un valor de esa tabla (columna `hg`, cuarta fila) |
 
 ---
@@ -424,12 +444,12 @@ P               101.33      kPa
 
 ### Procesos
 
-Se calculan en Calc. El caudal sin unidad es kg/s de aire seco. Con unidad puede ser volumétrico, medido a la entrada: `"10 m^3/min"` o `"3000 m^3/h"`.
+Se calculan en la Hoja. El caudal sin unidad es kg/s de aire seco. Con unidad puede ser volumétrico, medido a la entrada: `10 [m^3/min]` o `3000 [m^3/h]`.
 
 | Escribe | Calcula |
 |---|---|
 | `a = aire(T=30, HR=80)` | estado del aire húmedo |
-| `proceso(a, aire(T=14, HR=100), "10 m^3/min")` | balance entre dos estados cualesquiera |
+| `proceso(a, aire(T=14, HR=100), 10 [m^3/min])` | balance entre dos estados cualesquiera |
 | `sensible(a, 1, 40)` | calentamiento o enfriamiento sensible hasta 40 °C |
 | `bateria(a, 1, 10, 0.1)` | batería de frío: ADP 10 °C y factor de bypass 0.1 |
 | `humidificar(a, 1, HR=60)` | humidificación con vapor |
@@ -472,7 +492,7 @@ Las magnitudes físicas llevan unidades ([Pint](https://pint.readthedocs.io)). P
 | v | m³/kg | `0.258 m^3/kg` |
 | Caudal (Psicro) | kg/s de aire seco | `10 m^3/min`, `3000 m^3/h`, `2 kg/s` |
 
-También se admite la coma decimal: `2,5 bar`. En Calc, los resultados con unidades se pueden operar entre sí (`h1 - h2`) y cambiar de unidad con `.to("kJ/kg")`.
+También se admite la coma decimal: `2,5 bar`. En la Hoja, las unidades van entre corchetes (`P = 2.5 [bar]`), los resultados con unidades se pueden operar entre sí (`h1 - h2`) y se cambian de unidad con un corchete detrás: `h1 [Btu/lb]`.
 
 ---
 
@@ -481,8 +501,8 @@ También se admite la coma decimal: `2,5 bar`. En Calc, los resultados con unida
 ```mermaid
 flowchart TB
     U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · thermo · table · psychro"]
-    U --> TUI["<b>tui/</b><br/>pestañas: Calc, Complejos, Sistemas, Termo, Psicro"]
-    CLI --> EV["<b>evaluator.py</b><br/>caja Calc con lista cerrada de funciones"]
+    U --> TUI["<b>tui/</b><br/>pestañas: Hoja, Complejos, Sistemas, Termo, Psicro"]
+    CLI --> EV["<b>evaluator.py</b><br/>Hoja y calc, con lista cerrada de funciones"]
     TUI --> EV
     CLI --> FMT["<b>format.py</b><br/>cómo se muestra cada resultado"]
     TUI --> FMT
@@ -513,9 +533,10 @@ Las ideas que guían el código:
 ```
 src/sextant/
 ├── cli.py              línea de comandos (Typer)
-├── evaluator.py        caja Calc: modo rápido o simbólico y atajos
+├── evaluator.py        expresiones: modo rápido o simbólico y atajos
+├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
 ├── format.py           salida: complejos en polar, tablas, unidades
-├── tui/                interfaz (Textual): app, formularios, Termo, Psicro y visor de gráficas
+├── tui/                interfaz (Textual): app, Hoja, formularios, Termo, Psicro y visor de gráficas
 └── modules/
     ├── phasors.py      complejos y fasores
     ├── systems.py      sistemas de ecuaciones
@@ -550,13 +571,15 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 
 ## Hoja de ruta
 
-- [x] **v0.1** Calc, complejos y fasores, sistemas de ecuaciones, interfaz con pestañas.
+- [x] **v0.1** Caja de cálculo, complejos y fasores, sistemas de ecuaciones, interfaz con pestañas.
 - [x] **v0.2** Termodinámica: 240 fluidos, diagramas T-s, p-h, P-v y h-s y tablas tipo Çengel.
 - [x] **v0.3** Psicrometría: estados, procesos y diagrama psicrométrico.
-- [ ] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos; gráficas 2D y 3D exportables a PDF.
+- [x] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos; gráficas 2D y 3D exportables a PDF.
+- [x] **v0.4.1** Sistemas de EDOs con Euler explícito, implícito y RK4.
+- [x] **v0.4.2** La Hoja: cálculo por líneas con unidades entre corchetes y archivos `.sx`, en lugar de la caja Calc.
 - [ ] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso y estadística (normal, t, χ², F, intervalos y contrastes).
 - [ ] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática.
-- [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades en Calc.
+- [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 
