@@ -17,6 +17,7 @@ dependencies = [
     "rich>=13,<16",
     "sympy>=1.12,<2",
     "numpy>=1.26,<3",
+    "scipy>=1.11,<2",
     "pint>=0.24,<1",
     "CoolProp>=7,<9",
     "textual-plotext>=1,<2",

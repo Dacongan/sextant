@@ -15,10 +15,17 @@ def test_formatters_are_in_alphabetical_order():
 
 
 def test_exactly_one_formatter_claims_each_result():
+    import sympy as sp
+
+    from sextant.modules.calculus import definite, simpson
     from sextant.modules.psychro import air, process
     from sextant.modules.thermo import saturation, state, table
 
+    x = sp.Symbol("x")
     examples = {
+        "integral definida": (definite(x**2, 0, 1), "calculus_format"),
+        "integral numérica": (definite(x**x, 0, 1), "calculus_format"),
+        "regla de Simpson": (simpson(x**2, 0, 1, 2), "calculus_format"),
         "estado de termo": (state("agua", P=10, T=300), "thermo_format"),
         "saturación": (saturation("agua", P=10), "thermo_format"),
         "tabla": (table("agua", "satT", 100, 200, 50), "thermo_format"),
