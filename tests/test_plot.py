@@ -156,3 +156,80 @@ def test_export_without_matplotlib_says_how_to_reinstall(tmp_path, monkeypatch):
     with pytest.raises(ValueError, match="matplotlib.*pipx install -e --force"):
         export(p, str(tmp_path / "g.pdf"))
     assert not (tmp_path / "g.pdf").exists()
+
+
+# --- Campos opcionales (diagramas de Termo y Psicro) ---
+
+def _diagram():
+    """Gráfica hecha a mano como la prepararían thermo o psychro."""
+    from types import SimpleNamespace as NS
+
+    return NS(dim=2, labels=("s", "P"), view=None, file="",
+              tex_labels=("$s$ [kJ/(kg·K)]", "$P$ [bar]"), yscale="log",
+              xlim=(0, 10), title="Agua · T-s", texts=[("1", 6.0, 10.0), ("2", 7.0, 1.0)],
+              series=[NS(kind="line", style="guide", label="", tex="",
+                         xs=[0, 4, 8], ys=[0.01, 200, 0.01]),
+                      NS(kind="line", style="faint", label="", tex="",
+                         xs=[0, 9], ys=[1, 100]),
+                      NS(kind="line", label="P = 10 bar", tex="$P = 10$ bar",
+                         xs=[1, 6, 9], ys=[10, 10, 10]),
+                      NS(kind="points", style="dots", label="", tex="",
+                         xs=[6.0, 7.0], ys=[10.0, 1.0])])
+
+
+def test_export_optional_fields():
+    from matplotlib.figure import Figure
+
+    from sextant.modules.plot import _export_2d
+
+    figure = Figure()
+    _export_2d(figure, _diagram())
+    ax = figure.axes[0]
+    assert ax.get_yscale() == "log" and ax.get_xscale() == "linear"
+    assert ax.get_xlim() == (0, 10)
+    assert ax.get_xlabel() == "$s$ [kJ/(kg·K)]" and ax.get_title() == "Agua · T-s"
+    assert [t.get_text() for t in ax.texts] == ["1", "2"]
+    # Solo la isobara va a la leyenda: las guías y los puntos sin nombre no.
+    assert ax.get_legend_handles_labels()[1] == ["$P = 10$ bar"]
+
+
+def test_export_without_legend_when_nothing_is_named():
+    from matplotlib.figure import Figure
+
+    from sextant.modules.plot import _export_2d
+
+    p = _diagram()
+    p.series = p.series[:2]
+    figure = Figure()
+    _export_2d(figure, p)
+    assert figure.axes[0].get_legend() is None
+
+
+@pytest.mark.parametrize("name", ["d.pdf", "d.svg"])
+def test_export_diagram_file(tmp_path, name):
+    path = export(_diagram(), str(tmp_path / name))
+    assert path.endswith(name) and (tmp_path / name).stat().st_size > 1000
+
+
+def test_text_with_optional_fields():
+    text = format_result(_diagram())
+    assert "Agua · T-s" in text and "P = 10 bar" in text
+
+
+def test_draw_guides_use_axes_color_and_keep_palette():
+    """Las guías van con el color de los ejes y la primera serie normal coge el primer color."""
+    calls = []
+
+    class Recorder:
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: calls.append((name, args, kwargs))
+
+    from sextant.modules.plot_format import draw
+
+    draw(Recorder(), _diagram(), palette=["green", "orange"], axes_color="gray",
+         background="black")
+    plots = [kw.get("color") for name, _, kw in calls if name == "plot"]
+    assert plots == ["gray", "gray", "green"]
+    assert [kw["color"] for name, _, kw in calls if name == "scatter"] == ["orange"]
+    assert ("yscale", ("log",), {}) in calls and ("xlim", (0, 10), {}) in calls
+    assert [args[0] for name, args, _ in calls if name == "text"] == ["1", "2"]
