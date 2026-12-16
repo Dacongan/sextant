@@ -17,7 +17,8 @@ import math
 import re
 
 from sextant.format import is_quantity, is_sympy
-from sextant.modules import calculus, odes, phasors, plot, psychro, stats, systems, thermo, units
+from sextant.modules import (calculus, naval, odes, phasors, plot, psychro, stats, systems, thermo,
+                             units)
 
 
 def water(**props):
@@ -80,6 +81,8 @@ SHORTCUTS = {
     "ajuste_lineal": stats.fit_linear, "ajuste_pol": stats.fit_poly,
     "ajuste_exp": stats.fit_exp, "ajuste_pot": stats.fit_power, "ajuste": stats.fit_curve,
     "grafica_ajuste": stats.fit_plot, "columnas": stats.read_columns,
+    "flotacion": naval.waterplane, "carena_cuadernas": naval.sections_volume,
+    "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
 }
