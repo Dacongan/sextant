@@ -223,3 +223,48 @@ def test_reserved_names():
     names = reserved_names()
     assert {"sqrt", "pi", "agua", "unidad", "x", "solve", "ans"} <= names
     assert "V_1" not in names
+
+
+# --- Matrices al estilo MATLAB ---
+
+@pytest.mark.parametrize("text, python", [
+    ("[2 1 -1; -3 -1 2]", "matrix([[2, 1, -1], [-3, -1, 2]])"),
+    ("[1 -2]", "matrix([[1, -2]])"),          # dos elementos, como en MATLAB
+    ("[1;2;3]", "matrix([[1], [2], [3]])"),
+    ("[1, 2 3]", "matrix([[1, 2, 3]])"),
+    ("[a+ b c]", "matrix([[a+ b, c]])"),
+    ("[sin(x) 2*x; x**2 -x]", "matrix([[sin(x), 2*x], [x**2, -x]])"),
+    ("[sat(P=10).T 2]", "matrix([[sat(P=10).T, 2]])"),
+    ("[1 2;]", "matrix([[1, 2]])"),
+    ("[1 - 2]", "[1 - 2]"),                   # una resta: no es una matriz
+    ("[1, 2]", "[1, 2]"),                     # solo comas: lista de Python
+    ("[[2,1],[1,3]]", "[[2,1],[1,3]]"),
+    ("A[0, 1]", "A[0, 1]"),                   # pegado a un nombre: índice
+    ("[i for i in range(3)]", "[i for i in range(3)]"),
+    ("f('[a b]')", "f('[a b]')"),             # dentro de un texto no se toca
+])
+def test_matrices_translation(text, python):
+    from sextant.evaluator import matrices
+
+    assert matrices(text) == python
+
+
+def test_matrix_values():
+    import sympy as sp
+
+    assert calc("[2 1 -1; -3 -1 2; -2 1 2]") == sp.Matrix([[2, 1, -1], [-3, -1, 2], [-2, 1, 2]])
+    assert calc("[1 2 3]*[1;2;3]") == sp.Matrix([[14]])
+    assert calc("[2 1; 1 3]**-1") == sp.Matrix([[sp.Rational(3, 5), sp.Rational(-1, 5)],
+                                                [sp.Rational(-1, 5), sp.Rational(2, 5)]])
+    s = {}
+    calc("A = [1 2; 3 4]", s)
+    assert calc("A[0, 1]", s) == 2
+    assert calc("A.T", s) == calc("transpose(A)", s) == sp.Matrix([[1, 3], [2, 4]])
+    assert calc("y0 = [1, 0]") == [1, 0]
+
+
+def test_matrix_errors():
+    with pytest.raises(ValueError, match="Fila 2: 1 elemento, se esperaban 2"):
+        calc("[1 2; 3]")
+    with pytest.raises(ValueError, match="no admiten unidades"):
+        calc("[unidad(2, 'm') 1]")

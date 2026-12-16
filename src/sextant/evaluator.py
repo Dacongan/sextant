@@ -16,7 +16,7 @@ import cmath
 import math
 import re
 
-from sextant.format import is_sympy
+from sextant.format import is_quantity, is_sympy
 from sextant.modules import calculus, odes, phasors, plot, psychro, systems, thermo, units
 
 
@@ -79,8 +79,126 @@ SYMBOLIC_NAMES = {
     "x", "y", "z", "t", "s",
     "solve", "nsolve", "diff", "integrate", "limit", "series",
     "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
-    "Rational", "oo", "I", "N",
+    "Rational", "oo", "I", "N", "transpose", "matrix",
 }
+
+
+# --- Matrices al estilo MATLAB: [2 1 -1; -3 -1 2] → matrix([[2, 1, -1], [-3, -1, 2]]) ---
+
+OPENING, CLOSING = "([{", ")]}"
+OPERATORS = set("+-*/%=<>!")
+# Un corchete con esto dentro es Python (una lista por comprensión), no una matriz.
+PYTHON_LIST = re.compile(r"\b(for|lambda|if)\b")
+
+
+def _split_top(text: str, separator: str) -> list[str]:
+    """Parte el texto por `separator` fuera de paréntesis, corchetes y comillas."""
+    parts, depth, quote, start = [], 0, None, 0
+    for i, char in enumerate(text):
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char == separator and depth == 0:
+            parts.append(text[start:i])
+            start = i + 1
+        elif char in OPENING:
+            depth += 1
+        elif char in CLOSING:
+            depth -= 1
+    parts.append(text[start:])
+    return parts
+
+
+def _elements(piece: str) -> list[str]:
+    """Elementos separados por espacios, como en MATLAB: '1 -2' son dos y '1 - 2' uno."""
+    elements, depth, quote, start, i = [], 0, None, 0, 0
+    while i < len(piece):
+        char = piece[i]
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char in OPENING:
+            depth += 1
+        elif char in CLOSING:
+            depth -= 1
+        elif char.isspace() and depth == 0:
+            end = i
+            while end < len(piece) and piece[end].isspace():
+                end += 1
+            before = piece[start:i].strip()
+            following, after = piece[end:end + 1], piece[end + 1:end + 2]
+            # El espacio no separa si está junto a una operación: «1 - 2», «2 *3», «a+ b».
+            joined = (before[-1:] in OPERATORS or following in OPERATORS - {"+", "-"}
+                      or (following in ("+", "-") and (not after or after.isspace())))
+            if before and following and not joined:
+                elements.append(before)
+                start = end
+            i = end
+            continue
+        i += 1
+    last = piece[start:].strip()
+    return elements + [last] if last else elements
+
+
+def _matrix(content: str) -> str | None:
+    """El texto de dentro de unos corchetes como matrix(...), o None si es una lista de Python."""
+    if PYTHON_LIST.search(content):
+        return None
+    rows = [[_elements(piece) for piece in _split_top(row, ",")]
+            for row in _split_top(content, ";")]
+    spaced = any(len(elements) > 1 for row in rows for elements in row)
+    if len(rows) == 1 and not spaced:
+        return None   # [1, 2] sigue siendo una lista: y0=[1, 0], linear([[2, 1], [1, 3]], ...)
+
+    table = [[e for elements in row for e in elements] for row in rows]
+    table = [row for row in table if row]   # un ; al final no añade una fila vacía
+    if not table:
+        return None
+    for n, row in enumerate(table[1:], start=2):
+        if len(row) != len(table[0]):
+            got = f"{len(row)} elemento" + ("" if len(row) == 1 else "s")
+            raise ValueError(f"Fila {n}: {got}, se esperaban {len(table[0])}")
+    return "matrix([" + ", ".join("[" + ", ".join(row) + "]" for row in table) + "])"
+
+
+def matrix(rows: list[list]):
+    """Matriz de SymPy a partir de sus filas (la que escribe matrices())."""
+    import sympy as sp
+
+    if any(is_quantity(v) for row in rows for v in row):
+        raise ValueError("Las matrices no admiten unidades: escribe solo los números")
+    return sp.Matrix(rows)
+
+
+def matrices(text: str) -> str:
+    """Traduce las matrices al estilo MATLAB: '[1 2; 3 4]' → 'matrix([[1, 2], [3, 4]])'.
+
+    `;` separa filas y un espacio o una coma separan elementos. Un corchete solo
+    con comas es una lista de Python, y uno pegado a un nombre o a `)` es un
+    índice (A[0, 1]).
+    """
+    out, quote, i = [], None, 0
+    while i < len(text):
+        char = text[i]
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
+        elif char == "[":
+            end = i + 1 + len(_split_top(text[i + 1:], "]")[0])
+            if end >= len(text):
+                break   # sin cerrar: que lo diga el analizador de Python
+            inner = matrices(text[i + 1:end])
+            before = text[:i][-1:]
+            index = before.isalnum() or before in ("_", ")", "]")
+            out.append(f"[{inner}]" if index else _matrix(inner) or f"[{inner}]")
+            i = end + 1
+            continue
+        out.append(char)
+        i += 1
+    return "".join(out) + text[i:]
 
 
 def parse_assignments(texts: list[str]) -> dict[str, str]:
@@ -139,8 +257,9 @@ def _symbolic_namespace() -> dict:
                  "atan", "atan2", "sinh", "cosh", "tanh",
                  "solve", "nsolve", "diff", "integrate", "limit", "series",
                  "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
-                 "Rational", "N"]:
+                 "Rational", "N", "transpose"]:
         namespace[name] = getattr(sp, name)
+    namespace["matrix"] = matrix
     namespace["degrees"] = lambda a: a * 180 / sp.pi
     namespace["radians"] = lambda a: a * sp.pi / 180
     namespace["log10"] = lambda a: sp.log(a, 10)
@@ -180,6 +299,7 @@ def evaluate(expr: str, session: dict) -> object:
         raise ValueError("Expresión vacía")
     if FORBIDDEN.search(text):
         raise ValueError("Expresión no permitida")
+    text = matrices(text)
 
     try:
         tree = ast.parse(text, mode="exec")
