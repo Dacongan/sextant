@@ -16,6 +16,10 @@ from sextant.modules.units import Q_, quantity
 if TYPE_CHECKING:
     import pint
 
+# Pestaña Psicro: vista propia en tui/psychro_tab.py.
+TAB_NAME = "Psicro"
+TAB_ORDER = 40
+
 # Lo que puede dar el usuario: nombre → (clave de HAPropsSI, unidad SI, unidad por defecto).
 INPUTS = {
     "T": ("T", "K", "degC"),

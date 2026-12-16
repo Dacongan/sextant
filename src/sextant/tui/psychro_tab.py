@@ -215,3 +215,8 @@ class PsychroTab(Horizontal):
         plt.xlabel("T [°C]")
         plt.ylabel("W [g/kg a.s.]")
         plot.refresh()
+
+
+def build_tab() -> PsychroTab:
+    """La pestaña Psicro (app.py la busca aquí por el nombre del módulo)."""
+    return PsychroTab()

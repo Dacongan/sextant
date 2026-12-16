@@ -1,10 +1,13 @@
-"""Aplicación Textual: pestaña Calc, una pestaña por cada módulo con TAB_NAME y Termo."""
+"""Aplicación Textual: pestaña Calc y una pestaña por cada módulo con TAB_NAME, en el orden de TAB_ORDER."""
 
 import importlib
+import importlib.util
 import pkgutil
+from collections.abc import Iterable
+from functools import partial
 
 from rich.text import Text
-from textual.app import App, ComposeResult
+from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.theme import Theme
@@ -37,13 +40,28 @@ THEME = Theme(
 
 
 def discover_modules() -> list:
-    """Módulos de sextant.modules que declaran TAB_NAME."""
+    """Módulos de sextant.modules que declaran TAB_NAME, ordenados por su TAB_ORDER."""
     modules = []
     for info in pkgutil.iter_modules(sextant.modules.__path__):
         module = importlib.import_module(f"sextant.modules.{info.name}")
         if hasattr(module, "TAB_NAME"):
             modules.append(module)
-    return modules
+    # Un módulo sin TAB_ORDER va al final (un test exige que todos lo declaren).
+    return sorted(modules, key=lambda m: getattr(m, "TAB_ORDER", 1000))
+
+
+def tab_id(module) -> str:
+    """Id de la pestaña de un módulo: el nombre de su archivo (thermo, phasors...)."""
+    return module.__name__.rsplit(".", 1)[-1]
+
+
+def build_tab(module):
+    """La vista propia de tui/<módulo>_tab.py si existe; si no, la pestaña de formularios."""
+    name = f"sextant.tui.{tab_id(module)}_tab"
+    if importlib.util.find_spec(name) is None:
+        return build_module_tab(module)
+    # Se importa aquí porque las vistas propias usan los colores de este archivo.
+    return importlib.import_module(name).build_tab()
 
 
 def _preload_libraries() -> None:
@@ -118,8 +136,8 @@ class SextantApp(App):
     """
     BINDINGS = [
         Binding("escape", "focus_tabs", "Pestañas"),
-        Binding("1", "pick_tab(1)", "Elegir", key_display="1-8"),
-        *[Binding(str(n), f"pick_tab({n})", show=False) for n in range(2, 9)],
+        Binding("1", "pick_tab(1)", "Elegir", key_display="1-9"),
+        *[Binding(str(n), f"pick_tab({n})", show=False) for n in range(2, 10)],
         Binding("enter", "enter_tab", "Entrar"),
         Binding("down", "enter_tab", show=False),
         Binding("ctrl+q", "quit", "Salir"),
@@ -138,16 +156,8 @@ class SextantApp(App):
             with TabPane("Calc", id="calc"):
                 yield CalcTab()
             for module in self.modules:
-                with TabPane(module.TAB_NAME, id=module.__name__.rsplit(".", 1)[-1]):
-                    yield build_module_tab(module)
-            # Termo y Psicro tienen vista propia. Se importan aquí porque usan los colores de este archivo.
-            from sextant.tui.psychro_tab import PsychroTab
-            from sextant.tui.thermo_tab import ThermoTab
-
-            with TabPane("Termo", id="thermo"):
-                yield ThermoTab()
-            with TabPane("Psicro", id="psychro"):
-                yield PsychroTab()
+                with TabPane(module.TAB_NAME, id=tab_id(module)):
+                    yield build_tab(module)
         with Horizontal(id="bottom"):
             yield Footer()
             yield Static(SIGNATURE, id="signature")
@@ -169,6 +179,20 @@ class SextantApp(App):
         if action in ("pick_tab", "enter_tab"):
             return isinstance(self.focused, Tabs)
         return True
+
+    def get_system_commands(self, screen) -> Iterable[SystemCommand]:
+        """Paleta de comandos (Ctrl+P): los de Textual y una entrada por pestaña."""
+        yield from super().get_system_commands(screen)
+        for tabs in screen.query(TabbedContent):
+            for pane in tabs.query(TabPane):
+                label = str(tabs.get_tab(pane.id).label)
+                yield SystemCommand(f"Pestaña {label}", f"Ir a la pestaña {label}",
+                                    partial(self.open_tab, pane.id))
+
+    def open_tab(self, tab: str) -> None:
+        """Va a una pestaña y pone el cursor en su primera casilla."""
+        self.query_one(TabbedContent).active = tab
+        self.call_after_refresh(self.action_enter_tab)
 
     def action_focus_tabs(self) -> None:
         self.query_one(TabbedContent).query_one(Tabs).focus()

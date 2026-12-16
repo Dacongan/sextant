@@ -248,3 +248,8 @@ class ThermoTab(Horizontal):
         if "y" in LOG_AXES.get(diagram, ()):
             plt.yscale("log")
         plot.refresh()
+
+
+def build_tab() -> ThermoTab:
+    """La pestaña Termo (app.py la busca aquí por el nombre del módulo)."""
+    return ThermoTab()

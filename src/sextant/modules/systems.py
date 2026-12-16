@@ -1,6 +1,7 @@
 """Sistemas de ecuaciones: lineales (NumPy), simbólicos y numéricos (SymPy)."""
 
 TAB_NAME = "Sistemas"
+TAB_ORDER = 20
 
 
 def _as_list(value) -> list:

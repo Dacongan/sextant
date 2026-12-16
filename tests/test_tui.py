@@ -254,3 +254,58 @@ def test_signature_is_shown():
             assert str(app.query_one("#signature", Static).render()) == SIGNATURE
 
     run(test)
+
+
+# --- Orden de las pestañas y paleta de comandos ---
+
+def test_every_tab_module_declares_a_unique_tab_order():
+    from sextant.tui.app import discover_modules
+
+    modules = discover_modules()
+    orders = [m.TAB_ORDER for m in modules]   # AttributeError si alguno no lo declara
+    assert orders == sorted(orders) and len(set(orders)) == len(orders)
+
+
+def test_tabs_follow_tab_order():
+    from sextant.tui.app import discover_modules, tab_id
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test():
+            tabs = app.query_one(TabbedContent)
+            ids = [pane.id for pane in tabs.query("TabPane")]
+            labels = [str(tabs.get_tab(i).label) for i in ids]
+            assert ids == ["calc"] + [tab_id(m) for m in discover_modules()]
+            assert labels[:5] == ["Calc", "Complejos", "Sistemas", "Termo", "Psicro"]
+
+    run(test)
+
+
+def test_number_keys_follow_tab_order():
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            tabs = app.query_one(TabbedContent)
+            panes = [pane.id for pane in tabs.query("TabPane")]
+            for n in range(1, min(len(panes), 9) + 1):
+                await pilot.press("escape", str(n))
+                assert tabs.active == panes[n - 1]
+
+    run(test)
+
+
+def test_command_palette_has_one_entry_per_tab():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(160, 45)) as pilot:
+            titles = [c.title for c in app.get_system_commands(app.screen)]
+            assert {"Pestaña Calc", "Pestaña Termo", "Pestaña Psicro"} <= set(titles)
+            await pilot.press("ctrl+p")
+            await pilot.pause()
+            await pilot.press(*"Psicro")
+            await pilot.pause(0.5)
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.query_one(TabbedContent).active == "psychro"
+
+    run(test)
