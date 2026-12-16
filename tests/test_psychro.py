@@ -4,7 +4,7 @@ import sys
 import pytest
 
 from sextant.modules.psychro import (
-    air, chart, chart_point, cooling_coil, evaporative, mix, pressure_at, process,
+    air, chart, chart_point, cooling_coil, diagram, evaporative, mix, pressure_at, process,
     sensible, shf_line, steam, supply,
 )
 
@@ -177,6 +177,40 @@ def test_chart_lines():
 
 def test_chart_point():
     assert chart_point(air(T=30, HR=50)) == pytest.approx((30, 13.37), abs=0.01)
+
+
+def test_diagram_joins_the_states(tmp_path):
+    a1, a2 = air(T=30, HR=50), air(T=14, HR=95)
+    d = diagram([a1, a2], file=str(tmp_path / "carta.pdf"))
+    assert (tmp_path / "carta.pdf").stat().st_size > 1000
+    process_line, dots = d.series[-2:]
+    assert process_line.style == "main" and dots.style == "dots"
+    assert (dots.xs[0], dots.ys[0]) == pytest.approx((30, 13.37), abs=0.01)
+    assert process_line.xs == dots.xs and process_line.ys == dots.ys
+    assert ("1", *chart_point(a1)) in d.texts and ("2", *chart_point(a2)) in d.texts
+    assert "100%" in [t for t, _, _ in d.texts]
+    assert sum(s.style == "guide" for s in d.series) == 10   # HR del 10 al 100 %
+    assert {s.style for s in d.series} == {"guide", "faint", "main", "dots"}
+    assert (d.xlim, d.ylim, d.yaxis) == ((-10, 50), (0, 30), "right")
+
+
+def test_diagram_without_join_and_wider_limits():
+    d = diagram([air(T=55, HR=10), air(T=20, HR=50)], join=False)
+    assert not [s for s in d.series if s.style == "main"]
+    assert d.xlim == (-10, 60)
+
+
+def test_diagram_needs_one_pressure():
+    with pytest.raises(ValueError, match="presiones distintas"):
+        diagram([air(T=30, HR=50), air(T=30, HR=50, altitude=1500)])
+    with pytest.raises(ValueError, match="al menos un estado"):
+        diagram([])
+
+
+def test_diagram_draws_in_the_terminal():
+    from sextant.modules.plot_format import format_result
+
+    assert "Diagrama psicrométrico" in format_result(diagram(air(T=25, HR=50)))
 
 
 def test_import_does_not_load_coolprop():

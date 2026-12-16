@@ -1,7 +1,8 @@
 """Propiedades termodinámicas con CoolProp: estados, saturación y campana.
 
 Funciones puras: no dibujan nada. La pestaña Termo usa dome(), isoline() y
-coords() para pintar los diagramas.
+coords() para pintar los diagramas; diagram() junta todo en una gráfica que
+dibuja y exporta plot.py.
 
 CoolProp se importa en diferido (tarda ~1 s): la interfaz importa todos los
 módulos al abrirse.
@@ -398,6 +399,83 @@ def coords(st: SimpleNamespace, diagram: str) -> tuple[float, float]:
     }
     x_key, y_key = AXES[diagram]
     return values[x_key], values[y_key]
+
+
+# Nombres de los ejes: en la terminal y en el PDF (LaTeX).
+AXIS_LABELS = {
+    "S": ("s [kJ/(kg·K)]", "$s$ [kJ/(kg·K)]"),
+    "H": ("h [kJ/kg]", "$h$ [kJ/kg]"),
+    "T": ("T [°C]", "$T$ [°C]"),
+    "P": ("P [bar]", "$P$ [bar]"),
+    "D": ("v [m³/kg]", "$v$ [m$^3$/kg]"),
+}
+
+
+def _states_list(states) -> list:
+    """Lista de estados; un sat(...) cuenta como dos (líquido y vapor saturados)."""
+    items = states if isinstance(states, (list, tuple)) else [states]
+    result = []
+    for item in items:
+        if hasattr(item, "liquid") and hasattr(item, "vapor"):
+            result += [item.liquid, item.vapor]
+        else:
+            result.append(item)
+    return result
+
+
+def diagram(states, diagram: str = "T-s", file: str = "") -> SimpleNamespace:
+    """Diagrama T-s, p-h, P-v o h-s con la campana y los estados numerados; file="ts.pdf" lo exporta"""
+    _check_diagram(diagram)
+    points = _states_list(states)
+    if not points:
+        raise ValueError("Da al menos un estado: diagram([e1, e2], 'T-s')")
+    fluids = {st.fluid for st in points}
+    if len(fluids) > 1:
+        raise ValueError(f"Los estados son de fluidos distintos ({', '.join(sorted(fluids))}): "
+                         "un diagrama es de un solo fluido")
+    references = {st.reference for st in points}
+    if len(references) > 1:
+        raise ValueError(f"Los estados usan referencias distintas ({', '.join(sorted(references))})")
+    fluid, reference = points[0].fluid, points[0].reference
+    ref = reference if reference in REFERENCES else "ASHRAE"  # el agua y los demás no la usan
+
+    def line(xy, style, label=""):
+        xs, ys = [p[0] for p in xy], [p[1] for p in xy]
+        return SimpleNamespace(kind="line", label=label, tex=label, xs=xs, ys=ys, style=style)
+
+    liquid, vapor = dome(fluid, diagram, ref)
+    series = [line(liquid, "guide"), line(vapor, "guide")]
+
+    # Isobara (T-s, h-s) o isoterma (p-h, P-v) de cada estado, sin repetir las iguales.
+    seen = set()
+    for st in points:
+        if diagram in ("T-s", "h-s"):
+            value, label = st.P.to("bar").magnitude, "P = {:.4g} bar"
+        else:
+            value, label = st.T.to("degC").magnitude, "T = {:.4g} °C"
+        key = round(value, 6)
+        if key not in seen:
+            seen.add(key)
+            series.append(line(isoline(fluid, st, diagram, ref), "main", label.format(value)))
+
+    xy = [coords(st, diagram) for st in points]
+    series.append(SimpleNamespace(kind="points", label="", tex="", xs=[p[0] for p in xy],
+                                  ys=[p[1] for p in xy], style="dots"))
+    x_key, y_key = AXES[diagram]
+    result = SimpleNamespace(
+        dim=2, view=None, file="", series=series,
+        labels=(AXIS_LABELS[x_key][0], AXIS_LABELS[y_key][0]),
+        tex_labels=(AXIS_LABELS[x_key][1], AXIS_LABELS[y_key][1]),
+        xscale="log" if diagram == "P-v" else "linear",
+        yscale="log" if diagram in ("p-h", "P-v") else "linear",
+        title=f"{fluid} · {diagram} · referencia {reference}",
+        texts=[(str(i), x, y) for i, (x, y) in enumerate(xy, start=1)],
+    )
+    if file:
+        from sextant.modules.plot import export
+
+        result.file = export(result, file)
+    return result
 
 
 # --- Tablas tipo Çengel ---
