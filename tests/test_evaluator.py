@@ -177,6 +177,19 @@ def test_ode_shortcuts():
         assert [row[2] for row in result.rows] == pytest.approx([row[2] for row in expected.rows])
 
 
+def test_ode_system_shortcuts():
+    from sextant.modules import odes
+
+    for name, method in [("euler_sis", odes.explicit_euler_system),
+                         ("euler_imp_sis", odes.implicit_euler_system),
+                         ("rk4_sis", odes.rk4_system)]:
+        result = calc(f"""{name}("y'' + 4*y = 0", 0, [1, 0], 0.1, 0.3)""")
+        expected = method("y'' + 4*y = 0", 0, [1, 0], 0.1, 0.3)
+        assert result.rows[-1][2] == pytest.approx(expected.rows[-1][2])
+    p = calc("""plot(rk4_sis("y' = z, z' = -y", 0, [1, 0], 0.5, 2))""")
+    assert [s.label for s in p.series][:2] == ["RK4 · y", "RK4 · z"]
+
+
 def test_plot_shortcut(tmp_path):
     p = calc("plot(sin(x), (x, 0, 2*pi))")
     assert p.dim == 2 and p.series[0].label == "sin(x)"

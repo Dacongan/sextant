@@ -214,8 +214,10 @@ flowchart LR
 | `simpson([1, 2, 3], h=0.5)` | Simpson 1/3 con valores tabulados (`simpson38` para el 3/8) |
 | `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")` | `y(x) = cos(2⋅x)` |
 | `rk4(x + y, 0, 1, 0.1, 0.5)` | y' = x + y con y(0) = 1, paso 0.1 hasta x = 0.5: tabla con k₁…k₄ y error |
+| `rk4_sis("y' = z, z' = -4*y", 0, [1, 0], 0.1, 1)` | sistema de EDOs: tabla con los k de cada incógnita en cada paso |
+| `rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | la pasa a sistema (y1 = y, y2 = y') y la resuelve igual |
 
-Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. En Calc vale `inf` como extremo de una integral, igual que `oo`.
+Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes. En Calc vale `inf` como extremo de una integral, igual que `oo`.
 
 > **Seguridad.** Calc rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
 
@@ -230,6 +232,7 @@ Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `
 | `plot(sin(x), cos(x), (x, 0, 2*pi))` | dos curvas en la misma gráfica |
 | `plot(sin(x)*cos(y), (x, -3, 3), (y, -3, 3))` | superficie 3D, en la vista clásica (elevación 30°, azimut -60°) |
 | `plot(rk4(y, 0, 1, 0.2, 1), euler(y, 0, 1, 0.2, 1))` | los puntos de cada método y la solución exacta |
+| `plot(rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.2, 5))` | cada incógnita del sistema (y1 e y2) con su solución exacta |
 | `plot(edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0"), (x, 0, 5))` | la solución de `dsolve` |
 | `plot(x^2 - y^2, (x, -1, 1), (y, -1, 1), view=(20, 45), file="silla.pdf")` | exporta en 3D con la vista que elijas |
 

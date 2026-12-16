@@ -47,6 +47,8 @@ SHORTCUTS = {
     "edo": odes.solve_ode, "euler": odes.explicit_euler, "euler_exp": odes.explicit_euler,
     "euler_imp": odes.implicit_euler, "heun": odes.heun,
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
+    "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
+    "rk4_sis": odes.rk4_system,
     "plot": plot.plot,
 }
 
