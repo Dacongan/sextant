@@ -6,7 +6,9 @@ import pytest
 import sympy as sp
 
 from sextant.format import format_result
-from sextant.modules.odes import explicit_euler, rk4, solve_ode
+from sextant.modules.odes import (
+    explicit_euler, explicit_euler_system, rk4, rk4_system, solve_ode,
+)
 from sextant.modules.plot import VIEW, export, plot, project
 
 x, y, z = sp.symbols("x y z")
@@ -37,6 +39,19 @@ def test_several_functions_and_constant():
 def test_undefined_values_are_nan():
     ys = plot(sp.log(x), (x, -1, 1)).series[0].ys
     assert math.isnan(ys[0]) and math.isfinite(ys[-1])
+
+
+def test_ode_system_draws_every_component():
+    p = plot(rk4_system("y'' + 4*y = 0", 0, [1, 0], 0.1, 1),
+             explicit_euler_system("y'' + 4*y = 0", 0, [1, 0], 0.1, 1))
+    labels = [s.label for s in p.series]
+    assert labels[:2] == ["RK4 · y1", "RK4 · y2"]
+    assert "Euler explícito · y2" in labels
+    assert labels.count("exacta: y1 = cos(2*x)") == 1                # una sola vez
+    exact = next(s for s in p.series if s.label == "exacta: y2 = -2*sin(2*x)")
+    assert exact.kind == "line" and exact.ys[-1] == pytest.approx(-2 * math.sin(2))
+    nonlinear = plot(rk4_system("y' = y - y*z, z' = -z + y*z", 0, [2, 1], 0.5, 1))
+    assert [s.kind for s in nonlinear.series] == ["points", "points"]
 
 
 def test_ode_methods_with_exact_solution_once():

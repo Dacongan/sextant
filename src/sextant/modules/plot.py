@@ -68,13 +68,21 @@ def _ode_series(r: SimpleNamespace, exacts: set) -> tuple:
     import sympy as sp
 
     xs = [row[1] for row in r.rows]
-    series = [SimpleNamespace(kind="points", label=r.method, tex=r.method,
-                              xs=xs, ys=[row[2] for row in r.rows])]
-    if r.exact is not None and str(r.exact) not in exacts:
-        exacts.add(str(r.exact))
-        series.append(SimpleNamespace(kind="exact", expr=r.exact, var=r.x,
-                                      label=f"exacta: y = {r.exact}",
-                                      tex=f"exacta: $y = {sp.latex(r.exact)}$"))
+    if getattr(r, "system", False):
+        # Sistemas: una serie por incógnita, todas frente a x.
+        names, exact = r.names, r.exact or [None] * len(r.names)
+        values = [[row[2][i] for row in r.rows] for i in range(len(names))]
+        methods = [f"{r.method} · {name}" for name in names]
+    else:
+        names, exact, values, methods = ["y"], [r.exact], [[row[2] for row in r.rows]], [r.method]
+    series = [SimpleNamespace(kind="points", label=m, tex=m, xs=xs, ys=ys)
+              for m, ys in zip(methods, values)]
+    for name, e in zip(names, exact):
+        if e is not None and f"{name} = {e}" not in exacts:
+            exacts.add(f"{name} = {e}")
+            tex = f"{sp.latex(sp.Symbol(name))} = {sp.latex(e)}"   # y1 → y₁ en el PDF
+            series.append(SimpleNamespace(kind="exact", expr=e, var=r.x,
+                                          label=f"exacta: {name} = {e}", tex=f"exacta: ${tex}$"))
     return series, r.x, (xs[0], xs[-1])
 
 
