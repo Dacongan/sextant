@@ -1,43 +1,150 @@
-# Sextant
+<h1 align="center">Sextant</h1>
 
-Calculadora de ingeniería para la terminal. Sirve para cálculos pesados y consultas rápidas en clase: resolver ecuaciones, operar con complejos y fasores y obtener valores sin salir de la terminal.
+<p align="center">
+  <b>Calculadora de ingeniería para la terminal.</b><br>
+  Complejos y fasores, ecuaciones, termodinámica y psicrometría, con unidades,<br>
+  en una app de pestañas o en una sola línea de comandos.
+</p>
 
-Tiene dos modos:
+<p align="center">
+  <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
+  <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
+  <img alt="Versión 0.3.0" src="https://img.shields.io/badge/versi%C3%B3n-0.3.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Solo terminal" src="https://img.shields.io/badge/solo-terminal-5f6f5f?style=flat-square&labelColor=000000">
+</p>
 
-- **Interfaz (TUI)**: `sextant` abre una app con pestañas (Calc, Complejos, Sistemas, Termo, Psicro…).
-- **Modo rápido (CLI)**: `sextant calc "<expresión>"` da el resultado al momento.
+<p align="center">
+  <img src="docs/capturas/termo.svg" alt="Pestaña Termo de Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
+</p>
 
-`sx` es un alias corto de `sextant`.
+Sextant está pensado para clase: cálculos pesados y consultas rápidas sin salir de la terminal. Por ejemplo, operar con impedancias, resolver un sistema o sacar la entalpía del vapor a 10 bar y 300 °C, o el agua que condensa en una batería de frío. Las cuentas las hacen librerías probadas (SymPy, NumPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
+
+---
+
+## Contenido
+
+- [En 30 segundos](#en-30-segundos)
+- [Instalación](#instalación)
+- [Dos formas de usarlo](#dos-formas-de-usarlo)
+- [Recorrido por la interfaz](#recorrido-por-la-interfaz)
+- [Calc: la caja de cálculo](#calc-la-caja-de-cálculo)
+- [Termodinámica](#termodinámica)
+- [Psicrometría](#psicrometría)
+- [Unidades](#unidades)
+- [Cómo funciona por dentro](#cómo-funciona-por-dentro)
+- [Precisión: comprobado contra Çengel](#precisión-comprobado-contra-çengel)
+- [Hoja de ruta](#hoja-de-ruta)
+- [Desarrollo](#desarrollo)
+- [Créditos y licencia](#créditos-y-licencia)
+
+---
+
+## En 30 segundos
+
+```console
+$ sextant calc "(3+4j)*(2-1j)"
+10 + 5j  =  11.180 ∠ 26.57°
+
+$ sextant calc "solve(x^2 - 2*x - 4, x)"
+[1 - √5, 1 + √5]
+≈ [-1.2361, 3.2361]
+
+$ sextant table agua sobrecalentado 200 500 100 P=10
+Water · Vapor sobrecalentado a 10 bar · referencia IAPWS
+         T        v       u       h        s
+        °C    m³/kg   kJ/kg   kJ/kg  kJ/kg·K
+sat 179.88  0.19436  2582.7  2777.1    6.585
+       200  0.20602  2622.2  2828.3   6.6955
+       300  0.25799  2793.6  3051.6   7.1246
+       400  0.30661  2957.9  3264.5   7.4669
+       500  0.35411    3125  3479.1   7.7641
+
+$ sextant psychro T=30 HR=50
+Aire húmedo
+T               30          °C
+T húmeda        22.001      °C
+T rocío         18.451      °C
+HR              50          %
+W               0.013373    kg/kg a.s.
+...
+```
+
+Y `sextant`, sin nada más, abre la interfaz completa.
+
+---
 
 ## Instalación
 
-Necesitas Python 3.11 o posterior y [pipx](https://pipx.pypa.io):
+Necesitas **Python 3.11 o posterior** y [pipx](https://pipx.pypa.io), que instala programas de Python cada uno en su propio entorno:
 
-```
+```console
 pipx install git+https://github.com/Dacongan/sextant
 ```
 
-## Uso
+| Para… | Escribe |
+|---|---|
+| actualizar a la última versión | `pipx upgrade sextant` |
+| desinstalar | `pipx uninstall sextant` |
+| ver la versión | `sextant --version` |
 
-```
+No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. Está probado en macOS; al ser Python puro con dependencias que tienen versiones para Linux y Windows, debería funcionar igual en cualquier terminal moderna.
+
+---
+
+## Dos formas de usarlo
+
+| | Interfaz (TUI) | Línea de comandos (CLI) |
+|---|---|---|
+| **Cómo** | `sextant` | `sextant calc "…"`, `thermo`, `table`, `psychro` |
+| **Para qué** | sesiones de trabajo: historial, variables, diagramas | una respuesta al momento, o copiarla en un informe |
+| **Arranque** | la interfaz sale al instante; SymPy y CoolProp se cargan detrás | `sextant calc "2+2"` responde en menos de 1 s |
+
+`sx` es un alias corto de `sextant`, y los subcomandos tienen alias en español: `termo`, `tabla` y `psicro`.
+
+```console
 sextant                              # abre la interfaz en la pestaña Calc
-sextant calc "(3+4j)*(2-1j)"         # 10 + 5j  =  11.180 ∠ 26.57°
-sx calc "solve(x^2-2, x)"            # [-√2, √2]  ≈ [-1.4142, 1.4142]
-sextant thermo agua P=10bar T=300C   # tabla de propiedades del estado
 sextant thermo                       # abre la interfaz en la pestaña Termo
-sextant psychro T=25 HR=50           # aire húmedo (sin datos: pestaña Psicro)
-sextant --help                       # ayuda con ejemplos
+sextant psychro                      # abre la interfaz en la pestaña Psicro
+sextant --help                       # ayuda; cada comando trae ejemplos (sextant thermo --help)
 ```
 
-En la interfaz:
+---
 
-- **Calc**: escribe una expresión y pulsa Enter. Con ↑ y ↓ recuperas las anteriores.
-- **Complejos** y **Sistemas**: un formulario por función. Cada casilla acepta lo mismo que Calc (`3+4j`, `rect(10, -30)`, `ans`, variables…). Si una casilla pide varios valores, se separan con comas: `10, 20, 5j`.
-- **Termo**: ver [Termodinámica](#termodinámica).
-- **Psicro**: ver [Psicrometría](#psicrometría).
-- Las variables y `ans` se comparten entre todas las pestañas.
+## Recorrido por la interfaz
 
-Todo se puede hacer con el teclado (el ratón también funciona):
+La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fósforo, el punto activo en ámbar y ejes y líneas en gris tenue. Todo se maneja con el teclado (el ratón también funciona).
+
+### Calc
+
+<img src="docs/capturas/calc.svg" alt="Pestaña Calc con varias expresiones: complejos, impedancias en paralelo, una ecuación resuelta de forma exacta, entalpías del agua con unidades y la temperatura húmeda del aire" width="100%">
+
+Escribes una expresión y pulsas Enter. El historial queda arriba, y con ↑ y ↓ recuperas lo que escribiste antes. Los complejos salen en binómica y en polar a la vez, las ecuaciones de forma exacta y aproximada, y las magnitudes con sus unidades. Todo lo que guardas (`h1 = …`) sigue disponible en el resto de pestañas.
+
+### Complejos y Sistemas
+
+<img src="docs/capturas/complejos.svg" alt="Pestaña Complejos: formularios para polar, rect, par, power y roots, cada uno con su resultado" width="100%">
+
+Hay un formulario por función, con su descripción como título. Cada casilla acepta lo mismo que Calc (`3+4j`, `rect(10, -30)`, `ans`, variables…). Cuando una casilla admite varios valores, se separan con comas: `10, 5j, -8j`. La pestaña **Sistemas** funciona igual: sistemas lineales (`linear`, admite complejos), resolución exacta (`symbolic`) y resolución numérica desde un punto inicial (`numeric`).
+
+### Termo
+
+<img src="docs/capturas/termo-r134a.svg" alt="Pestaña Termo con R134a saturado a −10 °C en el diagrama p-h: campana, isoterma, líquido y vapor saturados en ámbar y la tabla con columnas f, g y fg" width="100%">
+
+La pestaña tiene tres zonas:
+
+- **Izquierda:** el fluido, con autocompletado, la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
+- **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**. Dibuja la campana de saturación, la isobara o isoterma del estado, el estado activo en ámbar y los anteriores con su número.
+- **Derecha:** todas las propiedades. En saturación, en columnas f, g y fg, como en las tablas de vapor.
+
+Pulsando **Enter sobre una celda**, ese valor pasa a Calc como variable (`h1`, `hf2`, `sfg3`…). Cada estado queda además como `e1`, `e2`…
+
+### Psicro
+
+<img src="docs/capturas/psicro.svg" alt="Pestaña Psicro: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso" width="100%">
+
+Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF.
+
+### Teclado
 
 | Tecla | Acción |
 |---|---|
@@ -47,9 +154,13 @@ Todo se puede hacer con el teclado (el ratón también funciona):
 | `Esc` | va a la barra de pestañas |
 | `←` / `→` o `1`–`8` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
+| `Enter` sobre una celda (Termo, Psicro) | envía ese valor a Calc |
+| `Ctrl+P` | paleta de comandos |
 | `Ctrl+Q` | sale de la app |
 
-## Chuleta de Calc
+---
+
+## Calc: la caja de cálculo
 
 | Escribe | Resultado |
 |---|---|
@@ -60,107 +171,351 @@ Todo se puede hacer con el teclado (el ratón también funciona):
 | `ans*2` | usa el resultado anterior |
 | `pol(3+4j)` | `(5, 53.13)`: módulo y ángulo en grados |
 | `rect(10, -30)` | `8.6603 - 5j  =  10.000 ∠ -30.00°` |
-| `par(10, 10, 5j)` | impedancias en paralelo |
-| `power(V, I)` | potencia compleja S = V·I* (fasores eficaces) |
-| `roots(-8, 3)` | las 3 raíces cúbicas de -8 |
-| `linear([[2,1],[1,-1]], [3,0])` | sistema lineal A·x = b → `[1, 1]` |
+| `par(10, 5j, -8j)` | `6.4 + 4.8j  =  8.0000 ∠ 36.87°` (impedancias en paralelo) |
+| `power(230, 5-2j)` | `1150 + 460j  =  1238.6 ∠ 21.80°` (S = V·I*, fasores eficaces) |
+| `roots(-8, 3)` | las 3 raíces cúbicas de −8 |
+| `linear([[2,1],[1,-1]], [3,0])` | `[1, 1]` (sistema A·x = b) |
 | `solve([x+y-3, x-y-1], [x, y])` | `{x: 2, y: 1}` |
 | `nsolve(cos(x)-x, x, 1)` | solución numérica desde x = 1 |
-| `diff(sin(x)*x, x)`, `integrate(x^2, x)` | derivadas e integrales simbólicas |
+| `diff(sin(x)*x, x)` | `x⋅cos(x) + sin(x)` |
+| `integrate(x^2*exp(-x), (x, 0, oo))` | `2` |
 
-Funciones: `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`. Constantes: `pi e j`. Símbolos: `x y z t s`.
-
-Los ángulos de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre (por ejemplo, `sin(radians(30))`).
+- **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`.
+- **Constantes:** `pi e j`.
+- **Símbolos:** `x y z t s`.
+- **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
 
 ### Modo rápido y modo simbólico
 
 Sextant elige el modo según lo que escribas:
 
-- **Rápido** (por defecto): opera con números y da resultados decimales, también complejos. No carga SymPy, así que responde al instante.
-  `sqrt(8)` → `2.8284`
-- **Simbólico**: se activa cuando la expresión usa `x y z t s` (salvo que ya tengas una variable con ese nombre, como `z = 3+4j`), `solve`, `diff`, `integrate`, `Rational`… o una variable que ya guarda un resultado simbólico. Da el resultado exacto y su aproximación.
-  `sqrt(8)*x` → `2⋅√2⋅x`
-  `solve(x^2-8, x)` → `[-2⋅√2, 2⋅√2]` y `≈ [-2.8284, 2.8284]`
+```mermaid
+flowchart LR
+    A["Escribes una expresión"] --> B{"¿Usa x, y, z, t, s,<br/>solve, diff, integrate…<br/>o una variable simbólica?"}
+    B -- no --> C["Modo rápido<br/>números con cmath<br/>sqrt(8) → 2.8284"]
+    B -- sí --> D["Modo simbólico<br/>SymPy, resultado exacto<br/>sqrt(8)*x → 2⋅√2⋅x"]
+```
 
-Para obtener un resultado exacto sin incógnitas, usa `Rational`: `sqrt(Rational(8))` → `2⋅√2  ≈ 2.8284`.
+- **Rápido** (por defecto): opera con números y da resultados decimales, también complejos. No carga SymPy, así que responde al instante.
+- **Simbólico**: da el resultado exacto y su aproximación. Si ya tienes una variable que se llama como un símbolo (por ejemplo, `z = 3+4j`), `z` cuenta como esa variable, no como símbolo.
+- **Para obtener un resultado exacto sin incógnitas**, usa `Rational`: `sqrt(Rational(8))` da `2⋅√2  ≈ 2.8284`.
+
+> **Seguridad.** Calc rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
+
+---
 
 ## Termodinámica
 
-Propiedades de fluidos calculadas con [CoolProp](http://www.coolprop.org): agua (IAPWS-95), refrigerantes puros (R134a, R32, R1234yf, R744, amoniaco, propano…), mezclas (R404A, R407C, R410A, R454B, R513A…) y gases como el aire o el nitrógeno. `sextant thermo --lista` muestra todos.
+Las propiedades se calculan con [CoolProp](http://www.coolprop.org), con ecuaciones de estado de referencia: **240 fluidos**.
 
-```
-sextant thermo agua P=10bar T=300C       # estado con dos propiedades
-sextant thermo agua P=10                 # con una sola: saturación (columnas f, g y fg)
-sextant thermo R134a P=2bar x=1          # vapor saturado
-sextant thermo R454B P=5                 # mezcla: T de burbuja, de rocío y deslizamiento
-sextant thermo R134a T=0 x=0 --ref IIR   # otra referencia de entalpía
+| Grupo | Ejemplos |
+|---|---|
+| Agua | IAPWS-95, la formulación de referencia |
+| Refrigerantes naturales (6) | amoniaco (R717), CO₂ (R744), propano (R290), isobutano (R600a), butano, propileno |
+| Refrigerantes sintéticos (44) | R134a, R32, R1234yf, R1234ze(E), R1233zd(E), R22, R123, R245fa… |
+| Mezclas con modelo propio (4) | R404A, R407C, R410A, R507A |
+| Mezclas aproximadas (103) | R448A, R449A, R452A, R454B, R454C, R455A, R513A… |
+| Otros fluidos (82) | aire, nitrógeno, oxígeno, hidrógeno, helio, metano… |
+
+Los nombres se aceptan en mayúsculas o minúsculas, con o sin guion (`r134a`, `R-134a`), en español (`agua`, `amoniaco`, `propano`) o por su número R (`R717`). `sextant thermo --lista` los muestra todos.
+
+### Un estado: dos propiedades cualesquiera
+
+```console
+$ sextant thermo agua P=10bar T=300C
+Water · vapor sobrecalentado · referencia IAPWS
+         valor  unidad
+T          300  °C
+P           10  bar
+h       3051.6  kJ/kg
+s       7.1246  kJ/kg·K
+v      0.25799  m³/kg
+u       2793.6  kJ/kg
+x            —
+cp      2.1425  kJ/kg·K
+cv      1.6096  kJ/kg·K
+γ        1.331
+ρ       3.8762  kg/m³
+c       578.49  m/s
+μ   2.0205e-05  Pa·s
+k     0.045122  W/m·K
+Pr     0.95939
 ```
 
-Tablas como las de Çengel, con el rango y el paso que quieras (máximo 200 filas):
+- **Propiedades que se pueden dar:** `T P h s u v rho x`. CoolProp no admite los pares T-u, h-u ni s-u.
+- **Fase:** sale en español: líquido comprimido, líquido saturado, mezcla saturada, vapor saturado, vapor sobrecalentado o fluido supercrítico.
+- **Dentro de la campana:** cp, cv, la velocidad del sonido y las propiedades de transporte (μ, k, Pr) no están definidas, y salen como `—`.
 
+### Saturación: una sola propiedad
+
+<details>
+<summary><b>Ver la salida de <code>sextant thermo agua P=10</code></b></summary>
+
+```console
+$ sextant thermo agua P=10
+Water · saturación · referencia IAPWS
+    líquido (f)   vapor (g)       fg  unidad
+T        179.88      179.88           °C
+P            10          10           bar
+h        762.52      2777.1   2014.6  kJ/kg
+s        2.1381       6.585    4.447  kJ/kg·K
+v     0.0011272     0.19436  0.19323  m³/kg
+u        761.39      2582.7   1821.4  kJ/kg
+ρ        887.13       5.145           kg/m³
+cp       4.4045      2.7114           kJ/kg·K
+μ    0.00015049  1.4981e-05           Pa·s
+k       0.67133    0.034812           W/m·K
+Pr      0.98733      1.1668
+σ = 0.042065 N/m
 ```
-sextant table agua satT 0 100 10                    # saturación por temperatura (A-4)
+</details>
+
+Las mezclas zeotrópicas tienen **deslizamiento** (*glide*): a una misma presión, el líquido empieza a hervir (punto de burbuja) a menos temperatura de la que necesita el vapor para empezar a condensar (punto de rocío). Sextant lo muestra:
+
+```console
+$ sextant thermo R454B P=5
+R454B · saturación · referencia CoolProp por defecto · aproximado (reglas de mezcla)
+    líquido (f)   vapor (g)        fg  unidad
+T       -12.798     -11.391            °C
+...
+deslizamiento = 1.4069 K
+```
+
+### Tablas tipo Çengel
+
+Tablas con el rango y el paso que quieras (hasta 200 filas). La fila «sat» es la de saturación a esa presión; las filas por encima del punto crítico se saltan y se indican al pie.
+
+```console
+sextant table agua satT 0 100 10                    # saturación por temperatura (como la A-4)
 sextant table agua satP 1 10 1                      # saturación por presión (A-5)
 sextant table agua sobrecalentado 200 600 50 P=10   # vapor sobrecalentado (A-6)
 sextant table agua liquido 20 260 20 P=5MPa         # líquido comprimido (A-7)
 sextant tabla R134a satT -40 40 5                   # cualquier fluido (alias: tabla)
 ```
 
-La fila «sat» es la de saturación a esa presión. En las mezclas con deslizamiento salen dos columnas, burbuja (f) y rocío (g), para la T o la P.
+<details>
+<summary><b>Ver la salida de <code>sextant table R134a satT -20 10 10</code></b></summary>
 
-- Propiedades que se pueden dar: `T P h s u v rho x` (dos para un estado, una para la saturación). El par T-u no se admite.
-- Sin unidad: T en °C, P en bar, h y u en kJ/kg, s en kJ/kg·K y v en m³/kg. Con unidad: `P=1MPa`, `T=573K`, `T=212F`, `s=7.12kJ/kg·K`. `C` y `F` son grados.
-- Cada tabla dice la referencia de entalpía y entropía. Los refrigerantes usan **ASHRAE** (h = 0 y s = 0 en el líquido saturado a −40 °C, como Çengel); se puede cambiar a IIR o NBP. El agua usa siempre la de IAPWS.
-- Las mezclas sin modelo propio en CoolProp salen marcadas como «aproximado (reglas de mezcla)».
+```console
+$ sextant table R134a satT -20 10 10
+R134a · Saturación por temperatura · referencia ASHRAE
+  T       P          vf        vg      uf     ufg      ug      hf     hfg      hg       sf      sfg       sg
+ °C     bar       m³/kg     m³/kg   kJ/kg   kJ/kg   kJ/kg   kJ/kg   kJ/kg   kJ/kg  kJ/kg·K  kJ/kg·K  kJ/kg·K
+-20  1.3273  0.00073623   0.14739  25.394  193.45  218.85  25.492  212.92  238.41  0.10464  0.84108  0.94571
+-10   2.006  0.00075351   0.09959  38.401  186.14  224.54  38.553  205.97  244.52  0.15504   0.7827  0.93774
+  0   2.928  0.00077233  0.069309   51.63  178.54  230.17  51.856   198.6  250.46  0.20439  0.72709  0.93148
+ 10  4.1461  0.00079305  0.049442  65.104  170.57  235.68  65.433  190.74  256.17  0.25286  0.67364   0.9265
+```
+</details>
 
-En la pestaña **Termo**: escribe el fluido y las propiedades (`P=10 bar`, `T=300 C`) y pulsa Enter. El diagrama (T-s, p-h, P-v o h-s) marca el estado en ámbar con su isobara o isoterma, y los anteriores del mismo fluido con su número. **Enter sobre una celda** de la tabla envía ese valor a Calc (`h1`, `hf2`, `sfg3`…) y cada estado queda como `e1`, `e2`…
+En las mezclas con deslizamiento, la T o la P salen en dos columnas: burbuja (f) y rocío (g).
 
-En Calc:
+### Referencia de entalpía y entropía
+
+h y s no tienen un cero absoluto: cada tabla los mide desde un estado de referencia, y cada salida de Sextant dice cuál usa.
+
+| Referencia | Definición | Se usa en |
+|---|---|---|
+| **ASHRAE** (por defecto) | h = 0 y s = 0 en el líquido saturado a −40 °C | Çengel y tablas americanas |
+| **IIR** | h = 200 kJ/kg y s = 1 kJ/kg·K en el líquido saturado a 0 °C | apuntes europeos y diagramas de fabricantes |
+| **NBP** | h = 0 y s = 0 en el líquido saturado a 1 atm | |
+| **IAPWS** | la del agua (líquido en el punto triple) | siempre en el agua |
+
+Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con `estado("R134a", "IIR", …)` en Calc. Cuando una referencia no se puede aplicar a un fluido (por ejemplo, ASHRAE en R14, cuyo punto crítico está por debajo de −40 °C), se usa la de CoolProp y se indica. Las mezclas sin modelo propio salen marcadas como «aproximado (reglas de mezcla)».
+
+### Termodinámica en Calc
 
 | Escribe | Resultado |
 |---|---|
-| `agua(P=10, T=300)` | tabla del estado |
+| `agua(P=10, T=300)` | la tabla del estado |
 | `h1 = agua(P=10, T=300).h` | `3051.6 kJ/kg` |
-| `sat(P=10)` | saturación del agua a 10 bar |
-| `sat("R134a", T=-10).vapor.h` | entalpía del vapor saturado |
+| `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se mantienen al operar) |
+| `sat("R134a", T=-10).vapor.h` | `244.52 kJ/kg` |
 | `estado("R410A", P=10, T=40)` | cualquier fluido |
-| `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se arrastran) |
-| `tabla("agua", "satT", 0, 100, 10)` | tabla de saturación |
-| `ans.hg[3]` | un valor de la tabla anterior (columna `hg`, cuarta fila) |
+| `estado("R134a", "IIR", T=0, x=0).h` | `200 kJ/kg` (otra referencia) |
+| `tabla("agua", "satT", 0, 100, 10)` | una tabla tipo Çengel |
+| `ans.hg[3]` | un valor de esa tabla (columna `hg`, cuarta fila) |
+
+---
 
 ## Psicrometría
 
-Aire húmedo con CoolProp (modelo de gas real, también bajo cero):
+Aire húmedo con CoolProp: modelo de gas real, válido también bajo cero (con escarcha) y a cualquier altitud.
 
-```
+```console
 sextant psychro T=25 HR=50               # a 1 atm
 sextant psychro T=30 Twb=22              # con la temperatura húmeda
-sextant psychro T=25 HR=50 altitud=1500  # a 1500 m (atmósfera estándar)
+sextant psychro T=25 HR=50 altitud=1500  # a 1500 m (atmósfera estándar ASHRAE)
 sextant psicro T=20 W=8g/kg P=95kPa      # alias en español
 ```
 
-- Datos: `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (%), `W` (kg/kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Dos cualesquiera, salvo Twb con h o con v, y h con v.
-- Sin unidad: T en °C y P en kPa. Sin presión ni altitud, 1 atm.
+<details>
+<summary><b>Ver la salida completa de <code>sextant psychro T=30 HR=50</code></b></summary>
 
-En la pestaña **Psicro**, cada estado se dibuja en el diagrama psicrométrico (T frente a W) y se une al anterior; a la derecha sale el balance del proceso por kg de aire seco (q sensible, latente y total, ΔW y SHF). Cada estado queda en Calc como `a1`, `a2`…
+```console
+$ sextant psychro T=30 HR=50
+Aire húmedo
+T               30          °C
+T húmeda        22.001      °C
+T rocío         18.451      °C
+HR              50          %
+W               0.013373    kg/kg a.s.
+Ws              0.027333    kg/kg a.s.
+μ (grado sat.)  0.48925
+pv              2.1328      kPa
+h               64.356      kJ/kg a.s.
+v               0.87696     m³/kg a.s.
+ρ               1.1556      kg/m³
+cp              1.0317      kJ/kg a.s.·K
+viscosidad      1.8564e-05  Pa·s
+k               0.026588    W/m·K
+P               101.33      kPa
+```
+</details>
 
-Procesos en Calc. El caudal sin unidad es kg/s de aire seco; con unidad puede ser volumétrico a la entrada (`"10 m^3/min"`):
+- **Datos:** `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (%), `W` (kg de agua por kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Valen dos cualesquiera, salvo Twb con h o con v, y h con v.
+- **«a.s.»** significa «por kg de aire seco», como en los diagramas psicrométricos.
+
+### Procesos
+
+Se calculan en Calc. El caudal sin unidad es kg/s de aire seco. Con unidad puede ser volumétrico, medido a la entrada: `"10 m^3/min"` o `"3000 m^3/h"`.
 
 | Escribe | Calcula |
 |---|---|
 | `a = aire(T=30, HR=80)` | estado del aire húmedo |
-| `proceso(a, aire(T=14, HR=100), "10 m^3/min")` | balance entre dos estados (Q, agua condensada, SHF) |
+| `proceso(a, aire(T=14, HR=100), "10 m^3/min")` | balance entre dos estados cualesquiera |
 | `sensible(a, 1, 40)` | calentamiento o enfriamiento sensible hasta 40 °C |
-| `bateria(a, 1, 10, 0.1)` | batería de frío: ADP 10 °C, factor de bypass 0.1 |
+| `bateria(a, 1, 10, 0.1)` | batería de frío: ADP 10 °C y factor de bypass 0.1 |
 | `humidificar(a, 1, HR=60)` | humidificación con vapor |
-| `evaporativo(a, 1, efficiency=0.8)` | enfriamiento evaporativo |
+| `evaporativo(a, 1, efficiency=0.8)` | enfriamiento evaporativo (o `HR=90`) |
 | `mezcla(a, 1, aire(T=14, HR=100), 2)` | mezcla adiabática de dos corrientes |
 | `impulsion(aire(T=24, HR=50), 10, 3, 14)` | aire de impulsión a 14 °C para 10 kW sensibles y 3 kW latentes |
 | `altitud(1500)` | presión atmosférica a 1500 m |
 
-## Desarrollo
+Por ejemplo, el ejemplo 14-8 de Çengel (aire a 30 °C y 80 % que sale saturado a 14 °C):
+
+```console
+$ sextant calc 'proceso(aire(T=30, HR=80), aire(T=14, HR=100), "10 m^3/min")'
+Proceso
+          entrada   salida
+T         30        14        °C
+HR        80        100       %
+W         0.021676  0.010013  kg/kg a.s.
+h         85.565    39.371    kJ/kg a.s.
+T húmeda  27.091    14        °C
+ṁ aire seco = 0.18761 kg/s   V entrada = 600 m³/h
+Q sensible = -3.0771 kW   Q latente = -5.5893 kW   Q total = -8.5377 kW
+agua = -7.8767 kg/h (condensada)   SHF = 0.35506
+```
+
+El signo indica el sentido: un Q negativo es calor retirado del aire, y un caudal de agua negativo es agua condensada. Si con una ADP y un factor de bypass dados la salida quedara sobresaturada (niebla), Sextant lo avisa en vez de dar un número sin sentido.
+
+---
+
+## Unidades
+
+Las magnitudes físicas llevan unidades ([Pint](https://pint.readthedocs.io)). Puedes escribir el número solo (y se toma la unidad habitual) o con su unidad:
+
+| Magnitud | Sin unidad | Con unidad |
+|---|---|---|
+| Temperatura | °C | `300C`, `573K`, `212F`, `-10 C` (`C` y `F` son grados, no culombios ni faradios) |
+| Presión (Termo) | bar | `1MPa`, `101.325 kPa`, `1 atm`, `14.7 psi` |
+| Presión (Psicro) | kPa | `95kPa`, `1 atm` |
+| h, u | kJ/kg | `3051 kJ/kg` |
+| s | kJ/kg·K | `7.12 kJ/kg·K` (todo lo que va tras la barra divide) |
+| v | m³/kg | `0.258 m^3/kg` |
+| Caudal (Psicro) | kg/s de aire seco | `10 m^3/min`, `3000 m^3/h`, `2 kg/s` |
+
+También se admite la coma decimal: `2,5 bar`. En Calc, los resultados con unidades se pueden operar entre sí (`h1 - h2`) y cambiar de unidad con `.to("kJ/kg")`.
+
+---
+
+## Cómo funciona por dentro
+
+```mermaid
+flowchart TB
+    U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · thermo · table · psychro"]
+    U --> TUI["<b>tui/</b><br/>pestañas: Calc, Complejos, Sistemas, Termo, Psicro"]
+    CLI --> EV["<b>evaluator.py</b><br/>caja Calc con lista cerrada de funciones"]
+    TUI --> EV
+    CLI --> FMT["<b>format.py</b><br/>cómo se muestra cada resultado"]
+    TUI --> FMT
+    EV --> MOD
+    TUI --> MOD
+    subgraph MOD["modules/ · funciones puras, sin print ni interfaz"]
+        PH["phasors"]
+        SY["systems"]
+        TH["thermo"]
+        PS["psychro"]
+        UN["units"]
+    end
+    PH --> L1[("cmath")]
+    SY --> L2[("SymPy · NumPy")]
+    TH --> L3[("CoolProp")]
+    PS --> L3
+    UN --> L4[("Pint")]
+```
+
+Las ideas que guían el código:
+
+1. **Las matemáticas no se programan a mano.** Las hacen librerías probadas durante años: SymPy (simbólico), NumPy (numérico), CoolProp (propiedades termodinámicas) y Pint (unidades). Sextant es la capa de interfaz, los atajos y el formato.
+2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
+3. **Un módulo, una pestaña.** Un módulo que declara `TAB_NAME` tiene su pestaña automáticamente: la interfaz la construye a partir de las funciones, sus tipos y sus descripciones.
+4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
+5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
 
 ```
+src/sextant/
+├── cli.py              línea de comandos (Typer)
+├── evaluator.py        caja Calc: modo rápido o simbólico y atajos
+├── format.py           salida: complejos en polar, tablas, unidades
+├── tui/                interfaz (Textual): app, formularios, Termo y Psicro
+└── modules/
+    ├── phasors.py      complejos y fasores
+    ├── systems.py      sistemas de ecuaciones
+    ├── thermo.py       estados, saturación, campana y tablas (CoolProp)
+    ├── psychro.py      aire húmedo, procesos y diagrama (CoolProp)
+    └── units.py        unidades (Pint)
+```
+
+---
+
+## Precisión: comprobado contra Çengel
+
+Los tests comparan cada resultado con valores de las tablas y los ejemplos resueltos de Çengel. Algunos de ellos:
+
+| Comprobación | Sextant | Libro |
+|---|---|---|
+| Agua a 1 MPa y 300 °C: h (tabla A-6) | 3051.6 kJ/kg | 3051.6 kJ/kg |
+| Agua saturada a 10 bar: T (A-5) | 179.88 °C | 179.88 °C |
+| Agua saturada a 100 °C: P (A-4) | 101.42 kPa | 101.42 kPa |
+| Agua a 5 MPa y 20 °C: h (A-7) | 88.61 kJ/kg | 88.61 kJ/kg |
+| R134a saturado a −10 °C: hg (A-11) | 244.52 kJ/kg | 244.51 kJ/kg |
+| Batería de frío, ej. 14-8: agua condensada | 0.131 kg/min | 0.131 kg/min |
+| Batería de frío, ej. 14-8: calor retirado | 512 kJ/min | 511 kJ/min |
+| Mezcla de corrientes, ej. 14-10: T y HR | 18.9 °C, 89 % | 19.0 °C, 89 % |
+
+Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire como gas ideal y CoolProp usa un modelo de gas real.
+
+---
+
+## Hoja de ruta
+
+- [x] **v0.1** Calc, complejos y fasores, sistemas de ecuaciones, interfaz con pestañas.
+- [x] **v0.2** Termodinámica: 240 fluidos, diagramas T-s, p-h, P-v y h-s y tablas tipo Çengel.
+- [x] **v0.3** Psicrometría: estados, procesos y diagrama psicrométrico.
+- [ ] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos.
+- [ ] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso y estadística (normal, t, χ², F, intervalos y contrastes).
+- [ ] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática.
+- [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades en Calc.
+
+Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
+
+---
+
+## Desarrollo
+
+```console
 git clone https://github.com/Dacongan/sextant
 cd sextant
 python -m venv .venv && source .venv/bin/activate
@@ -168,8 +523,21 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-Para añadir un módulo, mira [CONTRIBUTING.md](CONTRIBUTING.md).
+- **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pestaña en `docs/capturas/`.
+- **Añadir un módulo:** mira [CONTRIBUTING.md](CONTRIBUTING.md).
 
-## Licencia
+---
 
-MIT. Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
+## Créditos y licencia
+
+Sextant se apoya en:
+
+- [Textual](https://textual.textualize.io) y [textual-plotext](https://github.com/Textualize/textual-plotext) para la interfaz.
+- [Typer](https://typer.tiangolo.com) y [Rich](https://rich.readthedocs.io) para la línea de comandos.
+- [SymPy](https://www.sympy.org) y [NumPy](https://numpy.org) para el cálculo.
+- [CoolProp](http://www.coolprop.org) para las propiedades termodinámicas. Bell, I. H., Wronski, J., Quoilin, S. y Lemort, V. (2014). *Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp*. Industrial & Engineering Chemistry Research, 53(6), 2498–2508.
+- [Pint](https://pint.readthedocs.io) para las unidades.
+
+Los valores de comprobación salen de Çengel, Y. A. y Boles, M. A., *Termodinámica*.
+
+**Licencia MIT.** Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
