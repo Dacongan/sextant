@@ -28,6 +28,7 @@ Sextant está pensado para clase: cálculos pesados y consultas rápidas sin sal
 - [Dos formas de usarlo](#dos-formas-de-usarlo)
 - [Recorrido por la interfaz](#recorrido-por-la-interfaz)
 - [Calc: la caja de cálculo](#calc-la-caja-de-cálculo)
+- [Gráficas 2D y 3D](#gráficas-2d-y-3d)
 - [Termodinámica](#termodinámica)
 - [Psicrometría](#psicrometría)
 - [Unidades](#unidades)
@@ -95,7 +96,7 @@ No hace falta compilar nada: todas las dependencias, también CoolProp, se insta
 
 | | Interfaz (TUI) | Línea de comandos (CLI) |
 |---|---|---|
-| **Cómo** | `sextant` | `sextant calc "…"`, `thermo`, `table`, `psychro` |
+| **Cómo** | `sextant` | `sextant calc "…"`, `plot`, `thermo`, `table`, `psychro` |
 | **Para qué** | sesiones de trabajo: historial, variables, diagramas | una respuesta al momento, o copiarla en un informe |
 | **Arranque** | la interfaz sale al instante; SymPy y CoolProp se cargan detrás | `sextant calc "2+2"` responde en menos de 1 s |
 
@@ -105,6 +106,7 @@ No hace falta compilar nada: todas las dependencias, también CoolProp, se insta
 sextant                              # abre la interfaz en la pestaña Calc
 sextant thermo                       # abre la interfaz en la pestaña Termo
 sextant psychro                      # abre la interfaz en la pestaña Psicro
+sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
 sextant --help                       # ayuda; cada comando trae ejemplos (sextant thermo --help)
 ```
 
@@ -216,6 +218,32 @@ flowchart LR
 Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. En Calc vale `inf` como extremo de una integral, igual que `oo`.
 
 > **Seguridad.** Calc rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
+
+---
+
+## Gráficas 2D y 3D
+
+`plot` dibuja en la terminal y, con `file=`, guarda la gráfica en PDF, SVG o PNG (fondo blanco, listo para LaTeX). Con una variable la gráfica es 2D y con dos es una superficie 3D `z = f(x, y)`. Si no das el rango, va de -10 a 10.
+
+| Escribe | Resultado |
+|---|---|
+| `plot(sin(x), cos(x), (x, 0, 2*pi))` | dos curvas en la misma gráfica |
+| `plot(sin(x)*cos(y), (x, -3, 3), (y, -3, 3))` | superficie 3D, en la vista clásica (elevación 30°, azimut -60°) |
+| `plot(rk4(y, 0, 1, 0.2, 1), euler(y, 0, 1, 0.2, 1))` | los puntos de cada método y la solución exacta |
+| `plot(edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0"), (x, 0, 5))` | la solución de `dsolve` |
+| `plot(x^2 - y^2, (x, -1, 1), (y, -1, 1), view=(20, 45), file="silla.pdf")` | exporta en 3D con la vista que elijas |
+
+En Calc, la gráfica se abre en un **visor**; en la CLI, `sextant plot "…"` abre el mismo visor (`sextant calc "plot(…)"` la saca en texto).
+
+| Tecla (en el visor) | Acción |
+|---|---|
+| `←` / `→` | gira el azimut 10° (con `Shift`, 1°) |
+| `↑` / `↓` | cambia la elevación 10° (con `Shift`, 1°) |
+| `r` | vuelve a la vista clásica |
+| `e` | exporta a PDF, SVG o PNG con la vista que se ve en pantalla |
+| `Esc` | cierra el visor (escribe `ans` para volver a abrirlo) |
+
+Abajo se ve la vista actual como `view=(elev, azim)`, para repetirla después en `plot(..., view=(...))`. En la terminal, la superficie es una malla transparente; en el PDF, una superficie con sombreado.
 
 ---
 
@@ -484,7 +512,7 @@ src/sextant/
 ├── cli.py              línea de comandos (Typer)
 ├── evaluator.py        caja Calc: modo rápido o simbólico y atajos
 ├── format.py           salida: complejos en polar, tablas, unidades
-├── tui/                interfaz (Textual): app, formularios, Termo y Psicro
+├── tui/                interfaz (Textual): app, formularios, Termo, Psicro y visor de gráficas
 └── modules/
     ├── phasors.py      complejos y fasores
     ├── systems.py      sistemas de ecuaciones
@@ -492,6 +520,7 @@ src/sextant/
     ├── psychro.py      aire húmedo, procesos y diagrama (CoolProp)
     ├── calculus.py     primitivas, integrales, límites; trapecios y Simpson
     ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
+    ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
     └── units.py        unidades (Pint)
 ```
 
@@ -521,7 +550,7 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.1** Calc, complejos y fasores, sistemas de ecuaciones, interfaz con pestañas.
 - [x] **v0.2** Termodinámica: 240 fluidos, diagramas T-s, p-h, P-v y h-s y tablas tipo Çengel.
 - [x] **v0.3** Psicrometría: estados, procesos y diagrama psicrométrico.
-- [ ] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos.
+- [ ] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos; gráficas 2D y 3D exportables a PDF.
 - [ ] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso y estadística (normal, t, χ², F, intervalos y contrastes).
 - [ ] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática.
 - [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades en Calc.
