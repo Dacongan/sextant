@@ -5,6 +5,7 @@ Todo el cálculo está en modules/psychro.py; aquí solo se dibuja.
 
 from functools import lru_cache
 
+from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Checkbox, DataTable, Input, Label, OptionList, Static
@@ -14,10 +15,8 @@ from sextant.evaluator import parse_assignments
 from sextant.modules import psychro
 from sextant.modules.psychro_format import air_rows
 from sextant.sheet import bracket_units
-from sextant.tui.app import AMBER, GREEN, GREY, RED
-from sextant.tui.thermo_tab import rgb
+from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
-DIM = (45, 70, 45)   # líneas secundarias del diagrama (h, T húmeda, v)
 OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
 
 
@@ -81,6 +80,9 @@ class PsychroTab(Horizontal):
             yield DataTable(cursor_type="cell")
             yield Static("", id="psychro-process")
 
+    def on_mount(self) -> None:
+        self.app.theme_changed_signal.subscribe(self, lambda _: self.draw())
+
     # --- Entradas ---
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
@@ -106,7 +108,7 @@ class PsychroTab(Horizontal):
                 raise ValueError("En la presión escribe P=... o altitud=...")
             state = psychro.air(P=where.get("P"), altitude=where.get("altitud"), **props)
         except ValueError as error:
-            self.show_message(f"Error: {error}", RED)
+            self.show_message(f"Error: {error}", "error")
             return
 
         n = len(self.history) + 1
@@ -121,8 +123,10 @@ class PsychroTab(Horizontal):
 
     # --- Salida ---
 
-    def show_message(self, text: str, color: str) -> None:
-        self.query_one("#psychro-message", Static).update(f"[{color}]{text}[/]")
+    def show_message(self, text: str, role: str) -> None:
+        """Aviso bajo el título, con el color de su papel en el tema (data, active, error)."""
+        self.query_one("#psychro-message", Static).update(
+            Text(text, style=text_colors(self.app)[role]))
 
     def show(self, entry: dict) -> None:
         """Muestra un estado del historial en la tabla y en el diagrama."""
@@ -130,7 +134,7 @@ class PsychroTab(Horizontal):
         state = entry["state"]
         pressure = f"{state.P.to('kPa').magnitude:.5g} kPa"
         self.query_one("#psychro-title", Static).update(f"{entry['n']} · aire húmedo a {pressure}")
-        self.show_message("Enter en la tabla: enviar el estado a la Hoja", GREEN)
+        self.show_message("Enter en la tabla: enviar el estado a la Hoja", "data")
         table = self.query_one(DataTable)
         table.clear(columns=True)
         table.add_columns("", "valor", "unidad")
@@ -147,18 +151,17 @@ class PsychroTab(Horizontal):
         same = abs((before["state"].P - entry["state"].P).to("Pa").magnitude) < 1e-3
         return before if same else None
 
-    def process_text(self, entry: dict) -> str:
+    def process_text(self, entry: dict) -> Text:
         """Balance por kg de aire seco desde el estado anterior."""
         before = self.previous(entry)
         if before is None:
-            return ""
+            return Text("")
         try:
             r = psychro.process(before["state"], entry["state"], 1)   # 1 kg/s → kW = kJ/kg
         except ValueError:
-            return ""
+            return Text("")
         dW = 1000 * (entry["state"].W - before["state"].W)
         lines = [
-            f"[{AMBER}]Proceso {before['n']} → {entry['n']}[/] (por kg de aire seco)",
             f"q sensible  {r.Qs.magnitude:.5g} kJ/kg",
             f"q latente   {r.Ql.magnitude:.5g} kJ/kg",
             f"q total     {r.Q.magnitude:.5g} kJ/kg",
@@ -166,7 +169,9 @@ class PsychroTab(Horizontal):
         ]
         if r.SHF is not None:
             lines.append(f"SHF         {r.SHF:.4g}")
-        return "\n".join(lines)
+        text = Text(f"Proceso {before['n']} → {entry['n']}", style=text_colors(self.app)["active"])
+        text.append(" (por kg de aire seco)\n" + "\n".join(lines))
+        return text
 
     def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
         """Enter en la tabla: escribe en la Hoja la línea a1 = aire(...) "Psicro"."""
@@ -174,11 +179,12 @@ class PsychroTab(Horizontal):
             return
         sheet = self.app.query_one("SheetTab")
         name = sheet.add_line("a", self.current["n"], sheet_call(self.current), "Psicro")
-        self.show_message(f"{name} → Hoja (usa {name}.h, proceso({name}, ...))", AMBER)
+        self.show_message(f"{name} → Hoja (usa {name}.h, proceso({name}, ...))", "active")
 
     def draw(self) -> None:
         """Diagrama psicrométrico con el historial a la presión del estado activo."""
         plot = self.query_one(PlotextPlot)
+        plot.theme = plotext_theme(self.app)
         plt = plot.plt
         plt.clear_figure()
         if self.current is None:
@@ -186,21 +192,22 @@ class PsychroTab(Horizontal):
             return
         state = self.current["state"]
         lines = cached_chart(round(state.P.to("Pa").magnitude, 3))
+        c = plot_colors(self.app)
 
         for key in OPTIONAL_LINES:
             if self.query_one(f"#show-{key}", Checkbox).value:
                 for _, points in lines[key]:
                     if points:
-                        plt.plot([p[0] for p in points], [p[1] for p in points], color=DIM, marker="braille")
+                        plt.plot([p[0] for p in points], [p[1] for p in points], color=c["faint"], marker="braille")
         placed = []   # etiquetas ya puestas, para no pisarlas
         for label, points in lines["HR"]:
             if points:
-                color = rgb(GREEN) if label == "100 %" else rgb(GREY)
+                color = c["data"] if label == "100 %" else c["dim"]
                 plt.plot([p[0] for p in points], [p[1] for p in points], color=color, marker="braille")
                 # La etiqueta, un poco antes del final de la curva (en el borde se corta).
                 x, y = points[max(0, len(points) - 4)]
                 if all(abs(x - px) > 4 or abs(y - py) > 2 for px, py in placed):
-                    plt.text(label.replace(" ", ""), x, y, color=rgb(GREY), background=(0, 0, 0))
+                    plt.text(label.replace(" ", ""), x, y, color=c["dim"], background=c["background"])
                     placed.append((x, y))
 
         # Estados a la misma presión, numerados y (si se pide) unidos en orden.
@@ -208,13 +215,13 @@ class PsychroTab(Horizontal):
                 if abs((e["state"].P - state.P).to("Pa").magnitude) < 1e-3]
         points = [psychro.chart_point(e["state"]) for e in same]
         if self.query_one("#join", Checkbox).value and len(points) > 1:
-            plt.plot([p[0] for p in points], [p[1] for p in points], color=rgb(GREEN), marker="braille")
+            plt.plot([p[0] for p in points], [p[1] for p in points], color=c["data"], marker="braille")
         for e, (x, y) in zip(same, points):
             if e is self.current:
-                plt.scatter([x], [y], color=rgb(AMBER), marker="●")
+                plt.scatter([x], [y], color=c["active"], marker="●")
             else:
-                plt.scatter([x], [y], color=rgb(GREEN), marker="•")
-                plt.text(str(e["n"]), x, y, color=rgb(GREEN), background=(0, 0, 0))
+                plt.scatter([x], [y], color=c["data"], marker="•")
+                plt.text(str(e["n"]), x, y, color=c["data"], background=c["background"])
 
         plt.xlabel("T [°C]")
         plt.ylabel("W [g/kg a.s.]")

@@ -99,7 +99,7 @@ CAPTURES = [
 
 
 async def capture(name: str, tab: str, steps) -> None:
-    app = SextantApp(tab=tab)
+    app = SextantApp(tab=tab, theme="sextant")   # siempre el de por defecto, no el de tu config
     async with app.run_test(size=SIZE) as pilot:
         await pilot.pause()
         await steps(pilot)

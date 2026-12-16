@@ -9,31 +9,13 @@ from functools import partial
 from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.containers import Horizontal
-from textual.theme import Theme
 from textual.widgets import Footer, Static, TabbedContent, TabPane, Tabs
 
 import sextant.modules
 from sextant import SIGNATURE
 from sextant.tui.module_tab import build_module_tab
-
-# Tema único de la app: terminal "hacker".
-GREEN = "#33ff66"   # datos
-AMBER = "#ffb000"   # punto activo, títulos
-GREY = "#5f6f5f"    # ejes, bordes, texto tenue
-RED = "#ff5555"     # errores
-
-THEME = Theme(
-    name="sextant",
-    primary=GREEN,
-    secondary=GREY,
-    accent=AMBER,
-    error=RED,
-    foreground=GREEN,
-    background="#000000",
-    surface="#000000",
-    panel="#0a0f0a",
-    dark=True,
-)
+from sextant.tui.sheet_tab import SheetTab
+from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
 
 def discover_modules() -> list:
@@ -57,7 +39,6 @@ def build_tab(module):
     name = f"sextant.tui.{tab_id(module)}_tab"
     if importlib.util.find_spec(name) is None:
         return build_module_tab(module)
-    # Se importa aquí porque las vistas propias usan los colores de este archivo.
     return importlib.import_module(name).build_tab()
 
 
@@ -92,8 +73,13 @@ class SextantApp(App):
         Binding("ctrl+q", "quit", "Salir"),
     ]
 
-    def __init__(self, tab: str = "hoja", path: str | None = None) -> None:
+    def __init__(self, tab: str = "hoja", path: str | None = None,
+                 theme: str | None = None) -> None:
         super().__init__()
+        # Tema: el de --theme (solo esta sesión), si no el guardado y si no, sextant.
+        self.register_theme(SEXTANT)
+        self.saved_theme = theme or load_theme() or SEXTANT.name
+        self.theme = self.saved_theme
         self.start_tab = tab      # pestaña con la que se abre: "hoja", "thermo"...
         self.path = path          # hoja .sx que se abre al arrancar
         self.session: dict = {}   # variables de la Hoja; las usan también los formularios
@@ -102,9 +88,6 @@ class SextantApp(App):
         self.animation_level = "none"
 
     def compose(self) -> ComposeResult:
-        # Se importa aquí porque sheet_tab.py usa los colores de este archivo.
-        from sextant.tui.sheet_tab import SheetTab
-
         with TabbedContent(initial=self.start_tab):
             with TabPane("Hoja", id="hoja"):
                 yield SheetTab(self.path)
@@ -116,8 +99,6 @@ class SextantApp(App):
             yield Static(SIGNATURE, id="signature")
 
     def on_mount(self) -> None:
-        self.register_theme(THEME)
-        self.theme = "sextant"
         for box in self.query("Input, TextArea"):
             box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
         if self.start_tab == "hoja":
@@ -126,6 +107,12 @@ class SextantApp(App):
             self.call_after_refresh(self.action_enter_tab)
         # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
         self.run_worker(_preload_libraries, thread=True)
+
+    def watch_theme(self, name: str) -> None:
+        """El tema elegido en la paleta (Ctrl+P → tema) se guarda para la próxima vez."""
+        if name != self.saved_theme:
+            self.saved_theme = name
+            save_theme(name)
 
     def check_action(self, action: str, parameters: tuple) -> bool:
         """Los números, Enter y ↓ solo cambian de pestaña si el foco está en la barra."""
@@ -165,6 +152,6 @@ class SextantApp(App):
                 boxes.first().focus()
 
 
-def run(tab: str = "hoja", path: str | None = None) -> None:
+def run(tab: str = "hoja", path: str | None = None, theme: str | None = None) -> None:
     """Arranca la interfaz en la pestaña indicada (y en la Hoja, con el archivo .sx dado)."""
-    SextantApp(tab, path).run()
+    SextantApp(tab, path, theme).run()

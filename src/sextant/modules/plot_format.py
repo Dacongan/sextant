@@ -61,7 +61,7 @@ def _wires(s: SimpleNamespace) -> list:
     return rows + cols
 
 
-def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color) -> None:
+def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color, background) -> None:
     from sextant.modules.plot import bounds, project
 
     box = bounds(p)
@@ -76,7 +76,7 @@ def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color) -> None:
     # Ejes x, y, z desde la esquina (mín, mín, mín) de la caja, con su nombre en la punta.
     (x0, x1), (y0, y1), (z0, z1) = box
     axes_style = {"color": axes_color} if axes_color else {}
-    label_style = {"color": axes_color, "background": (0, 0, 0)} if axes_color else {}
+    label_style = {"color": axes_color, "background": background} if axes_color else {}
     for name, end in zip(p.labels, [(x1, y0, z0), (x0, y1, z0), (x0, y0, z1)]):
         u, v = project([x0, end[0]], [y0, end[1]], [z0, end[2]], box, view)
         plt.plot(u.tolist(), v.tolist(), marker="braille", **axes_style)
@@ -91,13 +91,16 @@ def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color) -> None:
 
 
 def draw(plt, p: SimpleNamespace, view: tuple | None = None,
-         palette: list | None = None, axes_color=None) -> None:
-    """Dibuja la gráfica con plotext; en 3D, con la vista dada o la de la gráfica."""
+         palette: list | None = None, axes_color=None, background="default") -> None:
+    """Dibuja la gráfica con plotext; en 3D, con la vista dada o la de la gráfica.
+
+    palette, axes_color y background son colores de plotext (los da el tema de la TUI).
+    """
     plt.clear_data()
     if p.dim == 2:
         _draw_2d(plt, p, palette)
     else:
-        _draw_3d(plt, p, view or p.view, palette, axes_color)
+        _draw_3d(plt, p, view or p.view, palette, axes_color, background)
 
 
 def format_result(value) -> str | None:

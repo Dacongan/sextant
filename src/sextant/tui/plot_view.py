@@ -14,11 +14,9 @@ from textual_plotext import PlotextPlot
 
 from sextant.modules.plot import VIEW, export
 from sextant.modules.plot_format import draw
-from sextant.tui.app import AMBER, GREEN, GREY, RED, THEME
-from sextant.tui.thermo_tab import rgb
+from sextant.tui.theme import SEXTANT, load_theme, plot_colors, plotext_theme, text_colors
 
 STEP, FINE = 10, 1                                    # grados por pulsación
-PALETTE = [GREEN, AMBER, "#00d7ff", "#ff5fd7", "#ffffff"]
 
 
 class PlotScreen(Screen):
@@ -50,7 +48,8 @@ class PlotScreen(Screen):
         super().__init__()
         self.plot = plot
         self.view = plot.view   # None en 2D
-        self.message = Text(f"Guardada en {plot.file}", style=GREEN) if plot.file else Text("")
+        # El aviso de abajo: (texto, papel del color en el tema).
+        self.message = (f"Guardada en {plot.file}", "data") if plot.file else ("", "data")
 
     def compose(self) -> ComposeResult:
         yield PlotextPlot()
@@ -61,20 +60,24 @@ class PlotScreen(Screen):
         yield Footer()
 
     def on_mount(self) -> None:
+        self.app.theme_changed_signal.subscribe(self, lambda _: self.redraw())
         self.redraw()
 
     def redraw(self) -> None:
         widget = self.query_one(PlotextPlot)
+        widget.theme = plotext_theme(self.app)
         widget.plt.clear_figure()
-        draw(widget.plt, self.plot, self.view,
-             palette=[rgb(c) for c in PALETTE], axes_color=rgb(GREY))
+        c = plot_colors(self.app)
+        draw(widget.plt, self.plot, self.view, palette=c["series"], axes_color=c["dim"],
+             background=c["background"])
         widget.refresh()
+        t = text_colors(self.app)
         status = Text()
         if self.view is not None:
             elev, azim = self.view
-            status.append(f"view=({elev:.0f}, {azim:.0f})", style=AMBER)
-            status.append("   ", style=GREY)
-        status.append(self.message)
+            status.append(f"view=({elev:.0f}, {azim:.0f})   ", style=t["active"])
+        message, role = self.message
+        status.append(message, style=t[role])
         self.query_one("#status", Static).update(status)
 
     def action_turn(self, d_elev: float, d_azim: float) -> None:
@@ -113,9 +116,9 @@ class PlotScreen(Screen):
         try:
             path = export(self.plot, event.value.strip(), self.view)
         except Exception as error:
-            self.message = Text(f"Error: {error}", style=RED)
+            self.message = (f"Error: {error}", "error")
         else:
-            self.message = Text(f"Guardada en {path}", style=GREEN)
+            self.message = (f"Guardada en {path}", "data")
             self._hide_file_box()
         self.redraw()
 
@@ -123,12 +126,13 @@ class PlotScreen(Screen):
 class PlotApp(App):
     """Solo el visor, para `sextant plot "..."`: al cerrarlo se sale."""
 
-    def __init__(self, plot) -> None:
+    def __init__(self, plot, theme: str | None = None) -> None:
         super().__init__()
         self.plot = plot
         self.animation_level = "none"
+        # El mismo tema que la app: el de --theme, si no el guardado y si no, sextant.
+        self.register_theme(SEXTANT)
+        self.theme = theme or load_theme() or SEXTANT.name
 
     def on_mount(self) -> None:
-        self.register_theme(THEME)
-        self.theme = "sextant"
         self.push_screen(PlotScreen(self.plot), callback=lambda _: self.exit())

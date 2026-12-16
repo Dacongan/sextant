@@ -5,6 +5,7 @@ Todo el cálculo está en modules/thermo.py; aquí solo se dibuja.
 
 from functools import lru_cache
 
+from rich.text import Text
 from textual.app import ComposeResult
 from textual.containers import Horizontal, Vertical
 from textual.suggester import SuggestFromList
@@ -19,7 +20,7 @@ from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
 )
 from sextant.sheet import bracket_units
-from sextant.tui.app import AMBER, GREEN, GREY, RED
+from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 AXIS_LABELS = {
     "T-s": ("s [kJ/kg·K]", "T [°C]"),
@@ -28,11 +29,6 @@ AXIS_LABELS = {
     "h-s": ("s [kJ/kg·K]", "h [kJ/kg]"),
 }
 LOG_AXES = {"p-h": ("y",), "P-v": ("x", "y")}
-
-def rgb(color: str) -> tuple[int, int, int]:
-    """"#33ff66" → (51, 255, 102), el formato de color de plotext."""
-    return int(color[1:3], 16), int(color[3:5], 16), int(color[5:7], 16)
-
 
 def sheet_call(entry: dict) -> str:
     """La llamada que reproduce el estado en la Hoja: estado('Water', P=10 [bar], T=300 [C])."""
@@ -108,6 +104,7 @@ class ThermoTab(Horizontal):
     def on_mount(self) -> None:
         # La lista de fluidos necesita CoolProp (~1 s): se carga sin bloquear la interfaz.
         self.run_worker(self._load_fluid_names, thread=True)
+        self.app.theme_changed_signal.subscribe(self, lambda _: self.draw())
 
     def _load_fluid_names(self) -> None:
         names = [name for group in thermo.fluids().values() for name in group]
@@ -142,7 +139,7 @@ class ThermoTab(Horizontal):
             else:
                 result = thermo.state(fluid, ref, **props)
         except ValueError as error:
-            self.show_message(f"Error: {error}", RED)
+            self.show_message(f"Error: {error}", "error")
             return
 
         n = len(self.history) + 1
@@ -163,8 +160,9 @@ class ThermoTab(Horizontal):
 
     # --- Salida ---
 
-    def show_message(self, text: str, color: str) -> None:
-        self.query_one("#message", Static).update(f"[{color}]{text}[/]")
+    def show_message(self, text: str, role: str) -> None:
+        """Aviso bajo el título, con el color de su papel en el tema (data, active, error)."""
+        self.query_one("#message", Static).update(Text(text, style=text_colors(self.app)[role]))
 
     def show(self, entry: dict) -> None:
         """Muestra un estado del historial en la tabla y en el diagrama."""
@@ -172,7 +170,7 @@ class ThermoTab(Horizontal):
         result = entry["result"]
         self.query_one("#title", Static).update(f"{entry['n']} · {thermo_title(result)}")
         notes = saturation_notes(result) if not hasattr(result, "phase") else []
-        self.show_message("   ".join(notes), GREEN)
+        self.show_message("   ".join(notes), "data")
         self.fill_table(result)
         self.draw()
 
@@ -194,11 +192,12 @@ class ThermoTab(Horizontal):
             return
         sheet = self.app.query_one("SheetTab")
         name = sheet.add_line("e", self.current["n"], sheet_call(self.current), "Termo")
-        self.show_message(f"{name} → Hoja (usa {name}.h, {name}.s...)", AMBER)
+        self.show_message(f"{name} → Hoja (usa {name}.h, {name}.s...)", "active")
 
     def draw(self) -> None:
         """Campana, isolínea del estado activo y estados del historial del mismo fluido."""
         plot = self.query_one(PlotextPlot)
+        plot.theme = plotext_theme(self.app)
         plt = plot.plt
         plt.clear_figure()
         if self.current is None:
@@ -210,24 +209,25 @@ class ThermoTab(Horizontal):
             liquid, vapor = cached_dome(fluid, diagram, ref)
             line = thermo.isoline(fluid, states_of(entry["result"])[0], diagram, ref)
         except ValueError as error:
-            self.show_message(f"Error al dibujar: {error}", RED)
+            self.show_message(f"Error al dibujar: {error}", "error")
             return
 
+        c = plot_colors(self.app)
         bell = liquid + vapor[::-1]   # la campana como una sola línea
-        plt.plot([p[0] for p in bell], [p[1] for p in bell], color=rgb(GREY), marker="braille")
+        plt.plot([p[0] for p in bell], [p[1] for p in bell], color=c["dim"], marker="braille")
         if line:
-            plt.plot([p[0] for p in line], [p[1] for p in line], color=rgb(GREEN), marker="braille")
+            plt.plot([p[0] for p in line], [p[1] for p in line], color=c["data"], marker="braille")
 
         for other in self.history:
             same = other["fluid"] == fluid and other["ref"] == ref and other is not entry
             if same:
                 for st in states_of(other["result"]):
                     x, y = thermo.coords(st, diagram)
-                    plt.scatter([x], [y], color=rgb(GREEN), marker="•")
-                    plt.text(str(other["n"]), x, y, color=rgb(GREEN), background=(0, 0, 0))
+                    plt.scatter([x], [y], color=c["data"], marker="•")
+                    plt.text(str(other["n"]), x, y, color=c["data"], background=c["background"])
         for st in states_of(entry["result"]):
             x, y = thermo.coords(st, diagram)
-            plt.scatter([x], [y], color=rgb(AMBER), marker="●")
+            plt.scatter([x], [y], color=c["active"], marker="●")
 
         x_label, y_label = AXIS_LABELS[diagram]
         plt.xlabel(x_label)

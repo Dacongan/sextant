@@ -12,8 +12,9 @@ class SheetGroup(TyperGroup):
     """`sextant archivo.sx` es lo mismo que `sextant hoja archivo.sx`."""
 
     def parse_args(self, ctx, args):
-        if args and args[0].endswith(".sx"):
-            args = ["hoja", *args]
+        # El archivo va al final, también con opciones delante: sextant --theme x ciclo.sx
+        if args and args[-1].endswith(".sx") and not {"hoja", "sheet"} & set(args):
+            args = [*args[:-1], "hoja", args[-1]]
         return super().parse_args(ctx, args)
 
 
@@ -29,6 +30,7 @@ app = typer.Typer(
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
         '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
+        "  sextant --theme ansi-dark       otro tema solo esta vez (el de Ctrl+P se guarda)\n\n"
         f"{SIGNATURE}"
     ),
     add_completion=False,
@@ -38,20 +40,33 @@ app = typer.Typer(
 console = Console(soft_wrap=True, highlight=False)
 error_console = Console(stderr=True, highlight=False)
 
+session_theme: str | None = None   # el tema de --theme: vale solo para esta sesión
+
 
 @app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
     version: bool = typer.Option(False, "--version", "-V", help="Muestra la versión y el autor."),
+    theme: str = typer.Option(None, "--theme", help="Tema de la interfaz solo para esta vez "
+                              "(sextant, ansi-dark...). El que eliges con Ctrl+P se guarda."),
 ) -> None:
     """Sin subcomando abre la interfaz en la pestaña Hoja."""
+    global session_theme
     if version:
         console.print(SIGNATURE, markup=False)
         raise typer.Exit()
+    session_theme = theme
+    if theme is not None:
+        from sextant.tui.theme import theme_names
+
+        if theme not in theme_names():
+            error_console.print(f"[red]Error:[/red] no hay ningún tema «{escape(theme)}». "
+                                f"Temas: {', '.join(theme_names())}")
+            raise typer.Exit(1)
     if ctx.invoked_subcommand is None:
         from sextant.tui.app import run
 
-        run()
+        run(theme=session_theme)
 
 
 SHEET_EXAMPLES = (
@@ -67,7 +82,7 @@ def sheet(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     """Abre la interfaz en la Hoja con un archivo .sx."""
     from sextant.tui.app import run
 
-    run(path=path)
+    run(path=path, theme=session_theme)
 
 
 app.command("sheet", epilog=SHEET_EXAMPLES)(sheet)
@@ -121,7 +136,7 @@ def plot(args: str = typer.Argument(..., help="Lo que va dentro de plot(...), en
         raise typer.Exit(1)
     from sextant.tui.plot_view import PlotApp
 
-    PlotApp(value).run()
+    PlotApp(value, session_theme).run()
 
 
 def _thermo_table(result):
@@ -167,7 +182,7 @@ def thermo(
     if fluid is None:
         from sextant.tui.app import run
 
-        run(tab="thermo")
+        run(tab="thermo", theme=session_theme)
         return
     try:
         values = parse_assignments(props or [])
@@ -247,7 +262,7 @@ def psychro(
     if not props:
         from sextant.tui.app import run
 
-        run(tab="psychro")
+        run(tab="psychro", theme=session_theme)
         return
     try:
         values = parse_assignments(props)

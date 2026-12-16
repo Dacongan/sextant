@@ -117,6 +117,8 @@ sextant --help                       # ayuda; cada comando trae ejemplos (sextan
 
 La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fósforo, el punto activo en ámbar y ejes y líneas en gris tenue. Todo se maneja con el teclado (el ratón también funciona).
 
+Se puede cambiar de tema con `Ctrl+P` → *Theme*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
+
 ### Hoja
 
 <img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
@@ -161,7 +163,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `←` / `→` o `1`–`9` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
-| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella |
+| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Theme* para cambiar de tema |
 | `Ctrl+Q` | sale de la app |
 
 ---
@@ -556,7 +558,7 @@ src/sextant/
 ├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
 ├── solver.py           despeja la incógnita de una ecuación (sistemas en la v0.7)
 ├── format.py           salida: complejos en polar, tablas, unidades
-├── tui/                interfaz (Textual): app, Hoja, formularios, Termo, Psicro y visor de gráficas
+├── tui/                interfaz (Textual): app, tema, Hoja, formularios, Termo, Psicro y visor de gráficas
 └── modules/
     ├── phasors.py      complejos y fasores
     ├── systems.py      sistemas de ecuaciones

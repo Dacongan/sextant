@@ -128,7 +128,7 @@ def test_sx_file_opens_the_sheet(monkeypatch):
     import sextant.tui.app as tui
 
     calls = []
-    monkeypatch.setattr(tui, "run", lambda tab="hoja", path=None: calls.append(path))
+    monkeypatch.setattr(tui, "run", lambda tab="hoja", path=None, theme=None: calls.append(path))
     assert runner.invoke(app, ["ciclo.sx"]).exit_code == 0
     assert runner.invoke(app, ["hoja", "otra.sx"]).exit_code == 0
     assert calls == ["ciclo.sx", "otra.sx"]
