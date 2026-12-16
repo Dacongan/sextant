@@ -76,10 +76,11 @@ def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color) -> None:
     # Ejes x, y, z desde la esquina (mín, mín, mín) de la caja, con su nombre en la punta.
     (x0, x1), (y0, y1), (z0, z1) = box
     axes_style = {"color": axes_color} if axes_color else {}
+    label_style = {"color": axes_color, "background": (0, 0, 0)} if axes_color else {}
     for name, end in zip(p.labels, [(x1, y0, z0), (x0, y1, z0), (x0, y0, z1)]):
         u, v = project([x0, end[0]], [y0, end[1]], [z0, end[2]], box, view)
         plt.plot(u.tolist(), v.tolist(), marker="braille", **axes_style)
-        plt.text(name, float(u[1]), float(v[1]), **axes_style)
+        plt.text(name, float(u[1]), float(v[1]), **label_style)
 
     plt.xlim(-LIMIT, LIMIT)
     plt.ylim(-LIMIT, LIMIT)
