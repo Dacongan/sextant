@@ -199,7 +199,11 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         raise ValueError(f"Formato no admitido: «{path.suffix}». Usa .pdf, .svg o .png")
 
     # Figure sin pyplot: no hay backend de ventanas, así que nunca se abre ninguna.
-    from matplotlib.figure import Figure
+    try:
+        from matplotlib.figure import Figure
+    except ImportError:
+        raise ValueError("Para exportar hace falta matplotlib y no está instalado. Reinstala "
+                         "Sextant con: pipx install -e --force ~/Developer/Projects/sextant") from None
 
     figure = Figure(figsize=(6.4, 4.8), facecolor="white")
     if p.dim == 2:
