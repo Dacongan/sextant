@@ -13,7 +13,7 @@ from pathlib import Path
 
 from textual.widgets import Input, RadioButton
 
-from sextant.modules import phasors
+from sextant.modules import phasors, stats
 from sextant.tui.app import SextantApp
 from sextant.tui.module_tab import FunctionForm
 
@@ -89,12 +89,22 @@ async def psychro(pilot) -> None:
         tab.calculate()
 
 
+async def stats_forms(pilot) -> None:
+    for form in pilot.app.query(FunctionForm):
+        if form.func is stats.fit_linear:
+            form.query_one(Input).value = "[1 2.1; 2 3.9; 3 6.2; 4 7.8; 5 9.9]"
+            form.calculate()
+            await pilot.pause(0.3)
+            form.scroll_visible(animate=False, top=True)
+
+
 CAPTURES = [
     ("hoja", "hoja", sheet),
     ("complejos", "hoja", phasor_forms),
     ("termo", "thermo", thermo_water),
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),
+    ("estadistica", "stats", stats_forms),
 ]
 
 

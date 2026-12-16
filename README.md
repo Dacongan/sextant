@@ -129,7 +129,13 @@ Es un editor de varias líneas, como en EES: cada línea se calcula sola y su re
 
 <img src="docs/capturas/complejos.svg" alt="Pestaña Complejos: formularios para polar, rect, par, power y roots, cada uno con su resultado" width="100%">
 
-Hay un formulario por función, con su descripción como título. Cada casilla acepta lo mismo que una línea de la Hoja (`3+4j`, `rect(10, -30)`, `ans`, variables…). Cuando una casilla admite varios valores, se separan con comas: `10, 5j, -8j`. La pestaña **Sistemas** funciona igual: sistemas lineales (`linear`, admite complejos), resolución exacta (`symbolic`) y resolución numérica desde un punto inicial (`numeric`).
+Hay un formulario por función, con su descripción como título. Cada casilla acepta lo mismo que una línea de la Hoja (`3+4j`, `rect(10, -30)`, `ans`, variables…). Cuando una casilla admite varios valores, se separan con comas: `10, 5j, -8j`. La pestaña **Sistemas** funciona igual: sistemas lineales (`linear`, admite complejos), resolución exacta (`symbolic`), resolución numérica desde un punto inicial (`numeric`), Gauss-Jordan paso a paso (`gauss`), `det`, `inv`, `rank` y autovalores (`eigen`). Las casillas aceptan matrices al estilo MATLAB: `[2 1; 1 3]`.
+
+### Estadística
+
+<img src="docs/capturas/estadistica.svg" alt="Pestaña Estadística: formularios de distribuciones, intervalos, contrastes y ajustes, con un ajuste lineal y su tabla de parámetros" width="100%">
+
+Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, intervalos de confianza, contrastes de hipótesis y ajustes por mínimos cuadrados, con el mismo formato de formularios. Las casillas opcionales lo indican; los intervalos y contrastes aceptan los datos o solo su resumen (media, s, n).
 
 ### Termo
 
@@ -262,6 +268,45 @@ flowchart LR
 | `rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | la pasa a sistema (y1 = y, y2 = y') y la resuelve igual |
 
 Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes. Vale `inf` como extremo de una integral, igual que `oo`.
+
+### Matrices y sistemas
+
+Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una coma separan elementos.
+
+| Escribe | Resultado |
+|---|---|
+| `A = [2 1 -1; -3 -1 2; -2 1 2]` | matriz 3×3, con fracciones exactas |
+| `gauss(A, [8; -11; -3])` | `x = (2, 3, -1)`: operaciones de filas paso a paso hasta la forma escalonada reducida, rangos (Rouché-Frobenius) y comparación con NumPy |
+| `gauss(A)` | solo la forma escalonada reducida |
+| `det(A)`, `inv(A)`, `rango(A)` | determinante, inversa y rango |
+| `autovalores([2 1; 1 2])` | tabla de autovalores, multiplicidad y autovectores |
+| `A*B`, `A.T`, `A[0, 1]` | producto de matrices, traspuesta y elemento (los índices empiezan en 0) |
+
+- `[1 -2]` son dos elementos y `[1 - 2]` uno, como en MATLAB. Un corchete solo con comas (`[1, 2, 3]`) sigue siendo una lista.
+- Las matrices no admiten unidades.
+- Si el sistema es indeterminado, `gauss` da la solución general con parámetros t₁, t₂…; si es incompatible, lo dice.
+
+### Estadística y ajustes
+
+| Escribe | Resultado |
+|---|---|
+| `normal(1.96)` | `P(Z ≤ 1.96) = 0.975`, la cola derecha, dos colas y la densidad (`mu=`, `sigma=` para otra normal) |
+| `zq(0.975)`, `tq(0.975, 10)` | `1.96`, `2.2281`: el valor con P(X ≤ q) = p (también `chi2q` y `fq`) |
+| `t_student(2, 5)`, `chi2(3, 4)`, `f_snedecor(2, 3, 4)` | probabilidades de la t, la χ² y la F |
+| `describir([4.1, 3.9, 4.3, 4.0])` | n, media, s, s², error típico, cuartiles, mínimo y máximo |
+| `ic_media(datos)` o `ic_media(mean=4.1, s=0.2, n=10)` | intervalo de confianza de la media (z si das `sigma=`, si no t); también `ic_proporcion` e `ic_varianza` |
+| `contraste_media(datos, mu0=4, alt='>')` | estadístico, p-valor, región crítica y si se rechaza H₀ (`alpha=0.05`) |
+| `contraste_proporcion`, `contraste_varianza`, `contraste_medias`, `contraste_varianzas` | los demás contrastes (`equal_var=False` para Welch) |
+| `ajuste_lineal([1 2.1; 2 3.9; 3 6.2; 4 7.8])` | `y = 1.94*x + 0.15`, m y b ± error típico, intervalos, r y r² |
+| `ajuste_pol(x, y, degree=2)` | polinomio de mínimos cuadrados |
+| `ajuste_exp(x, y)`, `ajuste_pot(x, y)` | y = a·e^(b·x) e y = a·x^b, linealizando ln y |
+| `ajuste('a*exp(-b*x) + c', x, y, p0=[4, 1, 1])` | cualquier modelo, con `curve_fit` |
+| `grafica_ajuste(f, file='ajuste.pdf')` | puntos y curva del ajuste; `Ctrl+G` la abre en el visor |
+| `d = columnas('datos.csv')` | lee las columnas de un CSV: `d.t`, `d.T`… según la cabecera, o `d.c0`, `d.c1`… |
+
+- Los datos van como lista (`[1, 2, 3]`), fila (`[1 2 3]`) o columna (`[1; 2; 3]`). En los ajustes se puede pegar una matriz de dos columnas, x e y.
+- `alt` es `'two-sided'` (o `'≠'`), `'<'` o `'>'`; `conf=0.99` cambia el nivel de confianza.
+- `columnas` acepta `,`, `;` o tabulador como separador; con `;` o tabulador, la coma decimal.
 
 > **Seguridad.** La Hoja (y `sextant calc`) rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
 
@@ -619,7 +664,7 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.4.1** Sistemas de EDOs con Euler explícito, implícito y RK4.
 - [x] **v0.4.2** La Hoja: cálculo por líneas con unidades entre corchetes y archivos `.sx`, en lugar de la caja Calc.
 - [x] **v0.4.3** Diagramas de Termo y Psicro exportables a PDF, SVG o PNG para LaTeX, desde la Hoja, las pestañas y la CLI.
-- [ ] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso y estadística (normal, t, χ², F, intervalos y contrastes).
+- [x] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso, estadística (normal, t, χ², F, intervalos y contrastes) y ajustes por mínimos cuadrados con su gráfica.
 - [ ] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática.
 - [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.
 

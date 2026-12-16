@@ -268,3 +268,39 @@ def test_matrix_errors():
         calc("[1 2; 3]")
     with pytest.raises(ValueError, match="no admiten unidades"):
         calc("[unidad(2, 'm') 1]")
+
+
+def test_systems_shortcuts():
+    g = calc("gauss([2 1 -1; -3 -1 2; -2 1 2], [8; -11; -3])")
+    assert g.kind == "determinado" and [int(v) for v in g.solution] == [2, 3, -1]
+    assert calc("det([1 2; 3 4])") == -2
+    assert calc("rango([1 2; 2 4])") == 1 and calc("rank([1 2; 2 4])") == 1
+    assert str(calc("inv([2 1; 1 3])")) == "Matrix([[3/5, -1/5], [-1/5, 2/5]])"
+    assert sorted(calc("autovalores([2 0; 0 3])").values) == [2, 3]
+
+
+def test_stats_shortcuts():
+    assert calc("normal(1.96)").left == pytest.approx(0.975, abs=1e-4)
+    assert calc("zq(0.975)") == pytest.approx(1.96, abs=1e-3)
+    assert calc("tq(0.975, 10)") == pytest.approx(2.2281, abs=1e-4)
+    assert calc("t_student(2, 5)").left == pytest.approx(0.94903, abs=1e-5)
+    assert calc("chi2q(0.95, 1)") == pytest.approx(3.8415, abs=1e-4)
+    assert calc("f_snedecor(2, 3, 4)").left == pytest.approx(0.74361, abs=1e-5)
+    assert calc("describir([1, 2, 3, 4])").mean == 2.5
+    assert calc("ic_media([1 2 3 4 5])").stat == "interval"
+    c = calc("contraste_media([1, 2, 3, 4], mu0=2, alt='>')")
+    assert c.reject is False and c.p == pytest.approx(0.24751, abs=1e-5)
+    assert calc("contraste_varianzas([1, 2, 3, 4], [2, 4, 6, 9])").stat == "test"
+
+
+def test_fit_shortcuts(tmp_path):
+    f = calc("ajuste_lineal([1 2.1; 2 3.9; 3 6.2; 4 7.8])")
+    assert f.params[0][1] == pytest.approx(1.94) and f.r2 > 0.99
+    session = {}
+    calc("f = ajuste_exp([1, 2, 3], [2.7, 7.4, 20.1])", session)
+    assert calc("grafica_ajuste(f)", session).dim == 2
+    f = calc("ajuste('a*exp(b*x)', [1, 2, 3], [2.7, 7.4, 20.1], p0=[1, 1])")
+    assert f.params[1][1] == pytest.approx(1.0, abs=0.01)
+    (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n")
+    d = calc(f"columnas('{tmp_path / 'd.csv'}')")
+    assert d.T == [20.1, 25.9, 32.2, 37.8]
