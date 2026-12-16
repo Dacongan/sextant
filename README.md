@@ -200,6 +200,21 @@ flowchart LR
 - **Simbólico**: da el resultado exacto y su aproximación. Si ya tienes una variable que se llama como un símbolo (por ejemplo, `z = 3+4j`), `z` cuenta como esa variable, no como símbolo.
 - **Para obtener un resultado exacto sin incógnitas**, usa `Rational`: `sqrt(Rational(8))` da `2⋅√2  ≈ 2.8284`.
 
+### Cálculo y EDOs en Calc
+
+| Escribe | Resultado |
+|---|---|
+| `primitiva(1/x)` | `log(x)` |
+| `derivada(x^3, n=2)` | `6⋅x` |
+| `limite(sin(x)/x, 0)` | `1` (`side="+"` o `"-"` para los laterales) |
+| `integral(exp(-x), 0, inf)` | `1` (si no hay primitiva, la calcula con `quad` y avisa) |
+| `trapecios(x^2, 0, 1, n=4)` | la tabla xᵢ, f(xᵢ), multiplicador y producto, comparada con `quad` |
+| `simpson([1, 2, 3], h=0.5)` | Simpson 1/3 con valores tabulados (`simpson38` para el 3/8) |
+| `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")` | `y(x) = cos(2⋅x)` |
+| `rk4(x + y, 0, 1, 0.1, 0.5)` | y' = x + y con y(0) = 1, paso 0.1 hasta x = 0.5: tabla con k₁…k₄ y error |
+
+Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. En Calc vale `inf` como extremo de una integral, igual que `oo`.
+
 > **Seguridad.** Calc rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
 
 ---
@@ -475,6 +490,8 @@ src/sextant/
     ├── systems.py      sistemas de ecuaciones
     ├── thermo.py       estados, saturación, campana y tablas (CoolProp)
     ├── psychro.py      aire húmedo, procesos y diagrama (CoolProp)
+    ├── calculus.py     primitivas, integrales, límites; trapecios y Simpson
+    ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
     └── units.py        unidades (Pint)
 ```
 
