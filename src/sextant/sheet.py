@@ -8,6 +8,8 @@ Sintaxis de una línea:
 - `P1 = 10 [bar]` asigna; `P1 [kPa]` muestra P1 pasado a kPa.
 - Comentarios entre comillas dobles ("...") o tras //.
 - El texto de los argumentos va entre comillas simples: sat('R134a', T=-10).
+- Una ecuación con una sola incógnita se despeja: `P_1 * V_1 [m^3] = W_12`
+  (el corchete pegado a la incógnita es su unidad de salida). Ver solver.py.
 """
 
 import ast
@@ -17,6 +19,7 @@ from typing import NamedTuple
 
 from sextant.evaluator import evaluate
 from sextant.modules.units import parse_unit
+from sextant.solver import solve_equation, split_equation, unknowns
 
 # «nombre =» al principio de la línea (y no «==»).
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
@@ -32,6 +35,7 @@ class LineResult(NamedTuple):
     target: str | None     # variable que asigna, si asigna
     value: object = None   # resultado (None si la línea está vacía o da error)
     error: str | None = None
+    note: str | None = None   # aviso: «despejada V_1 · 2 soluciones...»
 
 
 # --- Comentarios ---
@@ -110,12 +114,13 @@ def _operand_start(code: str, end: int) -> int:
     return i
 
 
-def replace_units(code: str) -> str:
+def replace_units(code: str, whole: bool = True) -> str:
     """'P = 10 [bar]' → "P = unidad(10, 'bar')"
 
     Si la línea acaba en una unidad y no tiene otra, la unidad es de todo el
-    resultado: 'W = m*(h1 - h2) [kJ]'. Si no, cada unidad es del valor que
-    tiene justo delante: '10 [kN] * 2 [m]'.
+    resultado: 'W = m*(h1 - h2) [kJ]'. Si no (o con whole=False, en cada lado
+    de una ecuación), cada unidad es del valor que tiene justo delante:
+    '10 [kN] * 2 [m]'.
     """
     code = code.strip()
     first = _unit_bracket(code)
@@ -123,7 +128,7 @@ def replace_units(code: str) -> str:
         return code
 
     start, end, unit = first
-    if end == len(code) and _unit_bracket(code[:start]) is None:
+    if whole and end == len(code) and _unit_bracket(code[:start]) is None:
         match = ASSIGNMENT.match(code)
         head = match.group(0) + " " if match else ""
         expr = code[len(head.rstrip()) if match else 0:start].strip()
@@ -153,6 +158,27 @@ def line_names(code: str) -> tuple[str | None, set[str]]:
     return target, used
 
 
+# --- Ecuaciones ---
+
+def equation_sides(code: str, session: dict) -> tuple[str, str] | None:
+    """Los dos lados (con las unidades traducidas) si la línea es una ecuación; si no, None.
+
+    `expr = expr` es una ecuación. `nombre = expr` es una asignación, salvo que
+    el nombre ya tenga valor y a la derecha haya una incógnita: W = P*V con W conocida.
+    """
+    sides = split_equation(code)
+    if sides is None:
+        return None
+    left, right = (replace_units(side, whole=False) for side in sides)
+    if ASSIGNMENT.match(code):
+        try:
+            if sides[0] not in session or not unknowns(right, session):
+                return None
+        except ValueError:
+            return None   # error de sintaxis: lo dirá el evaluador
+    return left, right
+
+
 # --- Evaluar la hoja ---
 
 MISSING = object()   # marca de «esta variable aún no existía»
@@ -175,26 +201,36 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         if not code:
             results.append(LineResult(code, comment, None))
             continue
-        python = replace_units(code)
-        target, used = line_names(python)
+        sides = equation_sides(code, session)
+        if sides is None:
+            python = replace_units(code)
+            target, used = line_names(python)
+        else:
+            python = " = ".join(sides)
+            used = line_names(sides[0])[1] | line_names(sides[1])[1]
         inputs = {name: session.get(name, MISSING) for name in used}
         old = previous.get(python)
         if old is not None and old[0].keys() == inputs.keys() and all(
                 old[0][name] is inputs[name] for name in inputs):
-            value, error = old[1], old[2]
+            target, value, error, note = old[1:]
         else:
-            value, error = None, None
+            value, error, note = None, None, None
             try:
-                value = evaluate(python, dict(session))
+                if sides is None:
+                    value = evaluate(python, dict(session))
+                else:
+                    target, value, note = solve_equation(*sides, session)
             except Exception as exc:
                 error = str(exc) or type(exc).__name__
-        cache_now[python] = (inputs, value, error)
+                if sides is not None:
+                    target = None
+        cache_now[python] = (inputs, target, value, error, note)
 
         if error is None:
             if target:
                 session[target] = value
             session["ans"] = value
-        results.append(LineResult(code, comment, target, value, error))
+        results.append(LineResult(code, comment, target, value, error, note))
 
     cache.clear()
     cache.update(cache_now)

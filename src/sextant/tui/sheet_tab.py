@@ -23,8 +23,10 @@ DELAY = 0.3   # segundos sin teclear antes de recalcular
 HELP = (
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
+    "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
     '"comentario"  o  // comentario   ·   texto entre comillas simples: \'R134a\'\n'
-    "Ctrl+S o F2 guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea"
+    "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea\n"
+    "Ctrl+R o F2 recalcula al momento (los sistemas de ecuaciones llegarán en la v0.7)"
 )
 
 
@@ -44,8 +46,9 @@ class SheetTab(Vertical):
     """
 
     BINDINGS = [
+        Binding("ctrl+r", "solve", "▶ Resolver"),
+        Binding("f2", "solve", show=False),
         Binding("ctrl+s", "save", "Guardar"),
-        Binding("f2", "save", show=False),
         Binding("ctrl+o", "ask('open')", "Abrir"),
         Binding("ctrl+g", "plot", "Gráfica"),
         Binding("escape", "cancel", show=False),
@@ -91,6 +94,12 @@ class SheetTab(Vertical):
             self.timer.stop()
         self.timer = self.set_timer(DELAY, self.recalculate)
 
+    def action_solve(self) -> None:
+        """Ctrl+R o F2: recalcula ya, sin esperar. En la v0.7 resolverá los sistemas."""
+        if self.timer is not None:
+            self.timer.stop()
+        self.recalculate()
+
     def recalculate(self) -> None:
         """Evalúa la hoja en un hilo, para que un cálculo lento no congele el editor."""
         self.generation += 1
@@ -133,11 +142,15 @@ class SheetTab(Vertical):
                 line = Text(f"✗ {result.error}", style=RED)
             elif result.value is not None:
                 line = Text(short_result(result.value), style=AMBER if row == cursor else GREEN)
+                if result.note is not None:   # una ecuación: que se vea qué se ha despejado
+                    line.append(f"  ⚠ despejada {result.target}", style=AMBER)
             else:
                 line = Text("")
             line.no_wrap, line.overflow = True, "ellipsis"
             lines.append(line)
-        self.query_one("#sheet-results", Static).update(Text("\n").join(lines))
+        column = Text("\n").join(lines)
+        column.no_wrap, column.overflow = True, "ellipsis"   # una línea de texto por línea de hoja
+        self.query_one("#sheet-results", Static).update(column)
 
     def show_detail(self) -> None:
         """Panel de abajo: el resultado completo de la línea del cursor."""
@@ -154,6 +167,8 @@ class SheetTab(Vertical):
         else:
             head = f"{result.target} =\n" if result.target else ""
             text = Text(head + format_result(result.value), style=GREEN)
+            if result.note:
+                text.append(f"\n\n⚠ {result.note}", style=AMBER)
             if result.comment:
                 text.append(f"\n\n{result.comment}", style=GREY)
         self.query_one("#sheet-detail-text", Static).update(text)

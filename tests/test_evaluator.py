@@ -197,3 +197,11 @@ def test_plot_shortcut(tmp_path):
     assert p.dim == 3 and p.view == (20, 45) and (tmp_path / "g.pdf").exists()
     p = calc("plot(rk4(x+y, 0, 1, 0.1, 1), euler(x+y, 0, 1, 0.1, 1))")
     assert [s.label for s in p.series][:1] == ["RK4"]
+
+
+def test_reserved_names():
+    from sextant.evaluator import reserved_names
+
+    names = reserved_names()
+    assert {"sqrt", "pi", "agua", "unidad", "x", "solve", "ans"} <= names
+    assert "V_1" not in names

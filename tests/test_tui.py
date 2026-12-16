@@ -80,7 +80,7 @@ def test_sheet_detail_shows_full_result_of_cursor_line():
     run(test)
 
 
-def test_sheet_save_open_and_f2(tmp_path):
+def test_sheet_save_and_open(tmp_path):
     async def test():
         path = tmp_path / "nueva.sx"
         app = SextantApp(path=str(path))   # aún no existe: se crea al guardar
@@ -89,7 +89,9 @@ def test_sheet_save_open_and_f2(tmp_path):
             await pilot.press(*"5*5", "ctrl+s")
             assert path.read_text() == "5*5\n"
             assert "●" not in str(app.query_one("#sheet-status").render())
-            await pilot.press("enter", *"1+1", "f2")
+            await pilot.press("enter", *"1+1", "f2")   # F2 ya no guarda: es Resolver
+            assert path.read_text() == "5*5\n"
+            await pilot.press("ctrl+s")
             assert path.read_text() == "5*5\n1+1\n"
 
             other = tmp_path / "otra.sx"
@@ -109,6 +111,28 @@ def test_sheet_save_open_and_f2(tmp_path):
             assert "No se pudo abrir" in str(app.query_one("#sheet-status").render())
             await pilot.press("escape")
             assert app.focused is app.query_one(TextArea)
+
+    run(test)
+
+
+def test_sheet_marks_solved_equations_and_ctrl_r_recalculates():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 40)) as pilot:
+            tab = app.query_one("SheetTab")
+            app.query_one(TextArea).load_text(
+                "P_1 = 5 [bar]\nW_12 = 30 [kJ]\nP_1 * V_1 [m^3] = W_12\nP_1*V_2 = T_9")
+            await pilot.press("ctrl+r")   # sin esperar el retardo
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            column = sheet_column(app).splitlines()
+            assert column[2] == "0.06 m³  ⚠ despejada V_1"
+            assert "2 incógnitas (V_2, T_9)" in column[3]
+            assert len(column) == 4   # un error largo no parte la línea: la columna sigue alineada
+            app.query_one(TextArea).move_cursor((2, 0))
+            await pilot.pause()
+            assert "⚠ despejada V_1" in str(app.query_one("#sheet-detail-text").render())
+            assert any(b.description == "▶ Resolver" for b in tab.BINDINGS)
 
     run(test)
 

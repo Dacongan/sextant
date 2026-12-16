@@ -130,6 +130,11 @@ def _symbolic_namespace() -> dict:
     return namespace
 
 
+def reserved_names() -> set[str]:
+    """Nombres que ya tienen significado: funciones, constantes, atajos y símbolos."""
+    return set(_fast_namespace()) | set(SHORTCUTS) | SYMBOLIC_NAMES | {"ans"}
+
+
 def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
     """Comprueba el árbol y devuelve (variable a asignar o None, expresión)."""
     if len(tree.body) != 1:

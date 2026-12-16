@@ -58,7 +58,8 @@ SHEET_EXAMPLES = (
     "Ejemplos:\n\n"
     "  sextant hoja ciclo.sx   abre la hoja (si no existe, se crea al guardar)\n\n"
     "  sextant ciclo.sx        lo mismo\n\n"
-    "En la Hoja: Ctrl+S o F2 guarda, Ctrl+O abre otra y Ctrl+G abre la gráfica de la línea."
+    "En la Hoja: Ctrl+S guarda, Ctrl+O abre otra, Ctrl+G abre la gráfica de la línea\n"
+    "y Ctrl+R (o F2) recalcula al momento."
 )
 
 

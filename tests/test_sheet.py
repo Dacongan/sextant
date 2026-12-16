@@ -190,3 +190,97 @@ def test_sent_state_lines_evaluate():
     assert [r.error for r in results] == [None, None, None]
     assert session["e1"].h.to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.1)
     assert session["a1"].P.to("kPa").magnitude == pytest.approx(84.56, abs=0.05)
+
+
+# --- Despejar una incógnita ---
+
+def solved(text):
+    """(nombre, valor, error, nota) de la última línea."""
+    results, _ = evaluate_sheet(text)
+    last = results[-1]
+    return last.target, last.value, last.error, last.note
+
+
+GAS = "P_1 = 5 [bar]\nW_12 = 30 [kJ]\n"
+
+
+def test_equation_with_unit_on_the_unknown():
+    name, value, error, note = solved(GAS + "P_1 * V_1 [m^3] = W_12")
+    assert error is None and name == "V_1" and note == "despejada V_1"
+    assert value.to("m^3").magnitude == pytest.approx(0.06)
+    assert f"{value.units:~P}" == "m³"
+
+
+def test_equation_unit_from_dimensional_analysis_and_dependencies():
+    results, session = evaluate_sheet(GAS + "P_1 * V_1 = W_12\nV_1 [L]")
+    assert session["V_1"].to("m^3").magnitude == pytest.approx(0.06)
+    assert results[-1].value.magnitude == pytest.approx(60)
+    # Si cambia P_1, se vuelve a despejar.
+    cache = {}
+    evaluate_sheet(GAS + "P_1 * V_1 = W_12", cache)
+    _, session = evaluate_sheet(GAS.replace("5 [bar]", "10 [bar]") + "P_1 * V_1 = W_12", cache)
+    assert session["V_1"].to("m^3").magnitude == pytest.approx(0.03)
+
+
+def test_known_name_on_the_left_makes_an_equation():
+    _, value, error, _ = solved(GAS + "W_12 = P_1 * V_1")
+    assert error is None and value.to("m^3").magnitude == pytest.approx(0.06)
+    # Con el nombre sin definir es una asignación normal (aquí, simbólica).
+    assert solved("y = 2*x")[3] is None
+
+
+def test_unit_after_a_number_belongs_to_the_number():
+    name, value, error, _ = solved("P_1 = 5 [bar]\nP_1 * V_1 = 30 [kJ]")
+    assert name == "V_1" and value.to("m^3").magnitude == pytest.approx(0.06)
+
+
+def test_temperature_unknown_comes_out_in_celsius():
+    _, value, error, _ = solved("m = 2 [kg]\ncp = 4.18 [kJ/kg·K]\nT_1 = 20 [C]\n"
+                                "Q = 100 [kJ]\nQ = m*cp*(T_2 - T_1)")
+    assert error is None and f"{value.units:~P}" == "°C"
+    assert value.magnitude == pytest.approx(31.962, abs=1e-3)
+
+
+def test_several_solutions_assign_the_positive_one():
+    name, value, error, note = solved("x^2 = 4 [m^2]")
+    assert value.to("m").magnitude == pytest.approx(2)
+    assert "2 soluciones: -2 m, 2 m; se asigna 2 m" in note
+
+
+def test_no_analytic_solution_goes_numeric():
+    _, value, error, note = solved("cos(x) = x")
+    assert value == pytest.approx(0.739085, abs=1e-6)
+    assert "solución numérica" in note
+
+
+@pytest.mark.parametrize("line, message", [
+    ("V_3 + 1 [m^3] = W_12", "el lado izquierdo da m³ y el derecho J"),
+    ("P_1 * V_1 [kJ] = W_12", "V_1 sale en m³ y [kJ] no es compatible"),
+    ("P_1 * V_1 = T_1", "2 incógnitas (V_1, T_1): resolver sistemas llegará en la v0.7"),
+    ("P_1 * 2 = W_12 / 3", "0 incógnitas"),
+])
+def test_equation_errors(line, message):
+    _, value, error, _ = solved(GAS + line)
+    assert value is None and message in error
+
+
+def test_comparisons_and_keyword_arguments_are_not_equations():
+    from sextant.solver import split_equation
+
+    assert split_equation("a*b = c") == ("a*b", "c")
+    assert split_equation("2 == 2") is None and split_equation("a <= b") is None
+    assert split_equation("agua(P=10, T=300).h") is None
+    assert split_equation("f('a=b')") is None
+    assert values("2 == 2\nh = agua(P=10, T=300).h") [0] is True
+
+
+def test_equation_with_state_attributes_keeps_units():
+    name, value, error, _ = solved("e1 = estado('Water', P=10 [bar], T=300 [C])\n"
+                                   "h2 = 2257.2 [kJ/kg]\n3 [MW] = m_3*(e1.h - h2)")
+    assert error is None and f"{value.units:~P}" == "kg/s"
+    assert value.magnitude == pytest.approx(3.7763, abs=1e-4)
+
+
+def test_unknown_inside_a_function_is_for_v07():
+    _, _, error, _ = solved("estado('Water', P=10 [bar], T=T_x).h = 3051.6 [kJ/kg]")
+    assert "T_x va dentro de una función" in error and "v0.7" in error
