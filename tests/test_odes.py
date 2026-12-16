@@ -5,7 +5,8 @@ import sympy as sp
 
 from sextant.format import format_result
 from sextant.modules.odes import (
-    explicit_euler, heun, implicit_euler, midpoint, rk4, solve_ode,
+    explicit_euler, explicit_euler_system, heun, implicit_euler, implicit_euler_system,
+    midpoint, rk4, rk4_system, solve_ode,
 )
 
 x, y, t = sp.symbols("x y t")
@@ -121,3 +122,89 @@ def test_solve_ode_bad_input():
         solve_ode("y' = y", "y0 = 1")
     with pytest.raises(ValueError, match="no permitida"):
         solve_ode("__import__('os')")
+
+
+# --- Sistemas: y'' + 4y = 0, y(0) = 1, y'(0) = 0 (exacta: cos 2x, −2 sen 2x) ---
+
+OSCILLATOR = "y'' + 4*y = 0"
+
+
+def test_higher_order_becomes_system():
+    r = rk4_system(OSCILLATOR, 0, [1, 0], 0.1, 1)
+    assert r.names == ["y1", "y2"] and r.functions == [sp.Symbol("y2"), -4 * sp.Symbol("y1")]
+    assert r.change.endswith("y1 = y, y2 = y'")
+    assert r.exact == [sp.cos(2 * x), -2 * sp.sin(2 * x)] and r.error_against == "exacta"
+
+
+def test_rk4_system_oscillator():
+    r = rk4_system(OSCILLATOR, 0, [1, 0], 0.1, 1)
+    assert len(r.rows) == 11 and len(r.rows[0][3]) == 4
+    assert r.rows[-1][2] == pytest.approx([math.cos(2), -2 * math.sin(2)], abs=1e-4)
+    assert max(abs(e) for e in r.rows[-1][6]) < 1e-4
+    assert r.rows[-1][4] == pytest.approx(r.rows[-1][5], abs=1e-8)   # solve_ivp ≈ exacta
+
+
+def test_explicit_euler_system_by_hand():
+    r = explicit_euler_system(OSCILLATOR, 0, [1, 0], 0.1, 0.2)
+    assert r.rows[0][3] == ([0, -4],)                     # k₁ = (y2, −4·y1) en (1, 0)
+    assert r.rows[1][2] == pytest.approx([1, -0.4])
+    assert r.rows[2][2] == pytest.approx([0.96, -0.8])
+
+
+def test_implicit_euler_system_stiff():
+    # y' = −50y, z' = y − z: el implícito no diverge con h = 0.1.
+    r = implicit_euler_system("y' = -50*y, z' = y - z", 0, [1, 0], 0.1, 1)
+    assert r.rows[-1][2][0] == pytest.approx((1 / 6)**10)
+    assert r.rows[1][2] == pytest.approx([1 / 6, (1 / 6) * 0.1 / 1.1])
+    assert r.k_names == [] and r.exact is not None
+
+
+def test_nonlinear_system_compares_with_solve_ivp():
+    r = rk4_system("y' = y - y*z, z' = -z + y*z", 0, [2, 1], 0.5, 1)
+    assert r.names == ["y", "z"] and r.exact is None and r.error_against == "solve_ivp"
+    assert r.rows[-1][6][1] == pytest.approx(r.rows[-1][2][1] - r.rows[-1][4][1])
+
+
+def test_system_with_x_as_unknown_uses_t():
+    r = rk4_system("x' = v; v' = -x", 0, [1, 0], 0.1, 1)
+    assert r.x == t and r.names == ["x", "v"]
+    assert r.exact == [sp.cos(t), -sp.sin(t)]
+
+
+def test_third_order_and_forcing_term():
+    r = rk4_system("y''' + y' = 0", 0, [1, 0, 1], 0.1, 0.5)
+    assert r.names == ["y1", "y2", "y3"] and r.exact[0] == 2 - sp.cos(x)
+    forced = rk4_system("y'' + 0.5*y' + 4*y = sin(x)", 0, [1, 0], 0.1, 1)
+    assert forced.exact is not None and not forced.exact[0].atoms(sp.Float)
+    assert max(abs(e) for e in forced.rows[-1][6]) < 1e-4
+
+
+def test_system_errors():
+    with pytest.raises(ValueError, match="2 incógnitas .* y 3 valores"):
+        rk4_system(OSCILLATOR, 0, [1, 0, 0], 0.1, 1)
+    with pytest.raises(ValueError, match="primer orden"):
+        rk4_system("y' = z, z'' = -y", 0, [1, 0], 0.1, 1)
+    with pytest.raises(ValueError, match="no es ninguna incógnita"):
+        rk4_system("y' = a*z, z' = -y", 0, [1, 0], 0.1, 1)
+    with pytest.raises(ValueError, match="No hay derivadas"):
+        rk4_system("y + 1 = 0", 0, [1], 0.1, 1)
+    with pytest.raises(ValueError, match="no permitida"):
+        rk4_system("y' = __import__('os')", 0, [1], 0.1, 1)
+
+
+def test_split_keeps_commas_inside_parentheses():
+    r = rk4_system("y' = Max(z, 0), z' = -y", 0, [1, 0], 0.5, 1)
+    assert r.names == ["y", "z"]
+
+
+def test_system_table_text():
+    text = format_result(rk4_system(OSCILLATOR, 0, [1, 0], 0.1, 0.3))
+    lines = text.splitlines()
+    assert lines[0] == "RK4 · sistema de 2 ecuaciones · h = 0.1 · 3 pasos"
+    assert lines[1] == "Paso a sistema: y'' + 4*y = 0  →  y1 = y, y2 = y'"
+    assert lines[4] == "y1(0) = 1, y2(0) = 0"
+    assert lines[5].split() == ["n", "xₙ", "valor", "k₁", "k₂", "k₃", "k₄",
+                                "solve_ivp", "exacta", "error"]
+    assert lines[6].split()[:4] == ["0", "0", "y1", "1"]
+    assert lines[7].split()[:2] == ["y2", "0"]
+    assert "Solución exacta: y1 = cos(2*x), y2 = -2*sin(2*x)" in text

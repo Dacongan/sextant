@@ -9,6 +9,10 @@ si dsolve la encuentra, con la solución exacta.
 
 f es una expresión de SymPy en x e y ("x + y", "-50*y"). En lugar de x se puede
 usar otra variable independiente (t, por ejemplo) si es la única que aparece.
+
+Para sistemas (Euler explícito, implícito y RK4) las ecuaciones van como texto:
+"y' = z, z' = -4*y", o una EDO de orden superior, "y'' + 4*y = 0", que se pasa
+a sistema con y1 = y, y2 = y'. Las condiciones iniciales van en una lista.
 SymPy y SciPy se importan en diferido.
 """
 
@@ -29,6 +33,14 @@ FAST_HINTS = ("separable", "1st_linear", "Bernoulli", "1st_exact", "1st_homogene
 
 
 # --- Solución exacta (dsolve) ---
+
+def _independent(text: str, unknowns: tuple = ()):
+    """Variable independiente: x, o t si aparece t y no x (o si x es una incógnita)."""
+    import sympy as sp
+
+    uses_t = re.search(r"\bt\b", text) and not re.search(r"\bx\b", text)
+    return sp.Symbol("t" if uses_t or "x" in unknowns else "x")
+
 
 def _parse(text: str, var, y):
     """Texto de clase → expresión de SymPy: y'' es la derivada segunda de y(var)."""
@@ -66,8 +78,7 @@ def solve_ode(eq: str, ics: str = "") -> "Expr":
     """Solución exacta con dsolve: "y'' + 4*y = 0", condiciones "y(0)=1, y'(0)=0" """
     import sympy as sp
 
-    # La variable independiente es x, o t si aparece t y no x.
-    var = sp.Symbol("t" if re.search(r"\bt\b", eq) and not re.search(r"\bx\b", eq) else "x")
+    var = _independent(eq)
     y = sp.Function("y")
     left, equals, right = eq.partition("=")
     equation = sp.Eq(_parse(left, var, y), _parse(right, var, y) if equals else 0)
@@ -231,3 +242,216 @@ def midpoint(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleName
 def rk4(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespace:
     """Runge-Kutta de orden 4, con k₁…k₄ en cada paso"""
     return _march("RK4", ["k₁", "k₂", "k₃", "k₄"], _rk4_step, f, x0, y0, h, xf)
+
+
+# --- Sistemas de EDOs (y'' pasada a sistema) ---
+
+def _split(text: str) -> list[str]:
+    """Separa las ecuaciones por comas, ';' o saltos de línea (no las de dentro de paréntesis)."""
+    parts, depth, current = [], 0, ""
+    for char in text:
+        depth += (char in "([") - (char in ")]")
+        if depth == 0 and char in ",;\n":
+            parts.append(current)
+            current = ""
+        else:
+            current += char
+    parts.append(current)
+    return [part.strip() for part in parts if part.strip()]
+
+
+def _parse_system(eqs: str):
+    """Texto → (x, nombres, incógnitas, [f₁, f₂…], cambio de variable o "").
+
+    "y' = z, z' = -4*y" es un sistema; "y'' + 4*y = 0" se pasa a sistema con
+    y1 = y, y2 = y'.
+    """
+    import sympy as sp
+    from sympy.parsing.sympy_parser import parse_expr
+
+    if "__" in eqs or "import" in eqs:
+        raise ValueError("Expresión no permitida")
+    parts = _split(eqs)
+    if not parts:
+        raise ValueError("Escribe las ecuaciones: \"y' = z, z' = -4*y\" o \"y'' + 4*y = 0\"")
+    matches = [re.fullmatch(r"([A-Za-z]\w*)'\s*=\s*(.+)", part) for part in parts]
+
+    if len(parts) == 1 and not matches[0]:
+        return _higher_order(parts[0])
+    if not all(matches):
+        raise ValueError("En un sistema, cada ecuación es de primer orden y empieza "
+                         "por la derivada: y' = z, z' = -4*y")
+
+    names = [m[1] for m in matches]
+    if len(set(names)) < len(names):
+        raise ValueError("Hay una incógnita repetida a la izquierda")
+    x = _independent(eqs, tuple(names))
+    if x.name in names:
+        raise ValueError(f"{x} es la variable independiente: no puede ser una incógnita")
+    unknowns = [sp.Symbol(name) for name in names]
+    local = {name: u for name, u in zip(names, unknowns)} | {x.name: x}
+    functions = []
+    for m in matches:
+        try:
+            f = parse_expr(m[2].replace("^", "**"), local_dict=local)
+        except (SyntaxError, TypeError, ValueError) as error:
+            raise ValueError(f"No se entiende «{m[2]}»: {error}") from None
+        extra = f.free_symbols - set(unknowns) - {x}
+        if extra:
+            raise ValueError(f"En «{m[0]}» aparece {', '.join(sorted(map(str, extra)))}, "
+                             f"que no es ninguna incógnita ({', '.join(names)}) ni {x}")
+        functions.append(f)
+    return x, names, unknowns, functions, ""
+
+
+def _higher_order(text: str):
+    """ "y'' + 4*y = 0" → y1' = y2, y2' = -4*y1, con y1 = y, y2 = y'."""
+    import sympy as sp
+
+    x = _independent(text)
+    y = sp.Function("y")
+    left, equals, right = text.partition("=")
+    expr = _parse(left, x, y) - (_parse(right, x, y) if equals else 0)
+    order = max((d.derivative_count for d in expr.atoms(sp.Derivative)), default=0)
+    if order == 0:
+        raise ValueError("No hay derivadas: escribe la EDO con y', y''…")
+    highest = y(x).diff(x, order)
+    solutions = sp.solve(expr, highest)
+    if len(solutions) != 1:
+        raise ValueError(f"No se puede despejar y{chr(39) * order} de forma única")
+
+    names = [f"y{i + 1}" for i in range(order)]
+    unknowns = [sp.Symbol(name) for name in names]
+    changes = [(y(x).diff(x, k), unknowns[k]) for k in range(order - 1, 0, -1)]
+    last = solutions[0].subs(changes + [(y(x), unknowns[0])])
+    if last.has(y):
+        raise ValueError("No se puede pasar a sistema: revisa la EDO")
+    change = ", ".join(f"{name} = y{chr(39) * k}" for k, name in enumerate(names))
+    return x, names, unknowns, unknowns[1:] + [last], f"{text}  →  {change}"
+
+
+def _exact_system(functions, unknowns, x, x0: float, y0: list[float]):
+    """Solución exacta [y1(x), y2(x)…] si el sistema es lineal de coeficientes constantes.
+
+    Se puede tener un término que solo dependa de x. Si no es lineal, None: dsolve
+    podría tardar mucho, así que se compara con solve_ivp.
+    """
+    import sympy as sp
+
+    jacobian = sp.Matrix(functions).jacobian(unknowns)
+    if any(jacobian.has(s) for s in [*unknowns, x]):
+        return None
+    Y = [sp.Function(f"Y{i}") for i in range(len(unknowns))]
+    # Con coeficientes exactos (0.5 → 1/2) la solución sale limpia, sin flotantes sueltos.
+    equations = [sp.Eq(Yi(x).diff(x), sp.nsimplify(f, rational=True).subs(
+                     {u: Yj(x) for u, Yj in zip(unknowns, Y)}))
+                 for Yi, f in zip(Y, functions)]
+    ics = {Yi(sp.nsimplify(x0)): sp.nsimplify(v) for Yi, v in zip(Y, y0)}
+    try:
+        solutions = sp.dsolve(equations, [Yi(x) for Yi in Y], ics=ics)
+        by_function = {s.lhs: sp.simplify(s.rhs) for s in solutions}
+        exact = [by_function[Yi(x)] for Yi in Y]
+    except Exception:   # dsolve falla de muchas formas; sin exacta se compara con solve_ivp
+        return None
+    if any(e.has(sp.Integral) or any(e.has(Yi) for Yi in Y) for e in exact):
+        return None
+    return exact
+
+
+def _ivp_system(function, xs: list[float], y0: list[float]) -> list[list[float]] | None:
+    """Valores de solve_ivp en los mismos xₙ, uno por paso (None si no converge)."""
+    from scipy.integrate import solve_ivp
+
+    result = solve_ivp(function, (xs[0], xs[-1]), y0,
+                       method="LSODA", t_eval=xs, rtol=1e-10, atol=1e-12)
+    return result.y.T.tolist() if result.success else None
+
+
+def _march_system(name: str, k_names: list[str], step, eqs, x0, y0, h, xf) -> SimpleNamespace:
+    """Como _march, pero con un vector de incógnitas: cada yₙ y cada k es una lista."""
+    import sympy as sp
+
+    x, names, unknowns, functions, change = _parse_system(eqs)
+    y0 = [float(v) for v in (y0 if isinstance(y0, (list, tuple)) else [y0])]
+    if len(y0) != len(names):
+        raise ValueError(f"Hay {len(names)} incógnitas ({', '.join(names)}) "
+                         f"y {len(y0)} valores iniciales")
+    n = _steps(float(x0), float(h), float(xf))
+    x0, h = float(x0), float(h)
+    lam = sp.lambdify((x, *unknowns), functions, modules=["scipy", "numpy"])
+
+    def function(a, Y):
+        return [float(v) for v in lam(a, *Y)]
+
+    xs, ys, ks = [x0], [y0], []
+    for i in range(n):
+        y_next, k = step(function, xs[i], ys[i], h, i)
+        ks.append(k)
+        xs.append(x0 + (i + 1) * h)
+        ys.append(y_next)
+    ks.append(())   # el último punto no tiene k: no hay paso siguiente
+
+    exact = _exact_system(functions, unknowns, x, x0, y0)
+    exact_values = None
+    if exact is not None:
+        exact_fn = sp.lambdify(x, exact, modules=["scipy", "numpy"])
+        exact_values = [[float(v) for v in exact_fn(a)] for a in xs]
+    ivp_values = _ivp_system(function, xs, y0)
+    reference = exact_values or ivp_values
+    errors = None if reference is None else [[a - b for a, b in zip(ys[i], reference[i])]
+                                             for i in range(n + 1)]
+
+    rows = [(i, xs[i], ys[i], ks[i],
+             None if ivp_values is None else ivp_values[i],
+             None if exact_values is None else exact_values[i],
+             None if errors is None else errors[i]) for i in range(n + 1)]
+    return SimpleNamespace(
+        method=name, system=True, names=names, functions=functions, change=change,
+        x=x, x0=x0, y0=y0, h=h, n=n, k_names=k_names, rows=rows, exact=exact,
+        error_against="exacta" if exact_values else "solve_ivp" if ivp_values else None,
+    )
+
+
+def _explicit_euler_system_step(f, x, Y, h, i):
+    k1 = f(x, Y)
+    return [y + h * a for y, a in zip(Y, k1)], (k1,)
+
+
+def _implicit_euler_system_step(f, x, Y, h, i):
+    """Yₙ₊₁ = Yₙ + h·f(xₙ₊₁, Yₙ₊₁): fsolve con el vector entero, desde Euler explícito."""
+    from scipy.optimize import fsolve
+
+    guess = [y + h * a for y, a in zip(Y, f(x, Y))]
+    solution, _, ier, message = fsolve(
+        lambda Z: [z - y - h * fz for z, y, fz in zip(Z, Y, f(x + h, Z))], guess,
+        full_output=True)
+    if ier != 1:
+        raise ValueError(f"Euler implícito no converge en el paso {i + 1}: {message}")
+    return [float(v) for v in solution], ()
+
+
+def _rk4_system_step(f, x, Y, h, i):
+    k1 = f(x, Y)
+    k2 = f(x + h / 2, [y + h / 2 * a for y, a in zip(Y, k1)])
+    k3 = f(x + h / 2, [y + h / 2 * a for y, a in zip(Y, k2)])
+    k4 = f(x + h, [y + h * a for y, a in zip(Y, k3)])
+    y_next = [y + h / 6 * (a + 2 * b + 2 * c + d) for y, a, b, c, d in zip(Y, k1, k2, k3, k4)]
+    return y_next, (k1, k2, k3, k4)
+
+
+def explicit_euler_system(eqs: str, x0: float, y0: list, h: float, xf: float) -> SimpleNamespace:
+    """Euler explícito para sistemas: "y' = z, z' = -4*y" o "y'' + 4*y = 0", y0 = [1, 0]"""
+    return _march_system("Euler explícito", ["k₁"], _explicit_euler_system_step,
+                         eqs, x0, y0, h, xf)
+
+
+def implicit_euler_system(eqs: str, x0: float, y0: list, h: float, xf: float) -> SimpleNamespace:
+    """Euler implícito para sistemas, resuelto en cada paso con fsolve"""
+    return _march_system("Euler implícito", [], _implicit_euler_system_step,
+                         eqs, x0, y0, h, xf)
+
+
+def rk4_system(eqs: str, x0: float, y0: list, h: float, xf: float) -> SimpleNamespace:
+    """RK4 para sistemas, con k₁…k₄ de cada incógnita en cada paso"""
+    return _march_system("RK4", ["k₁", "k₂", "k₃", "k₄"], _rk4_system_step,
+                         eqs, x0, y0, h, xf)
