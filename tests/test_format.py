@@ -136,3 +136,42 @@ def test_matrix_exact_and_decimal():
     assert text.splitlines()[0] == "[3/5  1]"
     assert text.splitlines()[1:] == ["≈", "[0.6  1.0]"]
     assert format_result(sp.Matrix([[1, 2]])) == "[1  2]"
+
+
+# --- Unidades eléctricas compuestas ---
+
+import pytest  # noqa: E402
+
+from sextant.modules.units import Q_  # noqa: E402
+
+
+@pytest.mark.parametrize("value, text", [
+    (Q_(230, "V") / Q_(10, "ohm"), "23 A"),
+    (1 / (Q_(314.159265, "Hz") * Q_(100, "uF")), "31.831 Ω"),
+    (Q_(314.159265, "Hz") * Q_(10, "mH"), "3.1416 Ω"),
+    (1 / Q_(10, "ohm"), "100 mS"),
+    (Q_(230, "V") * Q_(10, "A"), "2.3 kVA"),
+    (Q_(1e-4, "A") * Q_(1, "s") / Q_(1, "V"), "100 µF"),
+    (Q_(2, "uF") * Q_(5, "V"), "10 µC"),
+])
+def test_compound_electric_units_are_simplified(value, text):
+    assert format_result(value).replace("μ", "µ") == text
+
+
+def test_complex_current_in_amperes():
+    current = Q_(230, "V") / Q_(3 + 4j, "ohm")
+    assert format_result(current) == "(27.6 - 36.8j  =  46.000 ∠ -53.13°) A"
+
+
+def test_unit_written_by_user_is_kept():
+    assert format_result(Q_(0.5, "A")) == "0.5 A"
+    assert format_result(Q_(2000, "kVAr")) == "2000 kVAr"
+
+
+def test_non_electric_units_are_not_touched():
+    assert format_result(Q_(2, "kg/s") * Q_(100, "kJ/kg")) == "200 kJ/s"
+    assert format_result(Q_(10, "V/m")) == "10 V/m"
+
+
+def test_complex_quantity_without_imaginary_part():
+    assert format_result(Q_(2.5 + 0j, "J")) == "2.5 J"

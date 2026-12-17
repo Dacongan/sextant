@@ -48,8 +48,33 @@ def diagram(*items, file: str = "", join: bool = True):
     return thermo.diagram(states, kinds[0] if kinds else "T-s", file=file)
 
 
+def conj(z):
+    """conj(I): conjugado de un complejo, con su unidad si la tiene"""
+    if type(z).__module__.startswith("sympy"):
+        import sympy as sp
+        return sp.conjugate(z)
+    return z.conjugate()
+
+
+def real_part(z):
+    """re(S): parte real (P de una potencia compleja), con su unidad si la tiene"""
+    if type(z).__module__.startswith("sympy"):
+        import sympy as sp
+        return sp.re(z)
+    return z.real
+
+
+def imag_part(z):
+    """im(S): parte imaginaria (Q de una potencia compleja), con su unidad si la tiene"""
+    if type(z).__module__.startswith("sympy"):
+        import sympy as sp
+        return sp.im(z)
+    return z.imag
+
+
 # Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
 SHORTCUTS = {
+    "conj": conj, "re": real_part, "im": imag_part,
     "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
     "linear": systems.linear,

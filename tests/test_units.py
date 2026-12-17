@@ -72,3 +72,33 @@ def test_import_does_not_load_pint():
         "assert 'pint' not in sys.modules\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+# --- Electricidad ---
+
+from sextant.modules.units import parse_unit  # noqa: E402
+
+
+@pytest.mark.parametrize("text", ["VAr", "var", "VAR", "kVAr", "kvar", "MVAr"])
+def test_reactive_power(text):
+    assert parse_unit(text).dimensionality == registry().watt.dimensionality
+
+
+def test_reactive_power_converts():
+    assert (Q_(2, "kVAr")).to("VAr").magnitude == pytest.approx(2000)
+
+
+@pytest.mark.parametrize("text, pint_name", [
+    ("F", "farad"), ("mF", "millifarad"), ("uF", "microfarad"), ("µF", "microfarad"),
+    ("nF", "nanofarad"), ("ohm", "ohm"), ("Ω", "ohm"), ("kΩ", "kiloohm"),
+    ("mH", "millihenry"), ("VA", "volt_ampere"), ("kVA", "kilovolt_ampere"), ("mS", "millisiemens"),
+])
+def test_electric_units_in_brackets(text, pint_name):
+    assert parse_unit(text) == registry().Unit(pint_name)
+
+
+def test_bracket_f_is_farad_and_fahrenheit_needs_degree_sign():
+    assert parse_unit("F") == registry().farad
+    assert parse_unit("ºF") == registry().degF
+    assert parse_unit("°F") == registry().degF
+    assert parse_unit("C") == registry().degC
