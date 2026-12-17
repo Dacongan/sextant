@@ -25,7 +25,10 @@ def registry() -> "pint.UnitRegistry":
     import pint
 
     # Permite operar con °C (por ejemplo, cp * ΔT) pasando a kelvin por dentro.
-    return pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
+    ureg = pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
+    # Potencia reactiva: para Pint es lo mismo que VA y W (misma dimensión).
+    ureg.define("volt_ampere_reactive = volt * ampere = VAr = var = VAR")
+    return ureg
 
 
 def Q_(value: float, unit: str) -> "pint.Quantity":
@@ -76,13 +79,15 @@ def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Q
 CELSIUS_IN_UNIT = re.compile(r"(?<![A-Za-z])[º°]?C(?![A-Za-z])")
 
 
+# Entre corchetes, "F" sola es faradio; Fahrenheit se escribe [ºF] o [°F].
+BRACKET_TEMPERATURES = {"C": "degC", "ºC": "degC", "°C": "degC", "ºF": "degF", "°F": "degF"}
+
+
 def parse_unit(text: str) -> "pint.Unit":
-    """Unidad escrita entre corchetes ("bar", "kJ/kg·K", "C") → unidad de Pint"""
+    """Unidad escrita entre corchetes ("bar", "kJ/kg·K", "C", "uF") → unidad de Pint"""
     text = text.strip()
-    if text in ("°C", "°F"):
-        pint_text = text
-    elif text in TEMPERATURE_UNITS:
-        pint_text = TEMPERATURE_UNITS[text]
+    if text in BRACKET_TEMPERATURES:
+        pint_text = BRACKET_TEMPERATURES[text]
     else:
         pint_text = _unit_text(CELSIUS_IN_UNIT.sub("delta_degC", text), temperature=False)
     try:

@@ -207,7 +207,7 @@ Mientras escribes, las líneas se calculan de arriba abajo: una variable se usa 
 | `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
-- **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`.
+- **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`. En cambio, `[F]` es faradio; Fahrenheit se escribe `[ºF]` o `[°F]`.
 - Las comillas dobles son comentarios, así que el texto va entre comillas simples. Por eso tampoco hay división entera (`//`).
 
 Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
@@ -229,7 +229,7 @@ Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
 | `diff(sin(x)*x, x)` | `x⋅cos(x) + sin(x)` |
 | `integrate(x^2*exp(-x), (x, 0, oo))` | `2` |
 
-- **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`.
+- **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`, y para complejos `conj` (conjugado), `re` e `im` (parte real e imaginaria).
 - **Constantes:** `pi e j`.
 - **Símbolos:** `x y z t s`.
 - **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
@@ -278,6 +278,29 @@ P2 [kPa]                                → 14.117 kPa
 - Debajo salen la tabla de la solución, los bloques en orden y el residuo máximo. Si algo falla, la línea se marca en rojo y el pie dice por qué. Al volver a escribir, la hoja vuelve al cálculo en vivo.
 - En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
 - **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
+
+### Electricidad
+
+Las unidades eléctricas van entre corchetes como las demás, y los complejos pueden llevar unidad:
+
+```
+U = rect(230, 30) [V]          → (199.19 + 115j  =  230.00 ∠ 30.00°) V
+Z = (3 + 4j) [ohm]             → (3 + 4j  =  5.0000 ∠ 53.13°) Ω
+I = U/Z                        → (42.302 - 18.07j  =  46.000 ∠ -23.13°) A
+S = U*conj(I)                  → (6.348 + 8.464j  =  10.580 ∠ 53.13°) kVA
+P = re(S) [kW]                 → 6.348 kW
+Q = im(S) [kVAr]               → 8.464 kVAr
+f = 50 [Hz]
+C = 100 [uF]                   → 100 µF
+Xc = 1/(2*pi*f*C)              → 31.831 Ω
+L = 10 [mH]
+XL = 2*pi*f*L                  → 3.1416 Ω
+```
+
+- **Unidades:** `[V] [kV] [A] [mA] [ohm] [Ω] [kΩ] [S] [mS] [F] [mF] [uF] [µF] [nF] [pF] [H] [mH] [C]`… y para la potencia `[W] [kW] [VA] [kVA] [VAr] [kVAr]` (también `[var]`, `[kvar]`). `[C]` sola es °C; el culombio se escribe `[A·s]` o `[coulomb]`.
+- **Simplificación:** un resultado que mezcla unidades eléctricas sale en su unidad con nombre y con prefijo: `V/Ω` → A, `Hz·mH` → Ω, `1/Ω` → S, `V·A` → kVA. Solo cambia cómo se ve. Si pones tú la unidad (`I [mA]`), se respeta.
+- **W, VA y VAr** son la misma magnitud para Pint: no avisa si sumas P con Q. `U*conj(I)` sale en VA; la parte real y la imaginaria se pasan a W y VAr con un corchete al final, como arriba.
+- **Ojo con el corchete al final:** `q = C*230 [V]` pide pasar `C*230` a voltios (error). Escribe `q = C*(230 [V])` o define antes `U = 230 [V]`.
 
 ### Modo rápido y modo simbólico
 
@@ -731,6 +754,7 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso, estadística (normal, t, χ², F, intervalos y contrastes) y ajustes por mínimos cuadrados con su gráfica.
 - [x] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática (flotación, carena, KB, BM, KM y TPC).
 - [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
+- [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
 - [ ] **v0.7.x** Tablas paramétricas en la Hoja (barrer una variable) y sus gráficas.
 - [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.
 

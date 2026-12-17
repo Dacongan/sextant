@@ -321,3 +321,30 @@ def test_naval_shortcuts():
     assert v.volume.to("m^3").magnitude == pytest.approx(25 / 3 * (4 * 50 + 2 * 80 + 4 * 50))
     w = calc("carena_flotaciones([800, 900, 1000], 2)")
     assert w.draft.to("m").magnitude == pytest.approx(4)
+
+
+# --- Conjugado, parte real e imaginaria ---
+
+def test_conj_re_im_of_complex():
+    assert calc("conj(3+4j)") == 3 - 4j
+    assert calc("re(3+4j)") == 3
+    assert calc("im(3+4j)") == 4
+    assert calc("re(2)") == 2
+
+
+def test_conj_re_im_keep_units():
+    from sextant.modules.units import Q_
+
+    session = {"U": Q_(230, "V"), "I": Q_(3 - 4j, "A")}
+    s = calc("U*conj(I)", session)
+    assert s.magnitude == pytest.approx(690 + 920j)
+    assert calc("re(U*conj(I))", session).to("W").magnitude == pytest.approx(690)
+    assert calc("im(U*conj(I))", session).to("VAr").magnitude == pytest.approx(920)
+
+
+def test_conj_re_im_symbolic():
+    import sympy as sp
+
+    x, y = sp.symbols("x y")
+    assert calc("re(x + j*y)") == sp.re(x) - sp.im(y)
+    assert calc("conj(x + j*y)") == sp.conjugate(x) - sp.I * sp.conjugate(y)

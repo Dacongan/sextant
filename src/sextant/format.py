@@ -130,11 +130,49 @@ def unit_label(units) -> str:
     return UNIT_LABELS.get(str(units), f"{units:~P}")
 
 
+# Unidades eléctricas a las que se pasa un resultado compuesto (V/Ω → A, 1/(Hz·µF) → Ω).
+# La potencia sale en VA: Pint no distingue W, VA y VAr (se elige con [kW] o [kVAr]).
+ELECTRIC_UNITS = ["ohm", "siemens", "ampere", "volt", "farad", "henry", "coulomb",
+                  "weber", "tesla", "volt_ampere", "joule"]
+
+# Prefijos para dejar el número entre 1 y 1000: 0.0001 F → 100 µF.
+PREFIXES = {-12: "pico", -9: "nano", -6: "micro", -3: "milli", 0: "",
+            3: "kilo", 6: "mega", 9: "giga"}
+
+
+def _is_electric(name: str) -> bool:
+    """True si la unidad (sin exponente) es eléctrica: V, A, Ω, F, H, S..."""
+    from sextant.modules.units import registry
+
+    return "[current]" in registry().Unit(name).dimensionality
+
+
+def electric(q):
+    """Unidad compuesta con algo eléctrico → su unidad SI con prefijo: Hz·mH → Ω"""
+    names = list(q.unit_items())
+    if len(names) == 1 and names[0][1] == 1:
+        return q   # una sola unidad, como la puso el usuario: [mA], [kVA]
+    if not any(_is_electric(name) for name, _ in names):
+        return q   # kJ/s, kg·m/s²: no se tocan
+    target = next((u for u in ELECTRIC_UNITS if q.check(u)), None)
+    if target is None:
+        return q   # V/m, Ω·m...: sin unidad con nombre
+    q = q.to(target)
+    size = abs(complex(q.magnitude)) if not is_sympy(q.magnitude) else 0
+    if not size or not math.isfinite(size):
+        return q
+    power = min(max(3 * math.floor(math.log10(size) / 3), -12), 9)
+    return q.to(PREFIXES[power] + target)
+
+
 def quantity_text(q) -> str:
     """Cantidad con su unidad de clase: 3051.6 kJ/kg"""
+    q = electric(q)
     magnitude = q.magnitude
     if isinstance(magnitude, complex):
-        return f"({_complex(magnitude)}) {unit_label(q.units)}"
+        text = _complex(magnitude)
+        text = f"({text})" if "∠" in text else text   # sin parte imaginaria, sin paréntesis
+        return f"{text} {unit_label(q.units)}"
     if is_sympy(magnitude) and magnitude.free_symbols:
         return f"{magnitude} {unit_label(q.units)}"
     return f"{number(float(magnitude))} {unit_label(q.units)}".rstrip()
