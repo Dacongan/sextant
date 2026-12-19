@@ -30,7 +30,7 @@ Repository = "https://github.com/Dacongan/sextant"
 Issues = "https://github.com/Dacongan/sextant/issues"
 
 [project.optional-dependencies]
-dev = ["pytest>=8"]
+dev = ["pytest>=8", "mkdocs-material>=9,<10"]
 
 [project.scripts]
 sextant = "sextant.cli:app"

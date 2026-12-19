@@ -1,0 +1,70 @@
+# Cómo funciona por dentro
+
+```mermaid
+flowchart TB
+    U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · thermo · table · psychro"]
+    U --> TUI["<b>tui/</b><br/>pestañas: Hoja, Termo, Psicro"]
+    CLI --> EV["<b>evaluator.py</b><br/>Hoja y calc, con lista cerrada de funciones"]
+    TUI --> EV
+    CLI --> FMT["<b>format.py</b><br/>cómo se muestra cada resultado"]
+    TUI --> FMT
+    EV --> MOD
+    TUI --> MOD
+    subgraph MOD["modules/ · funciones puras, sin print ni interfaz"]
+        PH["phasors"]
+        SY["systems"]
+        TH["thermo"]
+        PS["psychro"]
+        UN["units"]
+    end
+    PH --> L1[("cmath")]
+    SY --> L2[("SymPy · NumPy")]
+    TH --> L3[("CoolProp")]
+    PS --> L3
+    UN --> L4[("Pint")]
+```
+
+Las ideas que guían el código:
+
+1. **Las matemáticas no se programan a mano.** Las hacen librerías probadas durante años: SymPy (simbólico), NumPy (numérico), CoolProp (propiedades termodinámicas) y Pint (unidades). Sextant es la capa de interfaz, los atajos y el formato.
+2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
+3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Termo y Psicro tienen además su propia pestaña (`TAB_NAME`), con el diagrama.
+4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
+5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
+
+```
+src/sextant/
+├── cli.py              línea de comandos (Typer)
+├── evaluator.py        expresiones: modo rápido o simbólico y atajos
+├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
+├── menu.py             menú de funciones (Ctrl+F) y autocompletado con Tab
+├── solver.py           despeja la incógnita de una ecuación (sistemas en la v0.7)
+├── format.py           salida: complejos en polar, tablas, unidades
+├── tui/                interfaz (Textual): app, tema, Hoja, Termo, Psicro y visor de gráficas
+└── modules/
+    ├── phasors.py      complejos y fasores
+    ├── systems.py      sistemas de ecuaciones
+    ├── thermo.py       estados, saturación, campana y tablas (CoolProp)
+    ├── psychro.py      aire húmedo, procesos y diagrama (CoolProp)
+    ├── calculus.py     primitivas, integrales, límites; trapecios y Simpson
+    ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
+    ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
+    ├── stats.py        distribuciones, intervalos, contrastes y ajustes (SciPy)
+    ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios)
+    └── units.py        unidades (Pint)
+```
+
+## Desarrollo
+
+```console
+git clone https://github.com/Dacongan/sextant
+cd sextant
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+```
+
+- **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pestaña en `docs/capturas/`.
+- **Demo animada del README:** se regenera con `vhs docs/demo.tape` (hace falta [VHS](https://github.com/charmbracelet/vhs) y ttyd: `brew install vhs ttyd`; no son dependencias de Sextant).
+- **Esta documentación:** `mkdocs serve` la abre en local y `mkdocs build --strict` comprueba los enlaces. Se publica sola en GitHub Pages al subir cambios en `docs/` a `main`.
+- **Añadir un módulo:** mira [CONTRIBUTING.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md).

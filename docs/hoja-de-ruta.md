@@ -1,0 +1,19 @@
+# Hoja de ruta
+
+- [x] **v0.1** Caja de cálculo, complejos y fasores, sistemas de ecuaciones, interfaz con pestañas.
+- [x] **v0.2** Termodinámica: 240 fluidos, diagramas T-s, p-h, P-v y h-s y tablas tipo Çengel.
+- [x] **v0.3** Psicrometría: estados, procesos y diagrama psicrométrico.
+- [x] **v0.4** Cálculo (primitivas, integrales impropias, límites) y EDOs: `dsolve` y Euler, Euler mejorado, RK2 y RK4 con su tabla de pasos; gráficas 2D y 3D exportables a PDF.
+- [x] **v0.4.1** Sistemas de EDOs con Euler explícito, implícito y RK4.
+- [x] **v0.4.2** La Hoja: cálculo por líneas con unidades entre corchetes y archivos `.sx`, en lugar de la caja Calc.
+- [x] **v0.4.3** Diagramas de Termo y Psicro exportables a PDF, SVG o PNG para LaTeX, desde la Hoja, las pestañas y la CLI.
+- [x] **v0.5** Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso, estadística (normal, t, χ², F, intervalos y contrastes) y ajustes por mínimos cuadrados con su gráfica.
+- [x] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática (flotación, carena, KB, BM, KM y TPC).
+- [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
+- [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
+- [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
+- [ ] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
+- [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
+- [ ] **v1.1** Tablas paramétricas en la Hoja, selección de materiales (índices de Ashby), gas ideal e interfaz en inglés y español.
+
+Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.

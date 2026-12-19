@@ -115,3 +115,6 @@ sextant_history*
 notas/
 scratch/
 *.local.*
+
+# Web de documentación construida en local (mkdocs build)
+site/

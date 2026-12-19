@@ -1,0 +1,78 @@
+site_name: Sextant
+site_description: Calculadora de ingeniería para la terminal
+site_url: https://dacongan.github.io/sextant/
+repo_url: https://github.com/Dacongan/sextant
+repo_name: Dacongan/sextant
+edit_uri: edit/main/docs/
+copyright: Licencia MIT · David Conesa Pagán
+
+# Páginas como hoja.html (no hoja/index.html): así las <img> en HTML, copiadas del README,
+# encuentran capturas/ sin cambiar su ruta.
+use_directory_urls: false
+
+# docs/ también guarda las herramientas que generan las capturas y la demo: no se publican.
+exclude_docs: |
+  *.py
+  *.tape
+  __pycache__/
+
+theme:
+  name: material
+  language: es
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: green
+      toggle:
+        icon: material/weather-night
+        name: Tema oscuro
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: green
+      toggle:
+        icon: material/weather-sunny
+        name: Tema claro
+  features:
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+
+nav:
+  - Inicio: index.md
+  - Instalación: instalacion.md
+  - Recorrido por la interfaz: interfaz.md
+  - "Hoja: cálculo por líneas": hoja.md
+  - Funciones de la Hoja: funciones.md
+  - Gráficas 2D y 3D: graficas.md
+  - Termodinámica: termodinamica.md
+  - Psicrometría: psicrometria.md
+  - Unidades: unidades.md
+  - Validación frente a Çengel: validacion.md
+  - Cómo funciona por dentro: arquitectura.md
+  - Hoja de ruta: hoja-de-ruta.md
+  - Créditos y licencia: creditos.md
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+      # Anclas como las de GitHub (con tildes), para que los enlaces del README sigan valiendo.
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn

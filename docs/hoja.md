@@ -1,0 +1,97 @@
+# Hoja: cálculo por líneas
+
+Mientras escribes, las líneas se calculan de arriba abajo: una variable se usa en las líneas de debajo de donde se define. Para escribir las ecuaciones en cualquier orden, `Ctrl+R` resuelve la hoja como un sistema (ver [Sistemas de ecuaciones](#sistemas-de-ecuaciones-ctrlr)).
+
+| Escribe | Qué hace |
+|---|---|
+| `P1 = 10 [bar]` | asigna; las unidades van **siempre entre corchetes** |
+| `cp = 4.18 [kJ/kg·K]` | unidades compuestas, con `·`, `*` o `/` |
+| `P1 [kPa]` | muestra P1 en kPa |
+| `W = m*(h1 - h2) [kW]` | un corchete al final de la línea se aplica a todo el resultado |
+| `"comentario"` o `// comentario` | comentarios, como en EES |
+| `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |
+| `ans` | el resultado de la línea anterior |
+| `P_1 * V_1 [m^3] = W_12` | despeja la única incógnita (ver abajo) |
+| `Ctrl+R` o `F2` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
+| `T2 ~ 300 [C]` | valor inicial de T2 para resolver el sistema |
+| `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
+
+- Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
+- **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`. En cambio, `[F]` es faradio; Fahrenheit se escribe `[ºF]` o `[°F]`.
+- Las comillas dobles son comentarios, así que el texto va entre comillas simples. Por eso tampoco hay división entera (`//`).
+
+Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
+
+| Escribe | Resultado |
+|---|---|
+| `2^3` o `2**3` | `8` (`^` es potencia) |
+| `3+4j` o `3+4*j` | número complejo |
+| `sqrt(-4)` | `2j  =  2.0000 ∠ 90.00°` |
+| `a = 5` y en otra línea `a*2` | `10` |
+
+- **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`.
+- **Constantes:** `pi e j`.
+- **Símbolos:** `x y z t s`.
+- **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
+
+## Despejar una incógnita
+
+Si una línea es una ecuación con **una sola variable sin valor**, Sextant la despeja y la guarda:
+
+```
+P_1 = 5 [bar]
+W_12 = 30 [kJ]
+P_1 * V_1 [m^3] = W_12      → 0.06 m³   ⚠ despejada V_1
+Q = m*cp*(T_2 - T_1)        → T_2 en °C si T_1 está en °C
+```
+
+- La columna marca cada línea despejada con «⚠ despejada V_1», para que un nombre mal escrito no pase por una incógnita sin que te des cuenta.
+- **Unidades**: antes de resolver, Pint comprueba que los dos lados sean compatibles; si no, el error dice qué da cada lado. La unidad de la incógnita sale del análisis dimensional. Para pedir otra, pega el corchete a la incógnita: `V_1 [L]`. Un corchete detrás de un número sigue siendo la unidad del número (`= 30 [kJ]`).
+- **Cómo resuelve**: con las magnitudes en SI, primero de forma exacta con SymPy y, si no hay solución analítica, numérica con SciPy (lo avisa). Si hay varias soluciones (`x^2 = 4`), las muestra todas y asigna la positiva.
+- `W = P*V` con `W` ya definida también es una ecuación (despeja `V`); con `W` sin definir es una asignación normal.
+- Con dos incógnitas o más, la línea forma parte de un sistema: lo resuelve `Ctrl+R` (sección siguiente).
+
+## Sistemas de ecuaciones (Ctrl+R)
+
+Mientras escribes, las líneas que dependen de algo que aún no tiene valor (definido más abajo, o incógnita de varias ecuaciones) se marcan con `⧗ sistema · Ctrl+R`. Al pulsar `Ctrl+R` (o `F2`), toda la hoja se resuelve a la vez, como en EES:
+
+```
+"Turbina: ¿a qué presión sale para dar 3 MW?"
+3 [MW] = m*(h1 - h2)                    → P2 = 0.14117 bar
+h2 = estado('Water', P=P2, s=s1).h      → 2301.6 kJ/kg
+h1 = estado('Water', P=P1, T=T1).h      → 3051.6 kJ/kg
+s1 = estado('Water', P=P1, T=T1).s      → 7.1246 kJ/kg·K
+m = 4 [kg/s]                            → 4 kg/s
+P1 = 10 [bar]                           → 10 bar
+T1 = 300 [C]                            → 300 °C
+P2 ~ 1 [bar]                            → ~ 1 bar  valor inicial
+0.01 [bar] <= P2 <= 10 [bar]            → límites  ✓ dentro
+P2 [kPa]                                → 14.117 kPa
+```
+
+- **Cada línea con `=` es una ecuación**, también `P1 = 10 [bar]`. A su derecha sale la variable que resuelve (con su nombre si no es la de la izquierda: `P2 = 0.14117 bar`). Las líneas sin `=` (`P2 [kPa]`, `plot(...)`) se calculan después, con la solución.
+- **Bloques**: Sextant mira qué variables salen en cada ecuación, separa el sistema en los bloques más pequeños que hay que resolver a la vez y los resuelve en orden. Un bloque de una ecuación se despeja (SymPy o SciPy); uno mayor se resuelve con `scipy.optimize` (`root` y, si no converge, `least_squares`). Si sobran o faltan ecuaciones, el error dice cuáles.
+- **Valores iniciales y límites**: `T2 ~ 300 [C]` da el punto de partida; `0 <= x2 <= 1`, `x2 >= 0` o `x2 <= 1` dan los límites. Una incógnita que va dentro de `estado(...)` **necesita valor inicial**: CoolProp no puede empezar desde 1 en SI, y el error lo pide. La solución sale en la unidad del valor inicial (P2 en bar).
+- **Unidades**: antes de iterar, Pint comprueba cada ecuación y el error dice la línea que no cuadra. Una incógnita sale en la unidad pegada (`V_1 [L]`), en la de su valor inicial o en la que se deduce de la ecuación.
+- **Complejos**: las incógnitas pueden ser complejas (corrientes de malla en alterna); por dentro se separan en parte real e imaginaria.
+- **Termo en las ecuaciones**: `estado('Water', P=P2, s=s1).h`. Sirve cualquier función de Sextant.
+- Debajo salen la tabla de la solución, los bloques en orden y el residuo máximo. Si algo falla, la línea se marca en rojo y el pie dice por qué. Al volver a escribir, la hoja vuelve al cálculo en vivo.
+- En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
+- **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
+
+## Modo rápido y modo simbólico
+
+Sextant elige el modo según lo que escribas:
+
+```mermaid
+flowchart LR
+    A["Escribes una expresión"] --> B{"¿Usa x, y, z, t, s,<br/>solve, diff, integrate…<br/>o una variable simbólica?"}
+    B -- no --> C["Modo rápido<br/>números con cmath<br/>sqrt(8) → 2.8284"]
+    B -- sí --> D["Modo simbólico<br/>SymPy, resultado exacto<br/>sqrt(8)*x → 2⋅√2⋅x"]
+```
+
+- **Rápido** (por defecto): opera con números y da resultados decimales, también complejos. No carga SymPy, así que responde al instante.
+- **Simbólico**: da el resultado exacto y su aproximación. Si ya tienes una variable que se llama como un símbolo (por ejemplo, `z = 3+4j`), `z` cuenta como esa variable, no como símbolo.
+- **Para obtener un resultado exacto sin incógnitas**, usa `Rational`: `sqrt(Rational(8))` da `2⋅√2  ≈ 2.8284`.
+
+> **Seguridad.** La Hoja (y `sextant calc`) rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
