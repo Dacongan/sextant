@@ -1,9 +1,11 @@
 import pytest
 
+from sextant import __version__
 from sextant.format import format_result
 from sextant.modules.units import registry
 from sextant.sheet import (bracket_units, evaluate_sheet, find_assignment, free_name,
-                           line_names, read_sheet, replace_units, split_comment, write_sheet)
+                           line_names, newer_format_warning, read_sheet, replace_units,
+                           split_comment, write_sheet)
 
 
 def values(text):
@@ -158,7 +160,39 @@ def test_sx_round_trip(tmp_path):
     text = 'P1 = 10 [bar]  "presión"\nT1 = 300 [C]\n'
     path = write_sheet(tmp_path / "ciclo", text)
     assert path.name == "ciclo.sx"
-    assert read_sheet(path) == text
+    assert read_sheet(path) == (text, 1)
+
+
+def test_sx_header_is_written_once(tmp_path):
+    path = write_sheet(tmp_path / "a.sx", "a = 1")
+    header = f"// sx-format: 1 · Sextant {__version__}\n"
+    assert path.read_bytes() == (header + "a = 1\n").encode("utf-8")   # \n también en Windows
+    write_sheet(path, "// sx-format: 1 · Sextant 0.8.0\na = 1\n")    # cabecera pegada
+    assert path.read_text(encoding="utf-8") == header + "a = 1\n"
+    write_sheet(path, "")
+    assert read_sheet(path) == ("", 1)
+
+
+def test_sx_without_header_is_version_1(tmp_path):
+    path = tmp_path / "vieja.sx"
+    path.write_text("// mi hoja\na = 1\n", encoding="utf-8")
+    assert read_sheet(path) == ("// mi hoja\na = 1\n", 1)
+
+
+def test_sx_bom_and_crlf(tmp_path):
+    path = tmp_path / "windows.sx"
+    path.write_bytes("\ufeff// sx-format: 1 · Sextant 0.8.0\r\na = 1\r\nb = 2\r\n".encode("utf-8"))
+    assert read_sheet(path) == ("a = 1\nb = 2\n", 1)
+
+
+def test_sx_newer_format_warns(tmp_path):
+    path = tmp_path / "futura.sx"
+    path.write_text("// sx-format: 3 · Sextant 2.0.0\na = 1\n", encoding="utf-8")
+    text, version = read_sheet(path)
+    assert (text, version) == ("a = 1\n", 3)
+    warning = newer_format_warning(version)
+    assert "usa el formato 3" in warning and "solo lee hasta el 1" in warning
+    assert newer_format_warning(1) is None
 
 
 # --- Líneas que envían Termo y Psicro ---

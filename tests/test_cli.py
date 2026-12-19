@@ -173,3 +173,12 @@ def test_solve_command_errors(tmp_path):
     assert result.exit_code == 1 and "Línea 2: División por cero" in result.output
     result = runner.invoke(app, ["solve", str(tmp_path / "no-existe.sx")])
     assert result.exit_code == 1 and "no se pudo abrir" in result.output
+
+
+def test_solve_command_newer_format(tmp_path):
+    path = tmp_path / "futura.sx"
+    path.write_text("// sx-format: 2 · Sextant 9.0.0\nx + 1 = 3\n", encoding="utf-8")
+    result = runner.invoke(app, ["solve", str(path)])
+    assert result.exit_code == 0
+    assert "Aviso:" in result.output and "usa el formato 2" in result.output
+    assert "2" in result.output

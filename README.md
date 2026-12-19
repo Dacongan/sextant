@@ -125,7 +125,7 @@ Se puede cambiar de tema con `Ctrl+P` → *Theme*: el texto y los diagramas toma
 
 <img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
-Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`.
+Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Son texto plano en UTF-8, y la primera línea (`// sx-format: 1 · Sextant 0.8.0`) indica la versión del formato; el editor no la muestra. Si abres una hoja guardada con un Sextant más nuevo, la app te avisa. Los `.sx` sin esa línea, de versiones anteriores, se abren igual.
 
 <img src="docs/capturas/sistemas.svg" alt="Pestaña Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
 
@@ -785,8 +785,10 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 - [x] **v0.6** Arquitectura naval: trapecios y Simpson con datos tabulados e hidrostática (flotación, carena, KB, BM, KM y TPC).
 - [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
 - [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
-- [ ] **v0.7.x** Tablas paramétricas en la Hoja (barrer una variable) y sus gráficas.
-- [ ] **Después:** selección de materiales (índices de Ashby), ciclos termodinámicos (Rankine, Brayton, refrigeración) y unidades completas.
+- [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
+- [ ] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
+- [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
+- [ ] **v1.1** Tablas paramétricas en la Hoja, selección de materiales (índices de Ashby), gas ideal e interfaz en inglés y español.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 

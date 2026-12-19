@@ -5,6 +5,7 @@ import pytest
 from textual.app import App
 from textual.widgets import Input, Select, Static, TabbedContent, Tabs, TextArea
 
+from sextant import __version__
 from sextant.modules import calculus, odes, phasors
 from sextant.tui.app import SextantApp
 from sextant.tui.module_tab import Datum, FunctionForm, public_functions
@@ -81,6 +82,19 @@ def test_sheet_detail_shows_full_result_of_cursor_line():
     run(test)
 
 
+def test_sheet_warns_on_newer_format_at_start(tmp_path):
+    async def test():
+        path = tmp_path / "futura.sx"
+        path.write_text("// sx-format: 2 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
+        app = SextantApp(path=str(path))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, app)
+            assert app.query_one(TextArea).text == "a = 1\n"
+            assert "usa el formato 2" in str(app.query_one("#sheet-status").render())
+
+    run(test)
+
+
 def test_sheet_save_and_open(tmp_path):
     async def test():
         path = tmp_path / "nueva.sx"
@@ -88,12 +102,13 @@ def test_sheet_save_and_open(tmp_path):
         async with app.run_test(size=(120, 40)) as pilot:
             tab = app.query_one("SheetTab")
             await pilot.press(*"5*5", "ctrl+s")
-            assert path.read_text() == "5*5\n"
+            header = f"// sx-format: 1 · Sextant {__version__}\n"
+            assert path.read_text(encoding="utf-8") == header + "5*5\n"
             assert "●" not in str(app.query_one("#sheet-status").render())
             await pilot.press("enter", *"1+1", "f2")   # F2 ya no guarda: es Resolver
-            assert path.read_text() == "5*5\n"
+            assert path.read_text(encoding="utf-8") == header + "5*5\n"
             await pilot.press("ctrl+s")
-            assert path.read_text() == "5*5\n1+1\n"
+            assert path.read_text(encoding="utf-8") == header + "5*5\n1+1\n"
 
             other = tmp_path / "otra.sx"
             other.write_text("P = 2 [bar]\nP [kPa]\n", encoding="utf-8")
@@ -112,6 +127,15 @@ def test_sheet_save_and_open(tmp_path):
             assert "No se pudo abrir" in str(app.query_one("#sheet-status").render())
             await pilot.press("escape")
             assert app.focused is app.query_one(TextArea)
+
+            newer = tmp_path / "nueva-version.sx"
+            newer.write_text("// sx-format: 2 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
+            await pilot.press("ctrl+o")
+            app.query_one("#sheet-file", Input).value = str(newer)
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert app.query_one(TextArea).text == "a = 1\n"   # la cabecera no se ve
+            assert "usa el formato 2" in str(app.query_one("#sheet-status").render())
 
     run(test)
 

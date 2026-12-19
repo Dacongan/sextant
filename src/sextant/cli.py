@@ -105,14 +105,21 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     from rich.table import Table
 
     from sextant.format import short_result
-    from sextant.sheet import block_rows, read_sheet, solution_rows, solution_summary, solve_sheet
+    from sextant.sheet import (
+        block_rows, newer_format_warning, read_sheet, solution_rows, solution_summary, solve_sheet,
+    )
 
     try:
-        results, _, report = solve_sheet(read_sheet(path))
-    except OSError as error:
+        text, version = read_sheet(path)
+    except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
         error_console.print(f"[red]Error:[/red] no se pudo abrir {escape(path)}: "
-                            f"{escape(error.strerror or str(error))}")
+                            f"{escape(getattr(error, 'strerror', None) or str(error))}")
         raise typer.Exit(1)
+    warning = newer_format_warning(version)
+    if warning:
+        error_console.print(f"[yellow]Aviso:[/yellow] {escape(warning)}")
+    try:
+        results, _, report = solve_sheet(text)
     except Exception as error:
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)

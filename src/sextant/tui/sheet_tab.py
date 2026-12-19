@@ -20,8 +20,8 @@ from textual.worker import get_current_worker
 from sextant.format import format_result, is_plot, short_result
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
-    block_rows, evaluate_sheet, find_assignment, free_name, limits_text, read_sheet,
-    solution_rows, solution_summary, solve_sheet, write_sheet,
+    block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
+    read_sheet, solution_rows, solution_summary, solve_sheet, write_sheet,
 )
 from sextant.tui.theme import text_colors
 
@@ -73,8 +73,10 @@ class SheetTab(Vertical):
         super().__init__()
         self.path = Path(path) if path else None
         self.saved_text = ""      # texto del archivo, para saber si hay cambios
+        self.warning = None       # aviso de formato más nuevo de la hoja abierta al arrancar
         if self.path is not None and self.path.exists():
-            self.saved_text = read_sheet(self.path)
+            self.saved_text, version = read_sheet(self.path)
+            self.warning = newer_format_warning(version)
         self.results: list = []   # un LineResult por línea, de la última pasada
         self.cache: dict = {}     # caché de evaluate_sheet
         self.report = None        # informe de la última resolución (Ctrl+R); None al editar
@@ -101,6 +103,8 @@ class SheetTab(Vertical):
         self.watch(self.editor, "scroll_y", lambda _: self.show_results(), init=False)
         self.app.theme_changed_signal.subscribe(self, lambda _: self.repaint())
         self.repaint()
+        if self.warning:
+            self.show_status(self.warning, "active")
         if self.saved_text:
             self.recalculate()
 
@@ -414,14 +418,19 @@ class SheetTab(Vertical):
 
     def open(self, path: str | Path) -> None:
         try:
-            text = read_sheet(path)
-        except OSError as error:
+            text, version = read_sheet(path)
+        except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
             self.show_status(f"No se pudo abrir: {error}", "error")
             return
         self.path, self.saved_text = Path(path), text
+        warning = newer_format_warning(version)
+        self.hint = warning or ""   # que siga a la vista cuando el editor avise del cambio
         self.editor.load_text(text)
         self.close_box()
-        self.show_status("abierta", "data")
+        if warning:
+            self.show_status(warning, "active")
+        else:
+            self.show_status("abierta", "data")
 
     def close_box(self) -> None:
         self.query_one("#sheet-file", Input).remove_class("visible")
