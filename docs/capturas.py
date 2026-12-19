@@ -4,7 +4,7 @@ Uso, desde la raíz del repo y con el entorno activado:
 
     python docs/capturas.py
 
-Guarda los SVG en docs/capturas/ (la Hoja, Termo y Psicro). Textual dibuja la interfaz tal
+Guarda los SVG en docs/capturas/ (la Hoja, el menú Ctrl+F, Termo y Psicro). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores.
 """
 
@@ -104,9 +104,34 @@ async def psychro(pilot) -> None:
         tab.calculate()
 
 
+async def menu(pilot) -> None:
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text(MENU_SHEET)
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    editor.move_cursor((2, 0))
+    await pilot.press("ctrl+f")   # Termodinámica → estado, el primero del menú
+    await pilot.pause()
+    form = pilot.app.screen.query_one("ThermoForm")
+    form.query_one("#form-output").value = "h"
+    first, second = form.query(".value").results(Input)
+    first.value, second.value = "P1", "300"
+    first.focus()
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+
+
+MENU_SHEET = """\
+"Turbina de vapor"
+P1 = 10 [bar]
+m = 2.5 [kg/s]
+"""
+
+
 CAPTURES = [
     ("hoja", "hoja", sheet),
     ("sistemas", "hoja", system),
+    ("menu", "hoja", menu),
     ("termo", "thermo", thermo_water),
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),

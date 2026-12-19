@@ -3,11 +3,11 @@ import asyncio
 import pytest
 
 from textual.app import App
-from textual.widgets import Input, Static, TabbedContent, Tabs, TextArea
+from textual.widgets import Input, Select, Static, TabbedContent, Tabs, TextArea
 
-from sextant.modules import odes, phasors
+from sextant.modules import calculus, odes, phasors
 from sextant.tui.app import SextantApp
-from sextant.tui.module_tab import FunctionForm, public_functions
+from sextant.tui.module_tab import Datum, FunctionForm, public_functions
 
 
 def run(test):
@@ -199,43 +199,76 @@ def test_public_functions_in_definition_order():
 
 
 class FormApp(App):
-    """App mínima con un solo formulario, como los que abrirá el menú Ctrl+F."""
+    """App mínima con un solo formulario del menú Ctrl+F."""
 
-    def __init__(self, func) -> None:
+    def __init__(self, form) -> None:
         super().__init__()
-        self.func = func
+        self.form = form
         self.session: dict = {}
+        self.chosen = []
 
     def compose(self):
-        yield FunctionForm(self.func)
+        yield self.form
+
+    def on_sheet_form_chosen(self, event) -> None:
+        self.chosen.append((event.prefix, event.call))
 
 
-def test_var_args_form_accepts_comma_list():
+def preview_text(app) -> str:
+    return str(app.screen.query_one(".preview", Static).render())
+
+
+async def wait_preview(pilot, app):
+    await pilot.pause(0.4)
+    await app.workers.wait_for_complete()
+    await pilot.pause()
+
+
+def test_var_args_form_accepts_comma_list_and_previews():
     async def test():
-        app = FormApp(phasors.par)
+        app = FormApp(FunctionForm("par", phasors.par))
         async with app.run_test() as pilot:
-            form = app.query_one(FunctionForm)
-            form.query_one(Input).value = "10, 10"
-            form.calculate()
-            await pilot.pause()
-            assert str(form.query_one(".result", Static).render()) == "5"
-            assert app.session["ans"] == 5
+            app.query_one(Input).value = "10, 10"
+            await wait_preview(pilot, app)
+            assert preview_text(app) == "5"
+            assert "ans" not in app.session   # la vista previa no cambia la sesión
+            await pilot.press("enter")
+            assert app.chosen == [("r", "par(10, 10)")]
 
     run(test)
 
 
-def test_str_params_take_raw_text():
+def test_form_preview_uses_session_variables_and_shows_errors():
     async def test():
-        app = FormApp(odes.solve_ode)
+        app = FormApp(FunctionForm("pol", phasors.polar))
         async with app.run_test() as pilot:
+            app.session["Z"] = 3 + 4j
+            app.query_one(Input).value = "Z"
+            await wait_preview(pilot, app)
+            assert preview_text(app).startswith("(5")
+            app.query_one(Input).value = ""
+            await wait_preview(pilot, app)
+            assert "Falta el valor de z" in preview_text(app)
+            await pilot.press("enter")
+            assert app.chosen == []
+
+    run(test)
+
+
+def test_str_params_are_quoted():
+    async def test():
+        app = FormApp(FunctionForm("integral", calculus.definite))
+        async with app.run_test() as pilot:
+            for box, text in zip(app.query(Input), ["x**2", "0", "3"]):
+                box.value = text
+            await wait_preview(pilot, app)
+            assert "9" in preview_text(app)
             form = app.query_one(FunctionForm)
-            eq, ics = form.query(Input)
-            eq.value = "y'' + 4*y = 0"
-            ics.value = '"y(0)=1, y\'(0)=0"'
-            form.calculate()
-            await pilot.pause()
-            assert not form.query_one(".result", Static).has_class("error")
-            assert str(app.session["ans"]) == "Eq(y(x), cos(2*x))"
+            assert form.call() == "integral(x**2, 0, 3)"
+            edo = FunctionForm("edo", odes.solve_ode)
+            await app.mount(edo)
+            edo.query(Input).first().value = "y' = y"
+            assert edo.call() == "edo(\"y' = y\")"
 
     run(test)
 
@@ -489,9 +522,9 @@ def test_every_calculation_module_declares_a_menu_category():
 
     import sextant.modules
 
-    # Piezas internas, no funciones para el usuario: el formato de cada módulo,
-    # las gráficas (se usan con plot(...) en la Hoja) y el registro de unidades.
-    internal = {"plot", "units"}
+    # Piezas internas, no funciones para el usuario: el formato de cada módulo
+    # y el registro de unidades.
+    internal = {"units"}
     categories, orders = [], []
     for info in pkgutil.iter_modules(sextant.modules.__path__):
         if info.name.endswith("_format") or info.name in internal:
@@ -501,7 +534,7 @@ def test_every_calculation_module_declares_a_menu_category():
             categories.append(module.CATEGORY)       # AttributeError si falta
             orders.append(module.CATEGORY_ORDER)
     assert set(categories) == {"Termodinámica", "Psicrometría", "Complejos", "Sistemas",
-                               "Cálculo", "EDOs", "Estadística", "Naval"}
+                               "Cálculo", "EDOs", "Estadística", "Naval", "Gráficas"}
     assert len(set(categories)) == len(categories) and len(set(orders)) == len(orders)
 
 
@@ -651,3 +684,158 @@ def test_optional_params_placeholder():
     params = inspect.signature(stats.ci_mean).parameters.values()
     assert [_placeholder(p) for p in params][:3] == [
         "data  (list, opcional)", "conf  (float)", "sigma  (float, opcional)"]
+
+
+# --- Menú de funciones (Ctrl+F) ---
+
+async def open_menu(pilot, app, category: str, function: str):
+    """Ctrl+F y elige la categoría y la función; devuelve el formulario."""
+    from textual.widgets import OptionList
+
+    from sextant.tui.function_menu import FunctionMenu
+
+    await pilot.press("ctrl+f")
+    await pilot.pause()
+    menu = app.screen
+    assert isinstance(menu, FunctionMenu)
+    menu.query_one("#menu-categories", OptionList).highlighted = menu.categories.index(category)
+    await pilot.pause()
+    names = [name for name, _ in menu.entries]
+    menu.query_one("#menu-functions", OptionList).highlighted = names.index(function)
+    await pilot.pause()
+    return menu.query_one("#menu-form").children[0]
+
+
+def test_ctrl_f_inserts_the_line_below_the_cursor():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("Z = 3+4j\nr1 = 7")
+            editor.move_cursor((0, 3))
+            await settle(pilot, app)
+            form = await open_menu(pilot, app, "Complejos", "pol")
+            assert isinstance(form, FunctionForm)
+            box = form.query_one(Input)
+            box.value = "Z"
+            await wait_preview(pilot, app)
+            assert preview_text(app).startswith("(5")
+            box.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert editor.text == "Z = 3+4j\nr2 = pol(Z)\nr1 = 7"
+            assert app.focused is editor and editor.cursor_location == (1, 11)
+            assert app.session["r2"][0] == pytest.approx(5)
+
+    run(test)
+
+
+def test_ctrl_f_on_an_empty_line_writes_there_and_esc_closes():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("a = 1\n\nb = 2")
+            editor.move_cursor((1, 0))
+            form = await open_menu(pilot, app, "Cálculo", "derivada")
+            form.query(Input).first().value = "x**3"
+            form.query(Input).first().focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert editor.text == "a = 1\nr1 = derivada(x**3)\nb = 2"
+            await open_menu(pilot, app, "Complejos", "pol")
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.focused is editor and editor.text == "a = 1\nr1 = derivada(x**3)\nb = 2"
+
+    run(test)
+
+
+def test_ctrl_f_thermo_form_state_property_and_saturation():
+    from sextant.tui.thermo_tab import ThermoForm
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Termodinámica", "estado")
+            assert isinstance(form, ThermoForm)
+            first, second = form.query(".value").results(Input)
+            first.value, second.value = "10", "300"
+            form.query_one("#form-output").value = "h"
+            await wait_preview(pilot, app)
+            assert form.call() == "estado('Water', P=10 [bar], T=300 [C]).h"
+            assert "3051" in preview_text(app)
+            # El segundo dato vacío: saturación, con la tabla entera.
+            second.value = ""
+            with pytest.raises(ValueError, match="estado entero"):
+                form.call()
+            form.query_one("#form-output").value = ""
+            form.query_one("#form-ref").value = "IIR"
+            assert form.call() == "sat('Water', ref='IIR', P=10 [bar])"
+            # Al cambiar la propiedad del dato, cambia su unidad.
+            form.query(Datum).last().query_one(Select).value = "s"
+            await pilot.pause()
+            assert [box.value for box in form.query(".unit").results(Input)] == ["bar", "kJ/kg·K"]
+            second.value = "7"
+            form.query_one("#form-output").value = "x"
+            first.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert app.query_one(TextArea).text == \
+                "x1 = estado('Water', ref='IIR', P=10 [bar], s=7 [kJ/kg·K]).x"
+
+    run(test)
+
+
+def test_ctrl_f_psychro_form():
+    from sextant.tui.psychro_tab import PsychroForm
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Psicrometría", "aire")
+            assert isinstance(form, PsychroForm)
+            first, second, where = form.query(".value").results(Input)
+            first.value, second.value = "25", "50"
+            assert form.call() == "aire(T=25 [C], HR=50)"
+            form.query(Datum).last().query_one(Select).value = "altitude"
+            await pilot.pause()
+            where.value = "1500"
+            form.query_one("#form-output").value = "W"
+            await wait_preview(pilot, app)
+            assert form.call() == "aire(T=25 [C], HR=50, altitude=1500 [m]).W"
+            assert "0.0119" in preview_text(app)
+            first.focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert app.query_one(TextArea).text == "W1 = aire(T=25 [C], HR=50, altitude=1500 [m]).W"
+
+    run(test)
+
+
+def test_tab_completes_function_names_with_signature_hint():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            await pilot.pause()
+            await pilot.press(*"r = ajuste_l", "tab")
+            await pilot.pause()
+            assert editor.text == "r = ajuste_lineal("
+            status = str(app.query_one("#sheet-status", Static).render())
+            assert "ajuste_lineal(" in status
+            # Varias: completa lo común y las enseña.
+            editor.load_text("rk")
+            editor.move_cursor((0, 2))
+            await pilot.press("tab")
+            await pilot.pause()
+            assert editor.text == "rk"
+            assert "rk2 · rk4 · rk4_sis" in str(app.query_one("#sheet-status", Static).render())
+            # Un atributo (e1.h) no se completa, y sin nombre Tab sale del editor.
+            editor.load_text("e1.h")
+            editor.move_cursor((0, 4))
+            await pilot.press("tab")
+            await pilot.pause()
+            assert editor.text == "e1.h" and app.focused is not editor
+
+    run(test)

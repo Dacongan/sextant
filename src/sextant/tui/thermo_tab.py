@@ -20,7 +20,9 @@ from sextant.modules import thermo
 from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
 )
+from sextant.menu import quote
 from sextant.sheet import bracket_units
+from sextant.tui.module_tab import Datum, SheetForm
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 AXIS_LABELS = {
@@ -258,6 +260,85 @@ class ThermoTab(Horizontal):
         if "y" in LOG_AXES.get(diagram, ()):
             plt.yscale("log")
         plot.refresh()
+
+
+# --- Formulario del menú de funciones (Ctrl+F en la Hoja) ---
+
+# Unidad habitual de cada dato, como se escribe en la Hoja.
+FORM_UNITS = {"P": "bar", "T": "C", "h": "kJ/kg", "s": "kJ/kg·K", "u": "kJ/kg",
+              "v": "m^3/kg", "rho": "kg/m^3", "x": ""}
+# Lo que se puede pedir del estado; "" inserta el estado entero.
+FORM_OUTPUTS = [
+    ("estado entero (e1.h, e1.s...)", ""), ("h  entalpía", "h"), ("s  entropía", "s"),
+    ("T  temperatura", "T"), ("P  presión", "P"), ("v  volumen específico", "v"),
+    ("u  energía interna", "u"), ("x  título", "x"), ("rho  densidad", "rho"),
+    ("cp  calor específico", "cp"), ("cv  calor específico a v cte.", "cv"),
+    ("mu  viscosidad", "mu"), ("k  conductividad", "k"),
+]
+FORM_TITLE = "estado: propiedades de un fluido con CoolProp"
+FORM_FLUID = "Sustancia (Water, agua, R134a, R744...)"
+FORM_OUTPUT = "Propiedad que se calcula"
+FORM_DATA = "Dos datos · el segundo vacío: saturación"
+FORM_REF = "Referencia (refrigerantes)"
+FORM_NEED_FLUID = "Escribe la sustancia"
+FORM_NEED_DATUM = "Escribe el valor del primer dato"
+FORM_SAT_WHOLE = "En saturación se inserta la tabla entera: elige «estado entero»"
+FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
+
+
+class ThermoForm(SheetForm):
+    """Formulario de estado(...) y sat(...): sustancia, propiedad, dos datos y referencia."""
+
+    def compose(self) -> ComposeResult:
+        yield Label(FORM_TITLE, classes="title")
+        yield Label(FORM_FLUID)
+        yield Input("Water", id="form-fluid")
+        yield Label(FORM_OUTPUT)
+        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output")
+        yield Label(FORM_DATA)
+        yield Datum(FORM_UNITS, "P")
+        yield Datum(FORM_UNITS, "T")
+        yield Label(FORM_REF)
+        yield Select([(r, r) for r in thermo.REFERENCES], value="ASHRAE",
+                     allow_blank=False, id="form-ref")
+        yield self.preview_box()
+
+    def on_mount(self) -> None:
+        self.run_worker(self._load_fluid_names, thread=True)
+
+    def _load_fluid_names(self) -> None:
+        names = [name for group in thermo.fluids().values() for name in group]
+        suggester = SuggestFromList(names + list(thermo.ALIASES), case_sensitive=False)
+        self.app.call_from_thread(setattr, self.query_one("#form-fluid", Input),
+                                  "suggester", suggester)
+
+    def output(self) -> str:
+        return str(self.query_one("#form-output", Select).value)
+
+    def prefix(self) -> str:
+        return self.output() or "e"
+
+    def call(self) -> str:
+        fluid = self.query_one("#form-fluid", Input).value.strip()
+        if not fluid:
+            raise ValueError(FORM_NEED_FLUID)
+        (name1, value1), (name2, value2) = (d.read() for d in self.query(Datum))
+        if not value1:
+            raise ValueError(FORM_NEED_DATUM)
+        args = [quote(fluid)]
+        ref = str(self.query_one("#form-ref", Select).value)
+        if ref != "ASHRAE":
+            args.append(f"ref={quote(ref)}")
+        args.append(f"{name1}={value1}")
+        if not value2:
+            if self.output():
+                raise ValueError(FORM_SAT_WHOLE)
+            return f"sat({', '.join(args)})"
+        if name1 == name2:
+            raise ValueError(FORM_SAME_DATUM)
+        args.append(f"{name2}={value2}")
+        call = f"estado({', '.join(args)})"
+        return f"{call}.{self.output()}" if self.output() else call
 
 
 def build_tab() -> ThermoTab:
