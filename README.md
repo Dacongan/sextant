@@ -28,6 +28,7 @@ Sextant está pensado para clase: cálculos pesados y consultas rápidas sin sal
 - [Dos formas de usarlo](#dos-formas-de-usarlo)
 - [Recorrido por la interfaz](#recorrido-por-la-interfaz)
 - [Hoja: cálculo por líneas](#hoja-cálculo-por-líneas)
+- [Funciones de la Hoja](#funciones-de-la-hoja)
 - [Gráficas 2D y 3D](#gráficas-2d-y-3d)
 - [Termodinámica](#termodinámica)
 - [Psicrometría](#psicrometría)
@@ -124,29 +125,11 @@ Se puede cambiar de tema con `Ctrl+P` → *Theme*: el texto y los diagramas toma
 
 <img src="docs/capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
-Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Las variables de la Hoja valen también en las casillas de las demás pestañas.
+Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`.
 
 <img src="docs/capturas/sistemas.svg" alt="Pestaña Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
 
 Con `Ctrl+R` (o `F2`), la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](#sistemas-de-ecuaciones-ctrlr).
-
-### Complejos y Sistemas
-
-<img src="docs/capturas/complejos.svg" alt="Pestaña Complejos: formularios para polar, rect, par, power y roots, cada uno con su resultado" width="100%">
-
-Hay un formulario por función, con su descripción como título. Cada casilla acepta lo mismo que una línea de la Hoja (`3+4j`, `rect(10, -30)`, `ans`, variables…). Cuando una casilla admite varios valores, se separan con comas: `10, 5j, -8j`. La pestaña **Sistemas** funciona igual: sistemas lineales (`linear`, admite complejos), resolución exacta (`symbolic`), resolución numérica desde un punto inicial (`numeric`), Gauss-Jordan paso a paso (`gauss`), `det`, `inv`, `rank` y autovalores (`eigen`). Las casillas aceptan matrices al estilo MATLAB: `[2 1; 1 3]`.
-
-### Estadística
-
-<img src="docs/capturas/estadistica.svg" alt="Pestaña Estadística: formularios de distribuciones, intervalos, contrastes y ajustes, con un ajuste lineal y su tabla de parámetros" width="100%">
-
-Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, intervalos de confianza, contrastes de hipótesis y ajustes por mínimos cuadrados, con el mismo formato de formularios. Las casillas opcionales lo indican; los intervalos y contrastes aceptan los datos o solo su resumen (media, s, n).
-
-### Naval
-
-<img src="docs/capturas/naval.svg" alt="Pestaña Naval: hidrostáticas de un casco pequeño a partir de su cartilla de semimangas, con el resumen (volumen, desplazamiento, KB, KM, TPC) y las tablas de Simpson de cuadernas y flotaciones" width="100%">
-
-Hidrostática con datos tabulados, como en Teoría del Buque: flotación, volumen de carena por cuadernas o por flotaciones, e hidrostáticas completas desde la cartilla de semimangas. Cada resultado trae la tabla de multiplicadores, productos y sumas de la regla elegida (Simpson 1/3, Simpson 3/8 o trapecios). La cartilla se pega como una matriz: `[0 0.9 1.2; 0 2.4 3.0; …]`.
 
 ### Termo
 
@@ -179,7 +162,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
 | `Esc` | va a la barra de pestañas |
-| `←` / `→` o `1`–`9` (en la barra) | cambia de pestaña |
+| `←` / `→` o `1`–`3` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
 | `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
@@ -218,18 +201,8 @@ Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
 | `3+4j` o `3+4*j` | número complejo |
 | `sqrt(-4)` | `2j  =  2.0000 ∠ 90.00°` |
 | `a = 5` y en otra línea `a*2` | `10` |
-| `pol(3+4j)` | `(5, 53.13)`: módulo y ángulo en grados |
-| `rect(10, -30)` | `8.6603 - 5j  =  10.000 ∠ -30.00°` |
-| `par(10, 5j, -8j)` | `6.4 + 4.8j  =  8.0000 ∠ 36.87°` (impedancias en paralelo) |
-| `power(230, 5-2j)` | `1150 + 460j  =  1238.6 ∠ 21.80°` (S = V·I*, fasores eficaces) |
-| `roots(-8, 3)` | las 3 raíces cúbicas de −8 |
-| `linear([[2,1],[1,-1]], [3,0])` | `[1, 1]` (sistema A·x = b) |
-| `solve([x+y-3, x-y-1], [x, y])` | `{x: 2, y: 1}` |
-| `nsolve(cos(x)-x, x, 1)` | solución numérica desde x = 1 |
-| `diff(sin(x)*x, x)` | `x⋅cos(x) + sin(x)` |
-| `integrate(x^2*exp(-x), (x, 0, oo))` | `2` |
 
-- **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`, y para complejos `conj` (conjugado), `re` e `im` (parte real e imaginaria).
+- **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`.
 - **Constantes:** `pi e j`.
 - **Símbolos:** `x y z t s`.
 - **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
@@ -279,7 +252,51 @@ P2 [kPa]                                → 14.117 kPa
 - En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
 - **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
 
-### Electricidad
+### Modo rápido y modo simbólico
+
+Sextant elige el modo según lo que escribas:
+
+```mermaid
+flowchart LR
+    A["Escribes una expresión"] --> B{"¿Usa x, y, z, t, s,<br/>solve, diff, integrate…<br/>o una variable simbólica?"}
+    B -- no --> C["Modo rápido<br/>números con cmath<br/>sqrt(8) → 2.8284"]
+    B -- sí --> D["Modo simbólico<br/>SymPy, resultado exacto<br/>sqrt(8)*x → 2⋅√2⋅x"]
+```
+
+- **Rápido** (por defecto): opera con números y da resultados decimales, también complejos. No carga SymPy, así que responde al instante.
+- **Simbólico**: da el resultado exacto y su aproximación. Si ya tienes una variable que se llama como un símbolo (por ejemplo, `z = 3+4j`), `z` cuenta como esa variable, no como símbolo.
+- **Para obtener un resultado exacto sin incógnitas**, usa `Rational`: `sqrt(Rational(8))` da `2⋅√2  ≈ 2.8284`.
+
+> **Seguridad.** La Hoja (y `sextant calc`) rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
+
+---
+
+## Funciones de la Hoja
+
+Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja (o en `sextant calc "…"`). Aquí van por categorías.
+
+### Termodinámica
+
+`estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](#termodinámica-en-la-hoja). Para verlos sobre la campana, la pestaña Termo.
+
+### Psicrometría
+
+`aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](#procesos). Para verlos en la carta, la pestaña Psicro.
+
+### Complejos
+
+| Escribe | Resultado |
+|---|---|
+| `pol(3+4j)` | `(5, 53.13)`: módulo y ángulo en grados |
+| `rect(10, -30)` | `8.6603 - 5j  =  10.000 ∠ -30.00°` |
+| `par(10, 5j, -8j)` | `6.4 + 4.8j  =  8.0000 ∠ 36.87°` (impedancias en paralelo) |
+| `power(230, 5-2j)` | `1150 + 460j  =  1238.6 ∠ 21.80°` (S = V·I*, fasores eficaces) |
+| `roots(-8, 3)` | las 3 raíces cúbicas de −8 |
+
+- `conj` (conjugado), `re` e `im` (parte real e imaginaria).
+- Los ángulos de `pol` y `rect` van en **grados**.
+
+#### Electricidad
 
 Las unidades eléctricas van entre corchetes como las demás, y los complejos pueden llevar unidad:
 
@@ -302,39 +319,15 @@ XL = 2*pi*f*L                  → 3.1416 Ω
 - **W, VA y VAr** son la misma magnitud para Pint: no avisa si sumas P con Q. `U*conj(I)` sale en VA; la parte real y la imaginaria se pasan a W y VAr con un corchete al final, como arriba.
 - **Ojo con el corchete al final:** `q = C*230 [V]` pide pasar `C*230` a voltios (error). Escribe `q = C*(230 [V])` o define antes `U = 230 [V]`.
 
-### Modo rápido y modo simbólico
-
-Sextant elige el modo según lo que escribas:
-
-```mermaid
-flowchart LR
-    A["Escribes una expresión"] --> B{"¿Usa x, y, z, t, s,<br/>solve, diff, integrate…<br/>o una variable simbólica?"}
-    B -- no --> C["Modo rápido<br/>números con cmath<br/>sqrt(8) → 2.8284"]
-    B -- sí --> D["Modo simbólico<br/>SymPy, resultado exacto<br/>sqrt(8)*x → 2⋅√2⋅x"]
-```
-
-- **Rápido** (por defecto): opera con números y da resultados decimales, también complejos. No carga SymPy, así que responde al instante.
-- **Simbólico**: da el resultado exacto y su aproximación. Si ya tienes una variable que se llama como un símbolo (por ejemplo, `z = 3+4j`), `z` cuenta como esa variable, no como símbolo.
-- **Para obtener un resultado exacto sin incógnitas**, usa `Rational`: `sqrt(Rational(8))` da `2⋅√2  ≈ 2.8284`.
-
-### Cálculo y EDOs
+### Sistemas
 
 | Escribe | Resultado |
 |---|---|
-| `primitiva(1/x)` | `log(x)` |
-| `derivada(x^3, n=2)` | `6⋅x` |
-| `limite(sin(x)/x, 0)` | `1` (`side="+"` o `"-"` para los laterales) |
-| `integral(exp(-x), 0, inf)` | `1` (si no hay primitiva, la calcula con `quad` y avisa) |
-| `trapecios(x^2, 0, 1, n=4)` | la tabla xᵢ, f(xᵢ), multiplicador y producto, comparada con `quad` |
-| `simpson([1, 2, 3], h=0.5)` | Simpson 1/3 con valores tabulados (`simpson38` para el 3/8) |
-| `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")` | `y(x) = cos(2⋅x)` |
-| `rk4(x + y, 0, 1, 0.1, 0.5)` | y' = x + y con y(0) = 1, paso 0.1 hasta x = 0.5: tabla con k₁…k₄ y error |
-| `rk4_sis("y' = z, z' = -4*y", 0, [1, 0], 0.1, 1)` | sistema de EDOs: tabla con los k de cada incógnita en cada paso |
-| `rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | la pasa a sistema (y1 = y, y2 = y') y la resuelve igual |
+| `linear([[2,1],[1,-1]], [3,0])` | `[1, 1]` (sistema A·x = b; admite complejos) |
+| `solve([x+y-3, x-y-1], [x, y])` | `{x: 2, y: 1}` |
+| `nsolve(cos(x)-x, x, 1)` | solución numérica desde x = 1 |
 
-Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes. Vale `inf` como extremo de una integral, igual que `oo`.
-
-### Matrices y sistemas
+#### Matrices
 
 Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una coma separan elementos.
 
@@ -351,7 +344,35 @@ Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una com
 - Las matrices no admiten unidades.
 - Si el sistema es indeterminado, `gauss` da la solución general con parámetros t₁, t₂…; si es incompatible, lo dice.
 
-### Estadística y ajustes
+### Cálculo
+
+| Escribe | Resultado |
+|---|---|
+| `diff(sin(x)*x, x)` | `x⋅cos(x) + sin(x)` |
+| `integrate(x^2*exp(-x), (x, 0, oo))` | `2` |
+| `primitiva(1/x)` | `log(x)` |
+| `derivada(x^3, n=2)` | `6⋅x` |
+| `limite(sin(x)/x, 0)` | `1` (`side="+"` o `"-"` para los laterales) |
+| `integral(exp(-x), 0, inf)` | `1` (si no hay primitiva, la calcula con `quad` y avisa) |
+| `trapecios(x^2, 0, 1, n=4)` | la tabla xᵢ, f(xᵢ), multiplicador y producto, comparada con `quad` |
+| `simpson([1, 2, 3], h=0.5)` | Simpson 1/3 con valores tabulados (`simpson38` para el 3/8) |
+
+Vale `inf` como extremo de una integral, igual que `oo`.
+
+### EDOs
+
+| Escribe | Resultado |
+|---|---|
+| `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")` | `y(x) = cos(2⋅x)` |
+| `rk4(x + y, 0, 1, 0.1, 0.5)` | y' = x + y con y(0) = 1, paso 0.1 hasta x = 0.5: tabla con k₁…k₄ y error |
+| `rk4_sis("y' = z, z' = -4*y", 0, [1, 0], 0.1, 1)` | sistema de EDOs: tabla con los k de cada incógnita en cada paso |
+| `rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | la pasa a sistema (y1 = y, y2 = y') y la resuelve igual |
+
+Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes.
+
+### Estadística
+
+Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, intervalos de confianza, contrastes de hipótesis y ajustes por mínimos cuadrados. Los intervalos y contrastes aceptan los datos o solo su resumen (media, s, n).
 
 | Escribe | Resultado |
 |---|---|
@@ -373,7 +394,9 @@ Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una com
 - `alt` es `'two-sided'` (o `'≠'`), `'<'` o `'>'`; `conf=0.99` cambia el nivel de confianza.
 - `columnas` acepta `,`, `;` o tabulador como separador; con `;` o tabulador, la coma decimal.
 
-### Arquitectura naval
+### Naval
+
+Hidrostática con datos tabulados, como en Teoría del Buque: flotación, volumen de carena por cuadernas o por flotaciones, e hidrostáticas completas desde la cartilla de semimangas. Cada resultado trae la tabla de multiplicadores, productos y sumas de la regla elegida (Simpson 1/3, Simpson 3/8 o trapecios). La cartilla se pega como una matriz: `[0 0.9 1.2; 0 2.4 3.0; …]`.
 
 ```
 "Cartilla: filas = cuadernas (de popa a proa), columnas = flotaciones (desde la quilla)"
@@ -392,8 +415,6 @@ r.kb                                           1.2367 m
 - `rule='simpson'` (Simpson 1/3, por defecto), `rule='3/8'` o `rule='trapecios'`. Si el número de intervalos no vale para la regla, el error dice en qué cuaderna o flotación falla.
 - x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
 - Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.
-
-> **Seguridad.** La Hoja (y `sextant calc`) rechaza `import`, `open`, `exec`, los nombres con `__` y cualquier cosa fuera de su lista de funciones. Aun así, no es un entorno aislado: está pensado para lo que escribes tú, no para evaluar texto que te pase otra persona.
 
 ---
 
@@ -671,7 +692,7 @@ También se admite la coma decimal: `2,5 bar`. En la Hoja, las unidades van entr
 ```mermaid
 flowchart TB
     U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · thermo · table · psychro"]
-    U --> TUI["<b>tui/</b><br/>pestañas: Hoja, Complejos, Sistemas, Termo, Psicro"]
+    U --> TUI["<b>tui/</b><br/>pestañas: Hoja, Termo, Psicro"]
     CLI --> EV["<b>evaluator.py</b><br/>Hoja y calc, con lista cerrada de funciones"]
     TUI --> EV
     CLI --> FMT["<b>format.py</b><br/>cómo se muestra cada resultado"]
@@ -696,7 +717,7 @@ Las ideas que guían el código:
 
 1. **Las matemáticas no se programan a mano.** Las hacen librerías probadas durante años: SymPy (simbólico), NumPy (numérico), CoolProp (propiedades termodinámicas) y Pint (unidades). Sextant es la capa de interfaz, los atajos y el formato.
 2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
-3. **Un módulo, una pestaña.** Un módulo que declara `TAB_NAME` (y `TAB_ORDER`, que fija su posición) tiene su pestaña automáticamente: la interfaz la construye a partir de las funciones, sus tipos y sus descripciones.
+3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. Termo y Psicro tienen además su propia pestaña (`TAB_NAME`), con el diagrama.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
 5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
 
@@ -707,7 +728,7 @@ src/sextant/
 ├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
 ├── solver.py           despeja la incógnita de una ecuación (sistemas en la v0.7)
 ├── format.py           salida: complejos en polar, tablas, unidades
-├── tui/                interfaz (Textual): app, tema, Hoja, formularios, Termo, Psicro y visor de gráficas
+├── tui/                interfaz (Textual): app, tema, Hoja, Termo, Psicro y visor de gráficas
 └── modules/
     ├── phasors.py      complejos y fasores
     ├── systems.py      sistemas de ecuaciones

@@ -2,6 +2,7 @@ import asyncio
 
 import pytest
 
+from textual.app import App
 from textual.widgets import Input, Static, TabbedContent, Tabs, TextArea
 
 from sextant.modules import odes, phasors
@@ -32,7 +33,7 @@ def test_tabs_exist():
         async with app.run_test():
             tabs = app.query_one(TabbedContent)
             labels = [str(tabs.get_tab(pane.id).label) for pane in tabs.query("TabPane")]
-            assert labels[:3] == ["Hoja", "Complejos", "Sistemas"]
+            assert labels == ["Hoja", "Termo", "Psicro"]
 
     run(test)
 
@@ -197,14 +198,23 @@ def test_public_functions_in_definition_order():
     assert names == ["polar", "rect", "par", "power", "roots"]
 
 
+class FormApp(App):
+    """App mínima con un solo formulario, como los que abrirá el menú Ctrl+F."""
+
+    def __init__(self, func) -> None:
+        super().__init__()
+        self.func = func
+        self.session: dict = {}
+
+    def compose(self):
+        yield FunctionForm(self.func)
+
+
 def test_var_args_form_accepts_comma_list():
     async def test():
-        app = SextantApp()
+        app = FormApp(phasors.par)
         async with app.run_test() as pilot:
-            await pilot.click("#--content-tab-phasors")
-            await pilot.pause()
-            assert app.query_one(TabbedContent).active == "phasors"
-            form = next(f for f in app.query(FunctionForm) if f.func is phasors.par)
+            form = app.query_one(FunctionForm)
             form.query_one(Input).value = "10, 10"
             form.calculate()
             await pilot.pause()
@@ -216,11 +226,9 @@ def test_var_args_form_accepts_comma_list():
 
 def test_str_params_take_raw_text():
     async def test():
-        app = SextantApp()
+        app = FormApp(odes.solve_ode)
         async with app.run_test() as pilot:
-            await pilot.click("#--content-tab-odes")
-            await pilot.pause()
-            form = next(f for f in app.query(FunctionForm) if f.func is odes.solve_ode)
+            form = app.query_one(FunctionForm)
             eq, ics = form.query(Input)
             eq.value = "y'' + 4*y = 0"
             ics.value = '"y(0)=1, y\'(0)=0"'
@@ -240,14 +248,14 @@ def test_keyboard_tab_navigation():
             await pilot.press("escape")
             assert isinstance(app.focused, Tabs)
             await pilot.press("2")
-            assert tabs.active == "phasors"
+            assert tabs.active == "thermo"
             await pilot.press("right")
-            assert tabs.active == "systems"
+            assert tabs.active == "psychro"
             await pilot.press("1", "enter")
             assert tabs.active == "hoja"
             assert app.focused is app.query_one(TextArea)
             await pilot.press("escape", "3", "down")
-            assert tabs.active == "systems"
+            assert tabs.active == "psychro"
             assert isinstance(app.focused, Input)
 
     run(test)
@@ -267,7 +275,7 @@ def test_numbers_in_inputs_do_not_switch_tabs():
 # --- Pestaña Termo ---
 
 async def open_thermo(pilot, app):
-    await pilot.press("escape", "4", "enter")
+    await pilot.press("escape", "2", "enter")
     await pilot.pause()
     assert app.query_one(TabbedContent).active == "thermo"
 
@@ -397,7 +405,7 @@ def test_psychro_tab_states_process_and_send_to_sheet():
     async def test():
         app = SextantApp()
         async with app.run_test(size=(160, 45)) as pilot:
-            await pilot.press("escape", "5", "enter")
+            await pilot.press("escape", "3", "enter")
             await pilot.pause()
             assert app.query_one(TabbedContent).active == "psychro"
             tab = app.query_one("PsychroTab")
@@ -474,6 +482,29 @@ def test_every_tab_module_declares_a_unique_tab_order():
     assert orders == sorted(orders) and len(set(orders)) == len(orders)
 
 
+def test_every_calculation_module_declares_a_menu_category():
+    """Todo módulo con funciones públicas sale en el menú Ctrl+F, tenga pestaña o no."""
+    import importlib
+    import pkgutil
+
+    import sextant.modules
+
+    # Piezas internas, no funciones para el usuario: el formato de cada módulo,
+    # las gráficas (se usan con plot(...) en la Hoja) y el registro de unidades.
+    internal = {"plot", "units"}
+    categories, orders = [], []
+    for info in pkgutil.iter_modules(sextant.modules.__path__):
+        if info.name.endswith("_format") or info.name in internal:
+            continue
+        module = importlib.import_module(f"sextant.modules.{info.name}")
+        if public_functions(module):
+            categories.append(module.CATEGORY)       # AttributeError si falta
+            orders.append(module.CATEGORY_ORDER)
+    assert set(categories) == {"Termodinámica", "Psicrometría", "Complejos", "Sistemas",
+                               "Cálculo", "EDOs", "Estadística", "Naval"}
+    assert len(set(categories)) == len(categories) and len(set(orders)) == len(orders)
+
+
 def test_tabs_follow_tab_order():
     from sextant.tui.app import discover_modules, tab_id
 
@@ -484,7 +515,7 @@ def test_tabs_follow_tab_order():
             ids = [pane.id for pane in tabs.query("TabPane")]
             labels = [str(tabs.get_tab(i).label) for i in ids]
             assert ids == ["hoja"] + [tab_id(m) for m in discover_modules()]
-            assert labels[:5] == ["Hoja", "Complejos", "Sistemas", "Termo", "Psicro"]
+            assert labels == ["Hoja", "Termo", "Psicro"]
 
     run(test)
 

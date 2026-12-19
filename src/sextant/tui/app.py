@@ -1,7 +1,7 @@
-"""Aplicación Textual: pestaña Hoja y una pestaña por cada módulo con TAB_NAME, en el orden de TAB_ORDER."""
+"""Aplicación Textual: pestaña Hoja y una pestaña por cada módulo con TAB_NAME (Termo y Psicro),
+en el orden de TAB_ORDER. Las funciones de los demás módulos se usan desde la Hoja."""
 
 import importlib
-import importlib.util
 import pkgutil
 from collections.abc import Iterable
 from functools import partial
@@ -13,7 +13,6 @@ from textual.widgets import Footer, Static, TabbedContent, TabPane, Tabs
 
 import sextant.modules
 from sextant import SIGNATURE
-from sextant.tui.module_tab import build_module_tab
 from sextant.tui.sheet_tab import SheetTab
 from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
@@ -35,11 +34,8 @@ def tab_id(module) -> str:
 
 
 def build_tab(module):
-    """La vista propia de tui/<módulo>_tab.py si existe; si no, la pestaña de formularios."""
-    name = f"sextant.tui.{tab_id(module)}_tab"
-    if importlib.util.find_spec(name) is None:
-        return build_module_tab(module)
-    return importlib.import_module(name).build_tab()
+    """La vista de la pestaña de un módulo, en tui/<módulo>_tab.py."""
+    return importlib.import_module(f"sextant.tui.{tab_id(module)}_tab").build_tab()
 
 
 def _preload_libraries() -> None:
@@ -52,7 +48,7 @@ def _preload_libraries() -> None:
 class SextantApp(App):
     """Sextant: calculadora de ingeniería.
 
-    Teclado: Esc lleva a la barra de pestañas; ahí ←/→ o 1-8 eligen pestaña
+    Teclado: Esc lleva a la barra de pestañas; ahí ←/→ o 1-3 eligen pestaña
     y Enter o ↓ entran en ella.
     """
 
@@ -66,8 +62,8 @@ class SextantApp(App):
     """
     BINDINGS = [
         Binding("escape", "focus_tabs", "Pestañas"),
-        Binding("1", "pick_tab(1)", "Elegir", key_display="1-9"),
-        *[Binding(str(n), f"pick_tab({n})", show=False) for n in range(2, 10)],
+        Binding("1", "pick_tab(1)", "Elegir", key_display="1-3"),
+        *[Binding(str(n), f"pick_tab({n})", show=False) for n in range(2, 4)],
         Binding("enter", "enter_tab", "Entrar"),
         Binding("down", "enter_tab", show=False),
         Binding("ctrl+q", "quit", "Salir"),

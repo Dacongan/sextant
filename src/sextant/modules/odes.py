@@ -24,8 +24,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sympy import Expr
 
-TAB_NAME = "EDOs"
-TAB_ORDER = 60
+CATEGORY = "EDOs"
+CATEGORY_ORDER = 60
 
 # Métodos de dsolve que dan una solución cerrada y no tardan. Los demás
 # (series de potencias, grupos de Lie...) se saltan: la tabla compara con solve_ivp.

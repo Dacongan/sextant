@@ -17,8 +17,8 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from sympy import Expr, Symbol
 
-TAB_NAME = "Cálculo"
-TAB_ORDER = 50
+CATEGORY = "Cálculo"
+CATEGORY_ORDER = 50
 
 
 def _expression(f) -> "Expr":

@@ -4,7 +4,7 @@ Uso, desde la raíz del repo y con el entorno activado:
 
     python docs/capturas.py
 
-Guarda un SVG por pestaña en docs/capturas/. Textual dibuja la interfaz tal
+Guarda los SVG en docs/capturas/ (la Hoja, Termo y Psicro). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores.
 """
 
@@ -13,9 +13,7 @@ from pathlib import Path
 
 from textual.widgets import Input, RadioButton
 
-from sextant.modules import naval, phasors, stats
 from sextant.tui.app import SextantApp
-from sextant.tui.module_tab import FunctionForm
 
 FOLDER = Path(__file__).parent / "capturas"
 SIZE = (150, 42)
@@ -85,19 +83,6 @@ async def system(pilot) -> None:
     editor.move_cursor((1, 0))    # la ecuación de los 3 MW: su bloque y la tabla abajo
 
 
-async def phasor_forms(pilot) -> None:
-    await pilot.press("escape", "2", "enter")
-    for form in pilot.app.query(FunctionForm):
-        boxes = list(form.query(Input))
-        values = {phasors.polar: ["3+4j"], phasors.rect: ["10", "-30"],
-                  phasors.par: ["10, 5j, -8j"], phasors.power: ["230", "5-2j"],
-                  phasors.roots: ["-8", "3"]}.get(form.func)
-        if values:
-            for box, text in zip(boxes, values):
-                box.value = text
-            form.calculate()
-
-
 async def thermo_water(pilot) -> None:
     tab = pilot.app.query_one("ThermoTab")
     for p1, p2 in [("P=2 bar", "x=1"), ("P=10 bar", "T=180 C"), ("P=10 bar", "T=300 C")]:
@@ -119,39 +104,12 @@ async def psychro(pilot) -> None:
         tab.calculate()
 
 
-async def stats_forms(pilot) -> None:
-    for form in pilot.app.query(FunctionForm):
-        if form.func is stats.fit_linear:
-            form.query_one(Input).value = "[1 2.1; 2 3.9; 3 6.2; 4 7.8; 5 9.9]"
-            form.calculate()
-            await pilot.pause(0.3)
-            form.scroll_visible(animate=False, top=True)
-
-
-# Cartilla de semimangas de un casco pequeño: 5 cuadernas (h = 10 m) × 3 flotaciones (h = 1 m).
-OFFSETS = "[0 0.9 1.2; 0 2.4 3.0; 0 3.0 3.6; 0 2.6 3.2; 0 1.0 1.4]"
-
-
-async def naval_forms(pilot) -> None:
-    for form in pilot.app.query(FunctionForm):
-        if form.func is naval.hydrostatics:
-            boxes = list(form.query(Input))
-            for box, text in zip(boxes, [OFFSETS, "10", "1"]):
-                box.value = text
-            form.calculate()
-            await pilot.pause(0.3)
-            form.scroll_visible(animate=False, top=True)
-
-
 CAPTURES = [
     ("hoja", "hoja", sheet),
     ("sistemas", "hoja", system),
-    ("complejos", "hoja", phasor_forms),
     ("termo", "thermo", thermo_water),
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),
-    ("estadistica", "stats", stats_forms),
-    ("naval", "naval", naval_forms),
 ]
 
 
