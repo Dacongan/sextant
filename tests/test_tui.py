@@ -440,10 +440,12 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
             tab.calculate()   # otro fluido: no entra en el diagrama del agua
             tab.show(tab.history[0])
             app.query_one("ThermoTab DataTable", DataTable).focus()
+            await pilot.pause()   # el foco se aplica en diferido: sin esto, la «e» puede llegar antes
             await pilot.press("e")
             await pilot.pause()
             screen = app.screen
-            assert isinstance(screen, PlotScreen)
+            assert isinstance(screen, PlotScreen), (
+                f"foco: {app.focused}; mensaje: {tab.query_one('#message').render()}")
             assert len(screen.plot.series[-1].xs) == 2 and "Water" in screen.plot.title
             box = screen.query_one(Input)
             assert box.has_focus and box.value == "ts.pdf"
