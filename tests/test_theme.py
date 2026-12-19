@@ -75,20 +75,20 @@ def test_plot_colors_converts_the_series():
 def test_config_missing_broken_or_unknown(isolated_config):
     assert theme.load_theme() is None
     isolated_config.parent.mkdir(parents=True)
-    isolated_config.write_text("{esto no es json")
+    isolated_config.write_text("{esto no es json", encoding="utf-8")
     assert theme.load_theme() is None
-    isolated_config.write_text('["ansi-dark"]')
+    isolated_config.write_text('["ansi-dark"]', encoding="utf-8")
     assert theme.load_theme() is None
-    isolated_config.write_text('{"theme": "no-existe"}')
+    isolated_config.write_text('{"theme": "no-existe"}', encoding="utf-8")
     assert theme.load_theme() is None
 
 
 def test_save_and_load_keeps_other_keys(isolated_config):
     theme.save_theme("ansi-dark")
     assert theme.load_theme() == "ansi-dark"
-    isolated_config.write_text('{"theme": "sextant", "otra": 1}')
+    isolated_config.write_text('{"theme": "sextant", "otra": 1}', encoding="utf-8")
     theme.save_theme("gruvbox")
-    assert json.loads(isolated_config.read_text()) == {"theme": "gruvbox", "otra": 1}
+    assert json.loads(isolated_config.read_text(encoding="utf-8")) == {"theme": "gruvbox", "otra": 1}
 
 
 # --- CLI ---
@@ -187,7 +187,7 @@ def test_export_keeps_white_background_with_any_theme(tmp_path):
             box.value = str(tmp_path / "g.svg")
             await pilot.press("enter")
             await pilot.pause()
-        svg = (tmp_path / "g.svg").read_text()
+        svg = (tmp_path / "g.svg").read_text(encoding="utf-8")
         assert "fill: #ffffff" in svg
 
     run(test)

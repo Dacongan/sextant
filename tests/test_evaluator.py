@@ -301,7 +301,7 @@ def test_fit_shortcuts(tmp_path):
     assert calc("grafica_ajuste(f)", session).dim == 2
     f = calc("ajuste('a*exp(b*x)', [1, 2, 3], [2.7, 7.4, 20.1], p0=[1, 1])")
     assert f.params[1][1] == pytest.approx(1.0, abs=0.01)
-    (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n")
+    (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n", encoding="utf-8")
     d = calc(f"columnas('{tmp_path / 'd.csv'}')")
     assert d.T == [20.1, 25.9, 32.2, 37.8]
 
