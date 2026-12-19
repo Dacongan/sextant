@@ -469,3 +469,9 @@ def test_block_unknown_comes_out_in_the_unit_of_its_guess():
                                 "P1 = 10 [bar]\nT2 ~ 200 [C]")
     assert f"{session['T2'].units:~P}" == "°C"
     assert session["T2"].magnitude == pytest.approx(300, abs=0.1)
+
+
+def test_line_names_with_a_windows_path():
+    from sextant.sheet import line_names
+
+    assert line_names(r"r1 = plot(f, (x, 0, 1), file='C:\Users\yo\f.pdf')") == ("r1", {"plot", "f", "x"})

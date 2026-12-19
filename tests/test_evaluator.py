@@ -190,6 +190,12 @@ def test_ode_system_shortcuts():
     assert [s.label for s in p.series][:2] == ["RK4 · y", "RK4 · z"]
 
 
+def test_quoted_text_keeps_backslashes():
+    """Rutas de Windows entre comillas: sin escapes, como en EES."""
+    assert calc(r"'C:\Users\nuevo\g.pdf'") == r"C:\Users\nuevo\g.pdf"
+    assert calc(r'"a\tb"') == r"a\tb"
+
+
 def test_plot_shortcut(tmp_path):
     p = calc("plot(sin(x), (x, 0, 2*pi))")
     assert p.dim == 2 and p.series[0].label == "sin(x)"
@@ -301,7 +307,7 @@ def test_fit_shortcuts(tmp_path):
     assert calc("grafica_ajuste(f)", session).dim == 2
     f = calc("ajuste('a*exp(b*x)', [1, 2, 3], [2.7, 7.4, 20.1], p0=[1, 1])")
     assert f.params[1][1] == pytest.approx(1.0, abs=0.01)
-    (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n")
+    (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n", encoding="utf-8")
     d = calc(f"columnas('{tmp_path / 'd.csv'}')")
     assert d.T == [20.1, 25.9, 32.2, 37.8]
 

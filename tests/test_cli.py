@@ -114,6 +114,15 @@ def test_version_shows_author():
     assert AUTHOR in runner.invoke(app, ["--help"]).output
 
 
+def test_readme_badge_shows_the_current_version():
+    from pathlib import Path
+
+    from sextant import __version__
+
+    readme = Path(__file__).parent.parent / "README.md"
+    assert f'alt="Versión {__version__}"' in readme.read_text(encoding="utf-8")
+
+
 def test_calc_plot_as_text():
     result = runner.invoke(app, ["calc", "plot(-x**2, (x, -1, 1))"])
     assert result.exit_code == 0 and "-x**2" in result.output

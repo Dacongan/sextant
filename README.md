@@ -9,7 +9,8 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 0.3.0" src="https://img.shields.io/badge/versi%C3%B3n-0.3.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 0.8.0" src="https://img.shields.io/badge/versi%C3%B3n-0.8.0-ffb000?style=flat-square&labelColor=000000">
+  <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <img alt="Solo terminal" src="https://img.shields.io/badge/solo-terminal-5f6f5f?style=flat-square&labelColor=000000">
 </p>
 
@@ -89,7 +90,7 @@ pipx install git+https://github.com/Dacongan/sextant
 | desinstalar | `pipx uninstall sextant` |
 | ver la versión | `sextant --version` |
 
-No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. Está probado en macOS; al ser Python puro con dependencias que tienen versiones para Linux y Windows, debería funcionar igual en cualquier terminal moderna.
+No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. Los tests se ejecutan en cada cambio en Linux, macOS y Windows, con Python 3.11 y 3.14. En Windows, las rutas entre comillas se escriben tal cual: `file='C:\Users\yo\ts.pdf'`.
 
 ---
 

@@ -322,7 +322,7 @@ def test_fit_plot_series_and_export(tmp_path):
 
 def test_read_columns_comma(tmp_path):
     path = tmp_path / "datos.csv"
-    path.write_text("x,y\n1,2.5\n2,4.5\n3,6.5\n")
+    path.write_text("x,y\n1,2.5\n2,4.5\n3,6.5\n", encoding="utf-8")
     d = st.read_columns(str(path))
     assert d.x == [1, 2, 3] and d.y == [2.5, 4.5, 6.5] and d.c1 == d.y
     assert st.fit_linear(d.x, d.y).params[0][1] == pytest.approx(2)
@@ -339,11 +339,11 @@ def test_read_columns_semicolon_decimal_comma_and_headers(tmp_path):
 
 def test_read_columns_without_header_and_errors(tmp_path):
     path = tmp_path / "sin.csv"
-    path.write_text("1\t10\n2\t20\n")
+    path.write_text("1\t10\n2\t20\n", encoding="utf-8")
     d = st.read_columns(str(path))
     assert d.c0 == [1, 2] and d.c1 == [10, 20]
     bad = tmp_path / "mal.csv"
-    bad.write_text("x,y\n1,2\n2,hola\n")
+    bad.write_text("x,y\n1,2\n2,hola\n", encoding="utf-8")
     with pytest.raises(ValueError, match="Fila 3, columna 2"):
         st.read_columns(str(bad))
     with pytest.raises(ValueError, match="No existe"):
