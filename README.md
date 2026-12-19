@@ -28,8 +28,6 @@ Sextant is a calculator for engineering work in the terminal: quick lookups (the
 
 Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation window: you write equations with units in any order and it solves them as a system. The table lists what each program has and what it lacks.
 
-<!-- REVISAR antes de fusionar: comprobar cada fila de la columna EES. -->
-
 | | Sextant | EES |
 |---|:---:|:---:|
 | Equations in any order, solved by blocks | Yes | Yes |

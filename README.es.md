@@ -26,8 +26,6 @@ Sextant es una calculadora para el trabajo de ingeniería en la terminal: consul
 
 La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchartsoftware.com/ees/): escribes ecuaciones con unidades en cualquier orden y las resuelve como un sistema. La tabla recoge lo que tiene cada programa y lo que le falta.
 
-<!-- REVISAR antes de fusionar: comprobar cada fila de la columna EES. -->
-
 | | Sextant | EES |
 |---|:---:|:---:|
 | Ecuaciones en cualquier orden, resueltas por bloques | Sí | Sí |
