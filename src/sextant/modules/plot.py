@@ -22,6 +22,9 @@ y Psicro) preparen sus series y usen este mismo exportador:
 
 from types import SimpleNamespace
 
+CATEGORY = "Gráficas"     # categoría del menú de funciones (Ctrl+F en la Hoja)
+CATEGORY_ORDER = 90
+
 VIEW = (30.0, -60.0)       # vista 3D clásica de matplotlib: elevación y azimut
 RANGE = (-10.0, 10.0)      # rango por defecto si no se da (x, a, b)
 POINTS_2D = 400            # puntos de cada curva

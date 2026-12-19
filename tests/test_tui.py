@@ -489,9 +489,9 @@ def test_every_calculation_module_declares_a_menu_category():
 
     import sextant.modules
 
-    # Piezas internas, no funciones para el usuario: el formato de cada módulo,
-    # las gráficas (se usan con plot(...) en la Hoja) y el registro de unidades.
-    internal = {"plot", "units"}
+    # Piezas internas, no funciones para el usuario: el formato de cada módulo
+    # y el registro de unidades.
+    internal = {"units"}
     categories, orders = [], []
     for info in pkgutil.iter_modules(sextant.modules.__path__):
         if info.name.endswith("_format") or info.name in internal:
@@ -501,7 +501,7 @@ def test_every_calculation_module_declares_a_menu_category():
             categories.append(module.CATEGORY)       # AttributeError si falta
             orders.append(module.CATEGORY_ORDER)
     assert set(categories) == {"Termodinámica", "Psicrometría", "Complejos", "Sistemas",
-                               "Cálculo", "EDOs", "Estadística", "Naval"}
+                               "Cálculo", "EDOs", "Estadística", "Naval", "Gráficas"}
     assert len(set(categories)) == len(categories) and len(set(orders)) == len(orders)
 
 
