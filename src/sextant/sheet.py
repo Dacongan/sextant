@@ -23,7 +23,7 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 from sextant import __version__
-from sextant.evaluator import evaluate, matrices, reserved_names
+from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
 from sextant.format import short_result
 from sextant.modules.units import parse_unit
 from sextant.solver import (
@@ -159,7 +159,7 @@ def replace_units(code: str, whole: bool = True) -> str:
 def line_names(code: str) -> tuple[str | None, set[str]]:
     """'W = m*(h1 - h2)' → ('W', {'m', 'h1', 'h2'}). Sin asignación, target es None."""
     try:
-        tree = ast.parse(matrices(code.replace("^", "**")))
+        tree = ast.parse(raw_strings(matrices(code.replace("^", "**"))))
     except (SyntaxError, ValueError):
         return None, set()
     target = None

@@ -14,7 +14,9 @@ Hay dos caminos:
 import ast
 import cmath
 import math
+import io
 import re
+import tokenize
 
 from sextant.format import is_quantity, is_sympy
 from sextant.modules import (calculus, naval, odes, phasors, plot, psychro, stats, systems, thermo,
@@ -213,6 +215,22 @@ def matrix(rows: list[list]):
     return sp.Matrix(rows)
 
 
+def raw_strings(text: str) -> str:
+    """Lee los textos entre comillas tal cual, sin escapes: file='C:\\Users\\yo\\g.pdf' vale en Windows."""
+    try:
+        tokens = list(tokenize.generate_tokens(io.StringIO(text).readline))
+    except (tokenize.TokenError, SyntaxError):
+        return text   # comillas sin cerrar: ast.parse dará el error
+    starts = [0]
+    for line in text.splitlines(keepends=True):
+        starts.append(starts[-1] + len(line))
+    for token in reversed(tokens):
+        if token.type == tokenize.STRING and token.string[0] in "'\"":
+            at = starts[token.start[0] - 1] + token.start[1]
+            text = text[:at] + "r" + text[at:]
+    return text
+
+
 def matrices(text: str) -> str:
     """Traduce las matrices al estilo MATLAB: '[1 2; 3 4]' → 'matrix([[1, 2], [3, 4]])'.
 
@@ -340,7 +358,7 @@ def evaluate(expr: str, session: dict) -> object:
         raise ValueError("Expresión vacía")
     if FORBIDDEN.search(text):
         raise ValueError("Expresión no permitida")
-    text = matrices(text)
+    text = raw_strings(matrices(text))
 
     try:
         tree = ast.parse(text, mode="exec")

@@ -190,6 +190,12 @@ def test_ode_system_shortcuts():
     assert [s.label for s in p.series][:2] == ["RK4 · y", "RK4 · z"]
 
 
+def test_quoted_text_keeps_backslashes():
+    """Rutas de Windows entre comillas: sin escapes, como en EES."""
+    assert calc(r"'C:\Users\nuevo\g.pdf'") == r"C:\Users\nuevo\g.pdf"
+    assert calc(r'"a\tb"') == r"a\tb"
+
+
 def test_plot_shortcut(tmp_path):
     p = calc("plot(sin(x), (x, 0, 2*pi))")
     assert p.dim == 2 and p.series[0].label == "sin(x)"
