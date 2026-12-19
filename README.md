@@ -90,7 +90,7 @@ pipx install git+https://github.com/Dacongan/sextant
 | desinstalar | `pipx uninstall sextant` |
 | ver la versión | `sextant --version` |
 
-No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. Está probado en macOS; al ser Python puro con dependencias que tienen versiones para Linux y Windows, debería funcionar igual en cualquier terminal moderna.
+No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. Los tests se ejecutan en cada cambio en Linux, macOS y Windows, con Python 3.11 y 3.14. En Windows, las rutas entre comillas se escriben tal cual: `file='C:\Users\yo\ts.pdf'`.
 
 ---
 
