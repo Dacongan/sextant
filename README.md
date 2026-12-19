@@ -131,6 +131,12 @@ Es un editor de varias líneas, como en EES: cada línea se calcula sola y su re
 
 Con `Ctrl+R` (o `F2`), la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](#sistemas-de-ecuaciones-ctrlr).
 
+<img src="docs/capturas/menu.svg" alt="Menú de funciones abierto con Ctrl+F sobre la Hoja: a la izquierda las categorías, en el centro las funciones de Termodinámica y a la derecha el formulario de estado, con la sustancia, la propiedad que se calcula, dos datos con su unidad y la vista previa de la entalpía" width="100%">
+
+Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval y Gráficas), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termo y Psicro tienen un formulario propio: sustancia, propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
+
+Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abajo sus argumentos: `ajuste_l` + `Tab` → `ajuste_lineal(`.
+
 ### Termo
 
 <img src="docs/capturas/termo-r134a.svg" alt="Pestaña Termo con R134a saturado a −10 °C en el diagrama p-h: campana, isoterma, líquido y vapor saturados en ámbar y la tabla con columnas f, g y fg" width="100%">
@@ -161,6 +167,8 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
+| `Ctrl+F` (en la Hoja) | menú de funciones: elige una, rellena su formulario y `Enter` la escribe en la Hoja |
+| `Tab` (en la Hoja, tras el principio de un nombre) | completa el nombre de la función y enseña sus argumentos |
 | `Esc` | va a la barra de pestañas |
 | `←` / `→` o `1`–`3` (en la barra) | cambia de pestaña |
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
@@ -273,7 +281,7 @@ flowchart LR
 
 ## Funciones de la Hoja
 
-Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja (o en `sextant calc "…"`). Aquí van por categorías.
+Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja (o en `sextant calc "…"`). Aquí van por categorías, las mismas del menú `Ctrl+F`, que las escribe por ti.
 
 ### Termodinámica
 
@@ -717,7 +725,7 @@ Las ideas que guían el código:
 
 1. **Las matemáticas no se programan a mano.** Las hacen librerías probadas durante años: SymPy (simbólico), NumPy (numérico), CoolProp (propiedades termodinámicas) y Pint (unidades). Sextant es la capa de interfaz, los atajos y el formato.
 2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
-3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. Termo y Psicro tienen además su propia pestaña (`TAB_NAME`), con el diagrama.
+3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Termo y Psicro tienen además su propia pestaña (`TAB_NAME`), con el diagrama.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
 5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
 
@@ -726,6 +734,7 @@ src/sextant/
 ├── cli.py              línea de comandos (Typer)
 ├── evaluator.py        expresiones: modo rápido o simbólico y atajos
 ├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
+├── menu.py             menú de funciones (Ctrl+F) y autocompletado con Tab
 ├── solver.py           despeja la incógnita de una ecuación (sistemas en la v0.7)
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── tui/                interfaz (Textual): app, tema, Hoja, Termo, Psicro y visor de gráficas
