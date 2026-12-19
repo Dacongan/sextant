@@ -95,6 +95,22 @@ def test_sheet_warns_on_newer_format_at_start(tmp_path):
     run(test)
 
 
+def test_sheet_does_not_crash_on_a_non_utf8_file_at_start(tmp_path):
+    async def test():
+        path = tmp_path / "latin1.sx"
+        path.write_bytes("T = 20 [°C]\n".encode("latin-1"))
+        app = SextantApp(path=str(path))
+        async with app.run_test(size=(120, 40)) as pilot:
+            await settle(pilot, app)
+            tab = app.query_one("SheetTab")
+            assert app.query_one(TextArea).text == ""
+            assert "No se pudo abrir" in str(app.query_one("#sheet-status").render())
+            assert tab.path is None   # guardar pide un nombre y no pisa el archivo
+        assert path.read_bytes() == "T = 20 [°C]\n".encode("latin-1")
+
+    run(test)
+
+
 def test_sheet_save_and_open(tmp_path):
     async def test():
         path = tmp_path / "nueva.sx"

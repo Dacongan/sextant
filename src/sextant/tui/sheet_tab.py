@@ -30,6 +30,8 @@ WORD = re.compile(r"[A-Za-z_]\w*$")   # nombre que se está escribiendo, antes d
 
 NO_MATCH = "Ninguna función empieza por {}"
 MATCHES = "Tab: {}"
+OPEN_FAILED = "No se pudo abrir: {}"
+SAVE_FAILED = "No se pudo guardar: {}"
 
 HELP = (
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
@@ -73,10 +75,16 @@ class SheetTab(Vertical):
         super().__init__()
         self.path = Path(path) if path else None
         self.saved_text = ""      # texto del archivo, para saber si hay cambios
-        self.warning = None       # aviso de formato más nuevo de la hoja abierta al arrancar
+        self.start_status = None  # (texto, papel) que se enseña al arrancar
         if self.path is not None and self.path.exists():
-            self.saved_text, version = read_sheet(self.path)
-            self.warning = newer_format_warning(version)
+            try:
+                self.saved_text, version = read_sheet(self.path)
+            except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
+                self.start_status = (OPEN_FAILED.format(error), "error")
+                self.path = None   # Ctrl+S pide un nombre: no se pisa el archivo que no se pudo leer
+            else:
+                warning = newer_format_warning(version)
+                self.start_status = (warning, "active") if warning else None
         self.results: list = []   # un LineResult por línea, de la última pasada
         self.cache: dict = {}     # caché de evaluate_sheet
         self.report = None        # informe de la última resolución (Ctrl+R); None al editar
@@ -103,8 +111,8 @@ class SheetTab(Vertical):
         self.watch(self.editor, "scroll_y", lambda _: self.show_results(), init=False)
         self.app.theme_changed_signal.subscribe(self, lambda _: self.repaint())
         self.repaint()
-        if self.warning:
-            self.show_status(self.warning, "active")
+        if self.start_status:
+            self.show_status(*self.start_status)
         if self.saved_text:
             self.recalculate()
 
@@ -410,7 +418,7 @@ class SheetTab(Vertical):
         try:
             self.path = write_sheet(path, text)
         except OSError as error:
-            self.show_status(f"No se pudo guardar: {error}", "error")
+            self.show_status(SAVE_FAILED.format(error), "error")
             return
         self.saved_text = text
         self.close_box()
@@ -420,7 +428,7 @@ class SheetTab(Vertical):
         try:
             text, version = read_sheet(path)
         except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
-            self.show_status(f"No se pudo abrir: {error}", "error")
+            self.show_status(OPEN_FAILED.format(error), "error")
             return
         self.path, self.saved_text = Path(path), text
         warning = newer_format_warning(version)
