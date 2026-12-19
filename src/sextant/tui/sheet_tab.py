@@ -6,6 +6,7 @@ ecuaciones y debajo sale la tabla de la solución. Toda la lógica (comentarios,
 dependencias, sistemas, archivos .sx) está en sheet.py; aquí solo se edita y se muestra.
 """
 
+import re
 from functools import partial
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from textual.widgets import Input, Static, TextArea
 from textual.worker import get_current_worker
 
 from sextant.format import format_result, is_plot, short_result
+from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, read_sheet,
     solution_rows, solution_summary, solve_sheet, write_sheet,
@@ -24,6 +26,10 @@ from sextant.sheet import (
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de recalcular
+WORD = re.compile(r"[A-Za-z_]\w*$")   # nombre que se está escribiendo, antes del cursor
+
+NO_MATCH = "Ninguna función empieza por {}"
+MATCHES = "Tab: {}"
 
 HELP = (
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
@@ -59,6 +65,7 @@ class SheetTab(Vertical):
         Binding("ctrl+o", "ask('open')", "Abrir"),
         Binding("ctrl+g", "plot", "Gráfica"),
         Binding("ctrl+f", "functions", "Funciones"),
+        Binding("tab", "complete", show=False),
         Binding("escape", "cancel", show=False),
     ]
 
@@ -74,6 +81,7 @@ class SheetTab(Vertical):
         self.generation = 0       # número de la última pasada pedida
         self.timer = None
         self.asking = ""          # "save" u "open" mientras se pide un archivo
+        self.hint = ""            # aviso que se enseña tras el próximo cambio del texto
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="sheet-main"):
@@ -105,7 +113,8 @@ class SheetTab(Vertical):
     # --- Recalcular ---
 
     def on_text_area_changed(self, event: TextArea.Changed) -> None:
-        self.show_status()
+        self.show_status(self.hint, "active")
+        self.hint = ""
         if self.timer is not None:
             self.timer.stop()
         self.timer = self.set_timer(DELAY, self.recalculate)
@@ -288,7 +297,40 @@ class SheetTab(Vertical):
         self.editor.insert(line, self.editor.document.end)
         return name
 
-    # --- Menú de funciones (Ctrl+F) ---
+    # --- Autocompletado (Tab) y menú de funciones (Ctrl+F) ---
+
+    def action_complete(self) -> None:
+        """Tab: completa el nombre de función que se está escribiendo y enseña su firma.
+
+        Si hay varias que empiezan igual, completa lo común y las enseña todas.
+        Sin nada que completar, Tab pasa a lo siguiente, como siempre.
+        """
+        editor = self.editor
+        if self.app.focused is not editor or not editor.selection.is_empty:
+            self.screen.focus_next()
+            return
+        row, column = editor.cursor_location
+        before = editor.document.get_line(row)[:column]
+        word = WORD.search(before)
+        if word is None or before[:word.start()].endswith("."):   # e1.h es un atributo
+            self.screen.focus_next()
+            return
+        names = completions(word.group())
+        if not names:
+            self.show_status(NO_MATCH.format(word.group()), "error")
+            return
+        rest = common_prefix(names)[len(word.group()):]
+        if len(names) == 1:
+            rest += "("
+            message = signature_hint(names[0])
+        else:
+            message = MATCHES.format(" · ".join(names))
+        if rest:
+            self.hint = message
+            editor.insert(rest)
+        else:
+            self.show_status(message, "active")
+
 
     def action_functions(self) -> None:
         from sextant.tui.function_menu import FunctionMenu

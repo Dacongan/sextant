@@ -811,3 +811,31 @@ def test_ctrl_f_psychro_form():
             assert app.query_one(TextArea).text == "W1 = aire(T=25 [C], HR=50, altitude=1500 [m]).W"
 
     run(test)
+
+
+def test_tab_completes_function_names_with_signature_hint():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            await pilot.pause()
+            await pilot.press(*"r = ajuste_l", "tab")
+            await pilot.pause()
+            assert editor.text == "r = ajuste_lineal("
+            status = str(app.query_one("#sheet-status", Static).render())
+            assert "ajuste_lineal(" in status
+            # Varias: completa lo común y las enseña.
+            editor.load_text("rk")
+            editor.move_cursor((0, 2))
+            await pilot.press("tab")
+            await pilot.pause()
+            assert editor.text == "rk"
+            assert "rk2 · rk4 · rk4_sis" in str(app.query_one("#sheet-status", Static).render())
+            # Un atributo (e1.h) no se completa, y sin nombre Tab sale del editor.
+            editor.load_text("e1.h")
+            editor.move_cursor((0, 4))
+            await pilot.press("tab")
+            await pilot.pause()
+            assert editor.text == "e1.h" and app.focused is not editor
+
+    run(test)
