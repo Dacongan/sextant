@@ -1,0 +1,144 @@
+# Funciones de la Hoja
+
+Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja (o en `sextant calc "…"`). Aquí van por categorías, las mismas del menú `Ctrl+F`, que las escribe por ti.
+
+## Termodinámica
+
+`estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pestaña Termo.
+
+## Psicrometría
+
+`aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](psicrometria.md#procesos). Para verlos en la carta, la pestaña Psicro.
+
+## Complejos
+
+| Escribe | Resultado |
+|---|---|
+| `pol(3+4j)` | `(5, 53.13)`: módulo y ángulo en grados |
+| `rect(10, -30)` | `8.6603 - 5j  =  10.000 ∠ -30.00°` |
+| `par(10, 5j, -8j)` | `6.4 + 4.8j  =  8.0000 ∠ 36.87°` (impedancias en paralelo) |
+| `power(230, 5-2j)` | `1150 + 460j  =  1238.6 ∠ 21.80°` (S = V·I*, fasores eficaces) |
+| `roots(-8, 3)` | las 3 raíces cúbicas de −8 |
+
+- `conj` (conjugado), `re` e `im` (parte real e imaginaria).
+- Los ángulos de `pol` y `rect` van en **grados**.
+
+### Electricidad
+
+Las unidades eléctricas van entre corchetes como las demás, y los complejos pueden llevar unidad:
+
+```
+U = rect(230, 30) [V]          → (199.19 + 115j  =  230.00 ∠ 30.00°) V
+Z = (3 + 4j) [ohm]             → (3 + 4j  =  5.0000 ∠ 53.13°) Ω
+I = U/Z                        → (42.302 - 18.07j  =  46.000 ∠ -23.13°) A
+S = U*conj(I)                  → (6.348 + 8.464j  =  10.580 ∠ 53.13°) kVA
+P = re(S) [kW]                 → 6.348 kW
+Q = im(S) [kVAr]               → 8.464 kVAr
+f = 50 [Hz]
+C = 100 [uF]                   → 100 µF
+Xc = 1/(2*pi*f*C)              → 31.831 Ω
+L = 10 [mH]
+XL = 2*pi*f*L                  → 3.1416 Ω
+```
+
+- **Unidades:** `[V] [kV] [A] [mA] [ohm] [Ω] [kΩ] [S] [mS] [F] [mF] [uF] [µF] [nF] [pF] [H] [mH] [C]`… y para la potencia `[W] [kW] [VA] [kVA] [VAr] [kVAr]` (también `[var]`, `[kvar]`). `[C]` sola es °C; el culombio se escribe `[A·s]` o `[coulomb]`.
+- **Simplificación:** un resultado que mezcla unidades eléctricas sale en su unidad con nombre y con prefijo: `V/Ω` → A, `Hz·mH` → Ω, `1/Ω` → S, `V·A` → kVA. Solo cambia cómo se ve. Si pones tú la unidad (`I [mA]`), se respeta.
+- **W, VA y VAr** son la misma magnitud para Pint: no avisa si sumas P con Q. `U*conj(I)` sale en VA; la parte real y la imaginaria se pasan a W y VAr con un corchete al final, como arriba.
+- **Ojo con el corchete al final:** `q = C*230 [V]` pide pasar `C*230` a voltios (error). Escribe `q = C*(230 [V])` o define antes `U = 230 [V]`.
+
+## Sistemas
+
+| Escribe | Resultado |
+|---|---|
+| `linear([[2,1],[1,-1]], [3,0])` | `[1, 1]` (sistema A·x = b; admite complejos) |
+| `solve([x+y-3, x-y-1], [x, y])` | `{x: 2, y: 1}` |
+| `nsolve(cos(x)-x, x, 1)` | solución numérica desde x = 1 |
+
+### Matrices
+
+Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una coma separan elementos.
+
+| Escribe | Resultado |
+|---|---|
+| `A = [2 1 -1; -3 -1 2; -2 1 2]` | matriz 3×3, con fracciones exactas |
+| `gauss(A, [8; -11; -3])` | `x = (2, 3, -1)`: operaciones de filas paso a paso hasta la forma escalonada reducida, rangos (Rouché-Frobenius) y comparación con NumPy |
+| `gauss(A)` | solo la forma escalonada reducida |
+| `det(A)`, `inv(A)`, `rango(A)` | determinante, inversa y rango |
+| `autovalores([2 1; 1 2])` | tabla de autovalores, multiplicidad y autovectores |
+| `A*B`, `A.T`, `A[0, 1]` | producto de matrices, traspuesta y elemento (los índices empiezan en 0) |
+
+- `[1 -2]` son dos elementos y `[1 - 2]` uno, como en MATLAB. Un corchete solo con comas (`[1, 2, 3]`) sigue siendo una lista.
+- Las matrices no admiten unidades.
+- Si el sistema es indeterminado, `gauss` da la solución general con parámetros t₁, t₂…; si es incompatible, lo dice.
+
+## Cálculo
+
+| Escribe | Resultado |
+|---|---|
+| `diff(sin(x)*x, x)` | `x⋅cos(x) + sin(x)` |
+| `integrate(x^2*exp(-x), (x, 0, oo))` | `2` |
+| `primitiva(1/x)` | `log(x)` |
+| `derivada(x^3, n=2)` | `6⋅x` |
+| `limite(sin(x)/x, 0)` | `1` (`side="+"` o `"-"` para los laterales) |
+| `integral(exp(-x), 0, inf)` | `1` (si no hay primitiva, la calcula con `quad` y avisa) |
+| `trapecios(x^2, 0, 1, n=4)` | la tabla xᵢ, f(xᵢ), multiplicador y producto, comparada con `quad` |
+| `simpson([1, 2, 3], h=0.5)` | Simpson 1/3 con valores tabulados (`simpson38` para el 3/8) |
+
+Vale `inf` como extremo de una integral, igual que `oo`.
+
+## EDOs
+
+| Escribe | Resultado |
+|---|---|
+| `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")` | `y(x) = cos(2⋅x)` |
+| `rk4(x + y, 0, 1, 0.1, 0.5)` | y' = x + y con y(0) = 1, paso 0.1 hasta x = 0.5: tabla con k₁…k₄ y error |
+| `rk4_sis("y' = z, z' = -4*y", 0, [1, 0], 0.1, 1)` | sistema de EDOs: tabla con los k de cada incógnita en cada paso |
+| `rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | la pasa a sistema (y1 = y, y2 = y') y la resuelve igual |
+
+Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes.
+
+## Estadística
+
+Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, intervalos de confianza, contrastes de hipótesis y ajustes por mínimos cuadrados. Los intervalos y contrastes aceptan los datos o solo su resumen (media, s, n).
+
+| Escribe | Resultado |
+|---|---|
+| `normal(1.96)` | `P(Z ≤ 1.96) = 0.975`, la cola derecha, dos colas y la densidad (`mu=`, `sigma=` para otra normal) |
+| `zq(0.975)`, `tq(0.975, 10)` | `1.96`, `2.2281`: el valor con P(X ≤ q) = p (también `chi2q` y `fq`) |
+| `t_student(2, 5)`, `chi2(3, 4)`, `f_snedecor(2, 3, 4)` | probabilidades de la t, la χ² y la F |
+| `describir([4.1, 3.9, 4.3, 4.0])` | n, media, s, s², error típico, cuartiles, mínimo y máximo |
+| `ic_media(datos)` o `ic_media(mean=4.1, s=0.2, n=10)` | intervalo de confianza de la media (z si das `sigma=`, si no t); también `ic_proporcion` e `ic_varianza` |
+| `contraste_media(datos, mu0=4, alt='>')` | estadístico, p-valor, región crítica y si se rechaza H₀ (`alpha=0.05`) |
+| `contraste_proporcion`, `contraste_varianza`, `contraste_medias`, `contraste_varianzas` | los demás contrastes (`equal_var=False` para Welch) |
+| `ajuste_lineal([1 2.1; 2 3.9; 3 6.2; 4 7.8])` | `y = 1.94*x + 0.15`, m y b ± error típico, intervalos, r y r² |
+| `ajuste_pol(x, y, degree=2)` | polinomio de mínimos cuadrados |
+| `ajuste_exp(x, y)`, `ajuste_pot(x, y)` | y = a·e^(b·x) e y = a·x^b, linealizando ln y |
+| `ajuste('a*exp(-b*x) + c', x, y, p0=[4, 1, 1])` | cualquier modelo, con `curve_fit` |
+| `grafica_ajuste(f, file='ajuste.pdf')` | puntos y curva del ajuste; `Ctrl+G` la abre en el visor |
+| `d = columnas('datos.csv')` | lee las columnas de un CSV: `d.t`, `d.T`… según la cabecera, o `d.c0`, `d.c1`… |
+
+- Los datos van como lista (`[1, 2, 3]`), fila (`[1 2 3]`) o columna (`[1; 2; 3]`). En los ajustes se puede pegar una matriz de dos columnas, x e y.
+- `alt` es `'two-sided'` (o `'≠'`), `'<'` o `'>'`; `conf=0.99` cambia el nivel de confianza.
+- `columnas` acepta `,`, `;` o tabulador como separador; con `;` o tabulador, la coma decimal.
+
+## Naval
+
+Hidrostática con datos tabulados, como en Teoría del Buque: flotación, volumen de carena por cuadernas o por flotaciones, e hidrostáticas completas desde la cartilla de semimangas. Cada resultado trae la tabla de multiplicadores, productos y sumas de la regla elegida (Simpson 1/3, Simpson 3/8 o trapecios). La cartilla se pega como una matriz: `[0 0.9 1.2; 0 2.4 3.0; …]`.
+
+```
+"Cartilla: filas = cuadernas (de popa a proa), columnas = flotaciones (desde la quilla)"
+Y = [0 0.9 1.2; 0 2.4 3.0; 0 3.0 3.6; 0 2.6 3.2; 0 1.0 1.4]
+r = hidrostaticas(Y, hx=10 [m], hz=1 [m])      ∇ = 324.89 m³, Δ = 333.01 t, KB = 1.2367 m, KM_T = 3.5407 m  (Simpson 1/3)
+r.kb                                           1.2367 m
+```
+
+| Escribe | Resultado |
+|---|---|
+| `flotacion([0 3 4 3 0], 10 [m])` | área de flotación A_F, centro de flotación XF e inercias I_T e I_L, con la tabla de Simpson |
+| `carena_cuadernas([0 8 12 9 0], 10 [m])` | volumen de carena ∇ y LCB con las áreas de las cuadernas (curva de áreas) |
+| `carena_flotaciones([0 186 231], 1 [m])` | volumen de carena ∇, KB y calado con las áreas de las flotaciones |
+| `hidrostaticas(Y, hx=10 [m], hz=1 [m])` | todo lo anterior desde la cartilla, más Δ, BM, KM y TPC (`rho=1.025` en t/m³) |
+
+- `rule='simpson'` (Simpson 1/3, por defecto), `rule='3/8'` o `rule='trapecios'`. Si el número de intervalos no vale para la regla, el error dice en qué cuaderna o flotación falla.
+- x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
+- Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.

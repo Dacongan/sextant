@@ -1,0 +1,132 @@
+# Termodinámica
+
+Las propiedades se calculan con [CoolProp](http://www.coolprop.org), con ecuaciones de estado de referencia: **240 fluidos**.
+
+| Grupo | Ejemplos |
+|---|---|
+| Agua | IAPWS-95, la formulación de referencia |
+| Refrigerantes naturales (6) | amoniaco (R717), CO₂ (R744), propano (R290), isobutano (R600a), butano, propileno |
+| Refrigerantes sintéticos (44) | R134a, R32, R1234yf, R1234ze(E), R1233zd(E), R22, R123, R245fa… |
+| Mezclas con modelo propio (4) | R404A, R407C, R410A, R507A |
+| Mezclas aproximadas (103) | R448A, R449A, R452A, R454B, R454C, R455A, R513A… |
+| Otros fluidos (82) | aire, nitrógeno, oxígeno, hidrógeno, helio, metano… |
+
+Los nombres se aceptan en mayúsculas o minúsculas, con o sin guion (`r134a`, `R-134a`), en español (`agua`, `amoniaco`, `propano`) o por su número R (`R717`). `sextant thermo --lista` los muestra todos.
+
+## Un estado: dos propiedades cualesquiera
+
+```console
+$ sextant thermo agua P=10bar T=300C
+Water · vapor sobrecalentado · referencia IAPWS
+         valor  unidad
+T          300  °C
+P           10  bar
+h       3051.6  kJ/kg
+s       7.1246  kJ/kg·K
+v      0.25799  m³/kg
+u       2793.6  kJ/kg
+x            —
+cp      2.1425  kJ/kg·K
+cv      1.6096  kJ/kg·K
+γ        1.331
+ρ       3.8762  kg/m³
+c       578.49  m/s
+μ   2.0205e-05  Pa·s
+k     0.045122  W/m·K
+Pr     0.95939
+```
+
+- **Propiedades que se pueden dar:** `T P h s u v rho x`. CoolProp no admite los pares T-u, h-u ni s-u.
+- **Fase:** sale en español: líquido comprimido, líquido saturado, mezcla saturada, vapor saturado, vapor sobrecalentado o fluido supercrítico.
+- **Dentro de la campana:** cp, cv, la velocidad del sonido y las propiedades de transporte (μ, k, Pr) no están definidas, y salen como `—`.
+
+## Saturación: una sola propiedad
+
+<details>
+<summary><b>Ver la salida de <code>sextant thermo agua P=10</code></b></summary>
+
+```console
+$ sextant thermo agua P=10
+Water · saturación · referencia IAPWS
+    líquido (f)   vapor (g)       fg  unidad
+T        179.88      179.88           °C
+P            10          10           bar
+h        762.52      2777.1   2014.6  kJ/kg
+s        2.1381       6.585    4.447  kJ/kg·K
+v     0.0011272     0.19436  0.19323  m³/kg
+u        761.39      2582.7   1821.4  kJ/kg
+ρ        887.13       5.145           kg/m³
+cp       4.4045      2.7114           kJ/kg·K
+μ    0.00015049  1.4981e-05           Pa·s
+k       0.67133    0.034812           W/m·K
+Pr      0.98733      1.1668
+σ = 0.042065 N/m
+```
+</details>
+
+Las mezclas zeotrópicas tienen **deslizamiento** (*glide*): a una misma presión, el líquido empieza a hervir (punto de burbuja) a menos temperatura de la que necesita el vapor para empezar a condensar (punto de rocío). Sextant lo muestra:
+
+```console
+$ sextant thermo R454B P=5
+R454B · saturación · referencia CoolProp por defecto · aproximado (reglas de mezcla)
+    líquido (f)   vapor (g)        fg  unidad
+T       -12.798     -11.391            °C
+...
+deslizamiento = 1.4069 K
+```
+
+## Tablas tipo Çengel
+
+Tablas con el rango y el paso que quieras (hasta 200 filas). La fila «sat» es la de saturación a esa presión; las filas por encima del punto crítico se saltan y se indican al pie.
+
+```console
+sextant table agua satT 0 100 10                    # saturación por temperatura (como la A-4)
+sextant table agua satP 1 10 1                      # saturación por presión (A-5)
+sextant table agua sobrecalentado 200 600 50 P=10   # vapor sobrecalentado (A-6)
+sextant table agua liquido 20 260 20 P=5MPa         # líquido comprimido (A-7)
+sextant tabla R134a satT -40 40 5                   # cualquier fluido (alias: tabla)
+```
+
+<details>
+<summary><b>Ver la salida de <code>sextant table R134a satT -20 10 10</code></b></summary>
+
+```console
+$ sextant table R134a satT -20 10 10
+R134a · Saturación por temperatura · referencia ASHRAE
+  T       P          vf        vg      uf     ufg      ug      hf     hfg      hg       sf      sfg       sg
+ °C     bar       m³/kg     m³/kg   kJ/kg   kJ/kg   kJ/kg   kJ/kg   kJ/kg   kJ/kg  kJ/kg·K  kJ/kg·K  kJ/kg·K
+-20  1.3273  0.00073623   0.14739  25.394  193.45  218.85  25.492  212.92  238.41  0.10464  0.84108  0.94571
+-10   2.006  0.00075351   0.09959  38.401  186.14  224.54  38.553  205.97  244.52  0.15504   0.7827  0.93774
+  0   2.928  0.00077233  0.069309   51.63  178.54  230.17  51.856   198.6  250.46  0.20439  0.72709  0.93148
+ 10  4.1461  0.00079305  0.049442  65.104  170.57  235.68  65.433  190.74  256.17  0.25286  0.67364   0.9265
+```
+</details>
+
+En las mezclas con deslizamiento, la T o la P salen en dos columnas: burbuja (f) y rocío (g).
+
+## Referencia de entalpía y entropía
+
+h y s no tienen un cero absoluto: cada tabla los mide desde un estado de referencia, y cada salida de Sextant dice cuál usa.
+
+| Referencia | Definición | Se usa en |
+|---|---|---|
+| **ASHRAE** (por defecto) | h = 0 y s = 0 en el líquido saturado a −40 °C | Çengel y tablas americanas |
+| **IIR** | h = 200 kJ/kg y s = 1 kJ/kg·K en el líquido saturado a 0 °C | apuntes europeos y diagramas de fabricantes |
+| **NBP** | h = 0 y s = 0 en el líquido saturado a 1 atm | |
+| **IAPWS** | la del agua (líquido en el punto triple) | siempre en el agua |
+
+Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con `estado('R134a', 'IIR', …)` en la Hoja. Cuando una referencia no se puede aplicar a un fluido (por ejemplo, ASHRAE en R14, cuyo punto crítico está por debajo de −40 °C), se usa la de CoolProp y se indica. Las mezclas sin modelo propio salen marcadas como «aproximado (reglas de mezcla)».
+
+## Termodinámica en la Hoja
+
+| Escribe | Resultado |
+|---|---|
+| `agua(P=10, T=300)` | la tabla del estado |
+| `h1 = agua(P=10, T=300).h` | `3051.6 kJ/kg` |
+| `h1 - sat(P=10).liquid.h` | `2289.1 kJ/kg` (las unidades se mantienen al operar) |
+| `sat('R134a', T=-10).vapor.h` | `244.52 kJ/kg` |
+| `estado('R410A', P=10 [bar], T=40 [C])` | cualquier fluido |
+| `estado('R134a', 'IIR', T=0, x=0).h` | `200 kJ/kg` (otra referencia) |
+| `tabla('agua', 'satT', 0, 100, 10)` | una tabla tipo Çengel |
+| `ans.hg[3]` | un valor de esa tabla (columna `hg`, cuarta fila) |
+| `diagrama(e1, e2, 'T-s')` | el diagrama con los estados numerados (`file='ts.pdf'` lo exporta) |
