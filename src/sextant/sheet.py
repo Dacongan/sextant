@@ -22,6 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
 
+from sextant import __version__
 from sextant.evaluator import evaluate, matrices, reserved_names
 from sextant.format import short_result
 from sextant.modules.units import parse_unit
@@ -551,16 +552,51 @@ def find_assignment(text: str, expr: str) -> str | None:
 
 
 # --- Archivos .sx ---
+#
+# Cada archivo empieza con una cabecera «// sx-format: 1 · Sextant 0.8.0». Es un
+# comentario, así que la hoja sigue valiendo si se pega en otra parte. La clave
+# «sx-format» no se traduce. Un archivo sin cabecera es de la versión 1. La
+# cabecera no llega al editor: read_sheet la quita y write_sheet la vuelve a poner.
 
-def read_sheet(path: str | Path) -> str:
-    """Texto de una hoja guardada en un archivo .sx."""
-    return Path(path).read_text(encoding="utf-8")
+SX_FORMAT = 1   # versión del formato que escribe y lee este Sextant
+
+HEADER = "// sx-format: {} · Sextant {}"
+HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
+
+NEWER_FORMAT = ("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
+                "puede que algunas líneas no funcionen. Actualiza Sextant. "
+                "Si la guardas, se guardará con el formato {}.")
+
+
+def split_header(text: str) -> tuple[str, int]:
+    """Separa la cabecera del texto: (texto sin cabecera, versión del formato)."""
+    header = HEADER_LINE.match(text)
+    if header is None:
+        return text, 1
+    return text[header.end():], int(header.group(1))
+
+
+def read_sheet(path: str | Path) -> tuple[str, int]:
+    """Texto de una hoja guardada en un archivo .sx, sin la cabecera, y su versión de formato."""
+    # utf-8-sig: el Bloc de notas de Windows añade una marca BOM al principio.
+    return split_header(Path(path).read_text(encoding="utf-8-sig"))
 
 
 def write_sheet(path: str | Path, text: str) -> Path:
-    """Guarda la hoja en un archivo .sx (añade la extensión si falta)."""
+    """Guarda la hoja en un archivo .sx con su cabecera (añade la extensión si falta)."""
     path = Path(path)
     if path.suffix != ".sx":
         path = path.with_name(path.name + ".sx")
-    path.write_text(text if text.endswith("\n") else text + "\n", encoding="utf-8")
+    text, _ = split_header(text)   # una cabecera pegada en el editor no se duplica
+    header = HEADER.format(SX_FORMAT, __version__)
+    body = text if text.endswith("\n") or not text else text + "\n"
+    # newline="\n": el mismo archivo en Windows, macOS y Linux.
+    path.write_text(f"{header}\n{body}", encoding="utf-8", newline="\n")
     return path
+
+
+def newer_format_warning(version: int) -> str | None:
+    """Aviso si la hoja es de un formato más nuevo que el de este Sextant; si no, None."""
+    if version <= SX_FORMAT:
+        return None
+    return NEWER_FORMAT.format(version, __version__, SX_FORMAT, SX_FORMAT)
