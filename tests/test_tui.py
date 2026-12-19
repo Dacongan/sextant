@@ -23,6 +23,15 @@ async def settle(pilot, app):
     await pilot.pause()
 
 
+async def started(pilot, app):
+    """Espera a que la app arranque: al abrir en Termo o Psicro pone el foco en la
+    primera casilla tras el primer refresco, que en Windows puede tardar."""
+    for _ in range(100):
+        if isinstance(app.focused, Input):
+            return
+        await pilot.pause(0.05)
+
+
 def sheet_column(app) -> str:
     """Texto de la columna de resultados de la Hoja."""
     return str(app.query_one("#sheet-results", Static).render())
@@ -428,7 +437,7 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
     async def test():
         app = SextantApp(tab="thermo")
         async with app.run_test(size=(160, 45)) as pilot:
-            await pilot.pause()
+            await started(pilot, app)
             tab = app.query_one("ThermoTab")
             for a, b in [("P=10", "T=300"), ("P=0.1", "x=0.9")]:
                 app.query_one("#prop1", Input).value = a
@@ -513,7 +522,7 @@ def test_psychro_tab_altitude_and_errors():
     async def test():
         app = SextantApp(tab="psychro")
         async with app.run_test(size=(160, 45)) as pilot:
-            await pilot.pause()
+            await started(pilot, app)
             tab = app.query_one("PsychroTab")
             app.query_one("#air1", Input).value = "T=25"
             app.query_one("#air2", Input).value = "HR=50"
@@ -698,7 +707,7 @@ def test_psychro_tab_export_key_uses_states_at_the_same_pressure():
     async def test():
         app = SextantApp(tab="psychro")
         async with app.run_test(size=(160, 45)) as pilot:
-            await pilot.pause()
+            await started(pilot, app)
             tab = app.query_one("PsychroTab")
             for a, b, where in [("T=30", "HR=50", ""), ("T=14", "HR=95", ""),
                                 ("T=20", "HR=50", "altitud=1500")]:
