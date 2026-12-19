@@ -10,8 +10,8 @@ y read_columns() lee las columnas de un CSV.
 from math import sqrt
 from types import SimpleNamespace
 
-TAB_NAME = "Estadística"
-TAB_ORDER = 70
+CATEGORY = "Estadística"
+CATEGORY_ORDER = 70
 
 
 # --- Datos ---

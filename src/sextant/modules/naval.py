@@ -16,8 +16,8 @@ from types import SimpleNamespace
 from sextant.modules import calculus
 from sextant.modules.units import Q_, quantity
 
-TAB_NAME = "Naval"
-TAB_ORDER = 80
+CATEGORY = "Naval"
+CATEGORY_ORDER = 80
 
 RULES = {
     "simpson": calculus.simpson, "simpson13": calculus.simpson, "1/3": calculus.simpson,

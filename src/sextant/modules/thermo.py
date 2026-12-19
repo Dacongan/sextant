@@ -16,6 +16,8 @@ from sextant.modules.units import Q_, quantity, registry
 # Pestaña Termo: vista propia en tui/thermo_tab.py.
 TAB_NAME = "Termo"
 TAB_ORDER = 30
+CATEGORY = "Termodinámica"
+CATEGORY_ORDER = 10
 
 DIAGRAMS = ("T-s", "p-h", "P-v", "h-s")
 REFERENCES = ("ASHRAE", "IIR", "NBP")

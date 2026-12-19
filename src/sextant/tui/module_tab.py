@@ -1,6 +1,6 @@
-"""Genera la pestaña de un módulo a partir de sus funciones públicas.
+"""Formularios generados a partir de las funciones públicas de un módulo.
 
-Por cada función: su docstring como título, un Input por parámetro, un botón
+Los usará el menú de funciones (Ctrl+F en la Hoja). Por cada función: su docstring como título, un Input por parámetro, un botón
 y el resultado. Lo que se escribe en cada Input se evalúa como en la Hoja, así que
 vale "3+4j", "rect(10, -30)" o una variable de la sesión. Los parámetros de tipo
 str reciben el texto tal cual (por ejemplo, la EDO "y'' + 4*y = 0").
@@ -12,7 +12,7 @@ from typing import get_args
 
 from rich.text import Text
 from textual.app import ComposeResult
-from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.containers import Horizontal, Vertical
 from textual.widgets import Button, Input, Label, Static
 
 from sextant.evaluator import evaluate
@@ -120,8 +120,3 @@ class FunctionForm(Vertical):
         self.app.session["ans"] = result
         output.remove_class("error")
         output.update(Text(format_result(result)))
-
-
-def build_module_tab(module) -> VerticalScroll:
-    """Pestaña con un formulario por cada función pública del módulo."""
-    return VerticalScroll(*[FunctionForm(f) for f in public_functions(module)])

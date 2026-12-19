@@ -4,8 +4,8 @@ exactas), lineales (NumPy), simbólicos y numéricos (SymPy), det, inversa, rang
 
 from types import SimpleNamespace
 
-TAB_NAME = "Sistemas"
-TAB_ORDER = 20
+CATEGORY = "Sistemas"
+CATEGORY_ORDER = 40
 
 
 def _as_list(value) -> list:

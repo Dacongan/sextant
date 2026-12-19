@@ -3,8 +3,8 @@
 from cmath import phase
 from math import cos, degrees, radians, sin
 
-TAB_NAME = "Complejos"
-TAB_ORDER = 10   # orden de la pestaña (la Hoja siempre va primera)
+CATEGORY = "Complejos"   # categoría del menú de funciones (Ctrl+F en la Hoja)
+CATEGORY_ORDER = 30      # su posición en el menú
 
 
 def polar(z: complex) -> tuple[float, float]:
