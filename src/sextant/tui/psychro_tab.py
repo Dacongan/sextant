@@ -9,13 +9,16 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
-from textual.widgets import Button, Checkbox, DataTable, Input, Label, OptionList, Static
+from textual.widgets import (
+    Button, Checkbox, DataTable, Input, Label, OptionList, Select, Static,
+)
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
 from sextant.modules import psychro
 from sextant.modules.psychro_format import air_rows
 from sextant.sheet import bracket_units
+from sextant.tui.module_tab import Datum, SheetForm
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
@@ -246,6 +249,61 @@ class PsychroTab(Horizontal):
         plt.xlabel("T [°C]")
         plt.ylabel("W [g/kg a.s.]")
         plot.refresh()
+
+
+# --- Formulario del menú de funciones (Ctrl+F en la Hoja) ---
+
+# Unidad habitual de cada dato, como se escribe en la Hoja (HR va en %, sin unidad).
+FORM_UNITS = {"T": "C", "HR": "", "Twb": "C", "Tdp": "C", "W": "kg/kg",
+              "h": "kJ/kg", "v": "m^3/kg"}
+FORM_WHERE_UNITS = {"P": "kPa", "altitude": "m"}
+# Lo que se puede pedir del estado; "" inserta el estado entero.
+FORM_OUTPUTS = [
+    ("estado entero (a1.h, a1.W...)", ""), ("h  entalpía", "h"),
+    ("W  humedad absoluta", "W"), ("HR  humedad relativa", "HR"), ("T  temperatura seca", "T"),
+    ("Twb  temperatura húmeda", "Twb"), ("Tdp  temperatura de rocío", "Tdp"),
+    ("v  volumen específico", "v"), ("rho  densidad", "rho"),
+    ("pv  presión de vapor", "pv"), ("cp  calor específico", "cp"),
+]
+FORM_TITLE = "aire: estado del aire húmedo con CoolProp"
+FORM_OUTPUT = "Propiedad que se calcula"
+FORM_DATA = "Dos datos (HR en %)"
+FORM_WHERE = "Presión o altitud · vacía: 1 atm"
+FORM_NEED_DATA = "Escribe el valor de los dos datos"
+FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
+
+
+class PsychroForm(SheetForm):
+    """Formulario de aire(...): propiedad, dos datos y la presión o la altitud."""
+
+    def compose(self) -> ComposeResult:
+        yield Label(FORM_TITLE, classes="title")
+        yield Label(FORM_OUTPUT)
+        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output")
+        yield Label(FORM_DATA)
+        yield Datum(FORM_UNITS, "T")
+        yield Datum(FORM_UNITS, "HR")
+        yield Label(FORM_WHERE)
+        yield Datum(FORM_WHERE_UNITS, "P")
+        yield self.preview_box()
+
+    def output(self) -> str:
+        return str(self.query_one("#form-output", Select).value)
+
+    def prefix(self) -> str:
+        return self.output() or "a"
+
+    def call(self) -> str:
+        (name1, value1), (name2, value2), (where, value3) = (d.read() for d in self.query(Datum))
+        if not value1 or not value2:
+            raise ValueError(FORM_NEED_DATA)
+        if name1 == name2:
+            raise ValueError(FORM_SAME_DATUM)
+        args = [f"{name1}={value1}", f"{name2}={value2}"]
+        if value3:
+            args.append(f"{where}={value3}")
+        call = f"aire({', '.join(args)})"
+        return f"{call}.{self.output()}" if self.output() else call
 
 
 def build_tab() -> PsychroTab:

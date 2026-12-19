@@ -12,7 +12,12 @@ aparece solo en cuanto sus funciones tengan atajo en la Hoja.
 import inspect
 import sys
 
-from sextant.evaluator import SHORTCUTS
+from sextant.evaluator import SHORTCUTS, evaluate
+from sextant.sheet import replace_units, split_comment
+
+# En la Hoja, lo que va entre comillas dobles es un comentario.
+DOUBLE_QUOTES = ("En la Hoja, las comillas dobles son un comentario: "
+                 "este texto lleva comillas simples dentro y aún no se puede escribir")
 
 # Atajos definidos en evaluator.py, que no tienen módulo propio: su categoría.
 EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
@@ -102,6 +107,14 @@ def call_text(name: str, func, texts: list[str]) -> str:
         else:
             args.append(text)
     return f"{name}({', '.join(args)})"
+
+
+def preview(call: str, session: dict):
+    """Valor de la llamada como lo calcularía la Hoja, sin cambiar la sesión."""
+    code, comment = split_comment(call)
+    if comment:
+        raise ValueError(DOUBLE_QUOTES)
+    return evaluate(replace_units(code), dict(session))
 
 
 def sheet_names() -> list[str]:

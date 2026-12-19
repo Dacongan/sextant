@@ -32,6 +32,7 @@ HELP = (
     "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
     "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
     '"comentario"  o  // comentario   ·   texto entre comillas simples: \'R134a\'\n'
+    "Ctrl+F menú de funciones · Tab completa el nombre de una función\n"
     "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea"
 )
 
@@ -57,6 +58,7 @@ class SheetTab(Vertical):
         Binding("ctrl+s", "save", "Guardar"),
         Binding("ctrl+o", "ask('open')", "Abrir"),
         Binding("ctrl+g", "plot", "Gráfica"),
+        Binding("ctrl+f", "functions", "Funciones"),
         Binding("escape", "cancel", show=False),
     ]
 
@@ -284,6 +286,38 @@ class SheetTab(Vertical):
         if text and not text.endswith("\n"):
             line = "\n" + line
         self.editor.insert(line, self.editor.document.end)
+        return name
+
+    # --- Menú de funciones (Ctrl+F) ---
+
+    def action_functions(self) -> None:
+        from sextant.tui.function_menu import FunctionMenu
+
+        self.app.push_screen(FunctionMenu(), self.insert_from_menu)
+
+    def insert_from_menu(self, chosen: tuple[str, str] | None) -> None:
+        self.editor.focus()
+        if chosen is not None:
+            prefix, call = chosen
+            self.insert_line(prefix, call)
+
+    def insert_line(self, prefix: str, call: str) -> str:
+        """Escribe «r1 = call» debajo de la línea del cursor (o en ella, si está vacía).
+
+        Devuelve el nombre de la variable: el primero libre con ese prefijo.
+        """
+        editor = self.editor
+        name = free_name(editor.text, prefix)
+        line = f"{name} = {call}"
+        row = editor.cursor_location[0]
+        current = editor.document.get_line(row)
+        if current.strip():
+            end = (row, len(current))
+            editor.insert("\n" + line, end)
+            editor.move_cursor((row + 1, len(line)))
+        else:
+            editor.replace(line, (row, 0), (row, len(current)))
+            editor.move_cursor((row, len(line)))
         return name
 
     # --- Archivos y gráficas ---

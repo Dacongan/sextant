@@ -54,8 +54,8 @@ def test_call_text_skips_empty_optionals_and_names_the_rest():
 def test_call_text_quotes_str_params():
     text = call_text("edo", odes.solve_ode, ["y' = y", ""])
     assert text == "edo(\"y' = y\")"
-    assert call_text("integral", calculus.definite, ["x**2", "x", "0", "1"]) == \
-        "integral(x**2, x, 0, 1)"
+    assert call_text("integral", calculus.definite, ["x**2", "0", "1", "x"]) == \
+        "integral(x**2, 0, 1, x)"
 
 
 def test_call_text_missing_required():
@@ -68,6 +68,16 @@ def test_call_text_is_reproducible_in_the_sheet():
     results, session = evaluate_sheet(line, {})
     assert results[0].error is None
     assert session["r1"] == pytest.approx(phasors.rect(10, -30))
+
+
+def test_preview_works_like_the_sheet():
+    from sextant.menu import preview
+
+    session = {"a": 2}
+    assert preview("a * 10 [bar]", session).to("bar").magnitude == pytest.approx(20)
+    assert session == {"a": 2}
+    with pytest.raises(ValueError, match="comillas dobles"):
+        preview('edo("y\'\' + 4*y = 0")', {})
 
 
 def test_completions_and_common_prefix():
