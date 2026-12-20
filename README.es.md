@@ -148,6 +148,8 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 9.9e-16 (línea 3)
 ```
 
+Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) y las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). Los tests abren cada una de ellas.
+
 ## Validación frente a Çengel
 
 Los tests comparan los resultados con tablas y ejemplos resueltos de Çengel y Boles, *Termodinámica*. Algunos de ellos:

@@ -2,7 +2,7 @@
 
 <img src="capturas/termo.svg" alt="Pestaña Termo de Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
 
-Sextant está pensado para clase: cálculos pesados y consultas rápidas sin salir de la terminal. Por ejemplo, operar con impedancias, resolver un sistema o sacar la entalpía del vapor a 10 bar y 300 °C, o el agua que condensa en una batería de frío. Las cuentas las hacen librerías probadas (SymPy, NumPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
+Sextant es una calculadora para el trabajo de ingeniería en la terminal: consultas rápidas (la entalpía del vapor a 10 bar y 300 °C, el agua que condensa en una batería de frío, operar con impedancias) y cálculos más pesados (un sistema de ecuaciones con propiedades termodinámicas dentro). Las cuentas las hacen librerías probadas (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
 
 
 ## En 30 segundos
@@ -56,3 +56,16 @@ sextant psychro                      # abre la interfaz en la pestaña Psicro
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
 sextant --help                       # ayuda; cada comando trae ejemplos (sextant thermo --help)
 ```
+
+## Hojas de ejemplo
+
+En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hojas listas para abrir con `sextant <archivo>.sx`:
+
+| Hoja | Qué calcula |
+|---|---|
+| [`rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine.sx) | ciclo Rankine ideal escrito en cualquier orden; `Ctrl+R` lo resuelve (o `sextant solve examples/rankine.sx`) |
+| [`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx) | mezcla de aire exterior y de retorno, batería de frío y recalentamiento, con su diagrama psicrométrico |
+| [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
+| [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
+
+Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.

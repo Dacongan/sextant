@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Documentación
+    url: https://dacongan.github.io/sextant/
+    about: El manual de Sextant, con todas las funciones de la Hoja y ejemplos.

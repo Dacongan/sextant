@@ -1,0 +1,17 @@
+// sx-format: 1 · Sextant 0.8.0
+"Hidrostáticas de una gabarra con la cartilla de semimangas"
+"Filas: cuadernas de popa a proa, cada 10 m. Columnas: flotaciones desde la quilla, cada 1 m"
+Y = [0 1.2 1.8; 2.5 3.6 4.0; 3.8 4.5 4.8; 4.0 4.8 5.0; 3.8 4.5 4.8; 2.4 3.4 3.9; 0 0.8 1.4]
+H = hidrostaticas(Y, hx=10 [m], hz=1 [m])
+"Resultados en la flotación de proyecto (la última columna)"
+H.volume
+H.displacement
+H.kb
+H.bmt
+H.kmt
+H.lcb_mid
+H.tpc
+H.area
+"La flotación de proyecto sola, con Simpson 3/8: 6 intervalos, múltiplo de 3"
+F = flotacion([1.8 4.0 4.8 5.0 4.8 3.9 1.4], 10 [m], rule='3/8')
+F.area

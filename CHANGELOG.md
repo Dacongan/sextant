@@ -1,0 +1,107 @@
+# Cambios
+
+Todos los cambios importantes de Sextant, de la versión más nueva a la más antigua. El formato sigue [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y las versiones, [Semantic Versioning](https://semver.org/lang/es/).
+
+**Desde la v1.0**, cualquier cambio que rompa hojas `.sx` guardadas o que cambie el nombre de un atajo se anuncia aquí, en una sección «Incompatible», y sube la versión mayor (2.0, 3.0…). Antes de la v1.0, la interfaz y los atajos todavía podían cambiar entre versiones.
+
+## [Sin publicar]
+
+### Añadido
+- Pruebas automáticas en Linux, macOS y Windows con Python 3.11 y 3.14 (GitHub Actions).
+- `pol`, `rect`, `power` y `roots` aceptan valores con unidad. Por ejemplo, `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA.
+- Los nombres de variables se muestran como en EES: `eta` como η, `Delta_T_1` como ΔT₁, `m_dot` como ṁ y `P_1` como P₁. La columna de resultados de la Hoja muestra «nombre = valor».
+- Hojas de ejemplo en `examples/`: ciclo Rankine, climatización, circuito con fasores e hidrostática de una gabarra.
+- README en inglés (`README.md`) y en español (`README.es.md`), y la web de documentación en <https://dacongan.github.io/sextant/>.
+- Plantillas para avisar de fallos y pedir funciones en GitHub.
+
+### Corregido
+- Rutas de Windows entre comillas (`file='C:\Users\yo\g.pdf'`) en la Hoja y en `sextant calc`.
+- Una hoja `.sx` que no está en UTF-8 ya no cierra la app al abrirla: se avisa y no se sobrescribe.
+
+## [0.8.0] - 2026-12-19
+
+### Cambiado
+- La interfaz se queda con tres pestañas: Hoja, Termo y Psicro, más el visor de gráficas. Complejos, sistemas, cálculo, EDOs, estadística y naval se usan desde la Hoja.
+
+### Añadido
+- Menú de funciones con `Ctrl+F` en la Hoja, por categorías. Tiene formularios, vista previa en vivo y Enter para insertar la línea en la Hoja.
+- Autocompletado de funciones con `Tab`, con la firma como pista.
+- Los archivos `.sx` llevan en la cabecera la versión del formato. Sextant avisa si la hoja es de una versión más nueva.
+
+## [0.7.1] - 2026-12-19
+
+### Añadido
+- Unidades eléctricas: `[VA]`, `[VAr]`, `[Ω]`, `[S]`, `[H]`… Los resultados se simplifican (`V/Ω` → A, potencia en VA).
+- `conj`, `re` e `im`.
+
+### Cambiado
+- `[F]` es faradio. Fahrenheit se escribe `[ºF]` o `[°F]`.
+
+## [0.7.0] - 2026-12-17
+
+### Añadido
+- Sistemas de ecuaciones en la Hoja, como en EES. `Ctrl+R` (o `F2`) resuelve ecuaciones escritas en cualquier orden. Las separa en bloques, comprueba las unidades y muestra los residuos.
+- Valores iniciales (`T2 ~ 300 [C]`) y límites (`0 <= x <= 1`), incógnitas complejas y propiedades de termo dentro de las ecuaciones (`estado('Water', P=P2, s=s1).h`).
+- `sextant solve hoja.sx` resuelve un archivo desde la terminal.
+
+## [0.6.0] - 2026-12-16
+
+### Añadido
+- Arquitectura naval con datos tabulados: flotación, volumen de carena por cuadernas o por flotaciones e hidrostáticas completas desde la cartilla de semimangas (KB, BM, KM, TPC), con Simpson 1/3, Simpson 3/8 o trapecios.
+
+## [0.5.0] - 2026-12-16
+
+### Añadido
+- Matrices con sintaxis de MATLAB (`[2 1 -1; -3 -1 2]`), Gauss-Jordan paso a paso con fracciones exactas, `det`, `inv`, `rank` y autovalores.
+- Estadística: normal, t de Student, χ² y F, intervalos de confianza y contrastes.
+- Ajustes por mínimos cuadrados: lineal (± incertidumbre y r²), polinómico, exponencial, potencial y `curve_fit` genérico, con datos pegados o leídos de un CSV.
+
+## [0.4.3] - 2026-12-16
+
+### Añadido
+- Diagramas de Termo y Psicro exportables a PDF, SVG o PNG para LaTeX, desde la Hoja (`diagrama(...)`), las pestañas y la terminal.
+- Ecuaciones de una incógnita en la Hoja: despeja la que falta.
+- Temas de color de Textual, con `sextant --theme`.
+
+## [0.4.2] - 2026-12-16
+
+### Añadido
+- La Hoja: cálculo por líneas con variables encadenadas, unidades entre corchetes (`P1 = 10 [bar]`), comentarios y archivos `.sx`.
+- Sistemas de EDOs con Euler explícito, implícito y RK4 (v0.4.1, sin etiqueta propia).
+
+### Eliminado
+- La pestaña Calc. La sustituye la Hoja.
+
+## 0.4.0 - 2026-12-16
+
+### Añadido
+- Cálculo: primitivas, integrales definidas e impropias, derivadas y límites. Trapecios, Simpson 1/3 y Simpson 3/8 con su tabla.
+- EDOs: `dsolve`, y Euler explícito e implícito, Heun, punto medio y RK4 con su tabla de pasos y la comparación con `solve_ivp`.
+- Gráficas 2D y 3D en la terminal (`plot`), exportables a PDF, SVG o PNG.
+
+## [0.3.0] - 2026-12-16
+
+### Añadido
+- Psicrometría: estados del aire húmedo, procesos con caudal y diagrama psicrométrico, en la pestaña Psicro y con `sextant psychro`.
+
+## [0.2.0] - 2026-12-16
+
+### Añadido
+- Termodinámica con CoolProp: la pestaña Termo con los diagramas T-s, p-h, P-v y h-s, `sextant thermo` y tablas tipo Çengel (`sextant table`).
+
+## [0.1.0] - 2026-12-16
+
+### Añadido
+- Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
+
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Dacongan/sextant/compare/v0.7.1...v0.8.0
+[0.7.1]: https://github.com/Dacongan/sextant/compare/v0.7.0...v0.7.1
+[0.7.0]: https://github.com/Dacongan/sextant/compare/v0.6.0...v0.7.0
+[0.6.0]: https://github.com/Dacongan/sextant/compare/v0.5.0...v0.6.0
+[0.5.0]: https://github.com/Dacongan/sextant/compare/v0.4.3...v0.5.0
+[0.4.3]: https://github.com/Dacongan/sextant/compare/v0.4.2...v0.4.3
+[0.4.2]: https://github.com/Dacongan/sextant/compare/v0.3.0...v0.4.2
+[0.3.0]: https://github.com/Dacongan/sextant/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Dacongan/sextant/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Dacongan/sextant/releases/tag/v0.1.0
