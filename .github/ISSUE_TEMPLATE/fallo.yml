@@ -1,0 +1,51 @@
+name: Fallo
+description: Algo da un resultado equivocado, un error o se cierra. (Something is wrong or crashes.)
+labels: ["fallo"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Gracias por avisar. Con lo que pongas aquí debería poder repetirse el fallo. You can write in English.
+  - type: textarea
+    id: que-pasa
+    attributes:
+      label: Qué ha pasado
+      description: Qué hiciste, qué esperabas y qué salió. Si es un resultado numérico, di de dónde sale el valor esperado (tabla, libro, otro programa).
+    validations:
+      required: true
+  - type: textarea
+    id: reproducir
+    attributes:
+      label: Cómo repetirlo
+      description: El comando de `sextant`, las líneas de la Hoja o el archivo `.sx` (puedes arrastrarlo aquí).
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: error
+    attributes:
+      label: Mensaje de error
+      description: El texto del error o del traceback, si lo hay.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Versión de Sextant
+      description: La que sale con `sextant --version`.
+    validations:
+      required: true
+  - type: dropdown
+    id: sistema
+    attributes:
+      label: Sistema operativo
+      options:
+        - Windows
+        - macOS
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: terminal
+    attributes:
+      label: Terminal y versión de Python
+      description: Por ejemplo, Windows Terminal y Python 3.12, o iTerm2 y Python 3.13.

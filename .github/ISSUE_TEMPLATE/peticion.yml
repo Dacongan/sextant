@@ -1,0 +1,27 @@
+name: Petición
+description: Una función, unidad o fluido que te falta. (Request a feature.)
+labels: ["petición"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sextant solo añade lo que alguien necesita de verdad en una asignatura o en su trabajo. Cuéntanos para qué lo usarías. You can write in English.
+  - type: textarea
+    id: que
+    attributes:
+      label: Qué te falta
+      description: La función o el cambio que propones y cómo te gustaría escribirlo en la Hoja o en la terminal.
+    validations:
+      required: true
+  - type: textarea
+    id: para-que
+    attributes:
+      label: Para qué lo usarías
+      description: La asignatura, el tipo de cálculo o el trabajo donde te hace falta.
+    validations:
+      required: true
+  - type: textarea
+    id: referencia
+    attributes:
+      label: Referencia
+      description: Un libro, una norma o un ejemplo resuelto para comprobar el resultado (con su edición y página, si puede ser).
