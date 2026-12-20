@@ -242,7 +242,7 @@ GAS = "P_1 = 5 [bar]\nW_12 = 30 [kJ]\n"
 
 def test_equation_with_unit_on_the_unknown():
     name, value, error, note = solved(GAS + "P_1 * V_1 [m^3] = W_12")
-    assert error is None and name == "V_1" and note == "despejada V_1"
+    assert error is None and name == "V_1" and note == "despejada V₁"
     assert value.to("m^3").magnitude == pytest.approx(0.06)
     assert f"{value.units:~P}" == "m³"
 
@@ -475,3 +475,9 @@ def test_line_names_with_a_windows_path():
     from sextant.sheet import line_names
 
     assert line_names(r"r1 = plot(f, (x, 0, 1), file='C:\Users\yo\f.pdf')") == ("r1", {"plot", "f", "x"})
+
+
+def test_solution_and_blocks_show_pretty_names():
+    results, session, report = solve_sheet("Q_dot_in = 2 [kW]\nm_dot*4 [kJ/kg] = Q_dot_in")
+    assert ("Q\u0307ᵢₙ", "2 kW") in solution_rows(report)
+    assert any("ṁ" in row for row in block_rows(report))

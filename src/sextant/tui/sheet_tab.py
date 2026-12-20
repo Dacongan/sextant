@@ -10,6 +10,7 @@ import re
 from functools import partial
 from pathlib import Path
 
+from rich.cells import cell_len
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
@@ -17,7 +18,7 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Input, Static, TextArea
 from textual.worker import get_current_worker
 
-from sextant.format import format_result, is_plot, short_result
+from sextant.format import format_result, is_plot, pretty_name, short_result
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
@@ -216,11 +217,11 @@ class SheetTab(Vertical):
                     line.append(f"  {result.note}", style=c["data"] if ok else c["error"])
             elif result.value is not None:
                 value = short_result(result.value)
-                if result.kind == "solved" and result.code.split("=")[0].strip() != result.target:
-                    value = f"{result.target} = {value}"   # «3 [MW] = m*(h1 - h2)» resuelve P2
+                if result.target:   # «Q̇ᵢₙ = 12.5 kW»; también «P2 = …» si la resuelve «3 [MW] = m*(h1 - h2)»
+                    value = f"{pretty_name(result.target)} = {value}"
                 line = Text(value, style=c["active"] if row == cursor else c["data"])
                 if result.note is not None and result.kind is None:   # que se vea qué se ha despejado
-                    line.append(f"  ⚠ despejada {result.target}", style=c["active"])
+                    line.append("  ⚠ despejada", style=c["active"])   # el nombre ya va delante
             else:
                 line = Text("")
             line.no_wrap, line.overflow = True, "ellipsis"
@@ -242,18 +243,18 @@ class SheetTab(Vertical):
         elif result.error is not None:
             text = Text(f"Error: {result.error}", style=c["error"])
         elif result.kind == "guess":
-            text = Text(f"Valor inicial de {result.target}: {short_result(result.value)}\n"
+            text = Text(f"Valor inicial de {pretty_name(result.target)}: {short_result(result.value)}\n"
                         "Solo se usa al resolver: es el punto de partida del método numérico.",
                         style=c["data"])
         elif result.kind == "limits":
-            text = Text(f"Límites de {result.target}: {limits_text(result.target, result.value)}"
+            text = Text(f"Límites de {pretty_name(result.target)}: {limits_text(result.target, result.value)}"
                         + (f"   {result.note}" if result.note else ""), style=c["data"])
         elif is_plot(result.value):
             names = ", ".join(s.label for s in result.value.series)
             text = Text(f"Gráfica {result.value.dim}D: {names}\nCtrl+G la abre en el visor",
                         style=c["data"])
         else:
-            head = f"{result.target} =\n" if result.target else ""
+            head = f"{pretty_name(result.target)} =\n" if result.target else ""
             text = Text(head + format_result(result.value), style=c["data"])
             if result.note and result.kind == "solved":
                 text.append(f"\n\n{result.note}", style=c["dim"])
@@ -271,10 +272,11 @@ class SheetTab(Vertical):
         """Tabla de la solución, los bloques en orden y el resumen de residuos."""
         c = text_colors(self.app)
         rows = solution_rows(self.report)
-        width = max(len(name) for name, _ in rows)
+        width = max(cell_len(name) for name, _ in rows)   # Q̇ ocupa una casilla, no dos
         text = Text("Solución del sistema (Ctrl+R)\n", style=c["active"])
         for name, value in rows:
-            text.append(f"  {name:<{width}}  =  {value}\n", style=c["data"])
+            padding = " " * (width - cell_len(name))
+            text.append(f"  {name}{padding}  =  {value}\n", style=c["data"])
         text.append("\nBloques, en el orden en que se resuelven:\n", style=c["dim"])
         for row in block_rows(self.report):
             text.append(f"  {row}\n", style=c["dim"])

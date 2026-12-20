@@ -34,6 +34,22 @@ Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
 - **Símbolos:** `x y z t s`.
 - **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
 
+## Nombres de variables
+
+En la columna de resultados, el panel de abajo y la tabla de la solución, los nombres se ven como se escriben a mano, al estilo EES. Solo cambia cómo se ven: en la Hoja y en los `.sx` se escriben igual.
+
+| Escribe | Se ve |
+|---|---|
+| `Q_1`, `T_12`, `h_in`, `T_sat` | Q₁, T₁₂, hᵢₙ, Tₛₐₜ (subíndices) |
+| `Q_dot`, `m_dot_1`, `W_dot_net` | Q̇, ṁ₁, Ẇₙₑₜ (punto de derivada) |
+| `x_ddot`, `x_bar`, `v_hat` | ẍ, x̄, v̂ |
+| `eta_th`, `rho`, `omega`, `OMEGA` | ηₜₕ, ρ, ω, Ω (letras griegas: en minúscula, la minúscula) |
+| `Delta_T`, `DELTA_h_1` | ΔT, Δh₁ (Δ va delante de lo que sigue) |
+
+- Unicode solo tiene subíndice para los números y las letras `a e h i j k l m n o p r s t u v x`. Si falta alguna (`h_fg`, `h_g`, `T_C`), el nombre se ve tal cual, con su guion bajo.
+- Sin guion bajo no hay subíndice: `P1` se ve P1.
+- El punto, la barra y el sombrero solo van sobre una letra: `Vol_dot` se ve tal cual.
+
 ## Despejar una incógnita
 
 Si una línea es una ecuación con **una sola variable sin valor**, Sextant la despeja y la guarda:
@@ -41,11 +57,11 @@ Si una línea es una ecuación con **una sola variable sin valor**, Sextant la d
 ```
 P_1 = 5 [bar]
 W_12 = 30 [kJ]
-P_1 * V_1 [m^3] = W_12      → 0.06 m³   ⚠ despejada V_1
+P_1 * V_1 [m^3] = W_12      → V₁ = 0.06 m³   ⚠ despejada
 Q = m*cp*(T_2 - T_1)        → T_2 en °C si T_1 está en °C
 ```
 
-- La columna marca cada línea despejada con «⚠ despejada V_1», para que un nombre mal escrito no pase por una incógnita sin que te des cuenta.
+- La columna marca cada línea despejada con «V₁ = … ⚠ despejada», para que un nombre mal escrito no pase por una incógnita sin que te des cuenta.
 - **Unidades**: antes de resolver, Pint comprueba que los dos lados sean compatibles; si no, el error dice qué da cada lado. La unidad de la incógnita sale del análisis dimensional. Para pedir otra, pega el corchete a la incógnita: `V_1 [L]`. Un corchete detrás de un número sigue siendo la unidad del número (`= 30 [kJ]`).
 - **Cómo resuelve**: con las magnitudes en SI, primero de forma exacta con SymPy y, si no hay solución analítica, numérica con SciPy (lo avisa). Si hay varias soluciones (`x^2 = 4`), las muestra todas y asigna la positiva.
 - `W = P*V` con `W` ya definida también es una ecuación (despeja `V`); con `W` sin definir es una asignación normal.
@@ -58,12 +74,12 @@ Mientras escribes, las líneas que dependen de algo que aún no tiene valor (def
 ```
 "Turbina: ¿a qué presión sale para dar 3 MW?"
 3 [MW] = m*(h1 - h2)                    → P2 = 0.14117 bar
-h2 = estado('Water', P=P2, s=s1).h      → 2301.6 kJ/kg
-h1 = estado('Water', P=P1, T=T1).h      → 3051.6 kJ/kg
-s1 = estado('Water', P=P1, T=T1).s      → 7.1246 kJ/kg·K
-m = 4 [kg/s]                            → 4 kg/s
-P1 = 10 [bar]                           → 10 bar
-T1 = 300 [C]                            → 300 °C
+h2 = estado('Water', P=P2, s=s1).h      → h2 = 2301.6 kJ/kg
+h1 = estado('Water', P=P1, T=T1).h      → h1 = 3051.6 kJ/kg
+s1 = estado('Water', P=P1, T=T1).s      → s1 = 7.1246 kJ/kg·K
+m = 4 [kg/s]                            → m = 4 kg/s
+P1 = 10 [bar]                           → P1 = 10 bar
+T1 = 300 [C]                            → T1 = 300 °C
 P2 ~ 1 [bar]                            → ~ 1 bar  valor inicial
 0.01 [bar] <= P2 <= 10 [bar]            → límites  ✓ dentro
 P2 [kPa]                                → 14.117 kPa

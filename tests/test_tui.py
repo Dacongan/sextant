@@ -63,13 +63,13 @@ def test_sheet_results_per_line_and_dependencies():
             editor.load_text('a = 2+2\nb = a*10 [bar]  "comentario"\n\n1/0\nans')
             await settle(pilot, app)
             column = sheet_column(app).splitlines()
-            assert column[:2] == ["4", "40 bar"] and column[2] == ""
+            assert column[:2] == ["a = 4", "b = 40 bar"] and column[2] == ""
             assert "División por cero" in column[3] and column[4] == "40 bar"
             assert app.session["b"].to("bar").magnitude == 40
             # Si cambia a, se recalcula b.
             editor.replace("3", (0, 4), (0, 7))
             await settle(pilot, app)
-            assert sheet_column(app).splitlines()[1] == "30 bar"
+            assert sheet_column(app).splitlines()[1] == "b = 30 bar"
 
     run(test)
 
@@ -81,7 +81,7 @@ def test_sheet_detail_shows_full_result_of_cursor_line():
             editor = app.query_one(TextArea)
             editor.load_text("e1 = agua(P=10 [bar], T=300 [C])\nsolve(x^2-2, x)")
             await settle(pilot, app)
-            assert sheet_column(app).splitlines()[0].startswith("Water · vapor sobrecalentado")
+            assert sheet_column(app).splitlines()[0].startswith("e1 = Water · vapor sobrecalentado")
             editor.move_cursor((0, 0))
             await pilot.pause()
             detail = str(app.query_one("#sheet-detail-text", Static).render())
@@ -144,7 +144,7 @@ def test_sheet_save_and_open(tmp_path):
             await pilot.press("enter")
             await settle(pilot, app)
             assert tab.path == other and not box.has_class("visible")
-            assert sheet_column(app).splitlines()[:2] == ["2 bar", "200 kPa"]
+            assert sheet_column(app).splitlines()[:2] == ["P = 2 bar", "200 kPa"]
 
             await pilot.press("ctrl+o")
             app.query_one("#sheet-file", Input).value = str(tmp_path / "no-existe.sx")
@@ -176,12 +176,12 @@ def test_sheet_marks_solved_equations_and_ctrl_r_recalculates():
             await app.workers.wait_for_complete()
             await pilot.pause()
             column = sheet_column(app).splitlines()
-            assert column[2] == "0.06 m³  ⚠ despejada V_1"
+            assert column[2] == "V₁ = 0.06 m³  ⚠ despejada"
             assert "2 incógnitas (V_2, T_9)" in column[3]
             assert len(column) == 4   # un error largo no parte la línea: la columna sigue alineada
             app.query_one(TextArea).move_cursor((2, 0))
             await pilot.pause()
-            assert "⚠ despejada V_1" in str(app.query_one("#sheet-detail-text").render())
+            assert "⚠ despejada V₁" in str(app.query_one("#sheet-detail-text").render())
             assert any(b.description == "▶ Resolver" for b in tab.BINDINGS)
 
     run(test)
@@ -204,7 +204,7 @@ def test_sheet_ctrl_r_solves_the_system_and_editing_goes_back_to_live():
             await pilot.pause()
             column = sheet_column(app).splitlines()
             assert column[:2] == ["x = 2", "y = 1"]   # con su nombre: no es la de la izquierda
-            assert column[3] == "2"
+            assert column[3] == "z = 2"
             assert column[4] == "0 ≤ y ≤ 10  límites  ✓ dentro"
             assert "✓ resuelto: 3 incógnitas" in str(app.query_one("#sheet-status").render())
             editor.move_cursor((0, 0))
@@ -237,7 +237,7 @@ def test_sheet_opens_file_at_start(tmp_path):
         app = SextantApp(path=str(path))
         async with app.run_test(size=(120, 40)) as pilot:
             await settle(pilot, app)
-            assert sheet_column(app).splitlines()[:2] == ["2", "6"]
+            assert sheet_column(app).splitlines()[:2] == ["m = 2", "6"]
 
     run(test)
 

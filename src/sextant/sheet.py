@@ -24,7 +24,7 @@ from typing import NamedTuple
 
 from sextant import __version__
 from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
-from sextant.format import short_result
+from sextant.format import pretty_name, short_result
 from sextant.modules.units import parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
@@ -45,7 +45,7 @@ class LineResult(NamedTuple):
     target: str | None     # variable que asigna (o la del valor inicial o los límites)
     value: object = None   # resultado (None si la línea está vacía o da error)
     error: str | None = None
-    note: str | None = None   # aviso: «despejada V_1 · 2 soluciones...»
+    note: str | None = None   # aviso: «despejada V₁ · 2 soluciones...»
     # None (línea normal), "guess" (T2 ~ 300 [C]), "limits" (0 <= x2 <= 1),
     # "system" (espera a Ctrl+R) o "solved" (ecuación resuelta con Ctrl+R).
     kind: str | None = None
@@ -245,8 +245,9 @@ def guess_or_limits(code: str) -> tuple[str, str, object] | None:
 
 
 def limits_text(name: str, limits: tuple) -> str:
-    """('x2', (0, 1)) → '0 ≤ x2 ≤ 1'; ('x2', (0, None)) → 'x2 ≥ 0'."""
+    """('x_2', (0, 1)) → '0 ≤ x₂ ≤ 1'; ('x2', (0, None)) → 'x2 ≥ 0'."""
     low, high = limits
+    name = pretty_name(name)
     if low is None:
         return f"{name} ≤ {short_result(high)}"
     if high is None:
@@ -265,7 +266,7 @@ def check_limits(name: str, limits: tuple, session: dict) -> str | None:
                   and (high is None or si_value(value) <= si_value(high)))
     except Exception:
         return None   # un complejo, una matriz o unidades que no cuadran: no se comprueba
-    return "✓ dentro" if inside else f"✗ {name} = {short_result(value)}: fuera"
+    return "✓ dentro" if inside else f"✗ {pretty_name(name)} = {short_result(value)}: fuera"
 
 
 def _bounds(lines: list[str]) -> tuple[list, dict, dict]:
@@ -479,7 +480,7 @@ def block_text(names: list[str], method: str) -> str:
 
 def solution_rows(report: SimpleNamespace) -> list[tuple[str, str]]:
     """[(variable, valor)] de la solución, en el orden en que aparecen las incógnitas."""
-    return [(name, short_result(value)) for name, value in report.values.items()]
+    return [(pretty_name(name), short_result(value)) for name, value in report.values.items()]
 
 
 def block_rows(report: SimpleNamespace) -> list[str]:
@@ -487,7 +488,7 @@ def block_rows(report: SimpleNamespace) -> list[str]:
     rows = []
     for i, (names, lines, method) in enumerate(report.blocks, 1):
         where = f"línea{'s' if len(lines) > 1 else ''} {', '.join(map(str, lines))}"
-        rows.append(f"{i}. {', '.join(names)} · {method} · {where}")
+        rows.append(f"{i}. {', '.join(map(pretty_name, names))} · {method} · {where}")
     return rows
 
 
