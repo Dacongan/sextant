@@ -22,7 +22,7 @@ import re
 from types import SimpleNamespace
 
 from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
-from sextant.format import is_quantity, short_result
+from sextant.format import is_quantity, pretty_name, short_result
 from sextant.modules.units import registry, with_unit
 
 # x y z t s son símbolos del evaluador, pero en una ecuación cuentan como incógnitas.
@@ -311,7 +311,7 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
         unit = unknown_unit(left, right, session, name)
     start = 1.0 if guess is None else si_value(guess)
     bounds = si_bounds(limits)
-    notes = [f"despejada {name}"]
+    notes = [f"despejada {pretty_name(name)}"]
     solutions = _symbolic_solutions(left, right, session, name, unit)
     if solutions is not None and bounds:
         inside = [s for s in solutions if not isinstance(s, complex)

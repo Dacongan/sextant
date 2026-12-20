@@ -175,3 +175,41 @@ def test_non_electric_units_are_not_touched():
 
 def test_complex_quantity_without_imaginary_part():
     assert format_result(Q_(2.5 + 0j, "J")) == "2.5 J"
+
+
+# --- Nombres de variables con formato (al estilo EES) ---
+
+import pytest  # noqa: E402
+
+from sextant.format import pretty_name  # noqa: E402
+
+
+@pytest.mark.parametrize("name, shown", [
+    ("Q_dot", "Q\u0307"),          # Q no tiene punto ya hecho: va el combinante encima
+    ("m_dot_1", "ṁ₁"),             # ṁ ya hecha (un solo carácter)
+    ("Q_dot_in", "Q\u0307ᵢₙ"),
+    ("W_dot_net", "Ẇₙₑₜ"),
+    ("x_ddot", "ẍ"),
+    ("x_bar", "x̄"),
+    ("v_hat", "v̂"),
+    ("Q_1", "Q₁"),
+    ("T_12", "T₁₂"),
+    ("T_sat", "Tₛₐₜ"),
+    ("eta_th", "ηₜₕ"),
+    ("rho", "ρ"),
+    ("Omega", "Ω"),
+    ("OMEGA", "Ω"),
+    ("delta_1", "δ₁"),
+    ("Delta_T", "ΔT"),
+    ("DELTA_h_1", "Δh₁"),
+    ("T_alpha", "T_α"),            # α no tiene subíndice
+    ("T_beta", "Tᵦ"),
+])
+def test_pretty_name(name, shown):
+    assert pretty_name(name) == shown
+
+
+@pytest.mark.parametrize("name", ["h_fg", "h_g", "T_C", "P1", "x", "Vol_dot", "x_", "_x", "a__b", "oMega"])
+def test_pretty_name_leaves_what_cannot_be_written(name):
+    # f, g y las mayúsculas no tienen subíndice; el adorno solo va sobre una letra
+    assert pretty_name(name) == name
