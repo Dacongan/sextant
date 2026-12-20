@@ -1,0 +1,24 @@
+// sx-format: 1 · Sextant 0.8.0
+"Climatización de verano: mezcla, batería de frío y recalentamiento"
+"Datos: local a 24 °C y 50 %, aire exterior a 35 °C y 40 %"
+local = aire(T=24, HR=50)
+exterior = aire(T=35, HR=40)
+m_ret = 1.5 [kg/s]
+m_ext = 0.5 [kg/s]
+"1 → 2: mezcla del aire de retorno con el exterior"
+m1 = mezcla(local, m_ret, exterior, m_ext)
+e2 = m1.outlet
+m_aire = m1.m_da
+"2 → 3: batería de frío con ADP de 10 °C y factor de bypass 0,1"
+b = bateria(e2, m_aire, 10, 0.1)
+e3 = b.outlet
+e3.T
+e3.HR
+b.Q
+b.water
+"3 → 4: recalentamiento hasta 16 °C"
+r = sensible(e3, m_aire, 16)
+e4 = r.outlet
+e4.HR
+r.Q
+diagrama(local, e2, e3, e4)
