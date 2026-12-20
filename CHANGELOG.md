@@ -17,6 +17,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Corregido
 - Rutas de Windows entre comillas (`file='C:\Users\yo\g.pdf'`) en la Hoja y en `sextant calc`.
 - Una hoja `.sx` que no está en UTF-8 ya no cierra la app al abrirla: se avisa y no se sobrescribe.
+- Resolver con `Ctrl+R` una hoja que tiene una matriz (`Y = [1 2; 3 4]`) ya no da «Sintaxis no válida».
 
 ## [0.8.0] - 2026-12-19
 
