@@ -22,6 +22,7 @@ Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja 
 
 - `conj` (conjugado), `re` e `im` (parte real e imaginaria).
 - Los ángulos de `pol` y `rect` van en **grados**.
+- `pol`, `rect`, `par`, `power` y `roots` admiten valores con unidad: `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA. El ángulo es siempre un número en grados.
 
 ### Electricidad
 
@@ -32,6 +33,8 @@ U = rect(230, 30) [V]          → (199.19 + 115j  =  230.00 ∠ 30.00°) V
 Z = (3 + 4j) [ohm]             → (3 + 4j  =  5.0000 ∠ 53.13°) Ω
 I = U/Z                        → (42.302 - 18.07j  =  46.000 ∠ -23.13°) A
 S = U*conj(I)                  → (6.348 + 8.464j  =  10.580 ∠ 53.13°) kVA
+S = power(U, I)                → (6.348 + 8.464j  =  10.580 ∠ 53.13°) kVA
+pol(Z)                         → (5 Ω, 53.13)
 P = re(S) [kW]                 → 6.348 kW
 Q = im(S) [kVAr]               → 8.464 kVAr
 f = 50 [Hz]
