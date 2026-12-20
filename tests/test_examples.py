@@ -23,3 +23,10 @@ def test_example_sheet_has_no_errors(path):
         results, _, _ = solve_sheet(text)
     errors = [(n, r.code, r.error) for n, r in enumerate(results, 1) if r.error]
     assert errors == []
+
+
+@pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: p.name)
+def test_example_sheet_solves_with_ctrl_r(path):
+    # Ctrl+R vale en cualquier hoja de ejemplo, también en las que van bien en vivo.
+    results, _, _ = solve_sheet(read_sheet(path)[0])
+    assert [(r.code, r.error) for r in results if r.error] == []

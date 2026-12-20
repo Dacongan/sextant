@@ -176,3 +176,11 @@ def test_units_that_do_not_match_say_the_line():
 def test_block_that_does_not_converge():
     with pytest.raises(ValueError, match=r"no converge"):
         solve("x^2 + y^2 = -1\nx = y")
+
+
+def test_matrix_in_the_sheet_does_not_break_the_system():
+    # Antes: «Línea 1: Sintaxis no válida», porque las incógnitas se buscaban sin traducir la matriz.
+    eqs = [(1, "Y", "[1 2; 3 4]"), (2, "x", "2"), (3, "z*x", "10")]
+    assert system_unknowns(eqs, {}) == ["Y", "x", "z"]
+    values = solve_system(eqs).values
+    assert values["Y"][1, 0] == 3 and values["z"] == pytest.approx(5)

@@ -397,7 +397,9 @@ def system_unknowns(equations: list[tuple[int, str, str]], known: dict) -> list[
     """Incógnitas del sistema: nombres sin valor, en el orden en que aparecen.
 
     Un nombre del evaluador (g, R...) es incógnita si alguna línea lo asigna: «g = 9.8».
+    Las matrices pueden venir sin traducir («Y = [1 2; 3 4]»), como en solve_system.
     """
+    equations = [(line, matrices(left), matrices(right)) for line, left, right in equations]
     targets = {_bare_name(left) for _, left, _ in equations} - {None}
     fixed = reserved_names() - SYMBOLS
     found = []
