@@ -2,6 +2,8 @@
 
 Mientras escribes, las líneas se calculan de arriba abajo: una variable se usa en las líneas de debajo de donde se define. Para escribir las ecuaciones en cualquier orden, `Ctrl+R` resuelve la hoja como un sistema (ver [Sistemas de ecuaciones](#sistemas-de-ecuaciones-ctrlr)).
 
+Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#hojas-de-ejemplo).
+
 | Escribe | Qué hace |
 |---|---|
 | `P1 = 10 [bar]` | asigna; las unidades van **siempre entre corchetes** |

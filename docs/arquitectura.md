@@ -2,10 +2,12 @@
 
 ```mermaid
 flowchart TB
-    U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · thermo · table · psychro"]
-    U --> TUI["<b>tui/</b><br/>pestañas: Hoja, Termo, Psicro"]
-    CLI --> EV["<b>evaluator.py</b><br/>Hoja y calc, con lista cerrada de funciones"]
-    TUI --> EV
+    U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · solve · thermo · table · psychro · plot"]
+    U --> TUI["<b>tui/</b><br/>pestañas Hoja, Termo y Psicro, menú Ctrl+F y visor de gráficas"]
+    TUI --> SH["<b>sheet.py · solver.py</b><br/>Hoja por líneas y sistemas de ecuaciones"]
+    CLI --> SH
+    SH --> EV["<b>evaluator.py</b><br/>expresiones, con lista cerrada de funciones"]
+    CLI --> EV
     CLI --> FMT["<b>format.py</b><br/>cómo se muestra cada resultado"]
     TUI --> FMT
     EV --> MOD
@@ -13,14 +15,24 @@ flowchart TB
     subgraph MOD["modules/ · funciones puras, sin print ni interfaz"]
         PH["phasors"]
         SY["systems"]
+        CA["calculus"]
+        OD["odes"]
+        ST["stats"]
+        NA["naval"]
         TH["thermo"]
         PS["psychro"]
+        PL["plot"]
         UN["units"]
     end
     PH --> L1[("cmath")]
-    SY --> L2[("SymPy · NumPy")]
+    SY --> L2[("SymPy · NumPy · SciPy")]
+    CA --> L2
+    OD --> L2
+    ST --> L2
+    NA --> CA
     TH --> L3[("CoolProp")]
     PS --> L3
+    PL --> L5[("matplotlib, al exportar")]
     UN --> L4[("Pint")]
 ```
 
@@ -38,7 +50,7 @@ src/sextant/
 ├── evaluator.py        expresiones: modo rápido o simbólico y atajos
 ├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
 ├── menu.py             menú de funciones (Ctrl+F) y autocompletado con Tab
-├── solver.py           despeja la incógnita de una ecuación (sistemas en la v0.7)
+├── solver.py           resuelve las ecuaciones de la Hoja: despeje y sistemas por bloques
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── tui/                interfaz (Textual): app, tema, Hoja, Termo, Psicro y visor de gráficas
 └── modules/

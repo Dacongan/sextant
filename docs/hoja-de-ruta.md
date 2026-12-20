@@ -17,3 +17,5 @@
 - [ ] **v1.1** Tablas paramétricas en la Hoja, selección de materiales (índices de Ashby), gas ideal e interfaz en inglés y español.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
+
+Lo que ha cambiado en cada versión está en el [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). Desde la v1.0, cualquier cambio que rompa hojas `.sx` o nombres de atajos se anuncia allí y sube la versión mayor.

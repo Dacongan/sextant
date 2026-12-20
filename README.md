@@ -150,6 +150,8 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 9.9e-16 (línea 3)
 ```
 
+More sheets in [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): an air-conditioning process with its psychrometric chart ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), an AC circuit with phasors in Ω, A and kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) and the hydrostatics of a barge from its table of offsets ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). The tests open every one of them.
+
 ## Validation against Çengel
 
 The tests compare results with tables and solved examples from Çengel and Boles, *Termodinámica*. Some of them:
