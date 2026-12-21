@@ -70,6 +70,13 @@ def test_phases():
     assert state("agua", P=300, T=500).phase == "fluido supercrítico"
 
 
+def test_phase_names_follow_cengel_around_the_critical_point():
+    # T > Tc con P < Pc: CoolProp dice supercritical_gas, Çengel vapor sobrecalentado
+    assert state("agua", P=30, T=400).phase == "vapor sobrecalentado"
+    # P > Pc con T < Tc: CoolProp dice supercritical_liquid, Çengel líquido comprimido
+    assert state("agua", P=300, T=300).phase == "líquido comprimido"
+
+
 def test_two_phase_has_no_cp_or_transport():
     st = state("agua", P=10, x=0.5)
     assert st.x == pytest.approx(0.5)

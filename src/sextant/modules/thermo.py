@@ -63,8 +63,10 @@ PHASES = {
     "gas": "vapor sobrecalentado",
     "twophase": "mezcla saturada",
     "supercritical": "fluido supercrítico",
-    "supercritical_gas": "gas supercrítico",
-    "supercritical_liquid": "líquido supercrítico",
+    # Como en Çengel: T > Tc con P < Pc es vapor sobrecalentado, y P > Pc con
+    # T < Tc es líquido comprimido. Solo es supercrítico si T y P superan las críticas.
+    "supercritical_gas": "vapor sobrecalentado",
+    "supercritical_liquid": "líquido comprimido",
     "critical_point": "punto crítico",
 }
 
