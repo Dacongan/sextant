@@ -16,7 +16,7 @@ Con `Ctrl+R` (o `F2`), la Hoja se resuelve entera como un sistema de ecuaciones,
 
 <img src="capturas/menu.svg" alt="Menú de funciones abierto con Ctrl+F sobre la Hoja: a la izquierda las categorías, en el centro las funciones de Termodinámica y a la derecha el formulario de estado, con la sustancia, la propiedad que se calcula, dos datos con su unidad y la vista previa de la entalpía" width="100%">
 
-Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval y Gráficas), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termo y Psicro tienen un formulario propio: sustancia, propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
+Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval y Gráficas), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termo y Psicro tienen un formulario propio: sustancia (con el catálogo, `F4`), propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
 
 Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abajo sus argumentos: `ajuste_l` + `Tab` → `ajuste_lineal(`.
 
@@ -26,7 +26,7 @@ Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abaj
 
 La pestaña tiene tres zonas:
 
-- **Izquierda:** el fluido, con autocompletado, la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
+- **Izquierda:** el fluido, con autocompletado y el botón **Catálogo** (o `F4`), la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
 - **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**. Dibuja la campana de saturación, la isobara o isoterma del estado, el estado activo en ámbar y los anteriores con su número.
 - **Derecha:** todas las propiedades. En saturación, en columnas f, g y fg, como en las tablas de vapor.
 
@@ -57,5 +57,6 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
 | `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
+| `F4` (en la casilla de la sustancia de Termo o del menú de funciones) | abre el catálogo de sustancias |
 | `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Theme* para cambiar de tema |
 | `Ctrl+Q` | sale de la app |

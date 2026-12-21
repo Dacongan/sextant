@@ -15,6 +15,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Plantillas para avisar de fallos y pedir funciones en GitHub.
 - Los fluidos se agrupan como en un catálogo: agua, aire y gases, refrigerantes naturales, HFO y HCFO, HFC y PFC, CFC y HCFC, mezclas, hidrocarburos, siloxanos y otros. Lo muestra `sextant thermo --lista`.
 - Más nombres de fluidos en español, con o sin tildes: neón, xenón, monóxido de carbono, benceno, etanol…
+- Catálogo de sustancias en la pestaña Termo y en el formulario de estado del menú de funciones: botón «Catálogo» o `F4`, con los fluidos por grupos y un buscador por nombre, nombre en español o número R.
 
 ### Corregido
 - Rutas de Windows entre comillas (`file='C:\Users\yo\g.pdf'`) en la Hoja y en `sextant calc`.
