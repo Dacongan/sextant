@@ -486,12 +486,18 @@ def _states_list(states) -> list:
     return result
 
 
-def diagram(states, diagram: str = "T-s", file: str = "") -> SimpleNamespace:
+def diagram(states=None, diagram: str = "T-s", file: str = "", fluid: str = "",
+            ref: str = "ASHRAE") -> SimpleNamespace:
     """Diagrama T-s, p-h, P-v o h-s con la campana y los estados numerados; file="ts.pdf" lo exporta"""
     _check_diagram(diagram)
-    points = _states_list(states)
+    points = _states_list(states if states is not None else [])
     if not points:
-        raise ValueError("Da al menos un estado: diagram([e1, e2], 'T-s')")
+        if not fluid:
+            raise ValueError("Da al menos un estado o el fluido: diagram([e1, e2], 'T-s') "
+                             "o diagram(fluid='agua')")
+        name = resolve(fluid)
+        return _diagram_result(diagram, name.removesuffix(".mix"), _apply_reference(name, ref),
+                               ref, [], file)
     fluids = {st.fluid for st in points}
     if len(fluids) > 1:
         raise ValueError(f"Los estados son de fluidos distintos ({', '.join(sorted(fluids))}): "
@@ -501,7 +507,12 @@ def diagram(states, diagram: str = "T-s", file: str = "") -> SimpleNamespace:
         raise ValueError(f"Los estados usan referencias distintas ({', '.join(sorted(references))})")
     fluid, reference = points[0].fluid, points[0].reference
     ref = reference if reference in REFERENCES else "ASHRAE"  # el agua y los demás no la usan
+    return _diagram_result(diagram, fluid, reference, ref, points, file)
 
+
+def _diagram_result(diagram: str, fluid: str, reference: str, ref: str, points: list,
+                    file: str) -> SimpleNamespace:
+    """La campana, la isolínea de cada estado y los estados numerados (puede no haber ninguno)."""
     def line(xy, style, label=""):
         xs, ys = [p[0] for p in xy], [p[1] for p in xy]
         return SimpleNamespace(kind="line", label=label, tex=label, xs=xs, ys=ys, style=style)
@@ -522,8 +533,9 @@ def diagram(states, diagram: str = "T-s", file: str = "") -> SimpleNamespace:
             series.append(line(isoline(fluid, st, diagram, ref), "main", label.format(value)))
 
     xy = [coords(st, diagram) for st in points]
-    series.append(SimpleNamespace(kind="points", label="", tex="", xs=[p[0] for p in xy],
-                                  ys=[p[1] for p in xy], style="dots"))
+    if xy:
+        series.append(SimpleNamespace(kind="points", label="", tex="", xs=[p[0] for p in xy],
+                                      ys=[p[1] for p in xy], style="dots"))
     x_key, y_key = AXES[diagram]
     result = SimpleNamespace(
         dim=2, view=None, file="", series=series,

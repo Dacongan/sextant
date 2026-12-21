@@ -304,10 +304,20 @@ def test_diagram_errors():
         thermo.diagram([state("agua", P=10, T=300), state("R134a", P=2, x=1)])
     with pytest.raises(ValueError, match="referencias distintas"):
         thermo.diagram([state("R134a", P=2, x=1), state("R134a", P=2, x=1, ref="IIR")])
-    with pytest.raises(ValueError, match="al menos un estado"):
+    with pytest.raises(ValueError, match="al menos un estado o el fluido"):
         thermo.diagram([])
     with pytest.raises(ValueError, match="Diagrama"):
         thermo.diagram(state("agua", P=10, T=300), "x-y")
+
+
+def test_empty_diagram_is_the_dome_of_the_fluid(tmp_path):
+    d = thermo.diagram(fluid="agua", diagram="p-h", file=str(tmp_path / "ph.pdf"))
+    assert d.title == "Water · p-h · referencia IAPWS"
+    assert [s.style for s in d.series] == ["guide", "guide"] and d.texts == []
+    assert d.labels == ("h [kJ/kg]", "P [bar]") and d.yscale == "log"
+    assert d.file.endswith("ph.pdf")
+    assert thermo.diagram(fluid="R134a", ref="IIR").title == "R134a · T-s · referencia IIR"
+    assert thermo.diagram(fluid="R454B").title.startswith("R454B · T-s")
 
 
 def test_diagram_draws_in_the_terminal():

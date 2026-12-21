@@ -328,24 +328,29 @@ def chart_point(state: SimpleNamespace) -> tuple[float, float]:
     return state.T.to("degC").magnitude, state.W * 1000
 
 
-def diagram(states, join: bool = True, file: str = "") -> SimpleNamespace:
+def diagram(states=None, join: bool = True, file: str = "", P=None,
+            altitude=None) -> SimpleNamespace:
     """Diagrama psicrométrico con los estados numerados (y unidos si join); file="carta.pdf" lo exporta"""
     import math
 
+    if states is None:
+        states = []
     points = list(states) if isinstance(states, (list, tuple)) else [states]
-    if not points:
-        raise ValueError("Da al menos un estado: diagram([a1, a2])")
-    pressures = [st.P.to("kPa").magnitude for st in points]
+    if not points:   # sin estados: el diagrama vacío a la presión o altitud dada (1 atm si no)
+        pressure = Q_(_pressure(P, altitude), "Pa").to("kPa")
+    elif P is not None or altitude is not None:
+        raise ValueError("Con estados, la presión es la suya: no des P ni altitude")
+    pressures = [st.P.to("kPa").magnitude for st in points] or [pressure.magnitude]
     if max(pressures) - min(pressures) > 1e-3:
         raise ValueError("Los estados están a presiones distintas ("
                          + ", ".join(f"{p:.4g} kPa" for p in pressures)
                          + "): el diagrama es de una sola presión")
 
     xy = [chart_point(st) for st in points]
-    T_min = min(-10, math.floor(min(t for t, _ in xy)) - 5)
-    T_max = max(50, math.ceil(max(t for t, _ in xy)) + 5)
-    W_max = max(30, math.ceil(max(w for _, w in xy)) + 5)
-    lines = chart(P=points[0].P, T_min=T_min, T_max=T_max, W_max=W_max)
+    T_min = min([-10] + [math.floor(t) - 5 for t, _ in xy])
+    T_max = max([50] + [math.ceil(t) + 5 for t, _ in xy])
+    W_max = max([30] + [math.ceil(w) + 5 for _, w in xy])
+    lines = chart(P=f"{pressures[0]} kPa", T_min=T_min, T_max=T_max, W_max=W_max)
 
     def line(xy, style):
         return SimpleNamespace(kind="line", label="", tex="", style=style,
@@ -365,8 +370,9 @@ def diagram(states, join: bool = True, file: str = "") -> SimpleNamespace:
         series += [line(curve, "faint") for _, curve in lines[group] if curve]
     if join and len(xy) > 1:
         series.append(line(xy, "main"))
-    series.append(SimpleNamespace(kind="points", label="", tex="", style="dots",
-                                  xs=[p[0] for p in xy], ys=[p[1] for p in xy]))
+    if xy:
+        series.append(SimpleNamespace(kind="points", label="", tex="", style="dots",
+                                      xs=[p[0] for p in xy], ys=[p[1] for p in xy]))
     texts += [(str(i), t, w) for i, (t, w) in enumerate(xy, start=1)]
 
     result = SimpleNamespace(
