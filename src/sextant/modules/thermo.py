@@ -8,6 +8,7 @@ CoolProp se importa en diferido (tarda ~1 s): la interfaz importa todos los
 módulos al abrirse.
 """
 
+import re
 from functools import cache
 from types import SimpleNamespace
 
@@ -23,16 +24,47 @@ DIAGRAMS = ("T-s", "p-h", "P-v", "h-s")
 REFERENCES = ("ASHRAE", "IIR", "NBP")
 MIXTURE_WARNING = "aproximado (reglas de mezcla)"
 
-# Nombres en español. Los números R (R717, R744, R290...) ya los conoce CoolProp.
-ALIASES = {
-    "agua": "Water", "aire": "Air", "amoniaco": "Ammonia", "amoníaco": "Ammonia",
-    "nitrogeno": "Nitrogen", "nitrógeno": "Nitrogen", "oxigeno": "Oxygen",
-    "oxígeno": "Oxygen", "hidrogeno": "Hydrogen", "hidrógeno": "Hydrogen",
-    "helio": "Helium", "argon": "Argon", "argón": "Argon", "metano": "Methane",
-    "etano": "Ethane", "propano": "n-Propane", "butano": "n-Butane",
-    "isobutano": "IsoButane", "propileno": "Propylene", "etileno": "Ethylene",
-    "dioxido de carbono": "CarbonDioxide", "dióxido de carbono": "CarbonDioxide",
+# Nombres en español, que se aceptan al escribir y se enseñan en el catálogo.
+# Los números R (R717, R744, R290...) ya los conoce CoolProp.
+SPANISH_NAMES = {
+    "Water": "agua", "HeavyWater": "agua pesada", "Air": "aire",
+    "Nitrogen": "nitrógeno", "Oxygen": "oxígeno", "Argon": "argón",
+    "Helium": "helio", "Neon": "neón", "Krypton": "kriptón", "Xenon": "xenón",
+    "Hydrogen": "hidrógeno", "ParaHydrogen": "parahidrógeno",
+    "OrthoHydrogen": "ortohidrógeno", "Deuterium": "deuterio",
+    "CarbonMonoxide": "monóxido de carbono", "CarbonDioxide": "dióxido de carbono",
+    "NitrousOxide": "óxido nitroso", "SulfurDioxide": "dióxido de azufre",
+    "SulfurHexafluoride": "hexafluoruro de azufre",
+    "HydrogenSulfide": "sulfuro de hidrógeno", "HydrogenChloride": "cloruro de hidrógeno",
+    "Chlorine": "cloro", "Fluorine": "flúor", "Ammonia": "amoníaco",
+    "Methane": "metano", "Ethane": "etano", "n-Propane": "propano",
+    "n-Butane": "butano", "IsoButane": "isobutano", "n-Pentane": "pentano",
+    "Isopentane": "isopentano", "n-Hexane": "hexano", "n-Heptane": "heptano",
+    "n-Octane": "octano", "Propylene": "propileno", "Ethylene": "etileno",
+    "Benzene": "benceno", "Toluene": "tolueno", "CycloHexane": "ciclohexano",
+    "Cyclopentane": "ciclopentano", "Methanol": "metanol", "Ethanol": "etanol",
+    "Acetone": "acetona",
 }
+
+
+def _without_accents(text: str) -> str:
+    from unicodedata import combining, normalize
+
+    return "".join(c for c in normalize("NFD", text) if not combining(c))
+
+
+# Nombre en español (con y sin tildes) → nombre de CoolProp.
+ALIASES = {
+    **{name: fluid for fluid, name in SPANISH_NAMES.items()},
+    **{_without_accents(name): fluid for fluid, name in SPANISH_NAMES.items()},
+}
+
+# Gases inorgánicos del grupo «Aire y gases» del catálogo.
+GASES = ("Air", "Nitrogen", "Oxygen", "Argon", "Helium", "Neon", "Krypton", "Xenon",
+         "Hydrogen", "ParaHydrogen", "OrthoHydrogen", "Deuterium", "ParaDeuterium",
+         "OrthoDeuterium", "CarbonMonoxide", "CarbonDioxide", "NitrousOxide",
+         "SulfurDioxide", "SulfurHexafluoride", "HydrogenSulfide", "HydrogenChloride",
+         "Chlorine", "Fluorine", "CarbonylSulfide")
 
 # Refrigerantes naturales. Junto con los que empiezan por R, usan la referencia elegida.
 NATURAL_REFRIGERANTS = ("Ammonia", "CarbonDioxide", "n-Propane", "IsoButane",
@@ -122,21 +154,48 @@ def resolve(fluid: str) -> str:
     raise ValueError(f"Fluido desconocido: {fluid}")
 
 
+def _elements(fluid: str) -> set[str]:
+    """Elementos de la fórmula de CoolProp ("C_{1}Cl_{1}F_{2}H_{1}", "CF3CH=CHCl"...).
+
+    Vacío si CoolProp no da fórmula ("N/A"): mezclas como R404A o el aire.
+    """
+    formula = _cp().get_fluid_param_string(fluid, "formula")
+    return set() if formula == "N/A" else set(re.findall(r"[A-Z][a-z]?", formula))
+
+
 def fluids() -> dict[str, list[str]]:
     """Fluidos disponibles, por grupos"""
     pure = _pure_fluids()
-    natural = [f for f in pure if f in NATURAL_REFRIGERANTS]
-    pseudo = [f for f in pure if f.startswith("R") and _cp().get_fluid_param_string(f, "formula") == "N/A"]
-    synthetic = [f for f in pure if f.startswith("R") and f not in pseudo]
-    used = {"Water", *natural, *pseudo, *synthetic}
-    return {
-        "Agua": ["Water"],
-        "Refrigerantes naturales": natural,
-        "Refrigerantes sintéticos": synthetic,
+    refrigerants = [f for f in pure if f.startswith("R")]
+    pseudo = [f for f in refrigerants if not _elements(f)]  # mezclas sin fórmula
+    synthetic = [f for f in refrigerants if f not in pseudo]
+    olefins = [f for f in synthetic if re.match(r"R1\d{3}(?!\d)", f)]  # R1234yf, R1233zd(E)...
+    chlorine = [f for f in synthetic if f not in olefins and "Cl" in _elements(f)]
+    groups = {
+        "Agua": [f for f in pure if f in ("Water", "HeavyWater")],
+        "Aire y gases": [f for f in pure if f in GASES],
+        "Refrigerantes naturales": [f for f in pure if f in NATURAL_REFRIGERANTS],
+        "Refrigerantes HFO y HCFO (R1xxx)": olefins,
+        "Refrigerantes sin cloro (HFC y PFC)":
+            [f for f in synthetic if f not in olefins and f not in chlorine],
+        "Refrigerantes con cloro (CFC y HCFC)": chlorine,
         "Mezclas (modelo propio)": pseudo,
         "Mezclas aproximadas (reglas de mezcla)": _mixtures(),
-        "Otros fluidos": [f for f in pure if f not in used],
     }
+    rest = [f for f in pure if f not in refrigerants
+            and f not in groups["Agua"] and f not in groups["Aire y gases"]]
+    groups["Hidrocarburos"] = [f for f in rest if _elements(f) == {"C", "H"}]
+    groups["Siloxanos"] = [f for f in rest if "Si" in _elements(f)]
+    groups["Otros fluidos"] = [f for f in rest if f not in groups["Hidrocarburos"]
+                               and f not in groups["Siloxanos"]
+                               and f not in NATURAL_REFRIGERANTS]
+    return groups
+
+
+def fluid_label(fluid: str) -> str:
+    """Nombre para el catálogo: "agua · Water", o el de CoolProp si no hay traducción"""
+    spanish = SPANISH_NAMES.get(fluid)
+    return f"{spanish} · {fluid}" if spanish else fluid
 
 
 def _apply_reference(name: str, ref: str) -> str:

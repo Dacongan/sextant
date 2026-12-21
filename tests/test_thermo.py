@@ -180,13 +180,45 @@ def test_no_saturation_above_critical():
 
 def test_fluid_groups():
     groups = fluids()
-    assert groups["Agua"] == ["Water"]
+    assert groups["Agua"] == ["HeavyWater", "Water"]
+    assert "Air" in groups["Aire y gases"] and "Nitrogen" in groups["Aire y gases"]
     assert "n-Propane" in groups["Refrigerantes naturales"]
-    assert "R1234yf" in groups["Refrigerantes sintéticos"]
+    assert "R1234yf" in groups["Refrigerantes HFO y HCFO (R1xxx)"]
+    assert "R1233zd(E)" in groups["Refrigerantes HFO y HCFO (R1xxx)"]
+    assert "R134a" in groups["Refrigerantes sin cloro (HFC y PFC)"]
+    assert "R22" in groups["Refrigerantes con cloro (CFC y HCFC)"]
+    assert "R11" in groups["Refrigerantes con cloro (CFC y HCFC)"]
     assert groups["Mezclas (modelo propio)"] == ["R404A", "R407C", "R410A", "R507A"]
     mixtures = groups["Mezclas aproximadas (reglas de mezcla)"]
     assert "R454B" in mixtures and "R401A" not in mixtures
-    assert "Nitrogen" in groups["Otros fluidos"]
+    assert "Methane" in groups["Hidrocarburos"] and "Benzene" in groups["Hidrocarburos"]
+    assert "D4" in groups["Siloxanos"]
+    assert "Ethanol" in groups["Otros fluidos"]
+
+
+def test_every_fluid_is_in_some_group():
+    from sextant.modules.thermo import _pure_fluids
+
+    listed = {f for group in fluids().values() for f in group}
+    assert set(_pure_fluids()) <= listed
+
+
+def test_natural_refrigerants_are_also_in_their_family():
+    groups = fluids()
+    assert "CarbonDioxide" in groups["Aire y gases"]
+    assert "n-Propane" in groups["Hidrocarburos"]
+    assert "n-Propane" not in groups["Otros fluidos"]
+
+
+def test_spanish_names():
+    from sextant.modules.thermo import ALIASES, fluid_label, resolve
+
+    assert fluid_label("Water") == "agua · Water"
+    assert fluid_label("R134a") == "R134a"
+    assert resolve("nitrógeno") == resolve("nitrogeno") == "Nitrogen"
+    assert resolve("xenón") == "Xenon"
+    for alias in ALIASES:  # todos los nombres en español llevan a un fluido de CoolProp
+        resolve(alias)
 
 
 def test_listed_mixtures_work_and_broken_ones_still_fail():
