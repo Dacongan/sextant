@@ -34,6 +34,18 @@ def nice_ticks(lo: float, hi: float, log: bool = False, n: int = 5) -> list[floa
                                                math.floor(hi / step + 1e-9) + 1)]
 
 
+def axis_values(values, log: bool = False) -> list:
+    """Coordenadas en el dibujo: en un eje logarítmico, log10 del valor (NaN si no es positivo).
+
+    El logaritmo se aplica aquí y no con plt.xscale("log"): plotext lo vuelve a aplicar
+    cada vez que redibuja (al cambiar de diagrama o de tamaño de ventana) y acaba fallando
+    con «expected a positive input».
+    """
+    if not log:
+        return list(values)
+    return [math.log10(v) if v > 0 else math.nan for v in values]
+
+
 def tick_label(value: float) -> str:
     """Texto de una marca: 0.01, 100, 2500 o 1e-05."""
     return f"{value:g}"
@@ -41,20 +53,22 @@ def tick_label(value: float) -> str:
 
 def set_axes(plt, xs: list, ys: list, labels: tuple, xlog: bool = False, ylog: bool = False,
              xlim: tuple | None = None, ylim: tuple | None = None) -> None:
-    """Límites, marcas redondas y el nombre de cada eje con su unidad («h [kJ/kg]»)."""
+    """Límites, marcas redondas y el nombre de cada eje con su unidad («h [kJ/kg]»).
+
+    xs, ys, xlim e ylim van en valores reales; en un eje log, lo dibujado debe ir ya
+    pasado por axis_values (las marcas se ponen en log10 con el valor real de etiqueta).
+    """
     for axis, values, log, limits, label in (("x", xs, xlog, xlim, labels[0]),
                                              ("y", ys, ylog, ylim, labels[1])):
         values = [v for v in values if math.isfinite(v) and (v > 0 or not log)]
         if limits is None and values:
             limits = (min(values), max(values))
         if limits is not None and limits[1] > limits[0] and (limits[0] > 0 or not log):
-            # En escala log, plotext toma los límites ya en log10 (las marcas, no).
-            getattr(plt, f"{axis}lim")(*(map(math.log10, limits) if log else limits))
+            getattr(plt, f"{axis}lim")(*axis_values(limits, log))
             ticks = nice_ticks(*limits, log=log)
             if len(ticks) >= 2:
-                getattr(plt, f"{axis}ticks")(ticks, [tick_label(t) for t in ticks])
-        if log:
-            getattr(plt, f"{axis}scale")("log")
+                getattr(plt, f"{axis}ticks")(axis_values(ticks, log),
+                                             [tick_label(t) for t in ticks])
     plt.xlabel(f"{labels[0]} →")
     plt.ylabel(f"↑ {labels[1]}")
 
@@ -79,34 +93,41 @@ def _style(palette: list | None, i: int) -> dict:
 
 
 def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
+    xlog = getattr(p, "xscale", "linear") == "log"
+    ylog = getattr(p, "yscale", "linear") == "log"
+
+    def segments(s):
+        return _segments(axis_values(s.xs, xlog), axis_values(s.ys, ylog))
+
     markers = iter(MARKERS * 3)
     guide = {"color": axes_color} if axes_color else {}
     i = 0   # las series "guide" y "faint" no gastan colores de la paleta
     for s in p.series:
         kind = getattr(s, "style", "main")
         if kind in ("guide", "faint"):
-            for xs, ys in _segments(s.xs, s.ys):
+            for xs, ys in segments(s):
                 plt.plot(xs, ys, marker="braille", **guide)
             continue
         style = _style(palette, i)
         i += 1
         if kind == "dots":
-            for xs, ys in _segments(s.xs, s.ys):
+            for xs, ys in segments(s):
                 plt.scatter(xs, ys, marker="●", label=s.label or None, **style)
         elif s.kind == "points":
-            plt.scatter(s.xs, s.ys, marker=next(markers), label=s.label, **style)
+            plt.scatter(axis_values(s.xs, xlog), axis_values(s.ys, ylog), marker=next(markers),
+                        label=s.label, **style)
         else:
-            for k, (xs, ys) in enumerate(_segments(s.xs, s.ys)):
+            for k, (xs, ys) in enumerate(segments(s)):
                 plt.plot(xs, ys, marker="braille", label=s.label if k == 0 else None, **style)
     for text, x, y in getattr(p, "texts", []):
+        (x,), (y,) = axis_values([x], xlog), axis_values([y], ylog)
         plt.text(text, x, y, **({"color": axes_color, "background": background}
                                 if axes_color else {}))
 
     # El rango pedido entero, aunque la curva tenga huecos (log(x) con x < 0).
     xs = [x for s in p.series for x in s.xs]
     ys = [y for s in p.series for y in s.ys]
-    set_axes(plt, xs, ys, p.labels, xlog=getattr(p, "xscale", "linear") == "log",
-             ylog=getattr(p, "yscale", "linear") == "log",
+    set_axes(plt, xs, ys, p.labels, xlog=xlog, ylog=ylog,
              xlim=getattr(p, "xlim", None), ylim=getattr(p, "ylim", None))
     if getattr(p, "title", ""):
         plt.title(p.title)

@@ -243,5 +243,9 @@ def test_draw_guides_use_axes_color_and_keep_palette():
     plots = [kw.get("color") for name, _, kw in calls if name == "plot"]
     assert plots == ["gray", "gray", "green"]
     assert [kw["color"] for name, _, kw in calls if name == "scatter"] == ["orange"]
-    assert ("yscale", ("log",), {}) in calls and ("xlim", (0, 10), {}) in calls
+    # El eje y es log: los datos llegan ya en log10 y nunca se usa plt.yscale("log"),
+    # que plotext vuelve a aplicar en cada redibujo.
+    assert not any(name == "yscale" for name, _, _ in calls) and ("xlim", (0, 10), {}) in calls
+    first_plot = next(args for name, args, _ in calls if name == "plot")
+    assert first_plot[1][0] == pytest.approx(-2.0)
     assert [args[0] for name, args, _ in calls if name == "text"] == ["1", "2"]

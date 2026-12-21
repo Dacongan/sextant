@@ -21,7 +21,7 @@ from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
 )
 from sextant.menu import quote
-from sextant.modules.plot_format import set_axes
+from sextant.modules.plot_format import axis_values, set_axes
 from sextant.sheet import bracket_units
 from sextant.tui.fluid_catalog import FluidField
 from sextant.tui.module_tab import Datum, SheetForm
@@ -292,11 +292,18 @@ class ThermoTab(Horizontal):
             return
 
         c = plot_colors(self.app)
+        log = LOG_AXES.get(diagram, ())
+
+        def curve(points: list) -> tuple[list, list]:
+            """Las coordenadas como se dibujan: en los ejes log, su log10."""
+            return (axis_values([p[0] for p in points], "x" in log),
+                    axis_values([p[1] for p in points], "y" in log))
+
         bell = liquid + vapor[::-1]   # la campana como una sola línea
-        plt.plot([p[0] for p in bell], [p[1] for p in bell], color=c["dim"], marker="braille")
+        plt.plot(*curve(bell), color=c["dim"], marker="braille")
         drawn = list(bell)
         if line:
-            plt.plot([p[0] for p in line], [p[1] for p in line], color=c["data"], marker="braille")
+            plt.plot(*curve(line), color=c["data"], marker="braille")
             drawn += line
 
         if entry:
@@ -305,17 +312,17 @@ class ThermoTab(Horizontal):
                     and other is not entry
                 if same:
                     for st in states_of(other["result"]):
-                        x, y = thermo.coords(st, diagram)
+                        point = thermo.coords(st, diagram)
+                        (x,), (y,) = curve([point])
                         plt.scatter([x], [y], color=c["data"], marker="•")
                         plt.text(str(other["n"]), x, y, color=c["data"], background=c["background"])
-                        drawn.append((x, y))
+                        drawn.append(point)
             for st in states_of(entry["result"]):
-                x, y = thermo.coords(st, diagram)
-                plt.scatter([x], [y], color=c["active"], marker="●")
-                drawn.append((x, y))
+                point = thermo.coords(st, diagram)
+                plt.scatter(*curve([point]), color=c["active"], marker="●")
+                drawn.append(point)
 
         plt.title(f"{thermo.resolve(fluid).removesuffix('.mix')} · {diagram}")
-        log = LOG_AXES.get(diagram, ())
         set_axes(plt, [p[0] for p in drawn], [p[1] for p in drawn], AXIS_LABELS[diagram],
                  xlog="x" in log, ylog="y" in log)
         plot.refresh()
