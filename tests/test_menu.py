@@ -76,8 +76,8 @@ def test_preview_works_like_the_sheet():
     session = {"a": 2}
     assert preview("a * 10 [bar]", session).to("bar").magnitude == pytest.approx(20)
     assert session == {"a": 2}
-    with pytest.raises(ValueError, match="comillas dobles"):
-        preview('edo("y\'\' + 4*y = 0")', {})
+    solution = preview('edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")', {})
+    assert "cos(2*x)" in str(solution)
 
 
 def test_completions_and_common_prefix():

@@ -15,10 +15,6 @@ import sys
 from sextant.evaluator import SHORTCUTS, evaluate
 from sextant.sheet import replace_units, split_comment
 
-# En la Hoja, lo que va entre comillas dobles es un comentario.
-DOUBLE_QUOTES = ("En la Hoja, las comillas dobles son un comentario: "
-                 "este texto lleva comillas simples dentro y aún no se puede escribir")
-
 # Atajos definidos en evaluator.py, que no tienen módulo propio: su categoría.
 EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
                     "diagrama": "Gráficas"}
@@ -111,9 +107,7 @@ def call_text(name: str, func, texts: list[str]) -> str:
 
 def preview(call: str, session: dict):
     """Valor de la llamada como lo calcularía la Hoja, sin cambiar la sesión."""
-    code, comment = split_comment(call)
-    if comment:
-        raise ValueError(DOUBLE_QUOTES)
+    code, _ = split_comment(call)
     return evaluate(replace_units(code), dict(session))
 
 

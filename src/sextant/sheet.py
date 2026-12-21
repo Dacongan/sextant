@@ -54,22 +54,32 @@ class LineResult(NamedTuple):
 # --- Comentarios ---
 
 def split_comment(line: str) -> tuple[str, str]:
-    """'P = 10 [bar] "presión"' → ('P = 10 [bar]', 'presión')"""
+    """'P = 10 [bar] "presión"' → ('P = 10 [bar]', 'presión')
+
+    Fuera de paréntesis y corchetes, lo que va entre comillas dobles es un
+    comentario; dentro, es texto: edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0").
+    """
     code, comments = [], []
-    i, quote = 0, False   # quote: dentro de un texto entre comillas simples
+    i, depth, quote = 0, 0, None   # quote: la comilla que abrió el texto
     while i < len(line):
         char = line[i]
-        if char == "'":
-            quote = not quote
-        elif not quote and char == '"':
+        if quote:
+            quote = None if char == quote else quote
+        elif char == "'" or (char == '"' and depth > 0):
+            quote = char
+        elif char == '"':
             end = line.find('"', i + 1)
             end = len(line) if end == -1 else end
             comments.append(line[i + 1:end].strip())
             i = end + 1
             continue
-        elif not quote and line.startswith("//", i):
+        elif line.startswith("//", i):
             comments.append(line[i + 2:].strip())
             break
+        elif char in "([{":
+            depth += 1
+        elif char in ")]}":
+            depth -= 1
         code.append(char)
         i += 1
     return "".join(code).strip(), " ".join(c for c in comments if c)
@@ -90,11 +100,15 @@ def is_unit(text: str) -> bool:
 
 def _unit_bracket(code: str) -> tuple[int, int, str] | None:
     """Primer corchete con una unidad detrás de un valor: (inicio, fin, unidad)."""
-    quote = False
+    quote = None   # la comilla que abrió el texto
     for i, char in enumerate(code):
-        if char == "'":
-            quote = not quote
-        if quote or char != "[":
+        if quote:
+            quote = None if char == quote else quote
+            continue
+        if char in "'\"":
+            quote = char
+            continue
+        if char != "[":
             continue
         end = code.find("]", i)
         if end == -1 or "[" in code[i + 1:end]:

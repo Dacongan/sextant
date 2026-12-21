@@ -46,14 +46,14 @@ def split_equation(code: str) -> tuple[str, str] | None:
     """'P_1 * V_1 = W_12' → ('P_1 * V_1', 'W_12'). None si no hay un «=» suelto.
 
     No cuentan ==, <=, >= ni !=, ni los = de dentro de paréntesis (agua(P=10)),
-    corchetes o textos entre comillas simples.
+    corchetes o textos entre comillas.
     """
-    depth, quote = 0, False
+    depth, quote = 0, None   # quote: la comilla que abrió el texto
     for i, char in enumerate(code):
-        if char == "'":
-            quote = not quote
-        elif quote:
-            continue
+        if quote:
+            quote = None if char == quote else quote
+        elif char in "'\"":
+            quote = char
         elif char in "([{":
             depth += 1
         elif char in ")]}":
