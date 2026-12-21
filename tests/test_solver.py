@@ -184,3 +184,8 @@ def test_matrix_in_the_sheet_does_not_break_the_system():
     assert system_unknowns(eqs, {}) == ["Y", "x", "z"]
     values = solve_system(eqs).values
     assert values["Y"][1, 0] == 3 and values["z"] == pytest.approx(5)
+
+
+def test_split_equation_ignores_equals_inside_double_quoted_text():
+    code = 'r = edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")'
+    assert split_equation(code) == ("r", 'edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")')

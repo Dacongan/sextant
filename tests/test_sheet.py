@@ -32,6 +32,27 @@ def test_single_quotes_are_text_not_comment():
     assert split_comment("sat('R134a', T=-10)") == ("sat('R134a', T=-10)", "")
 
 
+def test_double_quotes_inside_parentheses_are_text():
+    line = 'r = edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")  "oscilador"'
+    assert split_comment(line) == ('r = edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")', "oscilador")
+
+
+def test_other_quote_inside_a_text_does_not_count():
+    assert split_comment("f('di \"hola\"') // nota") == ("f('di \"hola\"')", "nota")
+    assert split_comment('f("a // b")') == ('f("a // b")', "")
+
+
+def test_ode_with_apostrophes_in_the_sheet():
+    results, _ = evaluate_sheet('r = edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")  "oscilador"')
+    assert results[0].error is None
+    assert "cos(2*x)" in str(results[0].value)
+    assert results[0].comment == "oscilador"
+
+
+def test_unit_after_a_call_with_text():
+    assert replace_units('a = f("y\'(0) [bar]") [m]') == """a = unidad(f("y'(0) [bar]"), 'm')"""
+
+
 # --- Unidades ---
 
 @pytest.mark.parametrize("code, expected", [
