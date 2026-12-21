@@ -13,6 +13,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Hojas de ejemplo en `examples/`: ciclo Rankine, climatización, circuito con fasores e hidrostática de una gabarra.
 - README en inglés (`README.md`) y en español (`README.es.md`), y la web de documentación en <https://dacongan.github.io/sextant/>.
 - Plantillas para avisar de fallos y pedir funciones en GitHub.
+- Los fluidos se agrupan como en un catálogo: agua, aire y gases, refrigerantes naturales, HFO y HCFO, HFC y PFC, CFC y HCFC, mezclas, hidrocarburos, siloxanos y otros. Lo muestra `sextant thermo --lista`.
+- Más nombres de fluidos en español, con o sin tildes: neón, xenón, monóxido de carbono, benceno, etanol…
 
 ### Corregido
 - Rutas de Windows entre comillas (`file='C:\Users\yo\g.pdf'`) en la Hoja y en `sextant calc`.

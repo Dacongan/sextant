@@ -4,14 +4,21 @@ Las propiedades se calculan con [CoolProp](http://www.coolprop.org), con ecuacio
 
 | Grupo | Ejemplos |
 |---|---|
-| Agua | IAPWS-95, la formulación de referencia |
-| Refrigerantes naturales (6) | amoniaco (R717), CO₂ (R744), propano (R290), isobutano (R600a), butano, propileno |
-| Refrigerantes sintéticos (44) | R134a, R32, R1234yf, R1234ze(E), R1233zd(E), R22, R123, R245fa… |
+| Agua (2) | agua (IAPWS-95, la formulación de referencia), agua pesada |
+| Aire y gases (24) | aire, nitrógeno, oxígeno, argón, helio, hidrógeno, CO, CO₂, SF₆… |
+| Refrigerantes naturales (6) | amoníaco (R717), CO₂ (R744), propano (R290), isobutano (R600a), butano, propileno |
+| Refrigerantes HFO y HCFO (12) | R1234yf, R1234ze(E), R1233zd(E), R1336mzz(Z)… |
+| Refrigerantes sin cloro, HFC y PFC (19) | R134a, R32, R125, R143a, R245fa… |
+| Refrigerantes con cloro, CFC y HCFC (13) | R22, R12, R11, R123, R141b… |
 | Mezclas con modelo propio (4) | R404A, R407C, R410A, R507A |
 | Mezclas aproximadas (103) | R448A, R449A, R452A, R454B, R454C, R455A, R513A… |
-| Otros fluidos (82) | aire, nitrógeno, oxígeno, hidrógeno, helio, metano… |
+| Hidrocarburos (32) | metano, etano, propano, butano, benceno, tolueno… |
+| Siloxanos (8) | D4, D5, D6, MM, MDM… (ciclos ORC) |
+| Otros fluidos (22) | etanol, metanol, acetona, éter dietílico… |
 
-Los nombres se aceptan en mayúsculas o minúsculas, con o sin guion (`r134a`, `R-134a`), en español (`agua`, `amoniaco`, `propano`) o por su número R (`R717`). `sextant thermo --lista` los muestra todos.
+Los grupos de refrigerantes y de hidrocarburos salen de la fórmula química que da CoolProp. Algunos fluidos están en dos grupos: el CO₂ en gases y en refrigerantes naturales, y el propano en refrigerantes naturales y en hidrocarburos.
+
+Los nombres se aceptan en mayúsculas o minúsculas, con o sin guion (`r134a`, `R-134a`), en español, con o sin tildes (`agua`, `amoníaco`, `nitrogeno`, `propano`) o por su número R (`R717`). `sextant thermo --lista` los muestra todos.
 
 ## Un estado: dos propiedades cualesquiera
 
