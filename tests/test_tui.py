@@ -890,3 +890,78 @@ def test_tab_completes_function_names_with_signature_hint():
             assert editor.text == "e1.h" and app.focused is not editor
 
     run(test)
+
+
+# --- Catálogo de sustancias (F4 o el botón Catálogo) ---
+
+def test_catalog_filter_finds_by_name_spanish_and_r_number():
+    from sextant.modules import thermo
+    from sextant.tui.fluid_catalog import filter_fluids, search_keys
+
+    groups, keys = thermo.fluids(), search_keys()
+    assert filter_fluids(groups, keys, "134") == {"Refrigerantes sin cloro (HFC y PFC)": ["R134a"]}
+    assert filter_fluids(groups, keys, "amoniaco") == {"Refrigerantes naturales": ["Ammonia"]}
+    assert filter_fluids(groups, keys, "Nitrógeno") == {"Aire y gases": ["Nitrogen"]}
+    # El CO₂ está en dos grupos y se encuentra por su número R.
+    assert set(filter_fluids(groups, keys, "R744")) == {"Aire y gases", "Refrigerantes naturales"}
+    assert "R454B" in filter_fluids(groups, keys, "454b")["Mezclas aproximadas (reglas de mezcla)"]
+    assert filter_fluids(groups, keys, "xyzq") == {}
+    assert filter_fluids(groups, keys, "") == groups
+
+
+async def open_catalog(pilot, app):
+    from sextant.tui.fluid_catalog import FluidCatalog
+
+    await pilot.press("f4")
+    await pilot.pause()
+    assert isinstance(app.screen, FluidCatalog)
+    await app.screen.workers.wait_for_complete()
+    await pilot.pause()
+    return app.screen
+
+
+def test_catalog_in_thermo_tab_fills_the_fluid():
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(140, 45)) as pilot:
+            await started(pilot, app)
+            fluid = app.query_one("#fluid", Input)
+            fluid.focus()
+            catalog = await open_catalog(pilot, app)
+            # Abre con la sustancia actual marcada: «agua» es Water.
+            assert catalog.shown[catalog.query_one("#catalog-list").highlighted] == "Water"
+            await pilot.press(*"r134a", "enter")
+            await pilot.pause()
+            assert fluid.value == "R134a" and app.focused is fluid
+            # Esc cierra sin cambiar nada.
+            await open_catalog(pilot, app)
+            await pilot.press(*"amon", "escape")
+            await pilot.pause()
+            assert fluid.value == "R134a"
+
+    run(test)
+
+
+def test_catalog_arrows_and_button_in_function_menu():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Termodinámica", "estado")
+            form.query_one("#form-fluid", Input).focus()
+            await pilot.click(".catalog-button")
+            await pilot.pause()
+            catalog = app.screen
+            await catalog.workers.wait_for_complete()
+            await pilot.pause()
+            # «R744»: el CO₂ sale en dos grupos; ↓ pasa al segundo sin dejar el buscador.
+            await pilot.press(*"R744", "down")
+            await pilot.pause()
+            assert catalog.shown == [None, "CarbonDioxide", None, "CarbonDioxide"]
+            assert catalog.query_one("#catalog-list").highlighted == 3
+            await pilot.press("enter")
+            await pilot.pause()
+            assert form.query_one("#form-fluid", Input).value == "CarbonDioxide"
+            next(form.query(".value").results(Input)).value = "10"
+            assert form.call() == "sat('CarbonDioxide', P=10 [bar])"
+
+    run(test)

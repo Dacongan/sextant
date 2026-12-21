@@ -22,6 +22,7 @@ from sextant.modules.thermo_format import (
 )
 from sextant.menu import quote
 from sextant.sheet import bracket_units
+from sextant.tui.fluid_catalog import FluidField
 from sextant.tui.module_tab import Datum, SheetForm
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
@@ -85,7 +86,7 @@ class ThermoTab(Horizontal):
     def compose(self) -> ComposeResult:
         with Vertical(id="thermo-inputs"):
             yield Label("Fluido")
-            yield Input(value="agua", id="fluid")
+            yield FluidField(Input(value="agua", id="fluid"))
             yield Label("Referencia (refrigerantes)")
             yield Select([(r, r) for r in thermo.REFERENCES], value="ASHRAE",
                          allow_blank=False, id="ref")
@@ -276,7 +277,7 @@ FORM_OUTPUTS = [
     ("mu  viscosidad", "mu"), ("k  conductividad", "k"),
 ]
 FORM_TITLE = "estado: propiedades de un fluido con CoolProp"
-FORM_FLUID = "Sustancia (Water, agua, R134a, R744...)"
+FORM_FLUID = "Sustancia (Water, agua, R134a...) · F4: catálogo"
 FORM_OUTPUT = "Propiedad que se calcula"
 FORM_DATA = "Dos datos · el segundo vacío: saturación"
 FORM_REF = "Referencia (refrigerantes)"
@@ -292,7 +293,7 @@ class ThermoForm(SheetForm):
     def compose(self) -> ComposeResult:
         yield Label(FORM_TITLE, classes="title")
         yield Label(FORM_FLUID)
-        yield Input("Water", id="form-fluid")
+        yield FluidField(Input("Water", id="form-fluid"))
         yield Label(FORM_OUTPUT)
         yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output")
         yield Label(FORM_DATA)
