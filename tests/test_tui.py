@@ -1058,3 +1058,39 @@ def test_psychro_tab_draws_the_chart_without_data():
             assert app.query_one("PsychroTab").current is None
 
     run(test)
+
+
+def test_log_diagrams_can_be_redrawn_many_times():
+    """plotext volvía a aplicar el log en cada redibujo: «expected a positive input»."""
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await ready(pilot, app, "ThermoTab")
+            tab = app.query_one("ThermoTab")
+            app.query_one("#prop1", Input).value = "P=10 bar"
+            app.query_one("#prop2", Input).value = "T=300 C"
+            tab.calculate()
+            for diagram in ("p-h", "P-v", "T-s", "P-v", "h-s", "p-h"):
+                tab.diagram = diagram
+                tab.draw()
+                await pilot.pause()
+                plot = tab.query_one("PlotextPlot").plt
+                first, second = plot.build(), plot.build()   # redibujar no rompe nada
+                assert first == second
+            await pilot.resize_terminal(120, 40)   # cambiar el tamaño redibuja
+            await pilot.pause()
+            assert "10┤" in plot_text(app, "ThermoTab")
+
+    run(test)
+
+
+def test_viewer_log_diagram_can_be_redrawn():
+    import plotext
+
+    from sextant.modules import thermo
+    from sextant.modules.plot_format import draw
+
+    plotext.clear_figure()
+    draw(plotext, thermo.diagram(fluid="agua", diagram="P-v"))
+    assert plotext.build() == plotext.build()
+    plotext.clear_figure()

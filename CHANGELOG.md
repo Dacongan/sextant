@@ -19,6 +19,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Catálogo de sustancias en la pestaña Termo y en el formulario de estado del menú de funciones: botón «Catálogo» o `F4`, con los fluidos por grupos y un buscador por nombre, nombre en español o número R.
 
 ### Corregido
+- Cambiar entre diagramas p-h y P-v en Termo, o cambiar el tamaño de la ventana con uno abierto, ya no cierra la app con «expected a positive input». El logaritmo de los ejes lo aplica ahora Sextant una sola vez, porque plotext lo repetía en cada redibujo.
 - Los ejes de los diagramas y de las gráficas en la terminal llevan marcas redondas (0, 100, 200…; en escala log, 0.01, 0.1, 1, 10…) y una flecha que indica qué nombre es de cada eje.
 - Rutas de Windows entre comillas (`file='C:\Users\yo\g.pdf'`) en la Hoja y en `sextant calc`.
 - Una hoja `.sx` que no está en UTF-8 ya no cierra la app al abrirla: se avisa y no se sobrescribe.
