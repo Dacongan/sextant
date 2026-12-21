@@ -203,8 +203,19 @@ def test_diagram_without_join_and_wider_limits():
 def test_diagram_needs_one_pressure():
     with pytest.raises(ValueError, match="presiones distintas"):
         diagram([air(T=30, HR=50), air(T=30, HR=50, altitude=1500)])
-    with pytest.raises(ValueError, match="al menos un estado"):
-        diagram([])
+    with pytest.raises(ValueError, match="no des P ni altitude"):
+        diagram(air(T=30, HR=50), altitude=1500)
+
+
+def test_empty_diagram_at_a_pressure_or_altitude(tmp_path):
+    d = diagram()
+    assert d.title == "Diagrama psicrométrico · P = 101.3 kPa"
+    assert d.xlim == (-10, 50) and d.ylim == (0, 30)
+    assert all(s.kind == "line" for s in d.series)          # sin puntos de estados
+    assert all(not t[0].isdigit() for t in d.texts)        # solo las etiquetas de HR
+    assert "84.56 kPa" in diagram(altitude=1500).title
+    assert "80 kPa" in diagram(P="80 kPa").title
+    assert diagram([], file=str(tmp_path / "carta.pdf")).file.endswith("carta.pdf")
 
 
 def test_diagram_draws_in_the_terminal():
