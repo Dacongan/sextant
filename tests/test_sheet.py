@@ -500,5 +500,5 @@ def test_line_names_with_a_windows_path():
 
 def test_solution_and_blocks_show_pretty_names():
     results, session, report = solve_sheet("Q_dot_in = 2 [kW]\nm_dot*4 [kJ/kg] = Q_dot_in")
-    assert ("Q\u0307ᵢₙ", "2 kW") in solution_rows(report)
+    assert ("Q_dot_in", "2 kW") in solution_rows(report)   # el nombre crudo: lo pinta quien lo muestra
     assert any("ṁ" in row for row in block_rows(report))

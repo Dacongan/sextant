@@ -181,35 +181,56 @@ def test_complex_quantity_without_imaginary_part():
 
 import pytest  # noqa: E402
 
-from sextant.format import pretty_name  # noqa: E402
+from sextant.format import name_parts, pretty_name  # noqa: E402
+
+
+@pytest.mark.parametrize("name, parts", [
+    ("Q_dot", ("Q\u0307", "")),          # Q no tiene punto ya hecho: va el combinante encima
+    ("m_dot_1", ("ṁ₁", "")),             # ṁ ya hecha (un solo carácter)
+    ("Q_dot_in", ("Q\u0307", "in")),
+    ("W_dot_net", ("Ẇ", "net")),
+    ("x_ddot", ("ẍ", "")),
+    ("x_bar", ("x̄", "")),
+    ("v_hat", ("v̂", "")),
+    ("Q_1", ("Q₁", "")),
+    ("T_12", ("T₁₂", "")),
+    ("T_sat", ("T", "sat")),
+    ("W_neto", ("W", "neto")),           # antes Wₙₑₜₒ: las letras van a tamaño normal
+    ("P_alta", ("P", "alta")),
+    ("P_baja", ("P", "baja")),           # igual que P_alta, aunque b y j no tengan subíndice
+    ("h_fg", ("h", "fg")),
+    ("T_C", ("T", "C")),
+    ("h_2s", ("h", "2s")),               # con alguna letra, todo el subíndice va aparte
+    ("T_in_1", ("T", "in,1")),
+    ("eta_th", ("η", "th")),
+    ("rho", ("ρ", "")),
+    ("Omega", ("Ω", "")),
+    ("OMEGA", ("Ω", "")),
+    ("delta_1", ("δ₁", "")),
+    ("Delta_T", ("ΔT", "")),
+    ("DELTA_h_1", ("Δh₁", "")),
+    ("Delta_h_in", ("Δh", "in")),
+    ("T_alpha", ("T", "α")),
+    ("P1", ("P1", "")),                   # sin guion bajo no hay subíndice
+    ("Vol_dot", ("Vol", "dot")),          # el adorno solo va sobre una letra
+])
+def test_name_parts(name, parts):
+    assert name_parts(name) == parts
 
 
 @pytest.mark.parametrize("name, shown", [
-    ("Q_dot", "Q\u0307"),          # Q no tiene punto ya hecho: va el combinante encima
-    ("m_dot_1", "ṁ₁"),             # ṁ ya hecha (un solo carácter)
-    ("Q_dot_in", "Q\u0307ᵢₙ"),
-    ("W_dot_net", "Ẇₙₑₜ"),
-    ("x_ddot", "ẍ"),
-    ("x_bar", "x̄"),
-    ("v_hat", "v̂"),
-    ("Q_1", "Q₁"),
-    ("T_12", "T₁₂"),
-    ("T_sat", "Tₛₐₜ"),
-    ("eta_th", "ηₜₕ"),
-    ("rho", "ρ"),
-    ("Omega", "Ω"),
-    ("OMEGA", "Ω"),
-    ("delta_1", "δ₁"),
-    ("Delta_T", "ΔT"),
-    ("DELTA_h_1", "Δh₁"),
-    ("T_alpha", "T_α"),            # α no tiene subíndice
-    ("T_beta", "Tᵦ"),
+    ("T_1", "T₁"),
+    ("Q_dot_in", "Q\u0307_in"),
+    ("W_neto", "W_neto"),
+    ("eta_th", "η_th"),
+    ("T_in_1", "T_in,1"),
+    ("Delta_T_1", "ΔT₁"),
 ])
-def test_pretty_name(name, shown):
+def test_pretty_name_is_plain_text_with_underscore(name, shown):
+    # en los errores y las notas no hay tenue: el subíndice con letras lleva su guion bajo
     assert pretty_name(name) == shown
 
 
-@pytest.mark.parametrize("name", ["h_fg", "h_g", "T_C", "P1", "x", "Vol_dot", "x_", "_x", "a__b", "oMega"])
+@pytest.mark.parametrize("name", ["x", "x_", "_x", "a__b", "oMega"])
 def test_pretty_name_leaves_what_cannot_be_written(name):
-    # f, g y las mayúsculas no tienen subíndice; el adorno solo va sobre una letra
     assert pretty_name(name) == name

@@ -42,15 +42,20 @@ En la columna de resultados, el panel de abajo y la tabla de la solución, los n
 
 | Escribe | Se ve |
 |---|---|
-| `Q_1`, `T_12`, `h_in`, `T_sat` | Q₁, T₁₂, hᵢₙ, Tₛₐₜ (subíndices) |
-| `Q_dot`, `m_dot_1`, `W_dot_net` | Q̇, ṁ₁, Ẇₙₑₜ (punto de derivada) |
+| `Q_1`, `T_12`, `m_dot_1` | Q₁, T₁₂, ṁ₁ (los números, en subíndice) |
+| `W_neto`, `T_sat`, `h_fg`, `P_baja` | W neto, T sat, h fg, P baja (las letras, a tamaño normal y en tenue) |
+| `Q_dot`, `Q_dot_in`, `W_dot_net` | Q̇, Q̇ in, Ẇ net (punto de derivada) |
 | `x_ddot`, `x_bar`, `v_hat` | ẍ, x̄, v̂ |
-| `eta_th`, `rho`, `omega`, `OMEGA` | ηₜₕ, ρ, ω, Ω (letras griegas: en minúscula, la minúscula) |
+| `eta_th`, `rho`, `omega`, `OMEGA` | η th, ρ, ω, Ω (letras griegas: en minúscula, la minúscula) |
 | `Delta_T`, `DELTA_h_1` | ΔT, Δh₁ (Δ va delante de lo que sigue) |
 
-- Unicode solo tiene subíndice para los números y las letras `a e h i j k l m n o p r s t u v x`. Si falta alguna (`h_fg`, `h_g`, `T_C`), el nombre se ve tal cual, con su guion bajo.
+En la tabla, el espacio marca el texto que en la app sale en tenue: `W_neto` se ve como una W seguida de «neto» en un tono más apagado del mismo color, sin espacio ni guion bajo.
+
+- Solo los números van en subíndice. Un subíndice con letras (`W_neto`, `h_2s`) se escribe a tamaño normal y en tenue, porque las letras en subíndice se leen mal y Unicode no las tiene todas.
+- Varios subíndices se separan con comas: `T_in_1` se ve como T y «in,1» en tenue.
+- En los errores, en las notas del resolvedor y en los límites no hay tenue: allí se ve el guion bajo (`η_th`, `Q̇_in`).
 - Sin guion bajo no hay subíndice: `P1` se ve P1.
-- El punto, la barra y el sombrero solo van sobre una letra: `Vol_dot` se ve tal cual.
+- El punto, la barra y el sombrero solo van sobre una letra: `Vol_dot` se ve como Vol y «dot» en tenue.
 
 ## Despejar una incógnita
 
