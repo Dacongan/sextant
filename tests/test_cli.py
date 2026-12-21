@@ -176,6 +176,14 @@ def test_solve_command(tmp_path):
     assert runner.invoke(app, ["resolver", str(path)]).exit_code == 0   # alias
 
 
+def test_solve_command_shows_subscripts_without_underscore(tmp_path):
+    path = tmp_path / "ciclo.sx"
+    path.write_text("W_neto = Q_1 - (2 [kJ])\nQ_1 = 5 [kJ]\n", encoding="utf-8")
+    result = runner.invoke(app, ["solve", str(path)])
+    assert result.exit_code == 0
+    assert "Wneto" in result.output and "Q₁" in result.output
+
+
 def test_solve_command_errors(tmp_path):
     path = tmp_path / "mal.sx"
     path.write_text("a = 1\nb = 1/0\n", encoding="utf-8")

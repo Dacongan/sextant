@@ -276,8 +276,8 @@ GREEK = {
 }
 # Adornos que van encima de la letra: Q_dot → Q̇, x_ddot → ẍ, x_bar → x̄, v_hat → v̂.
 ACCENTS = {"dot": "\u0307", "ddot": "\u0308", "bar": "\u0304", "hat": "\u0302"}
-# Unicode solo tiene subíndice para los números y para estas letras.
-SUBSCRIPTS = dict(zip("0123456789aehijklmnoprstuvxβγρφχ", "₀₁₂₃₄₅₆₇₈₉ₐₑₕᵢⱼₖₗₘₙₒₚᵣₛₜᵤᵥₓᵦᵧᵨᵩᵪ"))
+# Solo los números van en subíndice Unicode: las letras pequeñas se leen mal y no están todas.
+SUBSCRIPTS = dict(zip("0123456789", "₀₁₂₃₄₅₆₇₈₉"))
 
 
 def _greek(word: str) -> str:
@@ -288,29 +288,34 @@ def _greek(word: str) -> str:
     return letter if word == word.lower() else letter.upper()
 
 
-def pretty_name(name: str) -> str:
-    """Nombre de variable como se escribe a mano: Q_dot_in → Q̇ᵢₙ, eta_th → ηₜₕ, Delta_T_1 → ΔT₁.
+def name_parts(name: str) -> tuple[str, str]:
+    """Nombre de variable en dos trozos: la letra con su adorno y el subíndice con letras.
 
+    Q_dot_in → ('Q̇', 'in'), W_neto → ('W', 'neto'), eta_th → ('η', 'th'),
+    T_12 → ('T₁₂', ''), Delta_T_1 → ('ΔT₁', ''), T_in_1 → ('T', 'in,1').
     - Letras griegas por su nombre: eta → η, DELTA o Delta → Δ. Δ va delante de lo que sigue.
     - _dot, _ddot, _bar y _hat detrás de una sola letra la adornan por encima.
-    - Lo que queda tras el guion bajo pasa a subíndice si Unicode tiene todas sus letras;
-      si no (h_fg), se deja como está.
+    - Un subíndice solo de números va en subíndice Unicode (T₁). Si lleva letras, se devuelve
+      aparte, a tamaño normal: la Hoja lo pinta en tenue y el texto plano le pone guion bajo.
     Solo cambia cómo se ve: en la Hoja y en los .sx el nombre sigue siendo el mismo.
     """
     import unicodedata
 
     parts = name.split("_")
     if "" in parts:
-        return name   # _x, x_, a__b: se dejan como están
+        return name, ""   # _x, x_, a__b: se dejan como están
     base, rest = _greek(parts[0]), parts[1:]
     if base == "Δ" and rest:
-        return base + pretty_name("_".join(rest))
+        inner, tail = name_parts("_".join(rest))
+        return base + inner, tail
     while rest and rest[0] in ACCENTS and len(base) == 1:
         base = unicodedata.normalize("NFC", base + ACCENTS[rest.pop(0)])  # ṁ si existe ya hecha
-    if not rest:
-        return base
-    rest = [_greek(part) for part in rest]
-    tail = "".join(rest)
-    if all(char in SUBSCRIPTS for char in tail):
-        return base + "".join(SUBSCRIPTS[char] for char in tail)
-    return base + "_" + "_".join(rest)
+    if all(part.isdigit() for part in rest):
+        return base + "".join(SUBSCRIPTS[char] for char in "".join(rest)), ""
+    return base, ",".join(_greek(part) for part in rest)
+
+
+def pretty_name(name: str) -> str:
+    """Nombre en texto plano (errores, notas): Q_dot_in → Q̇_in, T_1 → T₁, eta_th → η_th."""
+    base, tail = name_parts(name)
+    return f"{base}_{tail}" if tail else base

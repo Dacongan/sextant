@@ -187,6 +187,24 @@ def test_sheet_marks_solved_equations_and_ctrl_r_recalculates():
     run(test)
 
 
+def test_sheet_letter_subscripts_are_dim():
+    # W_neto: W con «neto» a tamaño normal y en tenue; los números en subíndice Unicode
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 40)) as pilot:
+            app.query_one(TextArea).load_text("W_neto = 3 [kW]\nT_1 = 300 [K]")
+            await settle(pilot, app)
+            column = app.query_one("#sheet-results", Static).render()
+            first, second = column.plain.splitlines()
+            assert first == "Wneto = 3 kW" and second == "T₁ = 300 K"
+            dim = [column.plain[span.start:span.end] for span in column.spans
+                   if "dim" in str(span.style)]
+            assert dim == ["neto"]
+            assert "Wneto =" in str(app.query_one("#sheet-detail-text").render())
+
+    run(test)
+
+
 def test_sheet_ctrl_r_solves_the_system_and_editing_goes_back_to_live():
     async def test():
         app = SextantApp()

@@ -104,7 +104,9 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     """Resuelve una hoja .sx como sistema de ecuaciones, sin abrir la interfaz."""
     from rich.table import Table
 
-    from sextant.format import short_result
+    from rich.text import Text
+
+    from sextant.format import name_parts, short_result
     from sextant.sheet import (
         block_rows, newer_format_warning, read_sheet, solution_rows, solution_summary, solve_sheet,
     )
@@ -129,7 +131,8 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     table.add_column("variable")
     table.add_column("valor")
     for name, value in solution_rows(report):
-        table.add_row(name, value)
+        base, tail = name_parts(name)   # W_neto → W y «neto» en tenue, como en la Hoja
+        table.add_row(Text.assemble(base, (tail, "dim")), value)
     console.print(table)
     shown = [(n, r) for n, r in enumerate(results, 1)
              if r.kind is None and (r.value is not None or r.error is not None)]

@@ -493,8 +493,11 @@ def block_text(names: list[str], method: str) -> str:
 
 
 def solution_rows(report: SimpleNamespace) -> list[tuple[str, str]]:
-    """[(variable, valor)] de la solución, en el orden en que aparecen las incógnitas."""
-    return [(pretty_name(name), short_result(value)) for name, value in report.values.items()]
+    """[(variable, valor)] de la solución, en el orden en que aparecen las incógnitas.
+
+    La variable va tal cual se escribe (Q_dot_in): la Hoja y la CLI la muestran con name_parts.
+    """
+    return [(name, short_result(value)) for name, value in report.values.items()]
 
 
 def block_rows(report: SimpleNamespace) -> list[str]:

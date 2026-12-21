@@ -9,7 +9,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Añadido
 - Pruebas automáticas en Linux, macOS y Windows con Python 3.11 y 3.14 (GitHub Actions).
 - `pol`, `rect`, `power` y `roots` aceptan valores con unidad. Por ejemplo, `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA.
-- Los nombres de variables se muestran como en EES: `eta` como η, `Delta_T_1` como ΔT₁, `m_dot` como ṁ y `P_1` como P₁. La columna de resultados de la Hoja muestra «nombre = valor».
+- Los nombres de variables se muestran como en EES: `eta` como η, `Delta_T_1` como ΔT₁, `m_dot` como ṁ y `P_1` como P₁. Los subíndices con letras van a tamaño normal y en tenue (`W_neto` se ve como W y «neto» apagado). La columna de resultados de la Hoja muestra «nombre = valor».
 - Hojas de ejemplo en `examples/`: ciclo Rankine, climatización, circuito con fasores e hidrostática de una gabarra.
 - README en inglés (`README.md`) y en español (`README.es.md`), y la web de documentación en <https://dacongan.github.io/sextant/>.
 - Plantillas para avisar de fallos y pedir funciones en GitHub.
