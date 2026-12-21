@@ -32,7 +32,7 @@ Los diagramas de Termo y Psicro se exportan con el mismo exportador, en blanco y
 
 | Desde | Cómo |
 |---|---|
-| la Hoja | `diagrama(e1, e2, 'p-h')`, `diagrama(a1, a2, a3)`; con `file='ts.pdf'` lo guarda y con `Ctrl+G` lo abre en el visor |
+| la Hoja | `diagrama(e1, e2, 'p-h')`, `diagrama(a1, a2, a3)`; sin estados, `diagrama('p-h', fluid='R134a')` (la campana sola) o `diagrama('psicro')`, `diagrama(altitude=1500)` (la carta vacía); con `file='ts.pdf'` lo guarda y con `Ctrl+G` lo abre en el visor |
 | las pestañas | tecla `e` en Termo o Psicro |
 | la CLI | `sextant thermo agua P=10bar T=300C --diagram p-h --file ph.pdf`, `sextant psychro T=30 HR=50 --file carta.pdf` (sin `--file`, `--diagram` lo abre en el visor) |
 

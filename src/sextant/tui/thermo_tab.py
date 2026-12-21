@@ -21,6 +21,7 @@ from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
 )
 from sextant.menu import quote
+from sextant.modules.plot_format import set_axes
 from sextant.sheet import bracket_units
 from sextant.tui.fluid_catalog import FluidField
 from sextant.tui.module_tab import Datum, SheetForm
@@ -33,6 +34,7 @@ AXIS_LABELS = {
     "h-s": ("s [kJ/kg·K]", "h [kJ/kg]"),
 }
 LOG_AXES = {"p-h": ("y",), "P-v": ("x", "y")}
+FLUID_DELAY = 0.4   # s sin teclear en la casilla del fluido antes de dibujar su campana
 
 def sheet_call(entry: dict) -> str:
     """La llamada que reproduce el estado en la Hoja: estado('Water', P=10 [bar], T=300 [C])."""
@@ -82,6 +84,9 @@ class ThermoTab(Horizontal):
         self.history: list[dict] = []   # {"n", "fluid", "ref", "label", "result"}
         self.current: dict | None = None
         self.diagram = "T-s"
+        self.fluid = "agua"   # el fluido del diagrama: el último válido de la casilla
+        self.fluid_timer = None
+        self.ready = False    # CoolProp cargado: hasta entonces no se dibuja (no se bloquea)
 
     def compose(self) -> ComposeResult:
         with Vertical(id="thermo-inputs"):
@@ -109,6 +114,7 @@ class ThermoTab(Horizontal):
 
     def on_mount(self) -> None:
         # La lista de fluidos necesita CoolProp (~1 s): se carga sin bloquear la interfaz.
+        # También la primera campana, que se dibuja sin datos.
         self.run_worker(self._load_fluid_names, thread=True)
         self.app.theme_changed_signal.subscribe(self, lambda _: self.draw())
 
@@ -117,6 +123,38 @@ class ThermoTab(Horizontal):
         names += list(thermo.ALIASES)
         suggester = SuggestFromList(names, case_sensitive=False)
         self.app.call_from_thread(setattr, self.query_one("#fluid", Input), "suggester", suggester)
+        cached_dome(self.fluid, self.diagram, "ASHRAE")
+        self.app.call_from_thread(self._ready)
+
+    def _ready(self) -> None:
+        self.ready = True
+        self.draw()
+
+    def on_input_changed(self, event: Input.Changed) -> None:
+        """Al cambiar el fluido (a mano o con el catálogo), su campana al dejar de teclear."""
+        if event.input.id != "fluid":
+            return
+        if self.fluid_timer is not None:
+            self.fluid_timer.stop()
+        self.fluid_timer = self.set_timer(FLUID_DELAY, self.fluid_changed)
+
+    def fluid_changed(self) -> None:
+        """Dibuja la campana del fluido de la casilla, si existe (mientras se escribe, no avisa)."""
+        text = self.query_one("#fluid", Input).value.strip() or "agua"
+        try:
+            if thermo.resolve(text) == thermo.resolve(self.fluid):
+                return
+        except ValueError:
+            return
+        self.fluid = text
+        self.draw()
+
+    def shown_entry(self) -> dict | None:
+        """El estado activo, si es del fluido del diagrama; si no, el diagrama va sin estado."""
+        if self.current is None:
+            return None
+        same = thermo.resolve(self.current["fluid"]) == thermo.resolve(self.fluid)
+        return self.current if same else None
 
     # --- Entradas ---
 
@@ -129,8 +167,10 @@ class ThermoTab(Horizontal):
             self.calculate()
 
     def on_select_changed(self, event: Select.Changed) -> None:
-        if self.current is not None:   # al cambiar la referencia se recalcula el estado
+        if self.shown_entry() is not None:   # al cambiar la referencia se recalcula el estado
             self.calculate()
+        else:
+            self.draw()
 
     def calculate(self) -> None:
         """Lee las entradas, calcula el estado (o la saturación) y lo añade al historial."""
@@ -138,6 +178,15 @@ class ThermoTab(Horizontal):
         ref = str(self.query_one("#ref", Select).value)
         texts = [box.value.strip() for box in self.query("#prop1, #prop2").results(Input)
                  if box.value.strip()]
+        if not texts:   # sin propiedades: solo la campana del fluido
+            try:
+                thermo.resolve(fluid)
+            except ValueError as error:
+                self.show_message(f"Error: {error}", "error")
+                return
+            self.fluid = fluid
+            self.draw()
+            return
         try:
             props = parse_assignments(texts)
             if len(props) == 1:
@@ -171,8 +220,9 @@ class ThermoTab(Horizontal):
         self.query_one("#message", Static).update(Text(text, style=text_colors(self.app)[role]))
 
     def show(self, entry: dict) -> None:
-        """Muestra un estado del historial en la tabla y en el diagrama."""
+        """Muestra un estado del historial en la tabla y en el diagrama (de su fluido)."""
         self.current = entry
+        self.fluid = entry["fluid"]
         result = entry["result"]
         self.query_one("#title", Static).update(f"{entry['n']} · {thermo_title(result)}")
         notes = saturation_notes(result) if not hasattr(result, "phase") else []
@@ -202,14 +252,16 @@ class ThermoTab(Horizontal):
 
     def action_export(self) -> None:
         """e: abre el diagrama en el visor, con los estados del mismo fluido, para exportarlo."""
-        if self.current is None:
-            self.show_message("Calcula un estado antes de exportar el diagrama", "error")
-            return
-        fluid, ref = self.current["result"].fluid, self.current["ref"]
-        states = [e["result"] for e in self.history
-                  if e["result"].fluid == fluid and e["ref"] == ref]
+        entry = self.shown_entry()
         try:
-            plot = thermo.diagram(states, self.diagram)
+            if entry is None:   # sin estado: la campana sola
+                plot = thermo.diagram(diagram=self.diagram, fluid=self.fluid,
+                                      ref=str(self.query_one("#ref", Select).value))
+            else:
+                fluid, ref = entry["result"].fluid, entry["ref"]
+                states = [e["result"] for e in self.history
+                          if e["result"].fluid == fluid and e["ref"] == ref]
+                plot = thermo.diagram(states, self.diagram)
         except ValueError as error:
             self.show_message(f"Error: {error}", "error")
             return
@@ -219,47 +271,53 @@ class ThermoTab(Horizontal):
         self.app.push_screen(PlotScreen(plot, file_name=name, ask_file=True))
 
     def draw(self) -> None:
-        """Campana, isolínea del estado activo y estados del historial del mismo fluido."""
+        """Campana del fluido; con un estado suyo, también su isolínea y el historial."""
         plot = self.query_one(PlotextPlot)
         plot.theme = plotext_theme(self.app)
         plt = plot.plt
         plt.clear_figure()
-        if self.current is None:
+        if not self.ready:
             plot.refresh()
             return
-        entry = self.current
-        fluid, ref, diagram = entry["fluid"], entry["ref"], self.diagram
+        entry, diagram = self.shown_entry(), self.diagram
+        fluid = self.fluid
+        ref = entry["ref"] if entry else str(self.query_one("#ref", Select).value)
         try:
             liquid, vapor = cached_dome(fluid, diagram, ref)
-            line = thermo.isoline(fluid, states_of(entry["result"])[0], diagram, ref)
+            line = thermo.isoline(fluid, states_of(entry["result"])[0], diagram, ref) \
+                if entry else []
         except ValueError as error:
             self.show_message(f"Error al dibujar: {error}", "error")
+            plot.refresh()
             return
 
         c = plot_colors(self.app)
         bell = liquid + vapor[::-1]   # la campana como una sola línea
         plt.plot([p[0] for p in bell], [p[1] for p in bell], color=c["dim"], marker="braille")
+        drawn = list(bell)
         if line:
             plt.plot([p[0] for p in line], [p[1] for p in line], color=c["data"], marker="braille")
+            drawn += line
 
-        for other in self.history:
-            same = other["fluid"] == fluid and other["ref"] == ref and other is not entry
-            if same:
-                for st in states_of(other["result"]):
-                    x, y = thermo.coords(st, diagram)
-                    plt.scatter([x], [y], color=c["data"], marker="•")
-                    plt.text(str(other["n"]), x, y, color=c["data"], background=c["background"])
-        for st in states_of(entry["result"]):
-            x, y = thermo.coords(st, diagram)
-            plt.scatter([x], [y], color=c["active"], marker="●")
+        if entry:
+            for other in self.history:
+                same = other["fluid"] == entry["fluid"] and other["ref"] == ref \
+                    and other is not entry
+                if same:
+                    for st in states_of(other["result"]):
+                        x, y = thermo.coords(st, diagram)
+                        plt.scatter([x], [y], color=c["data"], marker="•")
+                        plt.text(str(other["n"]), x, y, color=c["data"], background=c["background"])
+                        drawn.append((x, y))
+            for st in states_of(entry["result"]):
+                x, y = thermo.coords(st, diagram)
+                plt.scatter([x], [y], color=c["active"], marker="●")
+                drawn.append((x, y))
 
-        x_label, y_label = AXIS_LABELS[diagram]
-        plt.xlabel(x_label)
-        plt.ylabel(y_label)
-        if "x" in LOG_AXES.get(diagram, ()):
-            plt.xscale("log")
-        if "y" in LOG_AXES.get(diagram, ()):
-            plt.yscale("log")
+        plt.title(f"{thermo.resolve(fluid).removesuffix('.mix')} · {diagram}")
+        log = LOG_AXES.get(diagram, ())
+        set_axes(plt, [p[0] for p in drawn], [p[1] for p in drawn], AXIS_LABELS[diagram],
+                 xlog="x" in log, ylog="y" in log)
         plot.refresh()
 
 

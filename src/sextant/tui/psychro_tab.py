@@ -16,12 +16,16 @@ from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
 from sextant.modules import psychro
+from sextant.modules.plot_format import set_axes
 from sextant.modules.psychro_format import air_rows
 from sextant.sheet import bracket_units
 from sextant.tui.module_tab import Datum, SheetForm
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
+ATMOSPHERE_PA = 101325.0
+AXIS_LABELS = ("T seca [°C]", "W [g/kg a.s.]")
+CHART_TITLE = "Diagrama psicrométrico · P = {:.4g} kPa"
 
 
 @lru_cache(maxsize=8)
@@ -63,6 +67,8 @@ class PsychroTab(Horizontal):
         super().__init__()
         self.history: list[dict] = []   # {"n", "label", "state"}
         self.current: dict | None = None
+        self.pressure_pa = ATMOSPHERE_PA   # presión del diagrama
+        self.ready = False    # CoolProp cargado: hasta entonces no se dibuja (no se bloquea)
 
     def compose(self) -> ComposeResult:
         with Vertical(id="psychro-inputs"):
@@ -88,6 +94,25 @@ class PsychroTab(Horizontal):
 
     def on_mount(self) -> None:
         self.app.theme_changed_signal.subscribe(self, lambda _: self.draw())
+        # El diagrama sale sin datos, a 1 atm; las líneas necesitan CoolProp (~1 s).
+        self.run_worker(self._load_chart, thread=True)
+
+    def _load_chart(self) -> None:
+        cached_chart(ATMOSPHERE_PA)
+        self.app.call_from_thread(self._ready)
+
+    def _ready(self) -> None:
+        self.ready = True
+        self.draw()
+
+    def same_pressure(self, state) -> bool:
+        return abs(state.P.to("Pa").magnitude - self.pressure_pa) < 1e-3
+
+    def shown_entry(self) -> dict | None:
+        """El estado activo, si está a la presión del diagrama; si no, el diagrama va sin él."""
+        if self.current is not None and self.same_pressure(self.current["state"]):
+            return self.current
+        return None
 
     # --- Entradas ---
 
@@ -112,6 +137,10 @@ class PsychroTab(Horizontal):
             where = parse_assignments([pressure_text]) if pressure_text else {}
             if set(where) - {"P", "altitud"}:
                 raise ValueError("En la presión escribe P=... o altitud=...")
+            if not texts:   # sin datos: solo el diagrama a esa presión
+                self.pressure_pa = psychro._pressure(where.get("P"), where.get("altitud"))
+                self.draw()
+                return
             state = psychro.air(P=where.get("P"), altitude=where.get("altitud"), **props)
         except ValueError as error:
             self.show_message(f"Error: {error}", "error")
@@ -135,9 +164,10 @@ class PsychroTab(Horizontal):
             Text(text, style=text_colors(self.app)[role]))
 
     def show(self, entry: dict) -> None:
-        """Muestra un estado del historial en la tabla y en el diagrama."""
+        """Muestra un estado del historial en la tabla y en el diagrama (a su presión)."""
         self.current = entry
         state = entry["state"]
+        self.pressure_pa = state.P.to("Pa").magnitude
         pressure = f"{state.P.to('kPa').magnitude:.5g} kPa"
         self.query_one("#psychro-title", Static).update(f"{entry['n']} · aire húmedo a {pressure}")
         self.show_message("Enter en la tabla: enviar el estado a la Hoja", "data")
@@ -151,14 +181,10 @@ class PsychroTab(Horizontal):
 
     def action_export(self) -> None:
         """e: abre la carta en el visor, con los estados a la misma presión, para exportarla."""
-        if self.current is None:
-            self.show_message("Calcula un estado antes de exportar el diagrama", "error")
-            return
-        P = self.current["state"].P
-        states = [e["state"] for e in self.history
-                  if abs((e["state"].P - P).to("Pa").magnitude) < 1e-3]
-        try:
-            plot = psychro.diagram(states)
+        states = [e["state"] for e in self.history if self.same_pressure(e["state"])]
+        try:   # sin estados a esa presión: el diagrama vacío
+            plot = psychro.diagram(states) if states else \
+                psychro.diagram(P=f"{self.pressure_pa} Pa")
         except ValueError as error:
             self.show_message(f"Error: {error}", "error")
             return
@@ -205,16 +231,15 @@ class PsychroTab(Horizontal):
         self.show_message(f"{name} → Hoja (usa {name}.h, proceso({name}, ...))", "active")
 
     def draw(self) -> None:
-        """Diagrama psicrométrico con el historial a la presión del estado activo."""
+        """Diagrama psicrométrico a su presión, con los estados del historial a esa presión."""
         plot = self.query_one(PlotextPlot)
         plot.theme = plotext_theme(self.app)
         plt = plot.plt
         plt.clear_figure()
-        if self.current is None:
+        if not self.ready:
             plot.refresh()
             return
-        state = self.current["state"]
-        lines = cached_chart(round(state.P.to("Pa").magnitude, 3))
+        lines = cached_chart(round(self.pressure_pa, 3))
         c = plot_colors(self.app)
 
         for key in OPTIONAL_LINES:
@@ -234,20 +259,23 @@ class PsychroTab(Horizontal):
                     placed.append((x, y))
 
         # Estados a la misma presión, numerados y (si se pide) unidos en orden.
-        same = [e for e in self.history
-                if abs((e["state"].P - state.P).to("Pa").magnitude) < 1e-3]
+        current = self.shown_entry()
+        same = [e for e in self.history if self.same_pressure(e["state"])]
         points = [psychro.chart_point(e["state"]) for e in same]
         if self.query_one("#join", Checkbox).value and len(points) > 1:
             plt.plot([p[0] for p in points], [p[1] for p in points], color=c["data"], marker="braille")
         for e, (x, y) in zip(same, points):
-            if e is self.current:
+            if e is current:
                 plt.scatter([x], [y], color=c["active"], marker="●")
             else:
                 plt.scatter([x], [y], color=c["data"], marker="•")
                 plt.text(str(e["n"]), x, y, color=c["data"], background=c["background"])
 
-        plt.xlabel("T [°C]")
-        plt.ylabel("W [g/kg a.s.]")
+        plt.title(CHART_TITLE.format(self.pressure_pa / 1000))
+        # Los límites de la carta (los de psychro.chart), ampliados si un estado cae fuera.
+        set_axes(plt, [], [], AXIS_LABELS,
+                 xlim=(min([-10] + [x for x, _ in points]), max([50] + [x for x, _ in points])),
+                 ylim=(0, max([30] + [y for _, y in points])))
         plot.refresh()
 
 

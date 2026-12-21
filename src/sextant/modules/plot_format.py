@@ -16,6 +16,49 @@ WIRES = 16                              # líneas de la malla 3D por cada direcc
 LIMIT = 0.85                            # la caja 3D proyectada cabe siempre en ±0.85
 
 
+def nice_ticks(lo: float, hi: float, log: bool = False, n: int = 5) -> list[float]:
+    """Marcas redondas entre lo y hi: pasos de 1, 2 o 5 × 10^k; en escala log, potencias de 10."""
+    if not (math.isfinite(lo) and math.isfinite(hi)) or hi <= lo or (log and lo <= 0):
+        return []
+    if log:
+        powers = range(math.floor(math.log10(lo)), math.ceil(math.log10(hi)) + 1)
+        for steps in ((1,), (1, 2, 5)):   # con menos de tres potencias de 10, también 2 y 5
+            ticks = [m * 10.0 ** k for k in powers for m in steps if lo <= m * 10.0 ** k <= hi]
+            if len(ticks) >= 3:
+                break
+        return ticks
+    raw = (hi - lo) / n
+    power = 10.0 ** math.floor(math.log10(raw))
+    step = next(m * power for m in (1, 2, 5, 10) if m * power >= raw)
+    return [round(k * step, 12) for k in range(math.ceil(lo / step - 1e-9),
+                                               math.floor(hi / step + 1e-9) + 1)]
+
+
+def tick_label(value: float) -> str:
+    """Texto de una marca: 0.01, 100, 2500 o 1e-05."""
+    return f"{value:g}"
+
+
+def set_axes(plt, xs: list, ys: list, labels: tuple, xlog: bool = False, ylog: bool = False,
+             xlim: tuple | None = None, ylim: tuple | None = None) -> None:
+    """Límites, marcas redondas y el nombre de cada eje con su unidad («h [kJ/kg]»)."""
+    for axis, values, log, limits, label in (("x", xs, xlog, xlim, labels[0]),
+                                             ("y", ys, ylog, ylim, labels[1])):
+        values = [v for v in values if math.isfinite(v) and (v > 0 or not log)]
+        if limits is None and values:
+            limits = (min(values), max(values))
+        if limits is not None and limits[1] > limits[0] and (limits[0] > 0 or not log):
+            # En escala log, plotext toma los límites ya en log10 (las marcas, no).
+            getattr(plt, f"{axis}lim")(*(map(math.log10, limits) if log else limits))
+            ticks = nice_ticks(*limits, log=log)
+            if len(ticks) >= 2:
+                getattr(plt, f"{axis}ticks")(ticks, [tick_label(t) for t in ticks])
+        if log:
+            getattr(plt, f"{axis}scale")("log")
+    plt.xlabel(f"{labels[0]} →")
+    plt.ylabel(f"↑ {labels[1]}")
+
+
 def _segments(xs: list, ys: list) -> list:
     """Trozos de una curva separados por los NaN (plotext no sabe saltarlos)."""
     pieces, current = [], ([], [])
@@ -60,18 +103,13 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
                                 if axes_color else {}))
 
     # El rango pedido entero, aunque la curva tenga huecos (log(x) con x < 0).
-    xs = [x for s in p.series for x in s.xs if math.isfinite(x)]
-    plt.xlim(*(getattr(p, "xlim", None) or (min(xs), max(xs))))
-    if getattr(p, "ylim", None):
-        plt.ylim(*p.ylim)
-    if getattr(p, "xscale", "linear") == "log":
-        plt.xscale("log")
-    if getattr(p, "yscale", "linear") == "log":
-        plt.yscale("log")
+    xs = [x for s in p.series for x in s.xs]
+    ys = [y for s in p.series for y in s.ys]
+    set_axes(plt, xs, ys, p.labels, xlog=getattr(p, "xscale", "linear") == "log",
+             ylog=getattr(p, "yscale", "linear") == "log",
+             xlim=getattr(p, "xlim", None), ylim=getattr(p, "ylim", None))
     if getattr(p, "title", ""):
         plt.title(p.title)
-    plt.xlabel(p.labels[0])
-    plt.ylabel(p.labels[1])
 
 
 def _wires(s: SimpleNamespace) -> list:

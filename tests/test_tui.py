@@ -469,14 +469,18 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
     run(test)
 
 
-def test_thermo_tab_export_without_state_says_so():
+def test_thermo_tab_export_without_state_is_the_dome():
+    from sextant.tui.plot_view import PlotScreen
+
     async def test():
         app = SextantApp(tab="thermo")
         async with app.run_test(size=(160, 45)) as pilot:
-            await pilot.pause()
+            await started(pilot, app)
             app.query_one("ThermoTab").action_export()
             await pilot.pause()
-            assert "Calcula un estado" in str(app.query_one("#message").render())
+            assert isinstance(app.screen, PlotScreen)
+            assert app.screen.plot.title == "Water · T-s · referencia IAPWS"
+            assert [s.style for s in app.screen.plot.series] == ["guide", "guide"]
 
     run(test)
 
@@ -963,5 +967,94 @@ def test_catalog_arrows_and_button_in_function_menu():
             assert form.query_one("#form-fluid", Input).value == "CarbonDioxide"
             next(form.query(".value").results(Input)).value = "10"
             assert form.call() == "sat('CarbonDioxide', P=10 [bar])"
+
+    run(test)
+
+
+# --- Diagramas sin datos ---
+
+def plot_text(app, tab: str) -> str:
+    """Lo que dibuja el diagrama de una pestaña, como texto y sin colores."""
+    import re
+
+    return re.sub(r"\x1b\[[0-9;]*m", "", app.query_one(f"{tab} PlotextPlot").plt.build())
+
+
+async def ready(pilot, app, tab: str):
+    """Espera a que la pestaña haya cargado CoolProp y dibujado su primer diagrama."""
+    for _ in range(100):
+        if app.query_one(tab).ready:
+            break
+        await pilot.pause(0.05)
+    await pilot.pause()
+
+
+def test_thermo_tab_draws_the_dome_without_data():
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await ready(pilot, app, "ThermoTab")
+            text = plot_text(app, "ThermoTab")
+            assert "Water · T-s" in text
+            assert "↑ T [°C]" in text and "s [kJ/kg·K] →" in text
+            assert "300┤" in text and "200┤" in text   # marcas redondas
+            # Otro fluido en la casilla: su campana al dejar de teclear.
+            app.query_one("#fluid", Input).value = "R134a"
+            await pilot.pause(0.6)
+            assert "R134a · T-s" in plot_text(app, "ThermoTab")
+            # Un nombre a medio escribir no da error ni borra la campana.
+            app.query_one("#fluid", Input).value = "amon"
+            await pilot.pause(0.6)
+            assert "R134a · T-s" in plot_text(app, "ThermoTab")
+            assert "Error" not in str(app.query_one("#message").render())
+            # Enter sin propiedades: la campana, sin error.
+            app.query_one("#fluid", Input).value = "amoniaco"
+            app.query_one("ThermoTab").calculate()
+            await pilot.pause()
+            assert "Ammonia · T-s" in plot_text(app, "ThermoTab")
+            assert app.query_one("ThermoTab").current is None
+            # p-h: presión en escala log con potencias de 10.
+            app.query_one("ThermoTab").diagram = "p-h"
+            app.query_one("ThermoTab").draw()
+            text = plot_text(app, "ThermoTab")
+            assert "↑ P [bar]" in text and "h [kJ/kg] →" in text
+            assert "10┤" in text and "100┤" in text
+
+    run(test)
+
+
+def test_thermo_tab_state_of_another_fluid_is_not_drawn_on_the_dome():
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await ready(pilot, app, "ThermoTab")
+            tab = app.query_one("ThermoTab")
+            app.query_one("#prop1", Input).value = "P=10 bar"
+            app.query_one("#prop2", Input).value = "T=300 C"
+            tab.calculate()
+            assert tab.shown_entry() is tab.current
+            app.query_one("#fluid", Input).value = "R134a"
+            await pilot.pause(0.6)
+            # El diagrama pasa a la campana del R134a; la tabla sigue con el estado del agua.
+            assert tab.shown_entry() is None and "R134a · T-s" in plot_text(app, "ThermoTab")
+            assert "Water" in str(app.query_one("#title").render())
+
+    run(test)
+
+
+def test_psychro_tab_draws_the_chart_without_data():
+    async def test():
+        app = SextantApp(tab="psychro")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await ready(pilot, app, "PsychroTab")
+            text = plot_text(app, "PsychroTab")
+            assert "P = 101.3 kPa" in text
+            assert "↑ W [g/kg a.s.]" in text and "T seca [°C] →" in text
+            # Altitud sin datos: el diagrama a esa presión.
+            app.query_one("#air-pressure", Input).value = "altitud=1500"
+            app.query_one("PsychroTab").calculate()
+            await pilot.pause()
+            assert "P = 84.56 kPa" in plot_text(app, "PsychroTab")
+            assert app.query_one("PsychroTab").current is None
 
     run(test)

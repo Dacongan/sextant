@@ -33,7 +33,8 @@ def sat(fluid: str = "Water", ref: str = "ASHRAE", **prop):
     return thermo.saturation(fluid, ref, **prop)
 
 
-def diagram(*items, file: str = "", join: bool = True):
+def diagram(*items, file: str = "", join: bool = True, fluid: str = "", ref: str = "ASHRAE",
+            P=None, altitude=None):
     """diagrama(e1, e2, 'p-h') de Termo o diagrama(a1, a2) psicrométrico; file='d.pdf' lo exporta"""
     kinds = [i for i in items if isinstance(i, str)]
     states = [s for i in items if not isinstance(i, str)
@@ -43,11 +44,20 @@ def diagram(*items, file: str = "", join: bool = True):
         raise ValueError("Mezclas estados de Termo y de Psicro: van en diagramas distintos")
     if len(kinds) > 1:
         raise ValueError(f"Da un solo tipo de diagrama, no {', '.join(kinds)}")
-    if states and all(air):
-        if kinds:
-            raise ValueError("El diagrama psicrométrico no tiene tipos: diagrama(a1, a2)")
-        return psychro.diagram(states, join=join, file=file)
-    return thermo.diagram(states, kinds[0] if kinds else "T-s", file=file)
+    wants_air = (states and all(air)) or kinds == ["psicro"] or P is not None \
+        or altitude is not None
+    if wants_air:
+        if states and not all(air):
+            raise ValueError("P y altitude son del diagrama psicrométrico, no de Termo")
+        if fluid or (kinds and kinds != ["psicro"]):
+            raise ValueError("El diagrama psicrométrico no tiene tipos ni fluido: diagrama(a1, a2)")
+        if states:
+            return psychro.diagram(states, join=join, file=file, P=P, altitude=altitude)
+        return psychro.diagram(file=file, P=P, altitude=altitude)
+    if not states and not fluid:
+        raise ValueError("Da estados, fluid='agua' para la campana sola o 'psicro' "
+                         "para el diagrama psicrométrico vacío")
+    return thermo.diagram(states, kinds[0] if kinds else "T-s", file=file, fluid=fluid, ref=ref)
 
 
 def conj(z):
