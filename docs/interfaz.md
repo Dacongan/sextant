@@ -27,18 +27,18 @@ Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abaj
 La pestaña tiene tres zonas:
 
 - **Izquierda:** el fluido, con autocompletado y el botón **Catálogo** (o `F4`), la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
-- **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**. Dibuja la campana de saturación, la isobara o isoterma del estado, el estado activo en ámbar y los anteriores con su número.
+- **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**, con el nombre y la unidad de cada eje y marcas redondas (en p-h y P-v, potencias de 10). Sin datos ya sale la campana de saturación del fluido de la casilla, y cambia al elegir otro. Con un estado de ese fluido, dibuja además su isobara o isoterma, el estado activo en ámbar y los anteriores con su número.
 - **Derecha:** todas las propiedades. En saturación, en columnas f, g y fg, como en las tablas de vapor.
 
 Pulsando **Enter sobre la tabla**, el estado pasa a la Hoja como una línea que lo reproduce: `e1 = estado('Water', P=10 [bar], T=300 [C])  "Termo"`. Así queda escrito y se guarda con la hoja; luego usas `e1.h`, `e1.s`… Si `e1` ya existe, coge el siguiente nombre libre.
 
-La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estados del historial del mismo fluido, y propone guardarlo como `ts.pdf`, `ph.pdf`… (ver [Diagramas para LaTeX](graficas.md#diagramas-para-latex)).
+La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estados del historial del mismo fluido (o la campana sola, si no hay ninguno), y propone guardarlo como `ts.pdf`, `ph.pdf`… (ver [Diagramas para LaTeX](graficas.md#diagramas-para-latex)).
 
 ## Psicro
 
 <img src="capturas/psicro.svg" alt="Pestaña Psicro: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso" width="100%">
 
-Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
+Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Sale desde el principio, a 1 atm; para verlo a otra presión sin calcular ningún estado, escribe `altitud=1500` o `P=80 kPa` y pulsa Enter con los datos vacíos. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
 
 ## Teclado
 

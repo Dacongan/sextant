@@ -15,10 +15,11 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Plantillas para avisar de fallos y pedir funciones en GitHub.
 - Los fluidos se agrupan como en un catálogo: agua, aire y gases, refrigerantes naturales, HFO y HCFO, HFC y PFC, CFC y HCFC, mezclas, hidrocarburos, siloxanos y otros. Lo muestra `sextant thermo --lista`.
 - Más nombres de fluidos en español, con o sin tildes: neón, xenón, monóxido de carbono, benceno, etanol…
-- `diagram(fluid='agua')` de Termo y `diagram()` de Psicro (también con `P=` o `altitude=`) dan el diagrama sin estados: la campana del fluido o la carta psicrométrica vacía, que se pueden exportar con `file=`.
+- Diagramas sin datos. Las pestañas Termo y Psicro dibujan desde el principio la campana del fluido de la casilla y la carta psicrométrica a 1 atm (o a la altitud o presión que se escriba), y la tecla `e` las exporta. En la Hoja: `diagrama('p-h', fluid='R134a')`, `diagrama('psicro')` o `diagrama(altitude=1500)`.
 - Catálogo de sustancias en la pestaña Termo y en el formulario de estado del menú de funciones: botón «Catálogo» o `F4`, con los fluidos por grupos y un buscador por nombre, nombre en español o número R.
 
 ### Corregido
+- Los ejes de los diagramas y de las gráficas en la terminal llevan marcas redondas (0, 100, 200…; en escala log, 0.01, 0.1, 1, 10…) y una flecha que indica qué nombre es de cada eje.
 - Rutas de Windows entre comillas (`file='C:\Users\yo\g.pdf'`) en la Hoja y en `sextant calc`.
 - Una hoja `.sx` que no está en UTF-8 ya no cierra la app al abrirla: se avisa y no se sobrescribe.
 - Resolver con `Ctrl+R` una hoja que tiene una matriz (`Y = [1 2; 3 4]`) ya no da «Sintaxis no válida».

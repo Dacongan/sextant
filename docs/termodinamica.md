@@ -139,3 +139,4 @@ Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con 
 | `tabla('agua', 'satT', 0, 100, 10)` | una tabla tipo Çengel |
 | `ans.hg[3]` | un valor de esa tabla (columna `hg`, cuarta fila) |
 | `diagrama(e1, e2, 'T-s')` | el diagrama con los estados numerados (`file='ts.pdf'` lo exporta) |
+| `diagrama('p-h', fluid='R134a')` | solo la campana, sin estados |

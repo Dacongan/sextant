@@ -223,6 +223,23 @@ def test_diagram_shortcut(tmp_path):
         calc("diagrama(a1, 'T-s')", s)
 
 
+
+def test_diagram_shortcut_without_states():
+    s = {}
+    d = calc("diagrama('p-h', fluid='R134a')", s)
+    assert d.title == "R134a · p-h · referencia ASHRAE" and d.texts == []
+    assert calc("diagrama(fluid='agua')", s).title.startswith("Water · T-s")
+    assert calc("diagrama('psicro')", s).title.endswith("101.3 kPa")
+    assert calc("diagrama(altitude=1500)", s).title.endswith("84.56 kPa")
+    assert calc("diagrama(P='80 kPa')", s).title.endswith("80 kPa")
+    with pytest.raises(ValueError, match="fluid='agua'"):
+        calc("diagrama()", s)
+    with pytest.raises(ValueError, match="no tiene tipos"):
+        calc("diagrama('psicro', fluid='agua')", s)
+    calc("e1 = estado('agua', P=10, T=300)", s)
+    with pytest.raises(ValueError, match="no de Termo"):
+        calc("diagrama(e1, altitude=1500)", s)
+
 def test_reserved_names():
     from sextant.evaluator import reserved_names
 
