@@ -26,7 +26,8 @@ Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja 
 
 - `conj` (conjugado), `re` e `im` (parte real e imaginaria).
 - Los ángulos de `pol` y `rect` van en **grados**.
-- `pol`, `rect`, `par`, `power` y `roots` admiten valores con unidad: `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA. El ángulo es siempre un número en grados.
+- `pol`, `rect`, `par`, `power` y `roots` admiten valores con unidad: `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA. El ángulo que da `pol` es un número en grados.
+- En `rect`, el ángulo sin unidad son grados; con unidad, se convierte: `rect(230 [V], 30 [deg])` y `rect(230 [V], 0.5236 [rad])` dan 230 ∠ 30°. `atan` devuelve radianes sin unidad, así que dentro de `rect` lleva `[deg]` detrás: `rect(S, atan(Q/P) [deg])`.
 
 ### Electricidad
 
