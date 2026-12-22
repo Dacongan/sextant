@@ -16,6 +16,53 @@ if TYPE_CHECKING:
 # "ºC" con el ordinal del teclado español; "°C" ya lo entiende Pint.
 TEMPERATURE_UNITS = {"C": "degC", "ºC": "degC", "F": "degF", "ºF": "degF"}
 
+# Escalas de converttemp.
+TEMPERATURE_SCALES = {**TEMPERATURE_UNITS, "°C": "degC", "°F": "degF", "K": "kelvin",
+                      "R": "degR", "ºR": "degR", "°R": "degR"}
+
+# Unidades que Pint no trae, o que entiende como otra cosa (cfm sería un centifermi).
+# Formato de Pint: nombre = valor = símbolo que se muestra = otras formas de escribirla.
+NEW_UNITS = [
+    "volt_ampere_reactive = volt * ampere = VAr = var = VAR",   # para Pint, igual que VA y W
+    "caballo_vapor = 75 * force_kilogram * meter / second = CV = cv = PS",
+    "tonelada_refrigeracion = 12000 * Btu / hour = TR = tonref",
+    "frigoria = kilocalorie = frig = fg = frigoría = frigorías",
+    "tonelada_equivalente_petroleo = 1e10 * international_calorie = tep",
+    "million_btu = 1e6 * Btu = MMBtu = MMBTU",
+    "cubic_foot_per_minute = foot ** 3 / minute = cfm = CFM",
+    "gallon_per_minute = gallon / minute = gpm = GPM",
+    "metro_columna_agua = meter_H2O = mca",
+    "milimetro_columna_agua = 1e-3 * meter_H2O = mmca",
+    "barril_petroleo = 42 * gallon = bbl_oil",
+    "pound_mole = 453.59237 * mole = lbmol",
+    "part_per_billion = 1e-9 = ppb",
+    "clo_unit = 0.155 * kelvin * meter ** 2 / watt = clo",      # aislamiento de la ropa
+    "met_unit = 58.2 * watt / meter ** 2 = met",                # actividad metabólica
+]
+
+# Otras formas de escribir una unidad que ya existe.
+SYNONYMS = {
+    "R": "degR", "ºR": "degR", "ºF": "delta_degF", "ΔC": "delta_degC", "ΔºC": "delta_degC",
+    "ΔF": "delta_degF", "ΔºF": "delta_degF", "º": "degree",
+    "psia": "psi", "bara": "bar", "kp": "kgf", "kgm": "(kgf*m)",
+    "Nm": "(N*m)", "kNm": "(kN*m)", "MNm": "(MN*m)",
+    "btu": "Btu", "HP": "hp", "RPM": "rpm", "rev": "revolution", "lpm": "(L/min)",
+    "lbm": "lb", "tn": "tonne", "LT": "long_ton",
+    "bbl": "bbl_oil", "galUS": "gallon", "galUK": "imperial_gallon", "cuft": "(ft^3)",
+    "nudo": "knot", "nudos": "knot", "NM": "nautical_mile", "milla": "mile", "millas": "mile",
+    "gn": "g_0", "gee": "g_0", "día": "day", "días": "day", "año": "year", "años": "year",
+    "kgK": "(kg*K)", "molK": "(mol*K)", "kmolK": "(kmol*K)", "m2K": "(m^2*K)", "m²K": "(m^2*K)",
+}
+WORD = re.compile(r"(?<!°)[^\W\d]\w*")
+
+# «m3», «cm2», «s2»: longitudes y segundos con el exponente pegado, sin ^.
+PLAIN_POWER = re.compile(r"(?<!\w)(km|dm|cm|mm|um|µm|μm|m|in|ft|yd|mi|s)([234])(?!\w)")
+# «kJ/kg-K»: como en EES, el guion entre dos unidades multiplica.
+EES_DASH = re.compile(r"(?<=[\w)])-(?=[^\W\d])")
+
+# Presiones manométricas: pasarlas a bar o psi sin sumar la atmósfera daría un valor falso.
+GAUGE_UNITS = {"barg": "bar", "mbarg": "mbar", "psig": "psi", "kPag": "kPa", "MPag": "MPa"}
+
 # Número al principio del texto (admite coma decimal) y unidad detrás.
 NUMBER_AND_UNIT = re.compile(r"^\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*(.*?)\s*$")
 
@@ -37,8 +84,8 @@ def _new_registry() -> "pint.UnitRegistry":
 
     # Permite operar con °C (por ejemplo, cp * ΔT) pasando a kelvin por dentro.
     ureg = pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
-    # Potencia reactiva: para Pint es lo mismo que VA y W (misma dimensión).
-    ureg.define("volt_ampere_reactive = volt * ampere = VAr = var = VAR")
+    for definition in NEW_UNITS:
+        ureg.define(definition)
     return ureg
 
 
@@ -51,11 +98,20 @@ def _unit_text(unit: str, temperature: bool) -> str:
     """Traduce la unidad que escribe el usuario a la que entiende Pint."""
     if temperature and unit in TEMPERATURE_UNITS:
         return TEMPERATURE_UNITS[unit]
+    if unit in GAUGE_UNITS:
+        plain = GAUGE_UNITS[unit]
+        raise ValueError(f"«{unit}» es presión manométrica: escribe la absoluta en {plain}, "
+                         "sumando la atmosférica (1 atm)")
+    unit = EES_DASH.sub("*", unit).replace("·", "*").replace("√m", "m^0.5")
+    unit = unit.replace("W/mK", "W/m*K")   # mK serían milikelvin
+    unit = PLAIN_POWER.sub(r"\1^\2", unit)
     # "kJ/kg·K" significa kJ/(kg·K): todo lo que va tras la barra está dividiendo.
     if "/" in unit:
         top, bottom = unit.split("/", 1)
-        return f"{top}/({bottom.replace('·', '*')})"
-    return unit.replace("·", "*")
+        if "(" not in bottom:
+            bottom = bottom.replace("/", "*")   # kJ/kg/K también es kJ/(kg·K)
+        unit = f"{top}/({bottom})"
+    return WORD.sub(lambda word: SYNONYMS.get(word.group(), word.group()), unit)
 
 
 def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Quantity":
@@ -74,8 +130,9 @@ def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Q
             raise ValueError(f"No entiendo el valor «{value}». Ejemplos: 10, 10bar, 300 C")
         number = float(match.group(1).replace(",", "."))
         unit = match.group(2) or default_unit
+        pint_text = _unit_text(unit, temperature)
         try:
-            result = ureg.Quantity(number, _unit_text(unit, temperature))
+            result = ureg.Quantity(number, pint_text)
         except Exception:
             raise ValueError(f"Unidad desconocida: {unit}") from None
     else:
@@ -87,7 +144,7 @@ def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Q
 
 
 # "C" o "ºC" dentro de una unidad compuesta (kJ/kg·C) es un salto de temperatura.
-CELSIUS_IN_UNIT = re.compile(r"(?<![A-Za-z])[º°]?C(?![A-Za-z])")
+CELSIUS_IN_UNIT = re.compile(r"(?<![A-Za-zΔº°])[º°]?C(?![A-Za-z])")
 
 
 # Entre corchetes, "F" sola es faradio; Fahrenheit se escribe [ºF] o [°F].
@@ -117,3 +174,48 @@ def with_unit(value, unit: str) -> "pint.Quantity":
         except Exception:
             raise ValueError(f"No se puede pasar {value.units:~P} a {unit}") from None
     return ureg.Quantity(value, target)
+
+
+def convert(unit_from: str, unit_to: str) -> "pint.Quantity":
+    """Factor de conversión para multiplicar, como en EES: h1*convert('kJ/kg', 'Btu/lb')
+
+    El factor lleva sus unidades (144 in²/ft²), para que al multiplicar se vaya la
+    unidad de partida y quede la pedida.
+    """
+    ureg = registry()
+    source, target = parse_unit(unit_from), parse_unit(unit_to)
+    if source.dimensionality != target.dimensionality:
+        raise ValueError(f"No se puede pasar {unit_from} a {unit_to}: miden cosas distintas")
+    if not (ureg.Quantity(1, source)._is_multiplicative
+            and ureg.Quantity(1, target)._is_multiplicative):
+        raise ValueError("Las temperaturas en °C o °F no se convierten multiplicando: "
+                         f"usa converttemp('{unit_from}', '{unit_to}', T)")
+    return ureg.Quantity(ureg.Quantity(1, source).to(target).magnitude, target / source)
+
+
+def converttemp(unit_from: str, unit_to: str, T: float) -> "pint.Quantity":
+    """Pasa una temperatura de una escala a otra, como en EES: converttemp('C', 'F', 25)"""
+    ureg = registry()
+    source, target = (ureg.Unit(_temperature_text(unit)) for unit in (unit_from, unit_to))
+    value = T if isinstance(T, ureg.Quantity) else ureg.Quantity(float(T), source)
+    if value.dimensionality != ureg.kelvin.dimensionality:
+        raise ValueError(f"{value.units:~P} no es una unidad de temperatura")
+    return value.to(target)
+
+
+def _temperature_text(unit: str) -> str:
+    """Escala de temperatura que escribe el usuario (C, F, K o R) → la de Pint"""
+    if unit.strip() not in TEMPERATURE_SCALES:
+        raise ValueError(f"«{unit}» no es una escala de temperatura: usa C, F, K o R")
+    return TEMPERATURE_SCALES[unit.strip()]
+
+
+def change_unit(text: str, unit: str) -> "pint.Quantity":
+    """Valor con su unidad → la misma magnitud en otra: change_unit("250 MPa", "ksi")"""
+    match = NUMBER_AND_UNIT.match(text)
+    if not match or not match.group(2):
+        raise ValueError(f"No entiendo «{text}»: escribe un número y su unidad, como 250 MPa")
+    number, source = float(match.group(1).replace(",", ".")), match.group(2)
+    if source in TEMPERATURE_SCALES and unit.strip() in TEMPERATURE_SCALES:
+        return converttemp(source, unit, number)
+    return with_unit(with_unit(number, source), unit)
