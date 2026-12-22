@@ -31,6 +31,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
 - En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
 - En la Hoja, `atan(1) [deg]` daba 0.7854° en lugar de 45°. Ahora `asin`, `acos`, `atan` y `atan2` con `[deg]` detrás se pasan a grados, también al resolver sistemas (`phi [deg] = atan(Q/P)`).
+- `rect` admite el ángulo con unidad: `rect(230 [V], 30 [deg])` daba 230 ∠ 0.52° sin avisar, y ahora 230 ∠ 30°. También vale `[rad]`; con cualquier otra unidad da un error.
 
 ## [0.9.0] - 2026-12-22
 
