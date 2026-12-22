@@ -549,3 +549,31 @@ def test_percent_in_equations_and_guesses():
     for name in ("eta_1", "x", "y"):
         assert session[name].to("percent").magnitude == pytest.approx(25), name
     assert session["x"].units == session["y"].units == session["x"].to("percent").units
+
+
+# --- Ángulos ---
+
+@pytest.mark.parametrize("code, degrees", [
+    ("atan(1) [deg]", 45), ("atan(1) [°]", 45), ("-atan(1) [deg]", -45), ("(atan (1)) [deg]", 45),
+    ("asin(0.5) [deg]", 30), ("atan2(1, 1) [deg]", 45), ("acos(P/S) [deg]", 60),
+    ("atan(1) [rad]", 45), ("atan(1) [deg] + 10 [deg]", 55),
+    ("45 [deg]", 45), ("atan(1)*180/pi [deg]", 45), ("degrees(atan(1)) [deg]", 45),   # como antes
+    ("fi [deg]", 45),                                          # el ángulo de pol ya va en grados
+])
+def test_arc_functions_convert_to_degrees(code, degrees):
+    results, _ = evaluate_sheet(f"P = 1 [kW]\nS = 2 [kW]\nfi = pol(1+1j)[1]\n{code}")
+    assert results[-1].error is None
+    assert results[-1].value.to("degree").magnitude == pytest.approx(degrees)
+
+
+def test_arc_in_degrees_can_be_used_in_other_lines():
+    _, session = evaluate_sheet("phi = acos(0.8) [deg]\nfp = cos(phi)")
+    assert float(session["fp"]) == pytest.approx(0.8)
+
+
+@pytest.mark.parametrize("line", ["phi = atan(Q/P) [deg]", "phi [deg] = atan(Q/P)"])
+def test_arc_in_degrees_in_a_system(line):
+    _, session, _ = solve_sheet(f"{line}\nS*cos(phi) = P\nQ = 4 [kW]\nP = 3 [kW]")
+    assert f"{session['phi'].units}" == "degree"
+    assert session["phi"].magnitude == pytest.approx(53.1301, abs=1e-4)
+    assert session["S"].to("kW").magnitude == pytest.approx(5)

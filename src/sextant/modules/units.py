@@ -173,6 +173,15 @@ def is_fraction(unit: str) -> bool:
         return False
 
 
+def is_angle(unit: str) -> bool:
+    """True si la unidad es de ángulo: deg, °, rad..."""
+    ureg = registry()
+    try:
+        return ureg.get_base_units(parse_unit(unit))[1] == ureg.radian
+    except ValueError:
+        return False
+
+
 def with_unit(value, unit: str) -> "pint.Quantity":
     """unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte
 

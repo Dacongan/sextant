@@ -26,7 +26,7 @@ from typing import NamedTuple
 from sextant import __version__
 from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
 from sextant.format import pretty_name, short_result
-from sextant.modules.units import GAUGE_UNITS, is_fraction, parse_unit
+from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
     split_equation, system_unknowns, unknowns,
@@ -35,6 +35,12 @@ from sextant.sweep import is_sweep, parse_sweep, run_sweep
 
 # «nombre =» al principio de la línea (y no «==»).
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
+
+# «phi [deg]»: un nombre con su unidad y nada más.
+NAME_WITH_UNIT = re.compile(r"^\s*[A-Za-z_]\w*\s*\[[^\[\]]+\]\s*$")
+
+# Funciones que devuelven un ángulo en radianes.
+ARC_FUNCTIONS = {"asin", "acos", "atan", "atan2"}
 
 # Número con exponente a la izquierda del signo: el «1e» de «1e-3».
 EXPONENT = re.compile(r"\d[eE]$")
@@ -145,8 +151,25 @@ def _operand_start(code: str, end: int) -> int:
     return i
 
 
+def _gives_radians(expr: str) -> bool:
+    """True si la cuenta es solo un arco (atan(1), -acos(0.8)...), que sale en radianes."""
+    try:
+        node = ast.parse(expr.strip(), mode="eval").body
+    except SyntaxError:
+        return False
+    if isinstance(node, ast.UnaryOp):   # -atan(1)
+        node = node.operand
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+        and node.func.id in ARC_FUNCTIONS
+
+
 def _unit_call(expr: str, unit: str) -> str:
-    """"unidad(10, 'bar')". Con %, ppm…, un número escrito va como texto: ya está en esa unidad."""
+    """"unidad(10, 'bar')". Con %, ppm…, un número escrito va como texto: ya está en esa unidad.
+
+    Un arco se pasa de radianes a la unidad pedida: atan(1) [deg] es 45°.
+    """
+    if is_angle(unit) and _gives_radians(expr):
+        expr = f"unidad({expr}, 'rad')"
     if is_fraction(unit):
         try:
             float(expr.strip("() "))
@@ -164,6 +187,7 @@ def replace_units(code: str, whole: bool = True) -> str:
     resultado: 'W = m*(h1 - h2) [kJ]'. Si no (o con whole=False, en cada lado
     de una ecuación), cada unidad es del valor que tiene justo delante:
     '10 [kN] * 2 [m]'. Con [%], '50 [%]' es 50 % y 'W/Q [%]' pasa la cuenta a %.
+    Con [deg], 'atan(1) [deg]' pasa el arco de radianes a grados.
     """
     code = code.strip()
     first = _unit_bracket(code)
@@ -469,8 +493,10 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
         if sides is not None:
             # «W = m*(h1 - h2) [kW]»: la unidad del final es de todo el lado derecho.
             whole = re.fullmatch(r"[A-Za-z_]\w*", sides[0]) is not None
-            equations.append((number, replace_units(sides[0], whole=False),
-                              replace_units(sides[1], whole=whole)))
+            right = replace_units(sides[1], whole=whole)
+            if NAME_WITH_UNIT.match(sides[0]) and _gives_radians(right):
+                right = f"unidad({right}, 'rad')"   # phi [deg] = atan(Q/P)
+            equations.append((number, replace_units(sides[0], whole=False), right))
         parts.append((code, comment, found, sides))
     if not equations:
         raise ValueError("La hoja no tiene ecuaciones que resolver (líneas con «=»)")
