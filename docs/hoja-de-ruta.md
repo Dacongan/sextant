@@ -12,7 +12,7 @@
 - [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
 - [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
 - [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
-- [ ] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
+- [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
 - [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
 - [ ] **v1.1** Tablas paramétricas en la Hoja, selección de materiales (índices de Ashby), gas ideal e interfaz en inglés y español.
 
