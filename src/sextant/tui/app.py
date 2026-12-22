@@ -8,13 +8,19 @@ from functools import partial
 
 from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
+from textual.command import CommandPalette
 from textual.containers import Horizontal
+from textual.theme import ThemeProvider
 from textual.widgets import Footer, Static, TabbedContent, TabPane, Tabs
 
 import sextant.modules
-from sextant import SIGNATURE
+from sextant import SIGNATURE, __version__
 from sextant.tui.sheet_tab import SheetTab
 from sextant.tui.theme import SEXTANT, load_theme, save_theme
+
+
+SEARCH_COMMANDS = "Buscar un comando…"
+SEARCH_THEMES = "Buscar un tema…"
 
 
 def discover_modules() -> list:
@@ -57,9 +63,41 @@ class SextantApp(App):
     CSS = """
     #bottom { dock: bottom; height: 1; }
     #bottom Footer { dock: none; width: 1fr; }
-    #signature { width: auto; max-width: 50%; padding: 0 1; color: $secondary;
-                 background: $panel; text-wrap: nowrap; text-overflow: ellipsis; }
+    #signature, #version { width: auto; padding: 0 1; color: $secondary; background: $panel; }
+    /* La firma entera solo si no quita sitio a los atajos; si no, la versión. */
+    #signature { display: none; }
+    .-huge #signature { display: block; }
+    .-huge #version, .-medium #version, .-narrow #version { display: none; }
+
+    /* Casillas de una línea: el fondo dice dónde se escribe, y el foco, cuál está activa. */
+    Input.-textual-compact, Select.-textual-compact > SelectCurrent {
+        background: $secondary 30%; padding: 0 1; }
+    FluidField .catalog-button { background: $secondary 30%; }
+    Input.-textual-compact:focus, Select.-textual-compact:focus > SelectCurrent {
+        background: $accent 30%; }
+
+    /* Fila marcada en los menús: en ámbar la de la lista activa, apagada la de las otras. */
+    FunctionMenu OptionList > .option-list--option-highlighted {
+        color: $accent; background: $secondary 30%; text-style: bold; }
+    FunctionMenu OptionList:focus > .option-list--option-highlighted,
+    FluidCatalog OptionList > .option-list--option-highlighted {
+        color: $background; background: $accent; text-style: bold; }
+
+    /* Los temas ANSI usan los colores de la terminal, que no se pueden mezclar con el fondo. */
+    Input.-textual-compact:ansi, Select.-textual-compact:ansi > SelectCurrent,
+    FluidField .catalog-button:ansi { background: ansi_bright_black; color: ansi_bright_white; }
+    Select.-textual-compact:ansi SelectCurrent Static#label { color: ansi_bright_white; }
+    Input.-textual-compact:ansi:focus, Select.-textual-compact:ansi:focus > SelectCurrent {
+        background: $accent; color: ansi_black; }
+    FunctionMenu OptionList:ansi > .option-list--option-highlighted {
+        color: ansi_bright_white; background: ansi_bright_black; }
+    FunctionMenu OptionList:ansi:focus > .option-list--option-highlighted,
+    FluidCatalog OptionList:ansi > .option-list--option-highlighted {
+        color: ansi_black; background: $accent; }
     """
+    # Tamaños de terminal que miran los estilos de las pestañas y de los menús.
+    HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (72, "-medium"), (116, "-wide"), (150, "-huge")]
+    VERTICAL_BREAKPOINTS = [(0, "-short"), (36, "-tall")]
     BINDINGS = [
         Binding("escape", "focus_tabs", "Pestañas"),
         Binding("1", "pick_tab(1)", "Elegir", key_display="1-3"),
@@ -67,6 +105,7 @@ class SextantApp(App):
         Binding("enter", "enter_tab", "Entrar"),
         Binding("down", "enter_tab", show=False),
         Binding("ctrl+q", "quit", "Salir"),
+        Binding("ctrl+p", "command_palette", "Comandos", show=False, priority=True),
     ]
 
     def __init__(self, tab: str = "hoja", path: str | None = None,
@@ -93,6 +132,7 @@ class SextantApp(App):
         with Horizontal(id="bottom"):
             yield Footer()
             yield Static(SIGNATURE, id="signature")
+            yield Static(f"Sextant {__version__}", id="version")
 
     def on_mount(self) -> None:
         for box in self.query("Input, TextArea"):
@@ -117,13 +157,33 @@ class SextantApp(App):
         return True
 
     def get_system_commands(self, screen) -> Iterable[SystemCommand]:
-        """Paleta de comandos (Ctrl+P): los de Textual y una entrada por pestaña."""
-        yield from super().get_system_commands(screen)
+        """Paleta de comandos (Ctrl+P): una entrada por pestaña y los de Textual, en español."""
         for tabs in screen.query(TabbedContent):
             for pane in tabs.query(TabPane):
                 label = str(tabs.get_tab(pane.id).label)
                 yield SystemCommand(f"Pestaña {label}", f"Ir a la pestaña {label}",
                                     partial(self.open_tab, pane.id))
+        yield SystemCommand("Tema", "Cambiar los colores de la interfaz", self.action_change_theme)
+        if screen.query("HelpPanel"):
+            yield SystemCommand("Teclas", "Ocultar el panel de teclas", self.action_hide_help_panel)
+        else:
+            yield SystemCommand("Teclas", "Ver las teclas que se pueden usar aquí",
+                                self.action_show_help_panel)
+        if screen.maximized is not None:
+            yield SystemCommand("Restaurar", "Volver al tamaño normal", screen.action_minimize)
+        elif screen.focused is not None and screen.focused.allow_maximize:
+            yield SystemCommand("Maximizar", "Ampliar la zona activa a toda la pantalla",
+                                screen.action_maximize)
+        yield SystemCommand("Captura", "Guardar la pantalla como imagen SVG",
+                            lambda: self.set_timer(0.1, self.deliver_screenshot))
+        yield SystemCommand("Salir", "Cerrar Sextant", self.action_quit)
+
+    def action_command_palette(self) -> None:
+        if not CommandPalette.is_open(self):
+            self.push_screen(CommandPalette(placeholder=SEARCH_COMMANDS, id="--command-palette"))
+
+    def search_themes(self) -> None:
+        self.push_screen(CommandPalette(providers=[ThemeProvider], placeholder=SEARCH_THEMES))
 
     def open_tab(self, tab: str) -> None:
         """Va a una pestaña y pone el cursor en su primera casilla."""

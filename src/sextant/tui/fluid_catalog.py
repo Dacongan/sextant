@@ -54,12 +54,15 @@ class FluidCatalog(ModalScreen):
 
     DEFAULT_CSS = """
     FluidCatalog { align: center middle; }
-    FluidCatalog #catalog { width: 72; height: 85%; border: round $accent;
-                            background: $background; border-title-color: $accent; }
-    FluidCatalog #catalog-list { height: 1fr; border: none; background: $background; }
-    FluidCatalog #catalog-list > .option-list--option-highlighted {
-        background: $accent 40%; text-style: bold; }
-    FluidCatalog #catalog-hint { height: 1; padding: 0 1; color: $secondary; }
+    FluidCatalog #catalog { width: 72; max-width: 100%; height: 85%; border: round $accent;
+                            background: $background; border-title-color: $accent;
+                            border-title-style: bold; }
+    FluidCatalog.-short #catalog { height: 100%; }
+    FluidCatalog #catalog-search { margin: 0 1 1 1; width: 1fr; }
+    FluidCatalog #catalog-list { height: 1fr; border: none; background: $background;
+                                 scrollbar-size-vertical: 1; }
+    FluidCatalog #catalog-hint { height: 1; padding: 0 1; color: $secondary;
+                                 text-wrap: nowrap; text-overflow: ellipsis; }
     """
 
     BINDINGS = [
@@ -78,7 +81,7 @@ class FluidCatalog(ModalScreen):
     def compose(self) -> ComposeResult:
         with Vertical(id="catalog") as box:
             box.border_title = TITLE
-            yield Input(placeholder=SEARCH, id="catalog-search")
+            yield Input(placeholder=SEARCH, id="catalog-search", compact=True)
             yield OptionList(Option(LOADING, disabled=True), id="catalog-list")
             yield Static(Text(HINT), id="catalog-hint")
 
@@ -159,7 +162,7 @@ class FluidField(Horizontal):
     BINDINGS = [Binding("f4", "catalog", BUTTON)]
 
     def __init__(self, field: Input) -> None:
-        super().__init__(field, Button(BUTTON, classes="catalog-button"))
+        super().__init__(field, Button(BUTTON, classes="catalog-button", compact=True))
         self.field = field
 
     def on_button_pressed(self, event: Button.Pressed) -> None:

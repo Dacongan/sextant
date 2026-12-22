@@ -2,7 +2,7 @@
 
 La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fósforo, el punto activo en ámbar y ejes y líneas en gris tenue. Todo se maneja con el teclado (el ratón también funciona).
 
-Se puede cambiar de tema con `Ctrl+P` → *Theme*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
+Se puede cambiar de tema con `Ctrl+P` → *Tema*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
 
 ## Hoja
 
@@ -40,6 +40,13 @@ La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estad
 
 Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Sale desde el principio, a 1 atm; para verlo a otra presión sin calcular ningún estado, escribe `altitud=1500` o `P=80 kPa` y pulsa Enter con los datos vacíos. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
 
+## Tamaño de la terminal
+
+Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; con 120×36 o más se ve todo a la vez.
+
+- **Menú de funciones**: con menos de 116 columnas, la lista solo enseña los nombres (la descripción sale en el formulario). Con menos de 72, se ven las listas o el formulario: `Enter` pasa al formulario y `Esc` vuelve.
+- **Termo y Psicro**: con menos de 116 columnas, la tabla va debajo del diagrama. Si además hay menos de 36 filas, se ve uno de los dos: al calcular sale la tabla, y `F3` cambia.
+
 ## Teclado
 
 | Tecla | Acción |
@@ -57,6 +64,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
 | `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
+| `F3` (Termo, Psicro, en terminales pequeñas) | cambia entre el diagrama y la tabla |
 | `F4` (en la casilla de la sustancia de Termo o del menú de funciones) | abre el catálogo de sustancias |
-| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Theme* para cambiar de tema |
+| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Tema* para cambiar de tema |
 | `Ctrl+Q` | sale de la app |

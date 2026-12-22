@@ -24,7 +24,7 @@ from sextant.menu import quote
 from sextant.modules.plot_format import axis_values, set_axes
 from sextant.sheet import bracket_units
 from sextant.tui.fluid_catalog import FluidField
-from sextant.tui.module_tab import Datum, SheetForm
+from sextant.tui.module_tab import Datum, SheetForm, one_panel
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 AXIS_LABELS = {
@@ -66,7 +66,9 @@ class ThermoTab(Horizontal):
     ThermoTab #thermo-diagram { width: 1fr; border: round $secondary; }
     ThermoTab #thermo-table { width: 52; border: round $secondary; }
     ThermoTab Label { color: $secondary; margin-top: 1; }
-    ThermoTab Input, ThermoTab Select { margin: 0; }
+    ThermoTab #thermo-inputs Label { width: 100%; }
+    ThermoTab #thermo-inputs Label:first-child { margin-top: 0; }
+    ThermoTab #prop1 { margin-bottom: 1; }
     ThermoTab Button { width: 100%; margin-top: 1; }
     ThermoTab #history { height: 1fr; border: none; background: $background; }
     ThermoTab RadioSet { layout: horizontal; border: none; background: $background; width: 100%; }
@@ -74,10 +76,37 @@ class ThermoTab(Horizontal):
     ThermoTab #title { padding: 0 1; color: $accent; }
     ThermoTab #message { padding: 0 1; }
     ThermoTab DataTable { height: 1fr; background: $background; }
-    ThermoTab #hint { color: $secondary; padding: 0 1; }
+    ThermoTab #hint { color: $secondary; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
+
+    /* Terminal estrecha: datos a la izquierda; diagrama y tabla, uno encima del otro. */
+    .-narrow ThermoTab, .-medium ThermoTab { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
+                                       grid-columns: 32 1fr; }
+    .-narrow ThermoTab { grid-columns: 26 1fr; }
+    .-narrow ThermoTab #thermo-inputs, .-medium ThermoTab #thermo-inputs { row-span: 2; width: 100%; }
+    .-narrow ThermoTab #thermo-diagram, .-medium ThermoTab #thermo-diagram { width: 100%; }
+    .-narrow ThermoTab #thermo-table, .-medium ThermoTab #thermo-table { width: 100%; }
+    .-narrow ThermoTab RadioSet, .-narrow ThermoTab RadioButton { padding: 0; }
+    .-narrow ThermoTab .catalog-button { display: none; }
+    /* Y si además es baja, solo uno de los dos: el diagrama o, con F3 o al calcular, la tabla. */
+    .-short.-narrow ThermoTab, .-short.-medium ThermoTab {
+        grid-size: 2 1; grid-rows: 1fr; }
+    .-short.-narrow ThermoTab #thermo-inputs, .-short.-medium ThermoTab #thermo-inputs {
+        row-span: 1; }
+    .-short.-narrow ThermoTab #thermo-table, .-short.-medium ThermoTab #thermo-table {
+        display: none; }
+    .-short.-narrow ThermoTab.-table #thermo-table, .-short.-medium ThermoTab.-table #thermo-table {
+        display: block; }
+    .-short.-narrow ThermoTab.-table #thermo-diagram, .-short.-medium ThermoTab.-table #thermo-diagram {
+        display: none; }
+    .-wide ThermoTab #thermo-table { width: 46; }
     """
 
-    BINDINGS = [Binding("e", "export", "Exportar diagrama")]
+    SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
+
+    BINDINGS = [
+        Binding("e", "export", "Exportar diagrama"),
+        Binding("f3", "swap", "Diagrama/tabla"),
+    ]
 
     def __init__(self) -> None:
         super().__init__()
@@ -91,13 +120,13 @@ class ThermoTab(Horizontal):
     def compose(self) -> ComposeResult:
         with Vertical(id="thermo-inputs"):
             yield Label("Fluido")
-            yield FluidField(Input(value="agua", id="fluid"))
+            yield FluidField(Input(value="agua", id="fluid", compact=True))
             yield Label("Referencia (refrigerantes)")
             yield Select([(r, r) for r in thermo.REFERENCES], value="ASHRAE",
-                         allow_blank=False, id="ref")
+                         allow_blank=False, id="ref", compact=True)
             yield Label("Propiedades")
-            yield Input(placeholder="P=10 bar", id="prop1")
-            yield Input(placeholder="T=300 C (vacía: sat.)", id="prop2")
+            yield Input(placeholder="P=10 bar", id="prop1", compact=True)
+            yield Input(placeholder="T=300 C (vacía: sat.)", id="prop2", compact=True)
             yield Button("Calcular", id="calculate")
             yield Label("Historial")
             yield OptionList(id="history")
@@ -155,6 +184,18 @@ class ThermoTab(Horizontal):
             return None
         same = thermo.resolve(self.current["fluid"]) == thermo.resolve(self.fluid)
         return self.current if same else None
+
+    # --- Terminal pequeña: diagrama o tabla ---
+
+    def check_action(self, action: str, parameters: tuple) -> bool:
+        """F3 solo sale en el pie si no caben los dos a la vez."""
+        return action != "swap" or one_panel(self.screen)
+
+    def action_swap(self) -> None:
+        self.toggle_class("-table")
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self.refresh_bindings)
 
     # --- Entradas ---
 
@@ -224,6 +265,7 @@ class ThermoTab(Horizontal):
         if self.fluid_timer is not None:   # si no, el diagrama volvería al fluido de la casilla
             self.fluid_timer.stop()
             self.fluid_timer = None
+        self.add_class("-table")   # si solo cabe un panel, el del resultado
         self.current = entry
         self.fluid = entry["fluid"]
         result = entry["result"]
@@ -345,9 +387,9 @@ FORM_OUTPUTS = [
     ("mu  viscosidad", "mu"), ("k  conductividad", "k"),
 ]
 FORM_TITLE = "estado: propiedades de un fluido con CoolProp"
-FORM_FLUID = "Sustancia (Water, agua, R134a...) · F4: catálogo"
+FORM_FLUID = "Sustancia (agua, R134a…) · F4: lista"
 FORM_OUTPUT = "Propiedad que se calcula"
-FORM_DATA = "Dos datos · el segundo vacío: saturación"
+FORM_DATA = "Datos · con uno solo, saturación"
 FORM_REF = "Referencia (refrigerantes)"
 FORM_NEED_FLUID = "Escribe la sustancia"
 FORM_NEED_DATUM = "Escribe el valor del primer dato"
@@ -358,19 +400,20 @@ FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
 class ThermoForm(SheetForm):
     """Formulario de estado(...) y sat(...): sustancia, propiedad, dos datos y referencia."""
 
-    def compose(self) -> ComposeResult:
-        yield Label(FORM_TITLE, classes="title")
+    def heading(self) -> str:
+        return FORM_TITLE
+
+    def fields(self) -> ComposeResult:
         yield Label(FORM_FLUID)
-        yield FluidField(Input("Water", id="form-fluid"))
+        yield FluidField(Input("Water", id="form-fluid", compact=True))
         yield Label(FORM_OUTPUT)
-        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output")
+        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output", compact=True)
         yield Label(FORM_DATA)
         yield Datum(FORM_UNITS, "P")
         yield Datum(FORM_UNITS, "T")
         yield Label(FORM_REF)
         yield Select([(r, r) for r in thermo.REFERENCES], value="ASHRAE",
-                     allow_blank=False, id="form-ref")
-        yield self.preview_box()
+                     allow_blank=False, id="form-ref", compact=True)
 
     def on_mount(self) -> None:
         self.run_worker(self._load_fluid_names, thread=True)

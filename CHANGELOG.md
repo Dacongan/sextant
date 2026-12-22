@@ -14,12 +14,18 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Los exponentes se pueden escribir pegados (`m3/h`, `N/mm2`) y el guion multiplica como en EES (`kJ/kg-K`).
 - Las presiones manométricas (`barg`, `psig`) dan un error que explica que hay que escribir la absoluta.
 
+### Cambiado
+- La interfaz se adapta al tamaño de la terminal, desde 60×20. En las estrechas, el menú `Ctrl+F` enseña las listas o el formulario; en Termo y Psicro, si no caben el diagrama y la tabla, `F3` cambia de uno a otro.
+- Menú de funciones más claro: nombres y descripciones en columnas, casillas de una línea con el nombre de cada dato, qué se escribe y su valor por defecto, y la vista previa siempre a la vista.
+- La paleta de comandos (`Ctrl+P`) está en español.
+
 ### Incompatible
 - Estas unidades significaban otra cosa y ahora son las de ingeniería: `[cfm]` (era centifermi), `[mca]` (microaño), `[PS]` (petasiemens), `[TR]` y `[R]` (constante de los gases), `[fg]` (femtogramo; ahora, frigoría) y `[bbl]` (barril de 119 L; ahora, el de petróleo, de 159 L).
 - `[kJ/kg/K]` es ahora kJ/(kg·K); antes, la segunda barra multiplicaba. `[W/mK]` es W/(m·K), no vatios por milikelvin.
 
 ### Corregido
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
+- En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
 
 ## [0.9.0] - 2026-12-22
 
