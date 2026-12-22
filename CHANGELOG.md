@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.9.0] - 2026-12-22
+
 ### Añadido
 - Pruebas automáticas en Linux, macOS y Windows con Python 3.11 y 3.14 (GitHub Actions).
 - `pol`, `rect`, `power` y `roots` aceptan valores con unidad. Por ejemplo, `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA.
@@ -104,7 +106,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.8.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.9.0...HEAD
+[0.9.0]: https://github.com/Dacongan/sextant/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dacongan/sextant/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Dacongan/sextant/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/Dacongan/sextant/compare/v0.6.0...v0.7.0
