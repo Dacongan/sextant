@@ -39,6 +39,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
 - En la Hoja, `atan(1) [deg]` daba 0.7854° en lugar de 45°. Ahora `asin`, `acos`, `atan` y `atan2` con `[deg]` detrás se pasan a grados, también al resolver sistemas (`phi [deg] = atan(Q/P)`).
 - Una matriz multiplicada por algo con unidad (`A*5 [kN]`) cerraba la app y `sextant solve`. Ahora se muestra con su unidad.
+- `K.inv()`, `K.det()`, `K.pinv()`, `K.adjugate()`, `K.norm()`, `K.row(0)`, `K.col(0)` y `K.H` perdían la unidad de la matriz sin avisar: con K en kN/m y F en kN, `K.inv()*F` salía en kN y no en m. Ahora la conservan, igual que `inv(K)` y `det(K)`.
 - `rect` admite el ángulo con unidad: `rect(230 [V], 30 [deg])` daba 230 ∠ 0.52° sin avisar, y ahora 230 ∠ 30°. También vale `[rad]`; con cualquier otra unidad da un error.
 
 ## [0.9.0] - 2026-12-22
