@@ -106,7 +106,7 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
 
     from rich.text import Text
 
-    from sextant.format import name_parts, short_result
+    from sextant.format import format_result, is_sweep_table, name_parts, short_result
     from sextant.sheet import (
         block_rows, newer_format_warning, read_sheet, solution_rows, solution_summary, solve_sheet,
     )
@@ -141,6 +141,9 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
         for n, r in shown:
             text = f"✗ {r.error}" if r.error is not None else short_result(r.value)
             console.print(f"  {n:>3}  {r.code}  →  {text}", markup=False)
+    for _, r in shown:
+        if is_sweep_table(r.value):   # la tabla de un barrido(...), entera
+            console.print(f"\n{format_result(r.value)}", markup=False)
     console.print("\nBloques, en el orden en que se resuelven:", markup=False)
     for row in block_rows(report):
         console.print(f"  {row}", markup=False)

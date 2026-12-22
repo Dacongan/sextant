@@ -14,6 +14,7 @@ Sintaxis de una línea:
 - Sistemas (Ctrl+R, solve_sheet): todas las líneas con «=» son ecuaciones, en
   cualquier orden. `T2 ~ 300 [C]` da el valor inicial de T2 y `0 <= x2 <= 1`
   sus límites (también de un solo lado: `x2 >= 0`).
+- Tablas paramétricas (con Ctrl+R): `barrido(P1, 1 [bar], 9 [bar], eta)`. Ver sweep.py.
 """
 
 import ast
@@ -30,6 +31,7 @@ from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
     split_equation, system_unknowns, unknowns,
 )
+from sextant.sweep import is_sweep, parse_sweep, run_sweep
 
 # «nombre =» al principio de la línea (y no «==»).
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
@@ -308,7 +310,7 @@ def _mentions(lines: list[str], bounds: list) -> dict[str, int]:
     count: dict[str, int] = {}
     for line, found in zip(lines, bounds):
         code, _ = split_comment(line)
-        if not code or found is not None:
+        if not code or found is not None or is_sweep(code):
             continue
         sides = split_equation(code)
         try:
@@ -361,6 +363,14 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         if found is not None:
             kind, name, value = found
             results.append(LineResult(code, comment, name, value, kind=kind))
+            continue
+        if is_sweep(code):
+            try:
+                parse_sweep(replace_units(code))
+                error, kind = "es una tabla paramétrica: Ctrl+R la calcula", "system"
+            except Exception as exc:
+                error, kind = str(exc) or type(exc).__name__, None
+            results.append(LineResult(code, comment, None, error=error, kind=kind))
             continue
 
         sides = equation_sides(code, session)
@@ -474,6 +484,13 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
             block, method = blocks[number]
             note = f"resuelve {name} · {block_text(block, method)}"
             results.append(LineResult(code, comment, name, session[name], note=note, kind="solved"))
+        elif is_sweep(code):
+            try:
+                table = run_sweep(parse_sweep(replace_units(code)), equations, report.values,
+                                  guesses, limits)
+                results.append(LineResult(code, comment, None, table))
+            except Exception as exc:
+                results.append(LineResult(code, comment, None, error=str(exc) or type(exc).__name__))
         else:
             try:
                 value = evaluate(replace_units(code), dict(session))
