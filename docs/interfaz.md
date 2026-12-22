@@ -49,7 +49,7 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Ctrl+S` (en la Hoja) | guarda la hoja en un `.sx` |
 | `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
-| `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
+| `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor, también la de una tabla paramétrica (`barrido`) |
 | `Ctrl+F` (en la Hoja) | menú de funciones: elige una, rellena su formulario y `Enter` la escribe en la Hoja |
 | `Tab` (en la Hoja, tras el principio de un nombre) | completa el nombre de la función y enseña sus argumentos |
 | `Esc` | va a la barra de pestañas |

@@ -718,6 +718,33 @@ def test_sheet_ctrl_g_opens_plot_viewer_and_turns_3d(tmp_path):
     run(test)
 
 
+def test_sheet_ctrl_g_draws_a_parametric_table():
+    from sextant.tui.plot_view import PlotScreen
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(100, 40)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("a = 3\nb = a^2\nbarrido(a, 0, 4, b, n=5)")
+            editor.move_cursor((2, 0))
+            await settle(pilot, app)
+            await pilot.press("ctrl+g")   # sin resolver aún no hay tabla: dice qué hacer
+            await pilot.pause()
+            assert not isinstance(app.screen, PlotScreen)
+            assert "se calcula con Ctrl+R" in str(app.query_one("#sheet-status").render())
+
+            await pilot.press("ctrl+r")
+            await settle(pilot, app)
+            assert "▸ tabla de 5 puntos" in sheet_column(app)
+            detail = str(app.query_one("#sheet-detail-text").render())
+            assert "Barrido de a: 5 puntos de 0 a 4" in detail and "Ctrl+G dibuja b" in detail
+            await pilot.press("ctrl+g")
+            await pilot.pause()
+            assert isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
 def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
     from sextant.tui.plot_view import PlotScreen
 

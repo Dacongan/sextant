@@ -36,7 +36,7 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 | Property functions beyond real fluids and moist air (ideal gas, incompressibles, solids) | No | Yes |
 | Moist-air properties and processes | Yes | Yes |
 | Complex unknowns (AC circuits) | Yes | Yes |
-| Parametric tables | No (planned for v1.1) | Yes |
+| Parametric tables | Yes (one variable, `barrido`) | Yes |
 | Optimization | No | Yes |
 | Uncertainty propagation | No | Yes |
 | Arrays and `Duplicate` loops | Partial (matrices, no `Duplicate`) | Yes |
@@ -151,7 +151,7 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 9.9e-16 (línea 3)
 ```
 
-More sheets in [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): an air-conditioning process with its psychrometric chart ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), an AC circuit with phasors in Ω, A and kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) and the hydrostatics of a barge from its table of offsets ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). The tests open every one of them.
+More sheets in [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): the same cycle with a parametric table over the boiler pressure ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), an air-conditioning process with its psychrometric chart ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), an AC circuit with phasors in Ω, A and kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) and the hydrostatics of a barge from its table of offsets ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). The tests open every one of them.
 
 ## Validation against Çengel
 

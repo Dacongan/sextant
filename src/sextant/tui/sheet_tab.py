@@ -18,12 +18,15 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.widgets import Input, Static, TextArea
 from textual.worker import get_current_worker
 
-from sextant.format import format_result, is_plot, name_parts, pretty_name, short_result
+from sextant.format import (
+    format_result, is_plot, is_sweep_table, name_parts, pretty_name, short_result,
+)
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
     read_sheet, solution_rows, solution_summary, solve_sheet, write_sheet,
 )
+from sextant.sweep import is_sweep
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de recalcular
@@ -33,6 +36,9 @@ NO_MATCH = "Ninguna función empieza por {}"
 MATCHES = "Tab: {}"
 OPEN_FAILED = "No se pudo abrir: {}"
 SAVE_FAILED = "No se pudo guardar: {}"
+NOT_A_PLOT = "Esta línea no es una gráfica"
+SWEEP_NOT_SOLVED = "La tabla paramétrica se calcula con Ctrl+R; después, Ctrl+G la dibuja"
+SWEEP_PLOT = "Ctrl+G dibuja {}"
 
 HELP = (
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
@@ -40,6 +46,7 @@ HELP = (
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
     "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
     "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
+    "barrido(P1, 1 [bar], 9 [bar], eta)   tabla paramétrica (con Ctrl+R; Ctrl+G la dibuja)\n"
     '"comentario"  o  // comentario   ·   texto entre comillas simples: \'R134a\'\n'
     "Ctrl+F menú de funciones · Tab completa el nombre de una función\n"
     "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea"
@@ -270,6 +277,9 @@ class SheetTab(Vertical):
                 text.append_text(name_text(result.target))
                 text.append(" =\n")
             text.append(format_result(result.value))
+            if is_sweep_table(result.value):
+                names = ", ".join(s.label for s in result.value.plot.series)
+                text.append(f"\n\n{SWEEP_PLOT.format(names)}", style=c["active"])
             if result.note and result.kind == "solved":
                 text.append(f"\n\n{result.note}", style=c["dim"])
             elif result.note:
@@ -464,11 +474,17 @@ class SheetTab(Vertical):
         self.editor.focus()
 
     def action_plot(self) -> None:
-        """Ctrl+G: abre en el visor la gráfica de la línea del cursor."""
+        """Ctrl+G: abre en el visor la gráfica (o la de la tabla paramétrica) de la línea del cursor."""
         result = self.cursor_result()
-        if result is None or not is_plot(result.value):
-            self.show_status("Esta línea no es una gráfica", "error")
+        value = result.value if result else None
+        if is_sweep_table(value):
+            value = value.plot
+        if not is_plot(value):
+            if result and result.kind == "system" and is_sweep(result.code):
+                self.show_status(SWEEP_NOT_SOLVED, "active")
+            else:
+                self.show_status(NOT_A_PLOT, "error")
             return
         from sextant.tui.plot_view import PlotScreen
 
-        self.app.push_screen(PlotScreen(result.value))
+        self.app.push_screen(PlotScreen(value))

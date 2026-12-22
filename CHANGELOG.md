@@ -7,6 +7,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
+- Tablas paramétricas en la Hoja: `barrido(P1, 1 [bar], 9 [bar], eta)` resuelve la hoja para varios valores de un dato con `Ctrl+R`; `Ctrl+G` dibuja la tabla y `file=` la guarda en CSV, PDF, SVG o PNG. Ejemplo en `examples/rankine_presion.sx`.
 - `convert('kJ/kg', 'Btu/lb')`: factor de conversión para multiplicar, como en EES, y `converttemp('C', 'F', 25)` para temperaturas. Están en la Hoja, en `sextant calc` y en el menú `Ctrl+F` (categoría Unidades).
 - `sextant units "250 MPa" ksi` (alias `unidades`) cambia de unidad desde la terminal.
 - Unidades de ingeniería: `CV`, `PS`, `TR`, `frig/h`, `tep`, `MMBtu`, `cfm`, `gpm`, `lpm`, `mca`, `mmca`, `kp/cm2`, `psia`, `bara`, `lbm`, `lbmol`, `Nm`, `nudos`, `RPM`, `galUK`, `ppb`, `clo`, `met`… La lista está en la página «Unidades» de la documentación.

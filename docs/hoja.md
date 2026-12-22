@@ -18,6 +18,7 @@ Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#
 | `Ctrl+R` o `F2` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
 | `T2 ~ 300 [C]` | valor inicial de T2 para resolver el sistema |
 | `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
+| `barrido(P1, 1 [bar], 9 [bar], eta)` | [tabla paramétrica](#tablas-paramétricas-barrido): resuelve la hoja para varios valores de P1 |
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
 - **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`. En cambio, `[F]` es faradio; Fahrenheit se escribe `[ºF]` o `[°F]`.
@@ -102,6 +103,25 @@ P2 [kPa]                                → 14.117 kPa
 - Debajo salen la tabla de la solución, los bloques en orden y el residuo máximo. Si algo falla, la línea se marca en rojo y el pie dice por qué. Al volver a escribir, la hoja vuelve al cálculo en vivo.
 - En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
 - **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
+
+## Tablas paramétricas (barrido)
+
+`barrido(dato, desde, hasta, resultados…)` resuelve la hoja entera para varios valores de un dato y hace una tabla, como las tablas paramétricas de EES. Se calcula con `Ctrl+R` (o con `sextant solve hoja.sx`):
+
+```
+P_alta = 30 [bar]
+…
+barrido(P_alta, 10 [bar], 100 [bar], eta, x_4, n=10)      → ▸ tabla de 10 puntos
+```
+
+- Con el cursor en esa línea, la tabla sale en el panel de abajo y **`Ctrl+G` la dibuja** en el visor. La gráfica lleva el primer resultado y los que tengan su misma unidad.
+- El dato tiene que estar escrito en la hoja con su valor (`P_alta = 30 [bar]`). El barrido no lo cambia: el resto de la hoja se queda con el valor escrito.
+- Los resultados pueden ser variables o expresiones, con la unidad que quieras: `m [kg/h]`, `abs(I1) [A]`.
+- `n=20` cambia el número de puntos (10 si no se dice nada).
+- `file='tabla.csv'` guarda la tabla, y `file='grafica.pdf'` (o `.svg`, `.png`), la gráfica.
+- Un punto sin solución queda vacío y debajo de la tabla sale el motivo.
+
+La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx) barre la presión de la caldera de un ciclo Rankine.
 
 ## Modo rápido y modo simbólico
 
