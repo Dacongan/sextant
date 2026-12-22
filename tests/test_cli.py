@@ -212,3 +212,12 @@ def test_units_command():
 def test_units_command_errors():
     result = runner.invoke(app, ["units", "250 MPa", "m"])
     assert result.exit_code == 1 and "No se puede pasar" in result.output
+
+
+def test_naval_opens_its_screen(monkeypatch):
+    import sextant.tui.app as tui
+
+    calls = []
+    monkeypatch.setattr(tui, "run", lambda **options: calls.append(options))
+    assert runner.invoke(app, ["naval"]).exit_code == 0
+    assert calls == [{"theme": None, "naval": True}]

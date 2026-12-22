@@ -148,7 +148,10 @@ r.kb                                           1.2367 m
 | `carena_cuadernas([0 8 12 9 0], 10 [m])` | volumen de carena ∇ y LCB con las áreas de las cuadernas (curva de áreas) |
 | `carena_flotaciones([0 186 231], 1 [m])` | volumen de carena ∇, KB y calado con las áreas de las flotaciones |
 | `hidrostaticas(Y, hx=10 [m], hz=1 [m])` | todo lo anterior desde la cartilla, más Δ, BM, KM y TPC (`rho=1.025` en t/m³) |
+| `estabilidad(r, kg=4.6 [m], heel=5)` | estabilidad inicial con las hidrostáticas `r`: GM, brazo GZ y momento adrizante para esa escora en grados (+ a estribor) |
 
 - `rule='simpson'` (Simpson 1/3, por defecto), `rule='3/8'` o `rule='trapecios'`. Si el número de intervalos no vale para la regla, el error dice en qué cuaderna o flotación falla.
+- `estabilidad` usa GZ = GM·sen φ, que solo vale para escoras pequeñas: por encima de 10° sale un aviso.
+- `sextant naval` abre todo esto en una pantalla propia, con el [casco en 3D](interfaz.md#ingeniería-naval).
 - x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
 - Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.

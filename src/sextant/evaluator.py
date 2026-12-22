@@ -126,6 +126,7 @@ SHORTCUTS = {
     "grafica_ajuste": stats.fit_plot, "columnas": stats.read_columns,
     "flotacion": naval.waterplane, "carena_cuadernas": naval.sections_volume,
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
+    "estabilidad": naval.stability,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
     "convert": units.convert, "converttemp": units.converttemp,

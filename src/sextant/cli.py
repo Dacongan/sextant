@@ -31,6 +31,7 @@ app = typer.Typer(
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
+        "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
         '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
         '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
         "  sextant --theme ansi-dark       otro tema solo esta vez (el de Ctrl+P se guarda)\n\n"
@@ -379,6 +380,23 @@ PSYCHRO_EXAMPLES = (
 )
 app.command("psychro", context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
 app.command("psicro", hidden=True, context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
+
+
+NAVAL_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant naval                      abre la pantalla con un casco de ejemplo\n\n"
+    "  sextant --theme ansi-dark naval    con otro tema\n\n"
+    "Flechas o ratón giran el casco, + y - acercan, g/G sube y baja G, a/d escora, c corta,\n"
+    "1-7 cambia de vista (2: plano de formas), t enseña las tablas, h lo envía a la Hoja y Esc vuelve a ella."
+)
+
+
+@app.command("naval", epilog=NAVAL_EXAMPLES)
+def naval() -> None:
+    """Ingeniería naval: casco en 3D con K, B, G y M, hidrostáticas y estabilidad."""
+    from sextant.tui.app import run
+
+    run(theme=session_theme, naval=True)
 
 
 def units(

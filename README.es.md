@@ -74,6 +74,7 @@ s       7.1246  kJ/kg·K
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
 | `sextant thermo`, `sextant psychro` | abren la pestaña Termo o Psicro |
+| `sextant naval` | pantalla de ingeniería naval: casco en 3D sombreado con K, B, G y M, hidrostáticas y estabilidad |
 | `sextant units "250 MPa" ksi` | cambia de unidad |
 | `sextant --help` | ayuda; cada comando trae ejemplos (`sextant thermo --help`) |
 

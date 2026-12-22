@@ -432,3 +432,21 @@ def test_mixture_table_has_bubble_and_dew_columns():
 def test_table_errors(args, kwargs, message):
     with pytest.raises(ValueError, match=message):
         table(*args, **kwargs)
+
+
+def test_two_threads_can_load_coolprop_at_once():
+    # Al abrir la app, Termo y Psicro la cargan cada una en su hilo.
+    code = """
+import threading
+from sextant.modules import psychro, thermo
+gate, loaded = threading.Barrier(2), []
+def load(function):
+    gate.wait()
+    loaded.append(function())
+threads = [threading.Thread(target=load, args=(f,)) for f in (thermo._cp, psychro._ha)]
+[t.start() for t in threads]
+[t.join() for t in threads]
+assert len(loaded) == 2
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

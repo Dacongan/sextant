@@ -62,7 +62,7 @@ src/sextant/
     ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
     ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
     ├── stats.py        distribuciones, intervalos, contrastes y ajustes (SciPy)
-    ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios)
+    ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios) y estabilidad inicial
     └── units.py        unidades (Pint)
 ```
 

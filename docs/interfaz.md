@@ -40,6 +40,35 @@ La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estad
 
 Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Sale desde el principio, a 1 atm; para verlo a otra presión sin calcular ningún estado, escribe `altitud=1500` o `P=80 kPa` y pulsa Enter con los datos vacíos. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
 
+## Ingeniería naval
+
+`sextant naval`, o «Ingeniería naval» en `Ctrl+P`, abre una pantalla aparte con el casco en 3D, sombreado y con sus líneas de formas: obra viva en rojo, obra muerta en gris y el plano del mar translúcido. El casco sale de la cartilla de semimangas de la izquierda, con una fila por cuaderna y una columna por flotación, o del nombre de una matriz de la Hoja. A la derecha están las hidrostáticas y la estabilidad. Todo se recalcula al escribir. Empieza con un casco de ejemplo inventado.
+
+La cartilla puede llegar hasta la cubierta. El calado T dice hasta qué flotación se calcula, y tiene que ser una de las de la cartilla.
+
+Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentro) y F (centro de flotación). Con escora sale también el brazo GZ, y GM pasa a rojo si el barco es inestable.
+
+| Tecla | Qué hace |
+|---|---|
+| flechas o arrastrar con el ratón | girar el casco (`Mayús` + flecha, de 2° en 2°) o desplazar los planos |
+| `+` `-` o la rueda · `r` | zoom · volver a la vista inicial |
+| `1`-`7` | casco en 3D, plano de formas, caja de cuadernas, líneas de agua, longitudinales, estabilidad (sección con el brazo GZ) y curva de áreas |
+| `n` / `N` | resaltar la cuaderna siguiente / anterior en los planos, con sus datos |
+| `f` | pantalla completa: quita los paneles de los lados |
+| `g` / `G` | subir / bajar G 0.1 m |
+| `a` / `d` | escorar 1° a babor / a estribor |
+| `c` | corte por crujía: quita la banda de delante para ver el interior |
+| `l` | solo las líneas de formas, sin relleno |
+| `m` | mover el mar |
+| `t` | tablas de multiplicadores, productos y sumas |
+| `h` | escribir el cálculo en la Hoja |
+| `Esc` | de una casilla al dibujo, y del dibujo a la Hoja |
+
+- El **plano de formas** (`2`) sigue la disposición europea: proa a la derecha y cuadernas numeradas desde popa, que es la 0. Tiene las tres vistas: longitudinal (con las longitudinales L1, L2…), horizontal (líneas de agua, con su altura en metros) y transversal (caja de cuadernas, con popa a la izquierda y proa a la derecha). El título dice cuánto se acorta la eslora. Las líneas de agua (`4`) y las longitudinales (`5`), en grande, van partidas en popa (arriba) y proa (abajo) para que el casco casi no se deforme.
+- El casco en 3D se dibuja a escala, con las formas suavizadas entre los puntos de la cartilla. Los cálculos usan solo los puntos.
+- GZ = GM·sen φ solo vale para escoras pequeñas: por encima de 10° sale un aviso. El barco se supone sin trimado.
+- Con los temas ANSI el casco sale solo con líneas.
+
 ## Tamaño de la terminal
 
 Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; con 120×36 o más se ve todo a la vez.

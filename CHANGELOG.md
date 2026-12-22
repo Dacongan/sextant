@@ -7,6 +7,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
+- `sextant naval` (o «Ingeniería naval» en `Ctrl+P`): pantalla de ingeniería naval con el casco en 3D, sombreado, a escala y con sus líneas de formas, dibujado desde la cartilla de semimangas. Se gira con las flechas o el ratón, marca K, B, G, M y F, y se escora, se corta por crujía y se cambia el KG con el teclado. Tiene también el plano de formas (longitudinales, líneas de agua y caja de cuadernas, numeradas desde popa), la sección con el brazo GZ y la curva de áreas, y envía el cálculo a la Hoja.
+- `estabilidad(H, kg=4.6 [m], heel=5)`: GM, brazo GZ y momento adrizante con las hidrostáticas `H`.
 - Tablas paramétricas en la Hoja: `barrido(P1, 1 [bar], 9 [bar], eta)` resuelve la hoja para varios valores de un dato con `Ctrl+R`; `Ctrl+G` dibuja la tabla y `file=` la guarda en CSV, PDF, SVG o PNG. Ejemplo en `examples/rankine_presion.sx`.
 - Tamaño y resolución al exportar gráficas: `file='g.pdf 12x6'` (cm), `file='g.pdf 1x1'` (proporción) o `file='g.png 12x6 600dpi'`, en cualquier `file=` y en `--file`. En el visor (`Ctrl+G` y `e`) se eligen en dos desplegables, y al guardar sale la línea `\includegraphics` para LaTeX.
 - `convert('kJ/kg', 'Btu/lb')`: factor de conversión para multiplicar, como en EES, y `converttemp('C', 'F', 25)` para temperaturas. Están en la Hoja, en `sextant calc` y en el menú `Ctrl+F` (categoría Unidades).
@@ -30,6 +32,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `nombre [unidad] = valor` significa ahora lo mismo que `nombre = valor [unidad]`. Cambian tres casos: `phi [deg] = pi/6` da 0.52° al escribir (antes, 30°; para eso, `pi/6 [rad]`), `eta [%] = 0.3` es 0.3 % (antes, 30 %) y `P [bar] = 3` cambia el valor de una `P` que ya existía (antes, un error).
 
 ### Corregido
+- La app podía cerrarse con un error al arrancar si dos partes cargaban CoolProp en el mismo instante.
 - En la Hoja, `phi [deg] = 30` daba 1718.87° al escribir; `P [bar] = 10` y `T [C] = 25`, un error de unidades; y `eta [%] = 30`, 3000 %. Ahora dan 30°, 10 bar, 25 °C y 30 %, igual que con `Ctrl+R`.
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
 - En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
