@@ -28,6 +28,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Corregido
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
+- En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
 - En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
 
 ## [0.9.0] - 2026-12-22

@@ -59,16 +59,32 @@ def _pressure(P, altitude) -> float:
     return quantity(ATMOSPHERE if P is None else P, "kPa").to("Pa").magnitude
 
 
+def _percent(HR) -> float:
+    """Humedad relativa de 0 a 100: 50, "50%" o 50 [%] (en la Hoja, una magnitud de Pint)."""
+    if hasattr(HR, "units"):
+        hr = quantity(HR, "percent").to("percent").magnitude
+    else:
+        try:
+            hr = float(str(HR).strip().rstrip("%"))
+        except ValueError:
+            raise ValueError(f"No entiendo la humedad relativa «{HR}»: escribe HR=50 o HR=50 [%]") from None
+    if not 0 <= hr <= 100:
+        raise ValueError("La humedad relativa va de 0 a 100 %")
+    return hr
+
+
+def _fraction(value) -> float:
+    """Eficiencia o factor de bypass de 0 a 1: 0.8 o 80 [%]."""
+    return quantity(value, "").to("").magnitude if hasattr(value, "units") else value
+
+
 def _to_coolprop(name: str, value) -> tuple[str, float]:
     """Una propiedad del usuario → (clave de HAPropsSI, valor en SI)."""
     if name not in INPUTS:
         raise ValueError(f"Propiedad desconocida: {name}. Usa T, Twb, Tdp, HR, W, h o v")
     key, si_unit, default_unit = INPUTS[name]
     if name == "HR":
-        hr = float(str(value).strip().rstrip("%"))
-        if not 0 <= hr <= 100:
-            raise ValueError("La humedad relativa va de 0 a 100 %")
-        return key, hr / 100
+        return key, _percent(value) / 100
     return key, quantity(value, default_unit).to(si_unit).magnitude
 
 
@@ -178,6 +194,7 @@ def sensible(inlet: SimpleNamespace, flow, T) -> SimpleNamespace:
 
 def cooling_coil(inlet: SimpleNamespace, flow, adp, bypass: float) -> SimpleNamespace:
     """Batería de frío con deshumidificación: punto de rocío del aparato (ADP) y factor de bypass"""
+    bypass = _fraction(bypass)
     if not 0 <= bypass < 1:
         raise ValueError("El factor de bypass va de 0 a 1")
     surface = _same(inlet, T=adp, HR=100)
@@ -208,7 +225,7 @@ def steam(inlet: SimpleNamespace, flow, HR=None, W=None, T_steam=100) -> SimpleN
         W2 = quantity(W, "kg/kg").to("kg/kg").magnitude
         outlet = _same(inlet, W=W2, h=Q_(h1 + (W2 - inlet.W) * hg, "J/kg"))
     elif HR is not None:
-        outlet = _steam_outlet(inlet, float(HR), hg)
+        outlet = _steam_outlet(inlet, _percent(HR), hg)
     else:
         raise ValueError("Da la humedad de salida: HR o W")
     return process(inlet, outlet, flow, water_h=hg)
@@ -241,6 +258,7 @@ def evaporative(inlet: SimpleNamespace, flow, efficiency=None, HR=None) -> Simpl
     elif efficiency is None:
         raise ValueError("Da la eficiencia o la HR de salida")
     else:
+        efficiency = _fraction(efficiency)
         if not 0 <= efficiency <= 1:
             raise ValueError("La eficiencia va de 0 a 1")
         T1, Twb = inlet.T.to("K").magnitude, inlet.Twb.to("K").magnitude

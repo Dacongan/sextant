@@ -231,3 +231,31 @@ def test_import_does_not_load_coolprop():
         "assert 'CoolProp' not in sys.modules\n"
     )
     subprocess.run([sys.executable, "-c", code], check=True)
+
+
+# --- Porcentajes con [%] (magnitudes de Pint) ---
+
+def test_percent_quantities_give_the_same_as_numbers():
+    from sextant.modules.units import with_unit
+
+    def percent(number):
+        return with_unit(str(number), "%")
+
+    inlet = air(T=30, HR=percent(50))
+    assert inlet.HR == pytest.approx(50)
+    for by_number, by_percent in [
+        (steam(inlet, 1, HR=80), steam(inlet, 1, HR=percent(80))),
+        (evaporative(inlet, 1, HR=90), evaporative(inlet, 1, HR=percent(90))),
+        (evaporative(inlet, 1, 0.8), evaporative(inlet, 1, percent(80))),
+        (cooling_coil(inlet, 1, 10, 0.15), cooling_coil(inlet, 1, 10, percent(15))),
+    ]:
+        assert by_percent.outlet.T.magnitude == pytest.approx(by_number.outlet.T.magnitude)
+        assert by_percent.outlet.HR == pytest.approx(by_number.outlet.HR)
+
+
+def test_wrong_relative_humidity_is_explained():
+    with pytest.raises(ValueError, match="No entiendo la humedad relativa"):
+        air(T=30, HR="mucha")
+    for value in (150, -1):
+        with pytest.raises(ValueError, match="de 0 a 100"):
+            air(T=30, HR=value)
