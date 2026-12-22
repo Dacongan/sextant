@@ -84,6 +84,12 @@ def imag_part(z):
     return z.imag
 
 
+def sweep(variable, start, stop, *outputs, n=10, file=""):
+    """Tabla paramétrica: resuelve la hoja para varios valores de un dato (Ctrl+R)"""
+    # En la Hoja, la línea barrido(...) la calcula sweep.py. Aquí solo se llega desde otro sitio.
+    raise ValueError("barrido(...) va sola en una línea de la Hoja y se calcula con Ctrl+R")
+
+
 # Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
 SHORTCUTS = {
     "conj": conj, "re": real_part, "im": imag_part,
@@ -104,7 +110,7 @@ SHORTCUTS = {
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
     "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
     "rk4_sis": odes.rk4_system,
-    "plot": plot.plot, "diagrama": diagram,
+    "plot": plot.plot, "diagrama": diagram, "barrido": sweep,
     "gauss": systems.gauss, "det": systems.det, "inv": systems.inv,
     "rango": systems.rank, "rank": systems.rank, "autovalores": systems.eigen,
     "normal": stats.normal, "zq": stats.zq, "t_student": stats.t_dist, "tq": stats.tq,

@@ -20,8 +20,9 @@ EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
                     "diagrama": "Gráficas"}
 
 # Atajos que no salen en el menú: el formulario de Termo ya escribe agua(...) y
-# sat(...) como estado(...), y las unidades van entre corchetes.
-HIDDEN = {"agua", "sat", "unidad"}
+# sat(...) como estado(...), las unidades van entre corchetes y barrido(...) necesita
+# la hoja entera, así que no tiene vista previa (se completa con Tab).
+HIDDEN = {"agua", "sat", "unidad", "barrido"}
 
 
 def _module_of(func):
