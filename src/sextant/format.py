@@ -216,6 +216,7 @@ def columns(rows: list, right: bool = False) -> str:
 # --- Tablas paramétricas (sweep.py) ---
 
 SWEEP_TITLE = "Barrido de {}: {} puntos de {} a {}"
+SWEEP_SHORT = "▸ tabla de {} puntos"
 SWEEP_FAILED = "⚠ Puntos sin solución: {} de {}"
 
 
@@ -300,6 +301,8 @@ def short_result(value) -> str:
     """El resultado en una sola línea: el valor, o el título si es una tabla."""
     if is_plot(value):
         return f"▸ gráfica {value.dim}D"
+    if is_sweep_table(value):
+        return SWEEP_SHORT.format(len(value.columns[0].values))
     text = format_result(value)
     lines = text.splitlines()
     if len(lines) <= 1:

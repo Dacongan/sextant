@@ -5,7 +5,7 @@ from typer.testing import CliRunner
 
 from sextant.cli import app
 from sextant.format import format_result, short_result
-from sextant.menu import catalog, completions
+from sextant.menu import catalog, completions, signature_hint
 from sextant.sheet import evaluate_sheet, solve_sheet
 from sextant.sweep import parse_sweep
 
@@ -82,7 +82,7 @@ def test_text_of_the_table():
     assert lines[0] == "Barrido de P₁: 3 puntos de 1 a 3 bar"
     assert lines[2].split() == ["P₁", "η"] and lines[3].split() == ["bar", "%"]
     assert lines[4].split() == ["1", "25"]
-    assert short_result(t) == lines[0] + " …"
+    assert short_result(t) == "▸ tabla de 3 puntos"
 
 
 def test_plot_only_mixes_outputs_with_the_same_unit():
@@ -171,3 +171,7 @@ def test_solve_command_prints_the_whole_table(tmp_path):
     result = CliRunner().invoke(app, ["solve", str(path)])
     assert result.exit_code == 0
     assert "Barrido de a: 3 puntos de 1 a 3" in result.output and "3  9" in result.output
+
+
+def test_tab_hint_shows_an_example():
+    assert "barrido(P1, 1 [bar], 9 [bar], eta" in signature_hint("barrido")

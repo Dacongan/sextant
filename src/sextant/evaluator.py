@@ -85,7 +85,7 @@ def imag_part(z):
 
 
 def sweep(variable, start, stop, *outputs, n=10, file=""):
-    """Tabla paramétrica: resuelve la hoja para varios valores de un dato (Ctrl+R)"""
+    """Tabla paramétrica con Ctrl+R: barrido(P1, 1 [bar], 9 [bar], eta, n=20)"""
     # En la Hoja, la línea barrido(...) la calcula sweep.py. Aquí solo se llega desde otro sitio.
     raise ValueError("barrido(...) va sola en una línea de la Hoja y se calcula con Ctrl+R")
 

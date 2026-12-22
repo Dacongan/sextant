@@ -34,7 +34,7 @@ La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchar
 | Funciones de propiedades además de fluidos reales y aire húmedo (gas ideal, incompresibles, sólidos) | No | Sí |
 | Propiedades y procesos del aire húmedo | Sí | Sí |
 | Incógnitas complejas (circuitos en alterna) | Sí | Sí |
-| Tablas paramétricas | No (prevista en la v1.1) | Sí |
+| Tablas paramétricas | Sí (de un dato, `barrido`) | Sí |
 | Optimización | No | Sí |
 | Propagación de incertidumbres | No | Sí |
 | Arrays y bucles `Duplicate` | Parcial (matrices, sin `Duplicate`) | Sí |
@@ -149,7 +149,7 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 9.9e-16 (línea 3)
 ```
 
-Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) y las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). Los tests abren cada una de ellas.
+Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) y las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). Los tests abren cada una de ellas.
 
 ## Validación frente a Çengel
 
