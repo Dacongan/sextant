@@ -164,10 +164,27 @@ def parse_unit(text: str) -> "pint.Unit":
         raise ValueError(f"Unidad desconocida: {text}") from None
 
 
+def is_fraction(unit: str) -> bool:
+    """True si la unidad es una parte de la unidad: %, ppm, mm/m... (los ángulos, no)."""
+    ureg = registry()
+    try:
+        return ureg.get_base_units(parse_unit(unit))[1] == ureg.dimensionless
+    except ValueError:   # barg...: el error, con su explicación, sale al calcular la línea
+        return False
+
+
 def with_unit(value, unit: str) -> "pint.Quantity":
-    """unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte"""
+    """unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte
+
+    Con %, ppm…, un número calculado se convierte (0.25 → 25 %) y uno escrito tal
+    cual, que la Hoja pasa como texto, ya está en esa unidad ('50' → 50 %).
+    """
     target = parse_unit(unit)
     ureg = registry()
+    if isinstance(value, str):
+        return ureg.Quantity(float(value), target)
+    if not isinstance(value, ureg.Quantity) and is_fraction(unit):
+        return ureg.Quantity(value, "dimensionless").to(target)
     if isinstance(value, ureg.Quantity):
         try:
             return value.to(target)

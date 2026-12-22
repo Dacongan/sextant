@@ -22,6 +22,7 @@ Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
 - **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`. En cambio, `[F]` es faradio; Fahrenheit se escribe `[ºF]` o `[°F]`.
+- **Porcentajes:** un número escrito ya está en %: `50 [%]` es 50 %. Una cuenta se pasa a %: `W/Q [%]`, `sqrt(0.0625) [%]` (25 %) o `e4.x [%]`. Lo mismo con `[ppm]`. La humedad relativa de `aire(...)` ya va de 0 a 100, así que `a1.HR [%]` es 50 %; si la guardas antes en otra variable, no le pongas `[%]`.
 - Las comillas dobles son comentarios, salvo dentro de los paréntesis de una llamada, donde son texto: `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")  "oscilador"` tiene dos textos y un comentario. El texto también puede ir entre comillas simples (`estado('Water', P=P1, x=0)`). Como `//` empieza un comentario, no hay división entera.
 
 Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
