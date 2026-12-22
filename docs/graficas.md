@@ -18,7 +18,7 @@ En la Hoja, una gráfica sale como «▸ gráfica 2D» y `Ctrl+G` la abre en un 
 | `←` / `→` | gira el azimut 10° (con `Shift`, 1°) |
 | `↑` / `↓` | cambia la elevación 10° (con `Shift`, 1°) |
 | `r` | vuelve a la vista clásica |
-| `e` | exporta a PDF, SVG o PNG con la vista que se ve en pantalla |
+| `e` | exporta a PDF, SVG o PNG con la vista que se ve en pantalla; con `Tab` se eligen el [tamaño y los dpi](#tamaño-y-resolución-para-informes) |
 | `Esc` | cierra el visor (escribe `ans` para volver a abrirlo) |
 
 Abajo se ve la vista actual como `view=(elev, azim)`, para repetirla después en `plot(..., view=(...))`. En la terminal, la superficie es una malla transparente; en el PDF, una superficie con sombreado.

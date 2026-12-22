@@ -705,11 +705,11 @@ def test_sheet_ctrl_g_opens_plot_viewer_and_turns_3d(tmp_path):
 
             await pilot.press("down", "e")
             box = screen.query_one(Input)
-            assert box.has_class("visible") and box.value == "grafica.pdf"
+            assert screen.exporting and app.focused is box and box.value == "grafica.pdf"
             box.value = str(tmp_path / "vista.svg")
             await pilot.press("enter")
             await pilot.pause()
-            assert (tmp_path / "vista.svg").exists() and not box.has_class("visible")
+            assert (tmp_path / "vista.svg").exists() and not screen.exporting
 
             await pilot.press("escape")
             await pilot.pause()
@@ -745,6 +745,51 @@ def test_sheet_ctrl_g_draws_a_parametric_table():
     run(test)
 
 
+@pytest.mark.parametrize("size", [(60, 20), (120, 35)])
+def test_plot_viewer_exports_with_the_chosen_size_and_dpi(tmp_path, size):
+    import struct
+
+    def pixels(name):
+        return struct.unpack(">II", (tmp_path / name).read_bytes()[16:24])
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=size) as pilot:
+            app.query_one(TextArea).load_text("plot(sin(x), (x, 0, 3))")
+            await settle(pilot, app)
+            await pilot.press("ctrl+g")
+            await pilot.pause()
+            screen = app.screen
+            await pilot.press("e")
+            await pilot.pause()
+            for selector in ("#export Input", "#export-size", "#export-dpi"):
+                region = screen.query_one(selector).region
+                assert region.width >= 16 and screen.region.contains_region(region), selector
+            screen.query_one("#export-size", Select).value = "12x6"
+            screen.query_one("#export-dpi", Select).value = "150dpi"
+            screen.query_one(Input).value = str(tmp_path / "a.png")
+            await pilot.press("enter")
+            await pilot.pause()
+            assert pixels("a.png") == pytest.approx((709, 354), abs=1)
+            status = str(screen.query_one("#status", Static).render())
+            assert "\\includegraphics{a.png}" in status
+            # La medida escrita detrás del nombre manda sobre la del desplegable.
+            await pilot.press("e")
+            screen.query_one(Input).value = str(tmp_path / "b.png") + " 1x1"
+            await pilot.press("enter")
+            await pilot.pause()
+            assert pixels("b.png") == pytest.approx((709, 709), abs=1)
+            # Esc cierra primero las casillas y después el visor.
+            await pilot.press("e", "escape")
+            await pilot.pause()
+            assert app.screen is screen and not screen.exporting
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is not screen
+
+    run(test)
+
+
 def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
     from sextant.tui.plot_view import PlotScreen
 
@@ -765,7 +810,7 @@ def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
             box.value = "mal.jpg"
             await pilot.press("enter")
             await pilot.pause()
-            assert "Formato" in str(screen.message) and box.has_class("visible")
+            assert "No entiendo «mal.jpg»" in str(screen.message) and screen.exporting
             await pilot.press("escape", "escape")
             await pilot.pause()
             assert not isinstance(app.screen, PlotScreen)

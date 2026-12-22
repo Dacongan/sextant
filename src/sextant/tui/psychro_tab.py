@@ -130,6 +130,8 @@ class PsychroTab(Horizontal):
         self.app.call_from_thread(self._ready)
 
     def _ready(self) -> None:
+        if not self.query(PlotextPlot):   # la app se ha cerrado mientras cargaba CoolProp
+            return
         self.ready = True
         self.draw()
 
