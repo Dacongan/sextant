@@ -13,7 +13,8 @@
 - [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
 - [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
 - [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
-- [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
+- [x] **v0.9.1** Publicación en PyPI como `sextant-eng` y `CITATION.cff`.
+- [ ] **v1.0** Tabla de validación con la edición y la página de Çengel, y DOI en Zenodo.
 - [ ] **v1.1** Tablas paramétricas en la Hoja, selección de materiales (índices de Ashby), gas ideal e interfaz en inglés y español.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.

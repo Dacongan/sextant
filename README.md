@@ -9,14 +9,14 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 0.9.0" src="https://img.shields.io/badge/version-0.9.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 0.9.1" src="https://img.shields.io/badge/version-0.9.1-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
 </p>
 
 <p align="center"><a href="https://github.com/Dacongan/sextant/blob/main/README.es.md">Leer en español</a></p>
 
-> **UI currently in Spanish; English UI planned for v1.1.** Function names such as `estado`, `aire` or `diagrama` are Spanish too. This README and the [example](#example-an-ideal-rankine-cycle) explain what each one does.
+> **UI currently in Spanish; English UI planned for v1.1.** Function names such as `estado`, `aire` or `diagrama` are Spanish too. This README and the [example](https://github.com/Dacongan/sextant#example-an-ideal-rankine-cycle) explain what each one does.
 
 <p align="center">
   <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/demo.gif" alt="Demo: an ideal Rankine cycle written in any order in the Sheet tab, solved with Ctrl+R, then its T-s diagram opened in the viewer and exported to ts.pdf" width="100%">
@@ -50,10 +50,10 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 
 ## Quick start
 
-You need **Python 3.11 or later** and [pipx](https://pipx.pypa.io). Nothing needs compiling: every dependency, CoolProp included, ships as a prebuilt wheel. Tests run on Linux, macOS and Windows.
+You need **Python 3.11 or later** and [pipx](https://pipx.pypa.io). Nothing needs compiling: every dependency, CoolProp included, ships as a prebuilt wheel. The package is called `sextant-eng` because `sextant` on PyPI is a different program; the command is still `sextant`. Tests run on Linux, macOS and Windows.
 
 ```console
-pipx install git+https://github.com/Dacongan/sextant
+pipx install sextant-eng
 ```
 
 ```console
@@ -174,5 +174,5 @@ The small differences in psychrometrics come from Çengel treating air as an ide
 The full reference is at **[dacongan.github.io/sextant](https://dacongan.github.io/sextant/)** (in Spanish for now, like the interface): every function by category, thermodynamics, psychrometrics, units, the keyboard and how the code is organised.
 
 - [Contributing](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md): how to add a module.
-- **Citing:** a `CITATION.cff` file with a Zenodo DOI will come with v1.0. Until then, please cite the repository URL.
+- **Citing:** use [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff) (GitHub shows it as “Cite this repository”). A Zenodo DOI will come with v1.0.
 - **License:** [MIT](https://github.com/Dacongan/sextant/blob/main/LICENSE). Made by David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)). Thermodynamic properties by [CoolProp](http://www.coolprop.org) (Bell et al., 2014, *Ind. Eng. Chem. Res.* 53(6), 2498–2508).

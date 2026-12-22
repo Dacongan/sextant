@@ -6,6 +6,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.9.1] - 2026-12-22
+
+### Añadido
+- Sextant se instala desde PyPI con `pipx install sextant-eng`. Los comandos siguen siendo `sextant` y `sx`. Si lo instalaste desde GitHub, quita antes la versión anterior con `pipx uninstall sextant`.
+- `CITATION.cff`, con los datos para citar Sextant.
+
+### Corregido
+- Si falta matplotlib al exportar una gráfica, el mensaje da un comando que sirve en cualquier ordenador: `pipx install --force sextant-eng`.
+
 ## [0.9.0] - 2026-12-22
 
 ### Añadido
@@ -106,7 +115,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.9.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.9.1...HEAD
+[0.9.1]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.9.1
 [0.9.0]: https://github.com/Dacongan/sextant/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dacongan/sextant/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Dacongan/sextant/compare/v0.7.0...v0.7.1
