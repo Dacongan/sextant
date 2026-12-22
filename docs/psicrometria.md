@@ -33,7 +33,7 @@ P               101.33      kPa
 ```
 </details>
 
-- **Datos:** `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (%), `W` (kg de agua por kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Valen dos cualesquiera, salvo Twb con h o con v, y h con v.
+- **Datos:** `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (en %: `HR=50` o `HR=50 [%]`), `W` (kg de agua por kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Valen dos cualesquiera, salvo Twb con h o con v, y h con v.
 - **«a.s.»** significa «por kg de aire seco», como en los diagramas psicrométricos.
 
 ## Procesos
