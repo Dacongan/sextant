@@ -2,7 +2,7 @@
 
 ```mermaid
 flowchart TB
-    U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · solve · thermo · table · psychro · plot"]
+    U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · solve · thermo · table · psychro · units · plot"]
     U --> TUI["<b>tui/</b><br/>pestañas Hoja, Termo y Psicro, menú Ctrl+F y visor de gráficas"]
     TUI --> SH["<b>sheet.py · solver.py</b><br/>Hoja por líneas y sistemas de ecuaciones"]
     CLI --> SH

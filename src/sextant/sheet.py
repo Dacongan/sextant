@@ -26,7 +26,7 @@ from typing import NamedTuple
 from sextant import __version__
 from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
 from sextant.format import pretty_name, short_result
-from sextant.modules.units import parse_unit
+from sextant.modules.units import GAUGE_UNITS, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
     split_equation, system_unknowns, unknowns,
@@ -93,6 +93,8 @@ def is_unit(text: str) -> bool:
     """True si el texto de dentro de unos corchetes es una unidad (bar, kJ/kg·K...)."""
     if not text.strip() or re.search(r"[,;'\"]", text) or re.match(r"\s*[-+\d.]", text):
         return False
+    if text.strip() in GAUGE_UNITS:
+        return True   # al evaluar, parse_unit explica que hace falta la presión absoluta
     try:
         parse_unit(text)
     except ValueError:

@@ -117,6 +117,10 @@ UNIT_LABELS = {
     "pascal * second": "Pa·s",
     "watt / kelvin / meter": "W/m·K",
     "newton / meter": "N/m",
+    "watt / kelvin / meter ** 2": "W/m²·K",
+    "meter * newton": "N·m",
+    "kilonewton * meter": "kN·m",
+    "barril_petroleo": "bbl",
 }
 EMPTY = "—"
 

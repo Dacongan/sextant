@@ -128,6 +128,7 @@ SHORTCUTS = {
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
+    "convert": units.convert, "converttemp": units.converttemp,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".

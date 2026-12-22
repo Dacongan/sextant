@@ -204,8 +204,10 @@ def test_convert_needs_the_same_dimension():
 
 
 def test_convert_sends_temperatures_to_converttemp():
-    with pytest.raises(ValueError, match="converttemp"):
-        convert("C", "ºF")
+    for pair in [("C", "ºF"), ("C", "F"), ("K", "C")]:
+        with pytest.raises(ValueError, match="converttemp"):
+            convert(*pair)
+    assert convert("F", "uF").magnitude == pytest.approx(1e6)   # aquí F es faradio
     assert convert("K", "R").magnitude == pytest.approx(1.8)
 
 

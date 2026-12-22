@@ -9,6 +9,7 @@ Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#
 | `P1 = 10 [bar]` | asigna; las unidades van **siempre entre corchetes** |
 | `cp = 4.18 [kJ/kg·K]` | unidades compuestas, con `·`, `*` o `/` |
 | `P1 [kPa]` | muestra P1 en kPa |
+| `P1*convert('bar', 'psi')` | multiplica por el factor de conversión, como en EES ([más](unidades.md#cambiar-de-unidad)) |
 | `W = m*(h1 - h2) [kW]` | un corchete al final de la línea se aplica a todo el resultado |
 | `"comentario"` o `// comentario` | comentarios, como en EES |
 | `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |

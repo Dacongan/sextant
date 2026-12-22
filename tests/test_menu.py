@@ -10,7 +10,8 @@ from sextant.sheet import evaluate_sheet
 
 def test_catalog_categories_in_menu_order():
     assert list(catalog()) == ["Termodinámica", "Psicrometría", "Complejos", "Sistemas",
-                               "Cálculo", "EDOs", "Estadística", "Naval", "Gráficas"]
+                               "Cálculo", "EDOs", "Estadística", "Naval", "Gráficas",
+                               "Unidades"]
 
 
 def test_catalog_uses_first_sheet_name_in_definition_order():
@@ -19,6 +20,7 @@ def test_catalog_uses_first_sheet_name_in_definition_order():
     assert menu["Termodinámica"] == ["estado", "tabla"]
     assert "euler_exp" not in menu["EDOs"] and menu["EDOs"][:2] == ["edo", "euler"]
     assert menu["Gráficas"] == ["plot", "diagrama"]
+    assert menu["Unidades"] == ["convert", "converttemp"]
 
 
 def test_catalog_hides_agua_sat_and_unidad():
@@ -90,3 +92,8 @@ def test_completions_and_common_prefix():
 
 def test_signature_hint():
     assert signature_hint("pol") == "pol(z: complex)  Binómica → polar (módulo, ángulo en grados)"
+
+
+def test_convert_form_writes_the_units_as_text():
+    func = dict(catalog()["Unidades"])["convert"]
+    assert call_text("convert", func, ["m3/h", "L/s"]) == "convert('m3/h', 'L/s')"

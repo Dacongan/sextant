@@ -15,9 +15,10 @@ import sys
 from sextant.evaluator import SHORTCUTS, evaluate
 from sextant.sheet import replace_units, split_comment
 
-# Atajos definidos en evaluator.py, que no tienen módulo propio: su categoría.
+# Atajos de evaluator.py y units.py, que no son módulos del menú: su categoría.
 EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
-                    "diagrama": "Gráficas"}
+                    "diagrama": "Gráficas",
+                    "convert": "Unidades", "converttemp": "Unidades"}
 
 # Atajos que no salen en el menú: el formulario de Termo ya escribe agua(...) y
 # sat(...) como estado(...), las unidades van entre corchetes y barrido(...) necesita

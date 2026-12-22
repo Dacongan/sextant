@@ -6,6 +6,17 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- `convert('kJ/kg', 'Btu/lb')`: factor de conversión para multiplicar, como en EES, y `converttemp('C', 'F', 25)` para temperaturas. Están en la Hoja, en `sextant calc` y en el menú `Ctrl+F` (categoría Unidades).
+- `sextant units "250 MPa" ksi` (alias `unidades`) cambia de unidad desde la terminal.
+- Unidades de ingeniería: `CV`, `PS`, `TR`, `frig/h`, `tep`, `MMBtu`, `cfm`, `gpm`, `lpm`, `mca`, `mmca`, `kp/cm2`, `psia`, `bara`, `lbm`, `lbmol`, `Nm`, `nudos`, `RPM`, `galUK`, `ppb`, `clo`, `met`… La lista está en la página «Unidades» de la documentación.
+- Los exponentes se pueden escribir pegados (`m3/h`, `N/mm2`) y el guion multiplica como en EES (`kJ/kg-K`).
+- Las presiones manométricas (`barg`, `psig`) dan un error que explica que hay que escribir la absoluta.
+
+### Incompatible
+- Estas unidades significaban otra cosa y ahora son las de ingeniería: `[cfm]` (era centifermi), `[mca]` (microaño), `[PS]` (petasiemens), `[TR]` y `[R]` (constante de los gases), `[fg]` (femtogramo; ahora, frigoría) y `[bbl]` (barril de 119 L; ahora, el de petróleo, de 159 L).
+- `[kJ/kg/K]` es ahora kJ/(kg·K); antes, la segunda barra multiplicaba. `[W/mK]` es W/(m·K), no vatios por milikelvin.
+
 ### Corregido
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
 

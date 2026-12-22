@@ -74,6 +74,7 @@ s       7.1246  kJ/kg·K
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
 | `sextant thermo`, `sextant psychro` | abren la pestaña Termo o Psicro |
+| `sextant units "250 MPa" ksi` | cambia de unidad |
 | `sextant --help` | ayuda; cada comando trae ejemplos (`sextant thermo --help`) |
 
 En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funciones (cada una con su formulario y la vista previa del resultado), **Ctrl+G** abre la gráfica de la línea del cursor y **Ctrl+S** guarda.
