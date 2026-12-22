@@ -524,3 +524,28 @@ def test_plain_exponents_and_ees_dash_in_brackets():
 def test_gauge_pressure_error_in_the_sheet():
     results = evaluate_sheet("P = 3 [barg]\n", {})[0]
     assert "manométrica" in results[0].error
+
+
+# --- Porcentajes ---
+
+@pytest.mark.parametrize("code, percent", [
+    ("50 [%]", 50), ("-5 [%]", -5), ("(0.5) [%]", 0.5), ("1e-3 [%]", 0.001),   # escrito: ya es %
+    ("sqrt(0.0625) [%]", 25), ("1/8 [%]", 12.5), ("k [%]", 25),                 # una cuenta: se pasa
+    ("p [%]", 6.25), ("k + 5 [%] + 0.1", 40), ("2*k [%] + 0", 50),
+    ("a1.HR [%]", 50), ("a1.HR [%] + 0", 50),                                   # HR ya va en %
+])
+def test_percent_of_a_number_and_of_a_calculation(code, percent):
+    results, _ = evaluate_sheet(f"k = 0.25\np = 6.25 [%]\na1 = aire(T=25, HR=50)\n{code}")
+    assert results[-1].error is None
+    value = results[-1].value
+    value = value.to("percent").magnitude if hasattr(value, "to") else 100 * value
+    assert value == pytest.approx(percent)
+
+
+def test_percent_in_equations_and_guesses():
+    results, session, _ = solve_sheet(
+        "eta_1 ~ 30 [%]\neta_1 = W/Q\nW = 2 [kW]\nQ = 8 [kW]\nx [%] = W/Q\ny = eta_1 [%]\n0 <= x <= 90 [%]")
+    assert [r.error for r in results if r.error] == []
+    for name in ("eta_1", "x", "y"):
+        assert session[name].to("percent").magnitude == pytest.approx(25), name
+    assert session["x"].units == session["y"].units == session["x"].to("percent").units

@@ -66,7 +66,7 @@ def _label(text: str, node) -> str:
     """Lo que escribió el usuario, sin la unidad: unidad(m, 'kg/h') → m."""
     if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "unidad":
         node = node.args[0]
-    label = ast.get_source_segment(text, node).replace("**", "^")
+    label = ast.get_source_segment(text, node).replace("**", "^").replace(".HR/100", ".HR")
     return re.sub(r"\br(?=['\"])", "", label)   # raw_strings puso r'Water'
 
 

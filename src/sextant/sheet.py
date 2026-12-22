@@ -26,7 +26,7 @@ from typing import NamedTuple
 from sextant import __version__
 from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
 from sextant.format import pretty_name, short_result
-from sextant.modules.units import GAUGE_UNITS, parse_unit
+from sextant.modules.units import GAUGE_UNITS, is_fraction, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
     split_equation, system_unknowns, unknowns,
@@ -145,13 +145,25 @@ def _operand_start(code: str, end: int) -> int:
     return i
 
 
+def _unit_call(expr: str, unit: str) -> str:
+    """"unidad(10, 'bar')". Con %, ppm…, un número escrito va como texto: ya está en esa unidad."""
+    if is_fraction(unit):
+        try:
+            float(expr.strip("() "))
+            expr = repr(expr.strip("() "))
+        except ValueError:
+            if expr.endswith(".HR"):   # la humedad relativa de aire(...) ya va de 0 a 100
+                expr += "/100"
+    return f"unidad({expr}, {unit!r})"
+
+
 def replace_units(code: str, whole: bool = True) -> str:
     """'P = 10 [bar]' → "P = unidad(10, 'bar')"
 
     Si la línea acaba en una unidad y no tiene otra, la unidad es de todo el
     resultado: 'W = m*(h1 - h2) [kJ]'. Si no (o con whole=False, en cada lado
     de una ecuación), cada unidad es del valor que tiene justo delante:
-    '10 [kN] * 2 [m]'.
+    '10 [kN] * 2 [m]'. Con [%], '50 [%]' es 50 % y 'W/Q [%]' pasa la cuenta a %.
     """
     code = code.strip()
     first = _unit_bracket(code)
@@ -163,12 +175,12 @@ def replace_units(code: str, whole: bool = True) -> str:
         match = ASSIGNMENT.match(code)
         head = match.group(0) + " " if match else ""
         expr = code[len(head.rstrip()) if match else 0:start].strip()
-        return f"{head}unidad({expr}, {unit!r})".strip()
+        return f"{head}{_unit_call(expr, unit)}".strip()
 
     while (bracket := _unit_bracket(code)) is not None:
         start, end, unit = bracket
         begin = _operand_start(code, start)
-        code = f"{code[:begin]}unidad({code[begin:start].strip()}, {unit!r}){code[end:]}"
+        code = f"{code[:begin]}{_unit_call(code[begin:start].strip(), unit)}{code[end:]}"
     return code
 
 

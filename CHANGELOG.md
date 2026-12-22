@@ -22,6 +22,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Incompatible
 - Estas unidades significaban otra cosa y ahora son las de ingeniería: `[cfm]` (era centifermi), `[mca]` (microaño), `[PS]` (petasiemens), `[TR]` y `[R]` (constante de los gases), `[fg]` (femtogramo; ahora, frigoría) y `[bbl]` (barril de 119 L; ahora, el de petróleo, de 159 L).
 - `[kJ/kg/K]` es ahora kJ/(kg·K); antes, la segunda barra multiplicaba. `[W/mK]` es W/(m·K), no vatios por milikelvin.
+- Una cuenta sin unidad con `[%]` (o `[ppm]`) se pasa ahora a esa unidad: `sqrt(0.0625) [%]` da 25 % y `e4.x [%]`, 88.7 %. Antes se le pegaba el símbolo sin convertir (0.25 %). Un número escrito no cambia: `50 [%]` es 50 %. Si en una hoja habías puesto `x*100 [%]` para compensarlo, quita el `*100`.
 
 ### Corregido
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
