@@ -122,7 +122,7 @@ def test_plot_is_exported(tmp_path):
     ("barrido(a, 1, 2, b, n=1)", "n es el número de puntos"),
     ("barrido(a, 1, 2, b, n=2.5)", "n es el número de puntos"),
     ("barrido(a, 1, 2, b, puntos=5)", "no admite «puntos»"),
-    ("barrido(a, 1, 2, b, file='t.doc')", "Formato no admitido"),
+    ("barrido(a, 1, 2, b, file='t.doc')", "No entiendo «t.doc»"),
     ("barrido(c, 0, 0, d)", "Ningún punto tiene solución"),
 ])
 def test_sweep_errors(line, message):

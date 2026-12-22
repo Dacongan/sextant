@@ -7,6 +7,10 @@ sin abrir ninguna ventana).
 En 3D, la vista es (elevación, azimut) en grados, como en matplotlib. Parte de la
 vista clásica (30°, -60°) y la TUI deja girarla con las teclas antes de exportar.
 
+Detrás del nombre del archivo se pueden dar el tamaño y la resolución, en cualquier
+file= de Sextant: "g.pdf 12x6" (cm), "g.png 1x1 600dpi" (proporción). La gráfica se
+guarda con ese tamaño exacto y el texto a 9 pt, para ponerla en LaTeX sin escalarla.
+
 Campos opcionales de una gráfica 2D, para que otros módulos (los diagramas de Termo
 y Psicro) preparen sus series y usen este mismo exportador:
 - xscale, yscale: "linear" (por defecto) o "log".
@@ -20,6 +24,7 @@ y Psicro) preparen sus series y usen este mismo exportador:
   o "dots" (solo puntos, sin línea). Las "guide" y "faint" no salen en la leyenda.
 """
 
+import re
 from types import SimpleNamespace
 
 CATEGORY = "Gráficas"     # categoría del menú de funciones (Ctrl+F en la Hoja)
@@ -30,6 +35,47 @@ RANGE = (-10.0, 10.0)      # rango por defecto si no se da (x, a, b)
 POINTS_2D = 400            # puntos de cada curva
 POINTS_3D = 40             # puntos por lado de la malla de una superficie
 FORMATS = (".pdf", ".svg", ".png")
+
+# --- Exportación para informes ---
+SIZE = (12.0, 8.0)         # cm: cabe en el ancho de texto de un documento de LaTeX
+RATIO_WIDTH = 12.0         # cm de ancho de una proporción (1x1, 4x3...)
+SMALLEST = 5.0             # por debajo de estos cm, «1x1» o «4x3» son proporciones
+LARGEST = 100.0            # cm
+DPI, DPI_RANGE = 300, (50, 1200)   # solo cuenta en los PNG: PDF y SVG son vectoriales
+CM_PER_INCH = 2.54
+
+FILE_AND_OPTIONS = re.compile(r"^(.*?\.(?:pdf|svg|png))((?:\s+[\d.,]+\s*(?:[x×:]\s*[\d.,]+\s*(?:cm|in)?|dpi))*)\s*$",
+                              re.IGNORECASE)
+SIZE_OPTION = re.compile(r"([\d.,]+)\s*[x×:]\s*([\d.,]+)\s*(cm|in)?", re.IGNORECASE)
+DPI_OPTION = re.compile(r"([\d.,]+)\s*dpi", re.IGNORECASE)
+
+WRONG_FILE = ("No entiendo «{}». Escribe un archivo .pdf, .svg o .png y, si quieres, el tamaño en cm "
+              "y la resolución: grafica.pdf 12x6 600dpi")
+WRONG_SIZE = "El tamaño {} no vale: cada lado, entre 3 y 100 cm"
+WRONG_DPI = "La resolución {} dpi no vale: entre 50 y 1200"
+
+# Colores de Okabe e Ito, que distingue también quien no ve bien los colores. Cada curva lleva
+# además su tipo de línea, para que se distingan al imprimir en blanco y negro.
+COLORS = ["#0072B2", "#D55E00", "#009E73", "#CC79A7", "#E69F00", "#56B4E9", "#000000"]
+LINES = ["-", "--", "-.", ":", (0, (5, 1, 1, 1, 1, 1)), (0, (8, 2)), "-"]
+MARKERS = ["o", "s", "^", "D", "v", "P", "X"]
+
+# Estilo de las figuras de revista: letra Times (STIX, la trae matplotlib) de 9 pt, marcas hacia
+# dentro en los cuatro lados y líneas finas. Los textos del PDF se incrustan como texto.
+PAPER_STYLE = {
+    "font.family": ["STIXGeneral", "DejaVu Serif"],   # la segunda, para signos que falten en STIX
+    "mathtext.fontset": "stix", "font.size": 9,
+    "axes.labelsize": 9, "axes.titlesize": 9, "legend.fontsize": 8,
+    "xtick.labelsize": 8, "ytick.labelsize": 8,
+    "axes.linewidth": 0.6, "lines.linewidth": 1.2, "lines.markersize": 3.5,
+    "xtick.direction": "in", "ytick.direction": "in", "xtick.top": True, "ytick.right": True,
+    "xtick.minor.visible": True, "ytick.minor.visible": True,
+    "xtick.major.width": 0.6, "ytick.major.width": 0.6, "xtick.major.size": 3.5, "ytick.major.size": 3.5,
+    "xtick.minor.width": 0.4, "ytick.minor.width": 0.4, "xtick.minor.size": 2, "ytick.minor.size": 2,
+    "grid.color": "0.85", "grid.linewidth": 0.4, "axes.axisbelow": True,
+    "legend.frameon": True, "legend.framealpha": 0.9, "legend.edgecolor": "none", "legend.borderpad": 0.3,
+    "axes.formatter.use_mathtext": True, "pdf.fonttype": 42,
+}
 
 
 def _range(item) -> tuple:
@@ -205,54 +251,106 @@ def project(x, y, z, box: list, view: tuple) -> tuple:
     return u, v
 
 
+def export_options(file: str) -> tuple[str, tuple[float, float], int]:
+    """'g.png 12x6 600dpi' → ('g.png', (12, 6), 600): archivo, tamaño en cm y resolución.
+
+    «12x6» son cm (con «in», pulgadas). Un tamaño pequeño, como 1x1 o 4x3, es una
+    proporción a RATIO_WIDTH cm de ancho, igual que con dos puntos (16:9).
+    """
+    match = FILE_AND_OPTIONS.match(file.strip())
+    if match is None:
+        raise ValueError(WRONG_FILE.format(file))
+    name, options = match.groups()
+
+    size, dpi = SIZE, DPI
+    if found := SIZE_OPTION.search(options):
+        try:
+            width, height = (float(n.replace(",", ".")) for n in found.group(1, 2))
+        except ValueError:
+            raise ValueError(WRONG_FILE.format(file)) from None
+        unit = (found.group(3) or "").lower()
+        if unit == "in":
+            width, height = width * CM_PER_INCH, height * CM_PER_INCH
+        elif width > 0 and not unit and (":" in found.group(0) or max(width, height) < SMALLEST):
+            width, height = RATIO_WIDTH, RATIO_WIDTH * height / width
+        if not (3 <= width <= LARGEST and 3 <= height <= LARGEST):
+            raise ValueError(WRONG_SIZE.format(found.group(0).strip()))
+        size = (width, height)
+    if found := DPI_OPTION.search(options):
+        dpi = int(found.group(1)) if found.group(1).isdigit() else 0
+        if not DPI_RANGE[0] <= dpi <= DPI_RANGE[1]:
+            raise ValueError(WRONG_DPI.format(found.group(1)))
+    return name, size, dpi
+
+
 def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
-    """Guarda la gráfica en PDF, SVG o PNG (según la extensión) y devuelve la ruta."""
+    """Guarda la gráfica en PDF, SVG o PNG y devuelve la ruta.
+
+    file lleva el nombre y, si se quiere, el tamaño y la resolución: "g.png 12x6 600dpi".
+    """
     from pathlib import Path
 
-    path = Path(file).expanduser()
-    if path.suffix.lower() not in FORMATS:
-        raise ValueError(f"Formato no admitido: «{path.suffix}». Usa .pdf, .svg o .png")
+    name, size, dpi = export_options(file)
+    path = Path(name).expanduser()
 
     # Figure sin pyplot: no hay backend de ventanas, así que nunca se abre ninguna.
     try:
+        import matplotlib
         from matplotlib.figure import Figure
     except ImportError:
         raise ValueError("Para exportar hace falta matplotlib y no está instalado. Reinstala "
                          "Sextant con: pipx install -e --force ~/Developer/Projects/sextant") from None
 
-    figure = Figure(figsize=(6.4, 4.8), facecolor="white")
-    if p.dim == 2:
-        _export_2d(figure, p)
-    else:
-        _export_3d(figure, p, view or p.view)
     path.parent.mkdir(parents=True, exist_ok=True)
-    figure.savefig(path, bbox_inches="tight", dpi=200)
+    with matplotlib.rc_context(PAPER_STYLE):
+        # Sin recortar al guardar (bbox_inches="tight"): el archivo mide justo lo pedido.
+        figure = Figure(figsize=[cm / CM_PER_INCH for cm in size], facecolor="white",
+                        layout="constrained")
+        if p.dim == 2:
+            _export_2d(figure, p)
+        else:
+            _export_3d(figure, p, view or p.view)
+        figure.savefig(path, dpi=dpi)
     return str(path.resolve())
+
+
+def _subscripts(text: str) -> str:
+    """'x₄' → 'x$_{4}$': la letra STIX no trae los subíndices de Unicode."""
+    if "$" in text:   # ya es LaTeX
+        return text
+    return re.sub("[₀-₉]+", lambda m: "$_{" + "".join(str(ord(c) - ord("₀")) for c in m.group()) + "}$",
+                  text)
 
 
 def _export_2d(figure, p: SimpleNamespace) -> None:
     ax = figure.add_subplot()
+    drawn = 0   # curvas con color propio: las guías no cuentan
     for s in p.series:
         style = getattr(s, "style", "main")
         if style == "guide":
-            ax.plot(s.xs, s.ys, color="0.45", linewidth=0.9)
+            ax.plot(s.xs, s.ys, color="0.45", linewidth=0.8)
         elif style == "faint":
-            ax.plot(s.xs, s.ys, color="0.75", linewidth=0.5)
+            ax.plot(s.xs, s.ys, color="0.75", linewidth=0.4)
         elif style == "dots":
-            ax.plot(s.xs, s.ys, "o", color="black", markersize=4, zorder=3, label=s.tex or None)
-        elif s.kind == "points":
-            ax.plot(s.xs, s.ys, "o--", markersize=4, linewidth=0.8, label=s.tex or None)
+            ax.plot(s.xs, s.ys, "o", color="black", zorder=3, label=_subscripts(s.tex) or None)
         else:
-            ax.plot(s.xs, s.ys, linewidth=1.5, label=s.tex or None)
+            color = COLORS[drawn % len(COLORS)]
+            if s.kind == "points":
+                ax.plot(s.xs, s.ys, color=color, linestyle=":", linewidth=0.8, markerfacecolor="white",
+                        marker=MARKERS[drawn % len(MARKERS)], label=_subscripts(s.tex) or None)
+            else:
+                ax.plot(s.xs, s.ys, color=color, linestyle=LINES[drawn % len(LINES)], label=_subscripts(s.tex) or None)
+            drawn += 1
     for text, x, y in getattr(p, "texts", []):
-        ax.annotate(text, (x, y), xytext=(3, 3), textcoords="offset points", fontsize=8)
+        ax.annotate(_subscripts(text), (x, y), xytext=(3, 3), textcoords="offset points", fontsize=7)
 
     tex_labels = getattr(p, "tex_labels", None) or [f"${name}$" for name in p.labels]
-    ax.set_xlabel(tex_labels[0])
-    ax.set_ylabel(tex_labels[1])
+    ax.set_xlabel(_subscripts(tex_labels[0]))
+    ax.set_ylabel(_subscripts(tex_labels[1]))
     if getattr(p, "yaxis", "left") == "right":
         ax.yaxis.tick_right()
         ax.yaxis.set_label_position("right")
+        ax.tick_params(axis="y", which="both", left=True)
     ax.set_xscale(getattr(p, "xscale", "linear"))
     ax.set_yscale(getattr(p, "yscale", "linear"))
     if getattr(p, "xlim", None):
@@ -260,10 +358,10 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
     if getattr(p, "ylim", None):
         ax.set_ylim(*p.ylim)
     if getattr(p, "title", ""):
-        ax.set_title(p.title)
-    ax.grid(True, alpha=0.3)
+        ax.set_title(_subscripts(p.title))
+    ax.grid(True)
     if ax.get_legend_handles_labels()[0]:
-        ax.legend(frameon=False)
+        ax.legend()
 
 
 def _export_3d(figure, p: SimpleNamespace, view: tuple) -> None:

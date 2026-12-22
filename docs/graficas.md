@@ -23,9 +23,34 @@ En la Hoja, una gráfica sale como «▸ gráfica 2D» y `Ctrl+G` la abre en un 
 
 Abajo se ve la vista actual como `view=(elev, azim)`, para repetirla después en `plot(..., view=(...))`. En la terminal, la superficie es una malla transparente; en el PDF, una superficie con sombreado.
 
+## Tamaño y resolución para informes
+
+Las gráficas se guardan como figura de revista: letra Times de 9 pt, líneas finas, marcas hacia dentro y colores que se distinguen también en blanco y negro (cada curva lleva su tipo de línea). Detrás del nombre del archivo se elige el tamaño y la resolución:
+
+| Escribe | Guarda |
+|---|---|
+| `file='g.pdf'` | 12 × 8 cm, que cabe en el ancho de texto de un documento de LaTeX |
+| `file='g.pdf 12x6'` | 12 × 6 cm (con `in`, pulgadas: `6x4in`) |
+| `file='g.pdf 1x1'`, `4x3`, `16:9` | una proporción, a 12 cm de ancho; `1x1` es cuadrada |
+| `file='g.png 12x6 600dpi'` | PNG a 600 dpi (300 si no se dice nada) |
+
+Vale en cualquier `file=` (`plot`, `diagrama`, `grafica_ajuste`, `barrido`), en `--file "ts.pdf 12x6"` de la CLI y en la casilla del visor. Los números menores de 5 son una proporción; `4x4cm` son centímetros.
+
+El archivo mide justo lo pedido, así que en LaTeX se pone sin escalar y la letra queda a su tamaño:
+
+```latex
+\begin{figure}[ht]
+  \centering
+  \includegraphics{g.pdf}
+  \caption{Rendimiento según la presión de la caldera.}
+\end{figure}
+```
+
+Para LaTeX, mejor PDF: es vectorial y los dpi no cuentan. PNG es para Word o para la web.
+
 ## Diagramas para LaTeX
 
-Los diagramas de Termo y Psicro se exportan con el mismo exportador, en blanco y negro sobre fondo blanco:
+Los diagramas de Termo y Psicro se exportan con el mismo exportador, sobre fondo blanco:
 
 - **Termo** (T-s, p-h con P logarítmica, P-v log-log y h-s): la campana en gris, la isobara o isoterma de cada estado con su etiqueta y los estados numerados.
 - **Psicro**: humedad relativa del 10 al 100 %, líneas de h, T húmeda y v constantes en gris claro, el eje W a la derecha como en las cartas de ASHRAE y los estados numerados y unidos por los procesos.
