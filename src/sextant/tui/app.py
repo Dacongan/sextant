@@ -48,7 +48,7 @@ def _preload_libraries() -> None:
     """Importa las librerías pesadas mientras el usuario empieza a escribir."""
     import numpy  # noqa: F401
     import sympy  # noqa: F401
-    import CoolProp.CoolProp  # noqa: F401
+    import CoolProp  # noqa: F401  (el paquete, nunca un submódulo: ver thermo._cp)
 
 
 class SextantApp(App):
