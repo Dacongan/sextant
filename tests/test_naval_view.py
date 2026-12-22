@@ -270,6 +270,37 @@ def test_lines_plan_labels_and_highlight():
     run_naval(steps, size=(190, 55))
 
 
+def test_halves_keep_the_curves(example):
+    ship, form = example
+    whole = lines_plan.plan(ship, form)
+    stern, bow = lines_plan.halves(whole, 48)
+    assert (stern.width, bow.width) == ((0, 48), (48, 96))
+    for piece in (stern, bow):
+        xs = [x for *_, points, _ in piece.strokes for x, _ in points]
+        assert min(xs) == piece.width[0] and max(xs) == piece.width[1]
+    for number, points in curves(bow, "waterline"):   # en la maestra, la semimanga de la cartilla
+        assert max(y for x, y in points if x == 48) == pytest.approx(ship.offsets[6][number])
+
+
+def test_clip_cuts_a_line_that_leaves_and_comes_back():
+    pieces = lines_plan.clip([(0, 0), (10, 10), (0, 20)], 0, 5)
+    assert pieces == [[(0, 0), (5, 5)], [(5, 15), (0, 20)]]
+
+
+@pytest.mark.parametrize("key", ["4", "5"])
+def test_long_views_are_split_and_not_squashed(key):
+    async def steps(app, screen, pilot):
+        await pilot.press(key, "f")
+        await settle(pilot)
+        text = drawing(screen)
+        assert "POPA" in text and "PROA" in text
+        assert text.rstrip().splitlines()[-1].split() == ["6", "7", "8", "9", "10", "11", "12"]
+        part = lines_plan.plan(screen.ship, screen.form)
+        _, along, across = screen.strips(part)
+        assert 1 <= along / across <= naval_view.STRETCH + 1e-9
+    run_naval(steps, size=(190, 55))
+
+
 def test_small_window_suggests_full_screen():
     async def steps(app, screen, pilot):
         await pilot.press("2")

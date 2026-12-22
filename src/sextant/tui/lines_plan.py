@@ -44,9 +44,12 @@ def profile(ship, form) -> SimpleNamespace:
     for k, distance in enumerate(distances(ship), start=1):
         for piece in buttock(form, distance):
             v.strokes.append(("buttock", k, piece, CURVE))
-            for point in (piece[0], piece[-1]):
+            for point, inside in ((piece[0], 0.06), (piece[-1], 0.94)):
                 if 0 < point[0] < ship.length:
                     v.labels.append((f"L{k}", point, "above", "buttock", (k,)))
+                else:   # llega al espejo: el rótulo va sobre la curva
+                    point = piece[round(inside * (len(piece) - 1))]
+                    v.labels.append((f"L{k}", point, "on", "buttock", (k,)))
     v.strokes.append(("draft", 0, [(0, ship.draft), (ship.length, ship.draft)], CURVE))
     for piece in buttock(form, 1e-3 * ship.beam):   # crujía: codaste, quilla y roda
         ends = [(piece[0][0], ship.top), *piece, (piece[-1][0], ship.top)]
@@ -64,13 +67,15 @@ def plan(ship, form) -> SimpleNamespace:
         v.strokes.append(("buttock", k, [(0, y), (ship.length, y)], GRID))
         v.labels.append((f"L{k}", (0, y), "left", "buttock", (k,)))
     v.strokes.append(("outline", 0, [(0, 0), (ship.length, 0)], MAIN))
-    column = round(0.86 * (len(form.x) - 1))   # cerca de proa, donde más se separan
+    # Rótulos cerca de popa y de proa, donde más se separan las curvas.
+    columns = [round(share * (len(form.x) - 1)) for share in (0.14, 0.86)]
     for j, z in enumerate(ship.zs):
         curve = form.y[:, j * form.each_z]
         points = [(0, 0), *zip(form.x, curve), (ship.length, 0)]
         family, level = ("outline", MAIN) if j == len(ship.zs) - 1 else ("waterline", CURVE)
         v.strokes.append((family, j, points, level))
-        v.labels.append((f"{z:g}", (form.x[column], curve[column]), "on", family, (j,)))
+        for column in columns:
+            v.labels.append((f"{z:g}", (form.x[column], curve[column]), "on", family, (j,)))
     v.strokes.append(("draft", 0, list(zip(form.x, level_at(form, ship.draft))), CURVE))
     return v
 
@@ -99,6 +104,43 @@ def body(ship, form) -> SimpleNamespace:
         v.labels.append(("·".join(map(str, numbers)), (y, ship.top), "above", "station",
                          tuple(numbers)))
     return v
+
+
+def halves(v: SimpleNamespace, x: float) -> list:
+    """Parte una vista en dos por la posición x: popa y proa."""
+    return [piece_of(v, "popa", v.width[0], x), piece_of(v, "proa", x, v.width[1])]
+
+
+def piece_of(v: SimpleNamespace, end: str, start: float, stop: float) -> SimpleNamespace:
+    """El trozo de una vista entre dos posiciones, con sus rótulos."""
+    piece = view(f"{v.name} · {end}", (start, stop), v.height)
+    for family, number, points, level in v.strokes:
+        piece.strokes += [(family, number, part, level) for part in clip(points, start, stop)]
+    for text, (x, z), side, family, numbers in v.labels:
+        if side == "left":
+            x = start   # las alturas se repiten a la izquierda de cada trozo
+        if start <= x <= stop:
+            piece.labels.append((text, (x, z), side, family, numbers))
+    return piece
+
+
+def clip(points: list, start: float, stop: float) -> list:
+    """Los tramos de una línea quebrada que caen entre dos posiciones x."""
+    pieces = []
+    for (x0, z0), (x1, z1) in zip(points, points[1:]):
+        if max(x0, x1) < start or min(x0, x1) > stop:
+            continue
+        ends = []
+        for x, z in ((x0, z0), (x1, z1)):
+            inside = min(max(x, start), stop)
+            if inside != x:
+                z = z0 + (inside - x0) / (x1 - x0) * (z1 - z0)
+            ends.append((inside, z))
+        if pieces and pieces[-1][-1] == ends[0]:
+            pieces[-1].append(ends[1])
+        else:
+            pieces.append(ends)
+    return pieces
 
 
 def level_at(form, z: float):

@@ -103,6 +103,8 @@ FOAM = 0x9BE8FF                     # la flotación, donde el agua toca el casco
 GAP = 7                       # columnas entre dos vistas del plano, con sitio para los rótulos
 SMALL = 90                    # columnas: con menos, el plano entero queda apretado
 BODY_SHARE = 0.5              # parte del ancho para la caja de cuadernas
+STRIP_LABELS = 5              # filas para los rótulos de cada trozo de una vista larga
+STRETCH = 1.5                 # lo más que se exagera la altura si sobra sitio
 PAN = 6                       # columnas o filas que se mueve un plano con las flechas
 
 
@@ -736,11 +738,7 @@ class NavalScreen(Screen):
         else:
             part = lines_plan.plan(ship, form) if name == "Líneas de agua" else \
                 lines_plan.profile(ship, form)
-            along = ship.length / (2 * max(columns - 2 * GAP, 8))
-            # La manga o el puntal, tan grandes como quepan, pero sin exagerar.
-            across = max(part.height[1] / (4 * max(rows - 7, 4)), along / 6)
-            bottom = 2 * rows + part.height[1] / across / 2
-            places = [(part, 2 * GAP, bottom, along, across)]
+            places, along, across = self.strips(part)
             note = SCALE_NOTE.format(across / along)
 
         tones, palette = self.tones()
@@ -772,7 +770,24 @@ class NavalScreen(Screen):
             i = self.station
             wet = lines_plan.level_at(form, ship.draft)[i * form.each_x]
             title = STATION_TITLE.format(name, i, ship.xs[i], wet, self.hydro.sections.rows[i][2])
-        return f"{title} · {note}" if note else title
+        return f"{title} · {note}" if note and self.station is None else title
+
+    def strips(self, part) -> tuple:
+        """Coloca una vista larga entera o partida en popa y proa, como salga más grande."""
+        columns, rows = self.canvas_size()
+        xs, tall = self.ship.xs, part.height[1]
+        options = []
+        for pieces in ([part], lines_plan.halves(part, xs[len(xs) // 2])):
+            longest = max(piece.width[1] - piece.width[0] for piece in pieces)
+            free = 4 * max(rows // len(pieces) - STRIP_LABELS, 3)   # puntos de alto por trozo
+            along = max(longest / (2 * max(columns - 2 * GAP, 8)), tall / free)
+            options.append((along, pieces, max(tall / free, along / STRETCH)))
+        along, pieces, across = min(options, key=lambda option: option[0])
+        each = tall / across + 4 * STRIP_LABELS
+        top = 2 * rows - each * len(pieces) / 2 + 4 * (STRIP_LABELS - 2)
+        places = [(piece, 2 * GAP - piece.width[0] / along, top + k * each + tall / across,
+                   along, across) for k, piece in enumerate(pieces)]
+        return places, along, across
 
     def plan_tone(self, family: str, number: int, level: int, tones: dict) -> int:
         """Un color por familia: cuadernas, líneas de agua, longitudinales y contorno."""
