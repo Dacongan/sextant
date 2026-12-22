@@ -204,12 +204,19 @@ def test_heel_to_starboard_sinks_the_starboard_side():
     assert naval.heeled((3, 1, 2), 8, 0) == (3, 1, 2)
 
 
-def test_hull_lines():
-    r = naval.hull(BARGE, 10, 2, freeboard=3)
-    assert (r.length, r.beam, r.draft, r.top) == (100, 20, 8, 11)
-    assert len(r.sections) == 11 and len(r.waterlines) == 5
-    assert r.sections[0][0] == (0, 10, 11) and r.sections[0][-1] == (0, -10, 11)
-    assert r.deck[0] == r.deck[-1]
+def test_hull_and_the_part_below_the_draft():
+    r = naval.hull(BARGE, 10, "200 cm", 4)
+    assert (r.length, r.beam, r.draft, r.top) == (100, 20, 4, 8)
+    assert (r.xs[-1], r.zs) == (100, [0, 2, 4, 6, 8])
+    wet = naval.below_draft(BARGE, 2, 4)
+    assert len(wet) == 11 and len(wet[0]) == 3
+    assert m(naval.hydrostatics(wet, 10, 2).draft, "m") == 4
+
+
+@pytest.mark.parametrize("draft", [0, 3, 10])
+def test_draft_must_be_a_waterline(draft):
+    with pytest.raises(ValueError, match="2, 4, 6, 8 m"):
+        naval.below_draft(BARGE, 2, draft)
 
 
 def test_format_stability():

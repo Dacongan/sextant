@@ -21,7 +21,7 @@ from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
 SEARCH_COMMANDS = "Buscar un comando…"
 SEARCH_THEMES = "Buscar un tema…"
-NAVAL_COMMAND = ("Ingeniería naval", "Barco en 3D, hidrostáticas y estabilidad")
+NAVAL_COMMAND = ("Ingeniería naval", "Casco en 3D, hidrostáticas y estabilidad")
 
 
 def discover_modules() -> list:

@@ -152,6 +152,6 @@ r.kb                                           1.2367 m
 
 - `rule='simpson'` (Simpson 1/3, por defecto), `rule='3/8'` o `rule='trapecios'`. Si el número de intervalos no vale para la regla, el error dice en qué cuaderna o flotación falla.
 - `estabilidad` usa GZ = GM·sen φ, que solo vale para escoras pequeñas: por encima de 10° sale un aviso.
-- `sextant naval` abre todo esto en una pantalla propia, con el [barco en 3D](interfaz.md#ingeniería-naval).
+- `sextant naval` abre todo esto en una pantalla propia, con el [casco en 3D](interfaz.md#ingeniería-naval).
 - x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
 - Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.

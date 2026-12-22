@@ -2,17 +2,20 @@
 
 import asyncio
 
+import numpy as np
 import pytest
+from textual import events
 from textual.widgets import Input, Static, TextArea
+from textual_plotext import PlotextPlot
 
 from sextant.modules import naval
 from sextant.sheet import evaluate_sheet
-from sextant.tui import naval_view
+from sextant.tui import naval_view, ship_render
 from sextant.tui.app import SextantApp
-from sextant.tui.naval_view import (EXAMPLE, NavalScreen, ShipPlot, TablesScreen, box_faces, hide,
-                                    hull_faces, project, sea_points, silhouette, visible_edges)
+from sextant.tui.naval_view import NavalScreen, ShipArea, ShipCanvas, TablesScreen
 
-BARGE = [[5.0] * 3 for _ in range(5)]
+BARGE = [[5.0] * 5 for _ in range(5)]
+SIDE, BOW, ABOVE = (0, -90), (0, 0), (90, 0)   # vistas: costado de estribor, proa y planta
 
 
 def run_naval(steps, size=(150, 44), theme="sextant"):
@@ -32,47 +35,77 @@ def text_of(screen, selector: str) -> str:
 
 
 def drawing(screen) -> str:
-    return screen.query_one(ShipPlot).render().plain
+    """Texto del dibujo que se ve: el del casco en 3D o el de la gráfica."""
+    if screen.shown:
+        return screen.query_one(PlotextPlot).render().plain
+    return "\n".join("".join(map(chr, row)) for row in screen.query_one(ShipCanvas).cells.chars)
 
 
-# --- Geometría del dibujo ---
-
-def test_example_is_the_wigley_hull():
-    # ∇ = 4/9·L·B·T y KB = 5/8·T, exactos en el casco de Wigley.
-    rows = [[float(v) for v in line.split()] for line in EXAMPLE.splitlines()]
-    H = naval.hydrostatics(rows, 10, 1.25)
-    assert H.volume.magnitude == pytest.approx(4 / 9 * 80 * 12 * 5, rel=1e-3)
-    assert H.kb.magnitude == pytest.approx(5 / 8 * 5, rel=1e-3)
+def barge_scene(view, heel=0.0, cut=False, columns=80, rows=30):
+    """Gabarra de 40 × 10 m, calado 2 m y puntal 4 m, a 1 m por píxel."""
+    hull = ship_render.mesh(naval.hull(BARGE, 10, 1, 2))
+    return ship_render.scene(hull, view, heel, (20, 0, 2), 1.0, columns, rows, cut), hull
 
 
-def test_project_views():
-    assert project((0, -1, 0), (0, 180)) == pytest.approx((1, 0))    # desde popa: estribor, derecha
-    assert project((0, 0, 1), (0, 37)) == pytest.approx((0, 1))
+# --- Motor de dibujo ---
+
+def test_camera_axes():
+    right, up, eye = ship_render.camera((0, 180))
+    assert right == pytest.approx([0, -1, 0], abs=1e-12)   # desde popa: estribor, a la derecha
+    assert up == pytest.approx([0, 0, 1], abs=1e-12)
+    assert eye == pytest.approx([-1, 0, 0], abs=1e-12)
 
 
-@pytest.mark.parametrize("view, faces", [((20, -55), 3), ((0, 0), 1), ((90, 0), 1), ((-20, 45), 2)])
-def test_only_the_faces_towards_the_viewer_are_seen(view, faces):
-    box = box_faces(0, 2, 1, 0, 1)
-    seen = [f for f in box if visible_edges([f], lambda p: project(p, view))]
-    assert len(seen) == faces
+def test_refine_keeps_the_points():
+    fine = ship_render.refine(np.array([0.0, 1.0, 4.0]), 2)
+    assert fine.tolist() == [0, 0.5, 1, 2.5, 4]
 
 
-def test_hull_faces_look_outwards():
-    # De costado se ve solo un costado; desde proa, el espejo de una gabarra.
-    wet, dry = hull_faces(naval.hull(BARGE, 10, 1, freeboard=1))
-    for azim, sign in ((-90, -1), (90, 1)):
-        seen = [f for f in wet + dry if visible_edges([f], lambda p: project(p, (0, azim)))]
-        assert seen and all(sign * y > 0 for face in seen for _, y, _ in face)
-    seen = [f for f in wet + dry if visible_edges([f], lambda p: project(p, (0, 0)))]
-    assert len(seen) == 2 and all(x == 40 for face in seen for x, *_ in face)
+@pytest.mark.parametrize("view, width, height", [(SIDE, 40, 4), (BOW, 10, 4), (ABOVE, 40, 10)])
+def test_silhouette_has_the_real_size(view, width, height):
+    seen = np.isfinite(barge_scene(view)[0].depth)
+    if view == ABOVE:   # en planta, la eslora va en vertical
+        seen = seen.T
+    assert abs(seen.any(axis=0).sum() - width) <= 1
+    assert abs(seen.any(axis=1).sum() - height) <= 1
+    assert seen[np.ix_(seen.any(axis=1), seen.any(axis=0))].all()   # sin huecos
 
 
-def test_hidden_points_and_sea_stay_out_of_the_hull():
-    square = silhouette([(0, 0), (2, 0), (2, 2), (0, 2), (1, 1)])
-    assert len(square) == 4
-    assert hide([(1, 1), (3, 1)], square) == [(3, 1)]
-    ship = naval.hull(BARGE, 10, 1)
-    assert all(not (0 <= x < 40 and abs(y) < 5) for x, y, _ in sea_points(ship, 1.0))
+def test_nearest_side_hides_the_other_and_the_cut_shows_it():
+    # De costado, a 5 m de crujía hacia el observador; con el corte, la otra banda.
+    assert np.nanmax(barge_scene(SIDE)[0].depth) == pytest.approx(5)
+    cut = barge_scene(SIDE, cut=True)[0].depth
+    assert cut.max() == pytest.approx(0, abs=0.6)   # quedan la media cubierta y el otro costado
+    assert np.isfinite(cut).sum() == pytest.approx(160, abs=45)
+
+
+def test_mesh_goes_through_the_offsets():
+    ship = naval.hull([[0, 1, 2], [1, 3, 4], [0, 1, 1.5]], 5, 1, 1)
+    points = {tuple(p.round(6)) for kind, side, line in ship_render.mesh(ship).lines
+              if kind == "station" and side == 1 for p in line}
+    for x, row in zip(ship.xs, ship.offsets):
+        for z, y in zip(ship.zs, row):
+            assert (x, y, z) in points
+
+
+def test_paint_uses_the_colors_and_hides_lines_behind():
+    s, hull = barge_scene(SIDE)
+    behind = s.to_screen(np.array([[5, 4, 1], [35, 4, 1]]))   # detrás del costado de estribor
+    for hidden in (True, False):
+        cells = ship_render.paint(s, hull, (0, 0, 0), [(behind, 0x123456, hidden)], sea=False)
+        assert (cells.front == 0x123456).any() == (not hidden)
+    wire = ship_render.paint(s, hull, (0, 0, 0), [], solid=False)
+    assert (wire.back == ship_render.NONE).all() and (wire.chars == ord(" ")).all()
+
+
+def test_zoom_does_not_cost_much_more():
+    # Con mucho zoom solo se calcula el trozo que se ve (antes, la pantalla se atascaba).
+    hull = ship_render.mesh(naval.hull(BARGE, 10, 1, 2))
+    start = naval_view.perf_counter()
+    for scale in (0.5, 0.05, 0.005):
+        s = ship_render.scene(hull, (18, -50), 5, (20, 0, 2), scale, 300, 90)
+        ship_render.paint(s, hull, (0, 0, 0), [(p, 1, True) for _, p in s.lines])
+    assert naval_view.perf_counter() - start < 3
 
 
 # --- Pantalla ---
@@ -80,12 +113,17 @@ def test_hidden_points_and_sea_stay_out_of_the_hull():
 def test_opens_with_the_example_and_its_marks():
     async def steps(app, screen, pilot):
         assert "ESTABLE" in str(screen.query_one("#naval-table", Static).content.columns[0]._cells[0])
-        for label in ("KM =", "KG =", "KB ="):
+        for label in ("KM 7.10 m", "KG 6.00 m", "KB 3.34 m"):
             assert label in drawing(screen)
         await pilot.press("escape")
         await pilot.pause()
         assert not isinstance(app.screen, NavalScreen)   # vuelve a la Hoja
     run_naval(steps)
+
+
+async def settle(pilot):
+    """Espera a que se atienda el dibujo pedido."""
+    await pilot.pause(naval_view.GATHER * 3)
 
 
 def test_keys_turn_heel_and_move_g():
@@ -96,13 +134,41 @@ def test_keys_turn_heel_and_move_g():
         await pilot.press("r")
         assert screen.view == view
         await pilot.press("d", "d", "g")
+        await settle(pilot)
         assert screen.stability.heel.magnitude == 2
-        assert screen.stability.kg.magnitude == pytest.approx(4.7)
-        assert screen.query_one("#kg", Input).value == "4.7"
-        assert "GZ =" in drawing(screen)
-        screen.query_one("#kg", Input).value = "7"
+        assert screen.stability.kg.magnitude == pytest.approx(6.1)
+        assert screen.query_one("#kg", Input).value == "6.1"
+        assert "GZ 0.0" in drawing(screen)
+        screen.query_one("#kg", Input).value = "8"
         await pilot.pause(naval_view.DELAY + 0.2)
         assert screen.stability.state == "inestable"
+    run_naval(steps)
+
+
+def test_many_keys_make_few_drawings():
+    async def steps(app, screen, pilot):
+        await settle(pilot)
+        count, draw = [], screen.draw
+        screen.draw = lambda: (count.append(1), draw())
+        view = screen.view
+        for _ in range(30):
+            screen.action_turn(0, 10)
+            screen.action_zoom(0.9)
+        await settle(pilot)
+        assert len(count) == 1 and screen.view != view
+    run_naval(steps)
+
+
+def test_only_the_changed_rows_are_painted_again():
+    async def steps(app, screen, pilot):
+        await settle(pilot)
+        canvas, painted = screen.query_one(ShipCanvas), []
+        canvas.refresh = lambda *regions, **options: painted.append(regions)
+        screen.draw()
+        assert painted == []              # nada ha cambiado
+        screen.action_nudge("kg", 1)
+        screen.calculate()
+        assert len(painted) == 1 and 0 < len(painted[0]) < 12
     run_naval(steps)
 
 
@@ -113,38 +179,67 @@ def test_every_view_draws_in_every_size(size, theme):
         await pilot.press("d")
         for key in "12345":
             await pilot.press(key)
+            await settle(pilot)
             assert drawing(screen).strip()
     run_naval(steps, size, theme)
 
 
 def test_barge_from_any_side():
     async def steps(app, screen, pilot):
-        screen.query_one("#offsets", TextArea).text = "5 5 5\n5 5 5\n5 5 5"
+        screen.query_one("#offsets", TextArea).text = "5 5 5 5 5\n5 5 5 5 5\n5 5 5 5 5"
         screen.calculate()
         assert not screen.failed
-        for elev in (-90, -30, 0, 40, 90):
-            for azim in range(-180, 180, 45):
-                screen.view = (elev, azim)
-                screen.draw()
-                assert drawing(screen).strip()
+        for screen.cut in (False, True):
+            for elev in (-90, -30, 0, 40, 90):
+                for azim in range(-180, 180, 45):
+                    screen.view = (elev, azim)
+                    screen.draw()
+                    assert drawing(screen).strip()
     run_naval(steps)
 
 
-def test_sea_moves_and_stops():
+def test_sea_is_still_until_asked():
     async def steps(app, screen, pilot):
-        phase = screen.phase
-        screen.tick()
-        assert screen.phase > phase
+        await pilot.pause(naval_view.FRAME * 2)
+        assert screen.phase == 0
         await pilot.press("m")
+        await pilot.pause(naval_view.FRAME * 3)
+        assert screen.phase > 0
+        await pilot.press("m")
+        await pilot.pause(naval_view.FRAME * 2)
         phase = screen.phase
-        screen.tick()
+        await pilot.pause(naval_view.FRAME * 2)
         assert screen.phase == phase
+    run_naval(steps)
+
+
+def test_mouse_turns_and_zooms():
+    async def steps(app, screen, pilot):
+        area = screen.query_one(ShipArea)
+        (elev, azim), zoom = screen.view, screen.zoom
+        x, y = area.region.center
+
+        async def mouse(kind, dx=0, dy=0, button=1):
+            """Un gesto del ratón, como llega de la terminal: por la app."""
+            app.post_message(kind(None, x + dx, y + dy, dx, dy, button, False, False, False))
+            await pilot.pause()
+
+        await mouse(events.MouseMove, 10, 2, button=0)   # sin pulsar, no gira
+        assert screen.view == (elev, azim)
+        await mouse(events.MouseDown)
+        assert app.mouse_captured is area
+        await mouse(events.MouseMove, 10, 2)
+        assert screen.view == (elev + 6, azim - 15)
+        await mouse(events.MouseUp)
+        assert app.mouse_captured is None
+        await mouse(events.MouseScrollUp, button=0)
+        assert screen.zoom < zoom
     run_naval(steps)
 
 
 def test_wrong_data_says_so_and_hides_the_old_numbers():
     async def steps(app, screen, pilot):
-        for name, value in (("hx", "3 kg"), ("kg", ""), ("heel", "95")):
+        for name, value in (("hx", "3 kg"), ("kg", ""), ("heel", "95"), ("draft", "5")):
             box = screen.query_one(f"#{name}", Input)
             good, box.value = box.value, value
             screen.calculate()
@@ -168,13 +263,14 @@ def test_tables_and_sending_to_the_sheet():
         assert [line.split(" =")[0] for line in text.strip().splitlines()] == ["Y1", "H1", "E1"]
         results = evaluate_sheet(text)[0]
         E = next(r.value for r in results if r.target == "E1")
+        assert next(r.value for r in results if r.target == "H1").draft.magnitude == 6
         assert E.gz.magnitude == pytest.approx(screen.stability.gz.magnitude)
     run_naval(steps)
 
 
 def test_offsets_can_be_a_sheet_variable():
     async def steps(app, screen, pilot):
-        app.session["Y"] = BARGE
+        app.session["Y"] = BARGE   # 5 flotaciones cada 1.5 m: la última, a 6 m
         screen.query_one("#offsets", TextArea).text = "Y"
         screen.calculate()
         assert not screen.failed and screen.ship.beam == 10

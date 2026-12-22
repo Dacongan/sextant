@@ -29,6 +29,7 @@ RULES = {
 
 SMALL_HEEL = 10   # grados: hasta aquí vale la estabilidad inicial, GZ = GM·sen φ
 NEED_HYDROSTATICS = "Primero calcula H = hidrostaticas(...) y pásale H a estabilidad"
+DRAFT_NOT_FOUND = "El calado debe coincidir con una flotación de la cartilla: {} m"
 BAD_HEEL = "La escora debe estar entre −90° y 90°"
 
 
@@ -230,38 +231,28 @@ def heeled(point: tuple, draft: float, heel: float) -> tuple:
             draft + y * sin(a) + (z - draft) * cos(a))
 
 
-def hull(offsets: "list[list[float]]", hx: float, hz: float, x0: float = 0, z0: float = 0,
-         freeboard: float = 0) -> SimpleNamespace:
-    """Líneas del casco adrizado: cuadernas, flotaciones y cubierta.
+def below_draft(offsets: "list[list[float]]", hz: float, draft: float) -> list[list[float]]:
+    """La cartilla hasta la flotación del calado: es la parte que entra en las hidrostáticas."""
+    rows = _offsets(offsets)
+    hz, draft = _metres(hz, "hz"), _metres(draft, "Calado")
+    last = round(draft / hz) if hz > 0 else 0
+    if not 1 <= last < len(rows[0]) or abs(last * hz - draft) > 1e-6 * hz:
+        heights = ", ".join(f"{j * hz:g}" for j in range(1, len(rows[0])))
+        raise ValueError(DRAFT_NOT_FOUND.format(heights))
+    return [row[: last + 1] for row in rows]
 
-    La cartilla llega hasta la flotación. El francobordo la prolonga con costados
-    verticales solo para el dibujo: no entra en ningún cálculo.
+
+def hull(offsets: "list[list[float]]", hx: float, hz: float, draft: float) -> SimpleNamespace:
+    """Casco para dibujarlo: posiciones de cuadernas y flotaciones, semimangas y calado.
+
+    La cartilla puede seguir por encima del calado, hasta la cubierta: es la obra muerta.
     """
     rows = _offsets(offsets)
     hx, hz = _metres(hx, "hx"), _metres(hz, "hz")
-    x0, z0 = _metres(x0, "x0"), _metres(z0, "z0")
-    xs = [x0 + i * hx for i in range(len(rows))]
-    zs = [z0 + j * hz for j in range(len(rows[0]))]
-    draft = zs[-1]
-    top = draft + _metres(freeboard, "Francobordo")
-
-    sections = []
-    for x, row in zip(xs, rows):
-        side = [(x, y, z) for y, z in zip(row, zs)] + [(x, row[-1], top)]
-        starboard = [(x, -y, z) for _, y, z in side]
-        sections.append(side[::-1] + starboard)   # de la cubierta de babor a la de estribor
-
-    def outline(j: int, z: float) -> list:
-        """Contorno cerrado de una flotación, a la altura z."""
-        port = [(x, row[j], z) for x, row in zip(xs, rows)]
-        loop = port + [(x, -y, z) for x, y, _ in reversed(port)]
-        return loop + loop[:1]
-
-    return SimpleNamespace(
-        sections=sections, waterlines=[outline(j, z) for j, z in enumerate(zs)],
-        deck=outline(-1, top), xs=xs, zs=zs, offsets=rows, draft=draft, top=top,
-        length=xs[-1] - xs[0], beam=2 * max(max(row) for row in rows),
-    )
+    xs = [i * hx for i in range(len(rows))]
+    zs = [j * hz for j in range(len(rows[0]))]
+    return SimpleNamespace(xs=xs, zs=zs, offsets=rows, draft=_metres(draft, "Calado"), top=zs[-1],
+                           length=xs[-1], beam=2 * max(max(row) for row in rows))
 
 
 def marks(H: SimpleNamespace, E: SimpleNamespace) -> dict:

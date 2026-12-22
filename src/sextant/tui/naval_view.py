@@ -1,19 +1,28 @@
-"""Ingeniería naval: el barco en 3D sobre el mar, sus datos y sus hidrostáticas.
+"""Ingeniería naval: el casco en 3D, sus hidrostáticas y su estabilidad.
 
 Se abre con `sextant naval` o desde la paleta (Ctrl+P). El casco sale de la cartilla de
-semimangas. Todo el cálculo está en modules/naval.py; aquí solo se dibuja.
+semimangas. El cálculo está en modules/naval.py y el dibujo en 3D, en tui/ship_render.py.
 
-El mar, la estela y la superestructura son decorado: no entran en ningún cálculo.
+Solo se dibuja cuando algo cambia. Las teclas no dibujan: piden un dibujo (request), y si
+llegan muchas seguidas se hace uno solo. Así la pantalla no se atasca con la ventana grande.
 """
 
-from math import cos, pi, radians, sin, tan
+from functools import lru_cache
+from math import pi
+from time import perf_counter
 
+from rich.segment import Segment
+from rich.style import Style
 from rich.table import Table
 from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
+from textual.color import Color
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.geometry import Region
 from textual.screen import ModalScreen, Screen
+from textual.strip import Strip
+from textual.widget import Widget
 from textual.widgets import Footer, Input, Label, Select, Static, TextArea
 from textual_plotext import PlotextPlot
 
@@ -23,37 +32,48 @@ from sextant.modules import naval
 from sextant.modules.plot_format import set_axes
 from sextant.modules.units import quantity
 from sextant.sheet import bracket_units
+from sextant.tui import ship_render
 from sextant.tui.module_tab import one_panel
-from sextant.tui.theme import plot_colors, plotext_theme, text_colors
+from sextant.tui.theme import (colors, is_ansi, plot_colors, plotext_theme, rich_color,
+                               text_colors)
 
-# Casco de ejemplo: el de Wigley, y = B/2·(1 − ξ²)·(1 − (1 − z/T)²), con L = 80, B = 12 y T = 5 m.
-EXAMPLE_L, EXAMPLE_B, EXAMPLE_T = 80, 12, 5
-EXAMPLE = "\n".join(
-    " ".join(f"{EXAMPLE_B / 2 * (1 - (i / 4 - 1) ** 2) * (1 - (1 - j / 4) ** 2):.3g}"
-             for j in range(5))
-    for i in range(9))
+# Casco de ejemplo, inventado: 96 × 16 m, 13 cuadernas cada 8 m y flotaciones cada 1.5 m
+# hasta la cubierta, con popa de espejo, cuerpo cilíndrico y proa recta.
+EXAMPLE = """\
+0 0 0 0 3.2 5.6 6.4
+0 0.4 1 2.8 5.6 6.8 7.2
+0.3 1.6 3.4 5.6 7 7.6 7.8
+1.6 4.2 6 7.2 7.8 8 8
+3.8 6.4 7.4 7.9 8 8 8
+5.6 7.5 7.9 8 8 8 8
+6.2 7.7 8 8 8 8 8
+5.8 7.5 7.9 8 8 8 8
+4.4 6.5 7.2 7.6 7.8 7.9 8
+2.6 4.7 5.6 6.2 6.6 7.1 7.6
+1 2.7 3.5 4.1 4.6 5.5 6.6
+0.2 1 1.5 1.9 2.3 3.3 4.7
+0 0 0 0 0 0.3 0.6"""
 
 # Casillas: id, nombre con su unidad y valor de ejemplo.
 FIELDS = [
-    ("hx", "hx cuadernas [m]", "10"),
-    ("hz", "hz flotaciones [m]", "1.25"),
-    ("kg", "KG [m]", "4.6"),
+    ("hx", "hx cuadernas [m]", "8"),
+    ("hz", "hz flotaciones [m]", "1.5"),
+    ("draft", "Calado T [m]", "6"),
+    ("kg", "KG [m]", "6"),
     ("heel", "Escora [°] (+ estribor)", "0"),
     ("rho", "Densidad [t/m³]", "1.025"),
-    ("freeboard", "Francobordo dibujo [m]", "2.5"),
 ]
 RULES = [("Simpson 1/3", "simpson"), ("Simpson 3/8", "3/8"), ("Trapecios", "trapecios")]
 
 OFFSETS_LABEL = "Cartilla de semimangas [m]"
-OFFSETS_HELP = "Fila: cuaderna, de popa a proa · columna: flotación, desde la quilla"
+OFFSETS_HELP = "Fila: cuaderna, de popa a proa · columna: flotación, de la quilla a la cubierta"
 RULE_LABEL = "Regla"
-VIEWS = ["Barco en 3D", "Estabilidad", "Caja de cuadernas", "Flotación", "Curva de áreas"]
+VIEWS = ["Casco en 3D", "Estabilidad", "Caja de cuadernas", "Flotación", "Curva de áreas"]
 TITLE_3D = "{} · elev {:.0f}° · azim {:.0f}°"
-TITLE_SQUEEZED = "{} · elev {:.0f}° · azim {:.0f}° · eslora al {:.0f} %"
 TITLE_ERROR = "El dibujo es de los últimos datos válidos"
 SECTION_TITLE = "Estabilidad · cuaderna más ancha, vista desde popa (estribor a la derecha)"
 BODY_TITLE = "Caja de cuadernas · popa a la izquierda, proa a la derecha"
-WATERPLANE_TITLE = "Flotación · A = {} (escalas distintas en x y en y)"
+WATERPLANE_TITLE = "Líneas de agua · área de la flotación A = {} (escalas distintas en x y en y)"
 AREAS_TITLE = "Curva de áreas · el área bajo la curva es ∇ = {}"
 STATES = {"estable": "● ESTABLE", "inestable": "▲ INESTABLE", "indiferente": "■ INDIFERENTE"}
 STATE_COLORS = {"estable": "data", "inestable": "error", "indiferente": "active"}
@@ -64,145 +84,17 @@ FIX_FIRST = "Corrige los datos antes de enviarlos a la Hoja"
 SHEET_COMMENT = "Naval"
 NOT_A_MATRIX = "La cartilla debe ser una matriz de números o el nombre de una de la Hoja"
 
-VIEW = (18.0, -55.0)          # elevación y azimut del principio: desde la amura de estribor
-ASTERN = (0.0, 180.0)         # desde popa, con estribor a la derecha
+VIEW = (18.0, -50.0)          # elevación y azimut del principio: desde la amura de estribor
 STEP, FINE = 10, 2            # grados por pulsación
 KG_STEP, HEEL_STEP, MAX_HEEL = 0.1, 1, 30
-FRAMES = 8                    # imágenes por segundo del mar
+ZOOM = 1.2
 DELAY = 0.4                   # segundos sin teclear antes de calcular
-LONGEST = 2.6                 # eslora máxima del dibujo, en mangas (si no, el casco sale plano)
-KELVIN = tan(radians(19.47))  # ángulo de la estela
+GATHER = 0.03                 # segundos que se juntan las teclas antes de dibujar
+FRAME = 0.25                  # segundos entre imágenes del mar en movimiento, como poco
+REST = 5                      # y al menos este número de veces lo que cuesta dibujar una
 
-
-# --- Geometría del dibujo ---
-
-def project(point: tuple, view: tuple) -> tuple:
-    """Proyección ortogonal de un punto (x, y, z) a la pantalla con la vista (elev, azim)."""
-    x, y, z = point
-    elev, azim = radians(view[0]), radians(view[1])
-    return (-sin(azim) * x + cos(azim) * y,
-            -sin(elev) * (cos(azim) * x + sin(azim) * y) + cos(elev) * z)
-
-
-def box_faces(x0: float, x1: float, half: float, z0: float, z1: float) -> list:
-    """Caras de una caja sin el suelo, con los vértices en sentido antihorario desde fuera."""
-    a, b, c, d = (x0, -half), (x1, -half), (x1, half), (x0, half)
-    walls = [[(*p, z0), (*q, z0), (*q, z1), (*p, z1)] for p, q in ((a, b), (b, c), (c, d), (d, a))]
-    return [*walls, [(*p, z1) for p in (a, b, c, d)]]
-
-
-def superstructure(ship) -> list:
-    """Caseta y chimenea, a popa: solo para que parezca un barco."""
-    x, length, beam, top = ship.xs[0], ship.length, ship.beam, ship.top
-    roof = top + 0.35 * beam
-    return [box_faces(x + 0.14 * length, x + 0.30 * length, 0.25 * beam, top, roof),
-            box_faces(x + 0.17 * length, x + 0.22 * length, 0.09 * beam, roof, roof + 0.2 * beam)]
-
-
-def hull_faces(ship) -> tuple:
-    """Paños del casco (obra viva, obra muerta), con los vértices como en box_faces."""
-    wet, dry = [], []
-    zs = [*ship.zs, ship.top]
-    rows = [[*row, row[-1]] for row in ship.offsets]
-    for i in range(len(ship.xs) - 1):
-        for j in range(len(zs) - 1):
-            corners = [(i, j), (i + 1, j), (i + 1, j + 1), (i, j + 1)]
-            starboard = [(ship.xs[m], -rows[m][n], zs[n]) for m, n in corners]
-            port = [(x, -y, z) for x, y, z in reversed(starboard)]
-            (dry if j == len(zs) - 2 else wet).extend([starboard, port])
-    # Espejo de popa y de proa, si el casco no acaba en punta.
-    for i, order in ((0, 1), (-1, -1)):
-        x, y = ship.xs[i], rows[i][-1]
-        dry.append([(x, y, ship.top), (x, y, ship.draft),
-                    (x, -y, ship.draft), (x, -y, ship.top)][::order])
-        wet.append([(x, y, z) for _, y, z in ship.sections[i][1:-1]][::order])
-    return wet, dry
-
-
-def visible_edges(faces: list, place) -> list:
-    """Aristas, ya en la pantalla, de las caras que miran al observador (sin repetir)."""
-    edges = {}
-    for face in faces:
-        points = [place(p) for p in face]
-        pairs = list(zip(points, points[1:] + points[:1]))
-        if sum(a[0] * b[1] - b[0] * a[1] for a, b in pairs) > 1e-9:   # antihoraria: se ve
-            for a, b in pairs:
-                key = frozenset((round(u, 6), round(v, 6)) for u, v in (a, b))
-                edges[key] = (a, b)
-    return list(edges.values())
-
-
-def trace(edges: list, step: float) -> list:
-    """Puntos separados `step` a lo largo de unas aristas."""
-    points = []
-    for (u0, v0), (u1, v1) in edges:
-        n = int(max(abs(u1 - u0), abs(v1 - v0)) / step) + 1
-        points += [(u0 + (u1 - u0) * k / n, v0 + (v1 - v0) * k / n) for k in range(n + 1)]
-    return points
-
-
-def silhouette(points: list) -> list:
-    """Contorno convexo de unos puntos de la pantalla, en sentido antihorario."""
-    def chain(ordered):
-        out = []
-        for p in ordered:
-            while len(out) > 1 and side(out[-2], out[-1], p) <= 0:
-                out.pop()
-            out.append(p)
-        return out[:-1]
-
-    ordered = sorted(set(points))
-    return chain(ordered) + chain(reversed(ordered))
-
-
-def side(a: tuple, b: tuple, p: tuple) -> float:
-    """> 0 si p está a la izquierda de la recta que va de a a b."""
-    return (b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])
-
-
-def hide(points: list, outline: list) -> list:
-    """Quita los puntos que tapa un cuerpo, dado su contorno."""
-    pairs = list(zip(outline, outline[1:] + outline[:1]))
-    return [p for p in points if not all(side(a, b, p) > 0 for a, b in pairs)]
-
-
-def half_beam(ship, x: float) -> float:
-    """Semimanga de la flotación en x (interpolada); 0 fuera del barco."""
-    step = ship.xs[1] - ship.xs[0]
-    i = int((x - ship.xs[0]) // step)
-    if x < ship.xs[0] or i >= len(ship.xs) - 1:
-        return 0.0
-    y0, y1 = ship.offsets[i][-1], ship.offsets[i + 1][-1]
-    return y0 + (y1 - y0) * (x - ship.xs[i]) / step
-
-
-def sea_points(ship, phase: float) -> list:
-    """Olas alrededor del barco, que pasan de proa a popa; dentro del casco no hay."""
-    points = []
-    height, wave = 0.03 * ship.beam, ship.length / 5
-    for row in range(-7, 8):
-        y = row * ship.beam / 4
-        for k in range(90):
-            x = ship.xs[0] - 0.25 * ship.length + k * 1.5 * ship.length / 89
-            if abs(y) > half_beam(ship, x):
-                angle = 2 * pi * x / wave + phase + row
-                points.append((x, y, ship.draft + height * sin(angle)))
-    return points
-
-
-def wake_points(ship, phase: float) -> list:
-    """La V de la proa y la de la popa, con la espuma moviéndose hacia atrás."""
-    points = []
-    step = ship.length / 40
-    offset = phase / (2 * pi) % 1 * step
-    for start, reach in ((ship.xs[-1], 1.25), (ship.xs[0], 0.25)):
-        edge = half_beam(ship, start)
-        for k in range(int(reach * 40)):
-            back = k * step + offset
-            y = edge + back * KELVIN * ship.beam / ship.length * LONGEST
-            if y > half_beam(ship, start - back):
-                points += [(start - back, side * y, ship.draft) for side in (1, -1)]
-    return points
+# Líneas del casco con relleno (RGB): oscuras sobre la chapa, claras en los bordes.
+FORM_LINES, EDGES = 0x38424A, 0xF0F4F8
 
 
 def line(plt, points: list, color) -> None:
@@ -210,15 +102,57 @@ def line(plt, points: list, color) -> None:
     plt.plot([p[0] for p in points], [p[1] for p in points], marker="braille", color=color)
 
 
-def dots(plt, points: list, color) -> None:
-    """Puntos sueltos (u, v)."""
-    if points:
-        plt.scatter([p[0] for p in points], [p[1] for p in points], marker="braille", color=color)
-
-
 # --- Widgets ---
 
-class ShipPlot(PlotextPlot, can_focus=True):
+@lru_cache(maxsize=4096)
+def cell_style(front: int, back: int, palette: tuple, background: str) -> Style:
+    """Estilo de una celda. Un color es RGB o, si es negativo, un puesto de la paleta ANSI."""
+    def name(tone):
+        if tone == ship_render.NONE:
+            return None
+        return palette[-2 - tone] if tone < 0 else f"#{tone:06x}"
+
+    return Style(color=name(front), bgcolor=name(back) or background)
+
+
+class ShipCanvas(Widget):
+    """Enseña las celdas de ship_render y repinta solo las filas que han cambiado."""
+
+    DEFAULT_CSS = "ShipCanvas { height: 1fr; }"
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.cells = None
+        self.look = ((), "default")   # paleta ANSI y color de fondo
+
+    def show(self, cells, palette: tuple, background: str) -> None:
+        old, look = self.cells, (palette, background)
+        same = old is not None and old.chars.shape == cells.chars.shape and look == self.look
+        self.cells, self.look = cells, look
+        if not same:
+            self.refresh()
+            return
+        changed = ((old.chars != cells.chars) | (old.front != cells.front)
+                   | (old.back != cells.back)).any(axis=1)
+        rows = [Region(0, int(y), cells.chars.shape[1], 1) for y in changed.nonzero()[0]]
+        if rows:
+            self.refresh(*rows)
+
+    def render_line(self, y: int) -> Strip:
+        cells, width = self.cells, self.size.width
+        if cells is None or y >= cells.chars.shape[0]:
+            return Strip.blank(width, Style(bgcolor=self.look[1]))
+        front, back = cells.front[y], cells.back[y]
+        text = cells.chars[y].astype("<u4").tobytes().decode("utf-32-le")
+        # Las celdas seguidas del mismo color van en un solo trozo.
+        cuts = ((front[1:] != front[:-1]) | (back[1:] != back[:-1])).nonzero()[0] + 1
+        edges = [0, *cuts.tolist(), len(text)]
+        parts = [Segment(text[a:b], cell_style(int(front[a]), int(back[a]), *self.look))
+                 for a, b in zip(edges, edges[1:])]
+        return Strip(parts, len(text)).adjust_cell_length(width, Style(bgcolor=self.look[1]))
+
+
+class ShipArea(Vertical, can_focus=True):
     """El dibujo. Sus teclas solo valen con el foco en él: en las casillas se escribe."""
 
     BINDINGS = [
@@ -230,19 +164,41 @@ class ShipPlot(PlotextPlot, can_focus=True):
         Binding("shift+right", f"screen.turn(0, {FINE})", show=False),
         Binding("shift+up", f"screen.turn({FINE}, 0)", show=False),
         Binding("shift+down", f"screen.turn({-FINE}, 0)", show=False),
-        Binding("plus", "screen.zoom(0.85)", "Zoom", key_display="+-"),
-        Binding("minus", "screen.zoom(1.18)", show=False),
+        Binding("plus", f"screen.zoom({1 / ZOOM})", "Zoom", key_display="+-"),
+        Binding("minus", f"screen.zoom({ZOOM})", show=False),
         Binding("1", "screen.view(0)", "Vista", key_display="1-5"),
         *[Binding(str(n + 1), f"screen.view({n})", show=False) for n in range(1, 5)],
         Binding("g", f"screen.nudge('kg', {KG_STEP})", "KG", key_display="g/G"),
         Binding("G", f"screen.nudge('kg', {-KG_STEP})", show=False),
         Binding("d", f"screen.nudge('heel', {HEEL_STEP})", "Escora", key_display="a/d"),
         Binding("a", f"screen.nudge('heel', {-HEEL_STEP})", show=False),
-        Binding("m", "screen.sea", "Mar"),
+        Binding("c", "screen.flip('cut')", "Corte"),
+        Binding("l", "screen.flip('solid')", "Líneas"),
+        Binding("m", "screen.flip('moving')", "Mar"),
         Binding("t", "screen.tables", "Tablas"),
         Binding("h", "screen.send", "A la Hoja"),
         Binding("r", "screen.reset", "Vista inicial"),
     ]
+
+    def on_mouse_down(self) -> None:
+        self.focus()
+        self.capture_mouse()
+
+    def on_mouse_up(self) -> None:
+        self.release_mouse()
+
+    def on_mouse_move(self, event) -> None:
+        """Arrastrar gira el casco."""
+        if self.app.mouse_captured is self and event.button:
+            self.screen.action_turn(event.delta_y * 3, -event.delta_x * 1.5)
+
+    def on_mouse_scroll_up(self, event) -> None:
+        event.stop()
+        self.screen.action_zoom(1 / ZOOM)
+
+    def on_mouse_scroll_down(self, event) -> None:
+        event.stop()
+        self.screen.action_zoom(ZOOM)
 
 
 class TablesScreen(ModalScreen):
@@ -266,21 +222,21 @@ class TablesScreen(ModalScreen):
 
 
 class NavalScreen(Screen):
-    """Datos a la izquierda, barco en el centro e hidrostáticas a la derecha."""
+    """Datos a la izquierda, casco en el centro e hidrostáticas a la derecha."""
 
     DEFAULT_CSS = """
     NavalScreen { background: $background; }
     NavalScreen #naval-body { height: 1fr; }
     NavalScreen #naval-inputs { width: 36; border: round $secondary; padding: 0 1; }
     NavalScreen #naval-ship { width: 1fr; border: round $secondary; }
-    NavalScreen #naval-ship:focus-within { border: round $accent; }
+    NavalScreen #naval-ship:focus { border: round $accent; }
     NavalScreen #naval-results { width: 36; border: round $secondary; padding: 0 1; }
     NavalScreen #naval-title { height: 1; padding: 0 1; color: $accent; }
     NavalScreen #naval-message { height: auto; padding: 0 1; }
-    NavalScreen ShipPlot { height: 1fr; }
+    NavalScreen PlotextPlot { height: 1fr; }
     NavalScreen Label { color: $secondary; }
     NavalScreen #naval-help { color: $secondary; }
-    NavalScreen TextArea { height: 11; border: none; padding: 0; background: $secondary 20%; }
+    NavalScreen TextArea { height: 15; border: none; padding: 0; background: $secondary 20%; }
     NavalScreen .field { height: 1; margin-top: 1; }
     NavalScreen .field Label { width: 1fr; }
     NavalScreen .field Input { width: 9; }
@@ -305,7 +261,7 @@ class NavalScreen(Screen):
     """
 
     BINDINGS = [
-        Binding("f3", "swap", "Barco/resultados"),
+        Binding("f3", "swap", "Casco/resultados"),
         Binding("escape", "close", "Volver"),
     ]
 
@@ -313,13 +269,20 @@ class NavalScreen(Screen):
         super().__init__()
         self.shown = 0            # vista elegida, posición en VIEWS
         self.view = VIEW
-        self.scale = 1.0          # zoom: menos de 1 acerca
-        self.sea = True
+        self.zoom = 1.0           # menos de 1 acerca
+        self.cut = False          # quitar la banda de delante, para ver K, B y G dentro
+        self.solid = True         # casco relleno, o solo las líneas
+        self.moving = False       # el mar se mueve
         self.phase = 0.0
         self.ship = self.hydro = self.stability = None
+        self.mesh = None          # superficie del casco (se hace una vez por cartilla)
+        self.scene = None         # la superficie proyectada, y con qué vista se hizo
+        self.scene_key = None
         self.message = ("", "data")
         self.failed = False       # los datos de las casillas no valen
-        self.timer = None
+        self.timer = None         # espera a que se deje de teclear
+        self.waiting = False      # ya hay un dibujo pedido
+        self.stale = False        # y antes hay que volver a calcular
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="naval-body"):
@@ -334,9 +297,10 @@ class NavalScreen(Screen):
                 with Horizontal(classes="field"):
                     yield Label(RULE_LABEL)
                     yield Select(RULES, value="simpson", allow_blank=False, id="rule", compact=True)
-            with Vertical(id="naval-ship"):
+            with ShipArea(id="naval-ship"):
                 yield Static(id="naval-title", markup=False)
-                yield ShipPlot()
+                yield ShipCanvas()
+                yield PlotextPlot()
                 yield Static(id="naval-message")
             with VerticalScroll(id="naval-results", can_focus=False):
                 yield Static(id="naval-table")
@@ -346,9 +310,9 @@ class NavalScreen(Screen):
         for box in self.query("Input, TextArea"):
             box.cursor_blink = False
         self.app.theme_changed_signal.subscribe(self, lambda _: self.refresh_all())
-        self.query_one(ShipPlot).focus()
+        self.query_one(PlotextPlot).display = False
+        self.query_one(ShipArea).focus()
         self.calculate()
-        self.set_interval(1 / FRAMES, self.tick)
 
     # --- Datos ---
 
@@ -364,16 +328,19 @@ class NavalScreen(Screen):
         return f"[{'; '.join(row for row in rows if row)}]"
 
     def calculate(self) -> None:
-        """Lee las casillas y calcula; si algo no vale, lo dice y deja el último barco."""
+        """Lee las casillas y calcula; si algo no vale, lo dice y deja el último casco."""
         try:
             offsets = evaluate(self.offsets_text(), dict(self.app.session))
             if not isinstance(offsets, list) and not hasattr(offsets, "tolist"):
                 raise ValueError(NOT_A_MATRIX)
-            hx, hz = self.field("hx"), self.field("hz")
-            hydro = naval.hydrostatics(offsets, hx, hz, rho=self.field("rho"),
+            hx, hz, draft = (self.field(name) for name in ("hx", "hz", "draft"))
+            wet = naval.below_draft(offsets, hz, draft)
+            hydro = naval.hydrostatics(wet, hx, hz, rho=self.field("rho"),
                                        rule=self.query_one("#rule", Select).value)
             stability = naval.stability(hydro, self.field("kg"), self.field("heel"))
-            ship = naval.hull(offsets, hx, hz, freeboard=self.field("freeboard"))
+            ship = naval.hull(offsets, hx, hz, draft)
+            if self.ship != ship:
+                self.mesh, self.scene_key = ship_render.mesh(ship), None
         except Exception as error:
             self.failed, self.message = True, (ERROR.format(error), "error")
         else:
@@ -405,17 +372,33 @@ class NavalScreen(Screen):
 
     def on_resize(self) -> None:
         self.call_after_refresh(self.refresh_bindings)
+        self.request()
+
+    def request(self, calculate: bool = False) -> None:
+        """Pide un dibujo. Si llegan muchas teclas seguidas, se hace uno solo."""
+        self.stale = self.stale or calculate
+        if not self.waiting:
+            self.waiting = True
+            self.set_timer(GATHER, self.attend)
+
+    def attend(self) -> None:
+        self.waiting = False
+        if self.stale:
+            self.stale = False
+            self.calculate()
+        else:
+            self.draw()
 
     def action_swap(self) -> None:
         self.toggle_class("-table")
 
     def action_close(self) -> None:
-        """Esc: cierra el desplegable, si no lleva al barco y si no vuelve a la Hoja."""
+        """Esc: cierra el desplegable, si no lleva al dibujo y si no vuelve a la Hoja."""
         if isinstance(self.focused, Select) and self.focused.expanded:
             return
-        plot = self.query_one(ShipPlot)
-        if self.focused is not None and self.focused is not plot and plot.is_on_screen:
-            plot.focus()
+        area = self.query_one(ShipArea)
+        if self.focused is not None and self.focused is not area and area.is_on_screen:
+            area.focus()
         else:
             self.dismiss()
 
@@ -423,26 +406,31 @@ class NavalScreen(Screen):
         if self.shown == 0:
             elev, azim = self.view
             self.view = (max(-90.0, min(90.0, elev + d_elev)), (azim + d_azim + 180) % 360 - 180)
-            self.draw()
+            self.request()
 
     def action_zoom(self, factor: float) -> None:
-        self.scale = max(0.2, min(3.0, self.scale * factor))
-        self.draw()
+        self.zoom = max(0.15, min(3.0, self.zoom * factor))
+        self.request()
 
     def action_view(self, number: int) -> None:
         self.shown = number
-        self.draw()
+        self.query_one(ShipCanvas).display = number == 0
+        self.query_one(PlotextPlot).display = number != 0
+        self.request()
 
     def action_reset(self) -> None:
-        self.view, self.scale = VIEW, 1.0
-        self.draw()
+        self.view, self.zoom = VIEW, 1.0
+        self.request()
 
-    def action_sea(self) -> None:
-        self.sea = not self.sea
-        self.draw()
+    def action_flip(self, option: str) -> None:
+        """Pone o quita el corte, el relleno o el movimiento del mar."""
+        setattr(self, option, not getattr(self, option))
+        if option == "moving" and self.moving:
+            self.set_timer(FRAME, self.tick)
+        self.request()
 
     def action_nudge(self, name: str, step: float) -> None:
-        """Mueve G o escora el barco: cambia la casilla y calcula ya."""
+        """Mueve G o escora el barco: cambia la casilla y pide el cálculo."""
         try:
             unit = "m" if name == "kg" else "degree"
             value = quantity(self.field(name), unit).to(unit).magnitude + step
@@ -452,7 +440,7 @@ class NavalScreen(Screen):
         box = self.query_one(f"#{name}", Input)
         with self.prevent(Input.Changed):
             box.value = f"{round(value, 4):g}"
-        self.calculate()
+        self.request(calculate=True)
 
     def action_tables(self) -> None:
         if self.hydro is not None:
@@ -467,9 +455,11 @@ class NavalScreen(Screen):
             self.show_results()
             return
         sheet = self.app.screen_stack[0].query_one("SheetTab")
-        offsets = self.offsets_text()
-        if not offsets.isidentifier():
-            offsets = sheet.add_line("Y", 1, offsets, SHEET_COMMENT)
+        # Solo la parte sumergida: las hidrostáticas llegan hasta la última columna.
+        rows = [row[: self.ship.zs.index(self.hydro.draft.magnitude) + 1]
+                for row in self.ship.offsets]
+        matrix = "; ".join(" ".join(f"{y:g}" for y in row) for row in rows)
+        offsets = sheet.add_line("Y", 1, f"[{matrix}]", SHEET_COMMENT)
         hx, hz, rho, kg, heel = (bracket_units(self.field(name))
                                  for name in ("hx", "hz", "rho", "kg", "heel"))
         rule = self.query_one("#rule", Select).value
@@ -519,34 +509,44 @@ class NavalScreen(Screen):
     # --- Dibujo ---
 
     def tick(self) -> None:
-        """Una imagen del mar, solo si se está viendo."""
-        if self.sea and self.shown == 0 and self.ship is not None and self.is_current:
-            self.phase = (self.phase + 0.35) % (200 * pi)
+        """Una imagen del mar en movimiento. La siguiente espera más cuanto más cuesta dibujar."""
+        if not self.moving or not self.is_attached:
+            return
+        start = perf_counter()
+        if self.shown == 0 and self.mesh is not None and self.is_current and self.filled:
+            self.phase = (self.phase + 0.3) % (2 * pi)
             self.draw()
+        self.set_timer(max(FRAME, REST * (perf_counter() - start)), self.tick)
+
+    @property
+    def filled(self) -> bool:
+        """¿Se rellena el casco? Con los temas ANSI no: sus colores no se pueden mezclar."""
+        return self.solid and not is_ansi(colors(self.app)["background"])
 
     def draw(self) -> None:
-        plot = self.query_one(ShipPlot)
-        plot.theme = plotext_theme(self.app)
-        plot.plt.clear_figure()
-        if self.ship is not None:
-            c = plot_colors(self.app)
-            title = [self.draw_ship, self.draw_section, self.draw_body_plan,
-                     self.draw_waterplane, self.draw_areas][self.shown](plot.plt, c)
-            title = title or VIEWS[self.shown]
-            self.query_one("#naval-title", Static).update(TITLE_ERROR if self.failed else title)
-        plot.refresh()
+        if self.ship is None:
+            return
+        if self.shown == 0:
+            title = self.draw_ship()
+        else:
+            plot = self.query_one(PlotextPlot)
+            plot.theme = plotext_theme(self.app)
+            plot.plt.clear_figure()
+            title = [self.draw_section, self.draw_body_plan, self.draw_waterplane,
+                     self.draw_areas][self.shown - 1](plot.plt, plot_colors(self.app))
+            plot.refresh()
+        self.query_one("#naval-title", Static).update(TITLE_ERROR if self.failed else title)
 
-    def frame(self, plt, points: list, zoom: float = 1.0) -> float:
+    def frame(self, plt, points: list) -> float:
         """Encuadra unos puntos (u, v) con la misma escala en los dos ejes.
 
-        Devuelve los metros que mide una fila de la terminal. Un carácter tiene 2 × 4
-        puntos de braille, que salen cuadrados.
+        Devuelve los metros que mide una fila de la terminal (un carácter es 1 × 2).
         """
-        size = self.query_one(ShipPlot).size
+        size = self.query_one(PlotextPlot).size
         columns, rows = max(size.width, 10), max(size.height, 5)
         us, vs = [p[0] for p in points], [p[1] for p in points]
         width = max((max(us) - min(us)) * 1.12,
-                    (max(vs) - min(vs)) * 1.15 * columns / (2 * rows)) * zoom
+                    (max(vs) - min(vs)) * 1.15 * columns / (2 * rows)) * self.zoom
         height = width * 2 * rows / columns
         u, v = (max(us) + min(us)) / 2, (max(vs) + min(vs)) / 2
         plt.frame(False)
@@ -556,98 +556,126 @@ class NavalScreen(Screen):
         plt.ylim(v - height / 2, v + height / 2)
         return height / rows
 
-    def draw_marks(self, plt, c: dict, place, row: float) -> None:
-        """K, B, G, M y F con su altura. place pasa un punto (x, y, z) a la pantalla."""
+    def mark_labels(self) -> dict:
+        """Texto y color (papel del tema o puesto en series) de cada punto característico."""
         H, E = self.hydro, self.stability
-        points = {name: place(point) for name, point in naval.marks(H, E).items()}
-        color = c[STATE_COLORS[E.state]]
+        labels = {"K": ("K", 4), "B": (f"B  KB {H.kb.magnitude:.2f} m", 3),
+                  "G": (f"G  KG {E.kg.magnitude:.2f} m", "active"),
+                  "M": (f"M  KM {H.kmt.magnitude:.2f} m", STATE_COLORS[E.state])}
+        if E.heel.magnitude:
+            labels["Z"] = (f"Z  GZ {E.gz.magnitude:.3f} m", "active")
+        return labels
+
+    def draw_ship(self) -> str:
+        """Vista 1: el casco en 3D, escorado, con el plano del mar y los puntos K, B, G, M y F."""
+        import numpy as np
+
+        canvas, ship = self.query_one(ShipCanvas), self.ship
+        columns, rows = max(canvas.size.width, 10), max(canvas.size.height, 5)
+        heel = self.stability.heel.magnitude
+        # Metros por píxel: que quepan la eslora y, en ventanas bajas, la manga.
+        scale = max(ship.length / columns, 1.6 * ship.beam / (2 * rows)) * 0.95 * self.zoom
+        target = (ship.length / 2, 0, 0.55 * ship.top)
+        key = (self.view, heel, scale, columns, rows, self.cut)
+        if key != self.scene_key:
+            self.scene = ship_render.scene(self.mesh, self.view, heel, target, scale,
+                                           columns, rows, self.cut)
+            self.scene_key = key
+        s = self.scene
+
+        # Colores: en RGB; con un tema ANSI, el puesto de cada uno en la paleta.
+        theme, palette = colors(self.app), []
+
+        def tone(color):
+            if is_ansi(color):
+                palette.append(rich_color(color))
+                return -1 - len(palette)
+            r, g, b = Color.parse(color).rgb
+            return r << 16 | g << 8 | b
+
+        tones = {role: tone(theme[role]) for role in ("data", "active", "dim", "error")}
+        tones.update({i: tone(color) for i, color in enumerate(theme["series"])})
+        thin, edge = (FORM_LINES, EDGES) if self.filled else (tones["dim"], tones["data"])
+        kinds = {"station": thin, "waterline": thin, "edge": edge, "draft": tones[2]}
+        if self.cut:
+            kinds["center"] = edge
+        lines = [(points, kinds[kind], True) for kind, points in s.lines if kind in kinds]
+
+        points = naval.marks(self.hydro, self.stability)
+        place = {name: s.to_screen(point) for name, point in points.items()}
+        labels = self.mark_labels()
+        arms = [("K", "M", tones[4])]
+        if heel:
+            arms += [("B", "M", tones[3]), ("G", "Z", tones["active"])]
+        arms.append(("G", "M", tones[STATE_COLORS[self.stability.state]]))
+        lines += [(np.array([place[a], place[b]]), color, False) for a, b, color in arms]
+
+        background = colors(self.app)["background"]
+        rgb = (0, 0, 0) if is_ansi(background) else Color.parse(background).rgb
+        cells = ship_render.paint(s, self.mesh, rgb, lines, self.filled, True, self.phase)
+        behind = rgb[0] << 16 | rgb[1] << 8 | rgb[2] if self.filled else ship_render.NONE
+
+        # F, a la izquierda; las demás etiquetas, en columna y sin pisarse.
+        u, v, _ = place["F"]
+        ship_render.write(cells, "F", u - 2, v / 2, tones[4], behind)
+        ship_render.write(cells, "●", u, v / 2, tones[4])
+        column = max(place[name][0] for name in labels) + 3
+        free = rows
+        for name in sorted(labels, key=lambda n: -round(place[n][1], 6)):
+            text, color = labels[name]
+            u, v, _ = place[name]
+            free = min(int(v / 2), free - 1)
+            ship_render.write(cells, "●", u, v / 2, tones[color])
+            ship_render.write(cells, f" {text} ", column, free, tones[color], behind)
+        canvas.show(cells, tuple(palette), rich_color(background))
+        return TITLE_3D.format(VIEWS[0], *self.view)
+
+    def draw_marks(self, plt, c: dict, place, row: float) -> None:
+        """K, B, G, M y F en la sección. place pasa un punto (x, y, z) a la pantalla."""
+        points = {name: place(point)
+                  for name, point in naval.marks(self.hydro, self.stability).items()}
+        labels = self.mark_labels()
+
+        def tone(color):
+            return c["series"][color] if isinstance(color, int) else c[color]
+
         line(plt, [points["K"], points["M"]], c["dim"])
-        line(plt, [points["G"], points["M"]], color)          # GM
-        if E.heel.magnitude:
-            line(plt, [points["B"], points["M"]], c["series"][3])   # la vertical del empuje
-            line(plt, [points["G"], points["Z"]], c["active"])      # el brazo GZ
-        texts = {"K": "K", "B": f"B  KB = {quantity_text(H.kb)}",
-                 "G": f"G  KG = {quantity_text(E.kg)}", "M": f"M  KM = {quantity_text(H.kmt)}"}
-        if E.heel.magnitude:
-            texts["Z"] = f"Z  GZ = {quantity_text(E.gz)}"
-        colors = {"G": c["active"], "M": color, "B": c["series"][3], "Z": c["active"]}
-        white = c["series"][4]
-        # F va a la izquierda: su altura es la del mar, y chocaría con las demás.
+        if "Z" in labels:
+            line(plt, [points["B"], points["M"]], tone(3))        # la vertical del empuje
+            line(plt, [points["G"], points["Z"]], c["active"])    # el brazo GZ
+        line(plt, [points["G"], points["M"]], tone(STATE_COLORS[self.stability.state]))
         u, v = points["F"]
-        plt.scatter([u], [v], marker="●", color=white)
-        plt.text("F ", u - row / 2, v, color=white, background=c["background"], alignment="right")
-        # Las etiquetas, en columna; si dos caen en la misma fila, la de arriba sube.
-        column = max(points[name][0] for name in texts) + 1.5 * row
-        lowest = -float("inf")
-        for name in sorted(texts, key=lambda n: (round(points[n][1], 6), n == "Z")):
+        plt.scatter([u], [v], marker="●", color=tone(4))
+        plt.text("F ", u - row / 2, v, color=tone(4), background=c["background"], alignment="right")
+        column = max(points[name][0] for name in labels) + 1.5 * row
+        free = -float("inf")
+        for name in sorted(labels, key=lambda n: round(points[n][1], 6)):
+            text, color = labels[name]
             u, v = points[name]
-            lowest = max(v, lowest + 1.05 * row)
-            tone = colors.get(name, white)
-            plt.scatter([u], [v], marker="●", color=tone)
-            plt.text(texts[name], column, lowest, color=tone, background=c["background"],
+            free = max(v, free + 1.05 * row)
+            plt.scatter([u], [v], marker="●", color=tone(color))
+            plt.text(text, column, free, color=tone(color), background=c["background"],
                      alignment="left")
 
-    def draw_ship(self, plt, c: dict) -> str:
-        """Vista 1: el barco en 3D, escorado, sobre el mar."""
-        ship, heel = self.ship, self.stability.heel.magnitude
-        # Con la eslora real, un barco largo sale plano: se acorta solo en el dibujo.
-        squeeze = min(1.0, LONGEST * ship.beam / ship.length)
-        middle = (ship.xs[0] + ship.xs[-1]) / 2
-
-        def place(point):
-            return project(((point[0] - middle) * squeeze, *point[1:]), self.view)
-
-        def solid(point):
-            return place(naval.heeled(point, ship.draft, heel))
-
-        # El encuadre no depende del giro ni de la escora: el barco no salta al moverlo.
-        half = 0.5 * squeeze * ship.length + 0.25 * ship.beam
-        high = max(ship.top + 0.5 * ship.beam, self.hydro.kmt.magnitude)
-        center = project((0, 0, high / 2), self.view)
-        row = self.frame(plt, [(center[0] - half, center[1] - high * 0.6),
-                               (center[0] + half, center[1] + high * 0.6)], self.scale)
-
-        # De atrás adelante: cada cuerpo tapa lo que tiene detrás. La obra viva se ve
-        # a través del agua, para que se lean K y B.
-        step = row / 5
-        sea = [place(p) for p in sea_points(ship, self.phase)] if self.sea else []
-        wake = [place(p) for p in wake_points(ship, self.phase)] if self.sea else []
-        wet, dry = hull_faces(ship)
-        above = trace(visible_edges(dry, solid), step)
-        below = trace(visible_edges(wet, solid), step)
-        if self.view[0] > 0:   # desde arriba se ven la cubierta y lo que lleva encima
-            deck = [solid(p) for p in ship.deck]
-            above += trace(list(zip(deck, deck[1:])), step)
-            outline = silhouette(deck + [solid(p) for p in ship.waterlines[-1]])
-            sea, wake, below = (hide(points, outline) for points in (sea, wake, below))
-            for faces in superstructure(ship):
-                outline = silhouette([solid(p) for face in faces for p in face])
-                sea, wake, above = (hide(points, outline) for points in (sea, wake, above))
-                above += trace(visible_edges(faces, solid), step)
-        dots(plt, sea, c["series"][2])
-        dots(plt, wake, c["series"][4])
-        dots(plt, below, c["dim"])
-        dots(plt, above, c["data"])
-        self.draw_marks(plt, c, place, row)
-        if squeeze < 1:
-            return TITLE_SQUEEZED.format(VIEWS[0], *self.view, 100 * squeeze)
-        return TITLE_3D.format(VIEWS[0], *self.view)
+    def section(self, i: int, sign: int) -> list:
+        """Media cuaderna i, de la quilla a la cubierta: puntos (y, z) de una banda."""
+        return [(sign * y, z) for y, z in zip(self.ship.offsets[i], self.ship.zs)]
 
     def draw_section(self, plt, c: dict) -> str:
         """Vista 2: la cuaderna más ancha vista desde popa, con la escora y el brazo GZ."""
         ship, heel = self.ship, self.stability.heel.magnitude
-        widest = max(range(len(ship.xs)), key=lambda i: max(ship.offsets[i]))
-        section = ship.sections[widest]
+        widest = max(range(len(ship.xs)), key=lambda i: sum(ship.offsets[i]))
 
         def place(point):
-            return project(point, ASTERN)
+            return (-point[1], point[2])   # desde popa, estribor queda a la derecha
 
-        outline = [place(naval.heeled(p, ship.draft, heel)) for p in section + section[:1]]
+        outline = self.section(widest, 1)[::-1] + self.section(widest, -1)
+        outline = [place(naval.heeled((0, y, z), ship.draft, heel)) for y, z in outline]
         half = 0.7 * ship.beam
         high = max(ship.top, self.hydro.kmt.magnitude) * 1.05
-        row = self.frame(plt, [(-half, 0), (half, high)], self.scale)
+        row = self.frame(plt, [(-half, 0), (half, high)])
         line(plt, [(-half, ship.draft), (half, ship.draft)], c["series"][2])
-        line(plt, outline, c["data"])
+        line(plt, outline + outline[:1], c["data"])
         self.draw_marks(plt, c, place, row)
         return SECTION_TITLE
 
@@ -655,24 +683,27 @@ class NavalScreen(Screen):
         """Vista 3: caja de cuadernas, con las de popa a la izquierda y las de proa a la derecha."""
         ship = self.ship
         half = 0.6 * ship.beam
-        row = self.frame(plt, [(-half, 0), (half, ship.top)], self.scale)
-        line(plt, [(-half, ship.draft), (half, ship.draft)], c["series"][2])
+        row = self.frame(plt, [(-half, 0), (half, ship.top)])
+        for z in ship.zs:
+            line(plt, [(-half, z), (half, z)], c["series"][2] if z == ship.draft else c["faint"])
         line(plt, [(0, 0), (0, ship.top)], c["dim"])
         middle = (len(ship.xs) - 1) / 2
-        for i, section in enumerate(ship.sections):
-            port = [(y, z) for _, y, z in section[: len(section) // 2]]
-            for side in ([-1] if i < middle else [1] if i > middle else [-1, 1]):
-                line(plt, [(side * y, z) for y, z in port], c["active" if i == middle else "data"])
-                plt.text(str(i), side * port[0][0], ship.top + 0.6 * row, color=c["dim"],
+        for i in range(len(ship.xs)):
+            for sign in ([-1] if i < middle else [1] if i > middle else [-1, 1]):
+                points = self.section(i, sign)
+                line(plt, points, c["active" if i == middle else "data"])
+                plt.text(str(i), points[-1][0], ship.top + 0.6 * row, color=c["dim"],
                          background=c["background"])
         return BODY_TITLE
 
     def draw_waterplane(self, plt, c: dict) -> str:
-        """Vista 4: la flotación en planta, con su centro F y la maestra."""
+        """Vista 4: líneas de agua en planta, con la flotación, su centro F y la maestra."""
         ship, H = self.ship, self.hydro
-        for points in ship.waterlines[:-1]:
-            line(plt, [(x, y) for x, y, _ in points], c["dim"])
-        line(plt, [(x, y) for x, y, _ in ship.waterlines[-1]], c["data"])
+        for j, z in enumerate(ship.zs):
+            loaded = z == H.draft.magnitude
+            for sign in (1, -1):
+                line(plt, [(x, sign * row[j]) for x, row in zip(ship.xs, ship.offsets)],
+                     c["data"] if loaded else c["dim"])
         half = 0.6 * ship.beam
         middle = H.waterplane.midship.magnitude
         line(plt, [(middle, -half), (middle, half)], c["dim"])
