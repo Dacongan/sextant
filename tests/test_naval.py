@@ -224,3 +224,29 @@ def test_format_stability():
     assert short_result(naval.stability(H, 6)) == "GM = 2.1667 m, estable …"
     text = format_result(naval.stability(H, 6, 20))
     assert "GZ = " in text and "Aviso" in text
+
+
+# --- Formas para los planos ---
+
+def test_fair_goes_through_the_offsets():
+    ship = naval.hull([[0, 1, 2], [1, 3, 4], [0, 1, 1.5]], 5, 1, 1)
+    form = naval.fair(ship, 20, 10)
+    for i, row in enumerate(ship.offsets):
+        assert form.y[i * form.each_x, ::form.each_z] == pytest.approx(row)
+    assert form.y[::form.each_x, 0] == pytest.approx([0, 1, 0]) and (form.y >= 0).all()
+
+
+def test_buttock_of_a_wedge():
+    # Cuña de 20 m con y = z en todas las cuadernas: a 1.5 m de crujía, z = 1.5.
+    form = naval.fair(naval.hull([[0, 1, 2]] * 3, 10, 1, 1))
+    (piece,) = naval.buttock(form, 1.5)
+    assert (piece[0][0], piece[-1][0]) == (0, 20)
+    assert [z for _, z in piece] == pytest.approx([1.5] * len(piece))
+    assert naval.buttock(form, 2.5) == []
+
+
+def test_buttock_leaves_through_the_deck():
+    # Semimanga 4·x/10 hasta la mitad y simétrica: a 2 m, de x = 5 a x = 15.
+    rows = [[4 * k / 10] * 3 for k in range(11)] + [[4 * k / 10] * 3 for k in range(9, -1, -1)]
+    (piece,) = naval.buttock(naval.fair(naval.hull(rows, 1, 1, 1)), 2)
+    assert (piece[0][0], piece[-1][0]) == pytest.approx((5, 15), abs=0.05)

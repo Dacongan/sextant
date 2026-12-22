@@ -50,9 +50,11 @@ Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentr
 
 | Tecla | Qué hace |
 |---|---|
-| flechas o arrastrar con el ratón | girar (`Mayús` + flecha gira de 2° en 2°) |
+| flechas o arrastrar con el ratón | girar el casco (`Mayús` + flecha, de 2° en 2°) o desplazar los planos |
 | `+` `-` o la rueda · `r` | zoom · volver a la vista inicial |
-| `1`-`5` | casco en 3D, sección con el brazo GZ, caja de cuadernas, líneas de agua y curva de áreas |
+| `1`-`7` | casco en 3D, plano de formas, caja de cuadernas, líneas de agua, longitudinales, estabilidad (sección con el brazo GZ) y curva de áreas |
+| `n` / `N` | resaltar la cuaderna siguiente / anterior en los planos, con sus datos |
+| `f` | pantalla completa: quita los paneles de los lados |
 | `g` / `G` | subir / bajar G 0.1 m |
 | `a` / `d` | escorar 1° a babor / a estribor |
 | `c` | corte por crujía: quita la banda de delante para ver el interior |
@@ -62,7 +64,8 @@ Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentr
 | `h` | escribir el cálculo en la Hoja |
 | `Esc` | de una casilla al dibujo, y del dibujo a la Hoja |
 
-- El casco se dibuja a escala, con las formas suavizadas entre los puntos de la cartilla. Los cálculos usan solo los puntos.
+- El **plano de formas** (`2`) sigue la disposición europea: proa a la derecha y cuadernas numeradas desde popa, que es la 0. Tiene las tres vistas: longitudinal (con las longitudinales L1, L2…), horizontal (líneas de agua, con su altura en metros) y transversal (caja de cuadernas, con popa a la izquierda y proa a la derecha). El título dice cuánto se acorta la eslora.
+- El casco en 3D se dibuja a escala, con las formas suavizadas entre los puntos de la cartilla. Los cálculos usan solo los puntos.
 - GZ = GM·sen φ solo vale para escoras pequeñas: por encima de 10° sale un aviso. El barco se supone sin trimado.
 - Con los temas ANSI el casco sale solo con líneas.
 

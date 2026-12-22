@@ -255,6 +255,57 @@ def hull(offsets: "list[list[float]]", hx: float, hz: float, draft: float) -> Si
                            length=xs[-1], beam=2 * max(max(row) for row in rows))
 
 
+def fair(ship: SimpleNamespace, along: int = 72, upwards: int = 20) -> SimpleNamespace:
+    """Formas suavizadas para dibujar: semimanga y[i, j] en cada x[i] y cada altura z[j].
+
+    PCHIP pasa por todos los puntos de la cartilla y no ondula entre ellos. along y
+    upwards son los tramos mínimos en cada dirección.
+    """
+    import numpy as np
+    from scipy.interpolate import PchipInterpolator
+
+    def split(values, pieces):
+        """Los valores y puntos intermedios repartidos por igual en cada tramo."""
+        each = -(-pieces // (len(values) - 1))
+        steps = np.arange((len(values) - 1) * each + 1) / each
+        return np.interp(steps, range(len(values)), values), each
+
+    x, each_x = split(ship.xs, along)
+    z, each_z = split(ship.zs, upwards)
+    y = PchipInterpolator(ship.zs, np.array(ship.offsets, dtype=float), axis=1)(z)
+    y = np.maximum(PchipInterpolator(ship.xs, y, axis=0)(x), 0)
+    return SimpleNamespace(x=x, z=z, y=y, each_x=each_x, each_z=each_z)
+
+
+def buttock(form: SimpleNamespace, distance: float) -> list:
+    """Longitudinal a una distancia de crujía: tramos de puntos (x, z) del fondo del casco."""
+    import numpy as np
+
+    widest = form.y.max(axis=1)
+    pieces, piece = [], []
+
+    def end(i: int, k: int) -> tuple:
+        """Donde la longitudinal sale del casco, entre la posición i (dentro) y la k (fuera)."""
+        t = (widest[i] - distance) / (widest[i] - widest[k])
+        return (form.x[i] + t * (form.x[k] - form.x[i]), form.z[form.y[i].argmax()])
+
+    for i, row in enumerate(form.y):
+        if widest[i] < distance:
+            if piece:
+                pieces.append([*piece, end(i - 1, i)])
+                piece = []
+            continue
+        if not piece and i:
+            piece.append(end(i, i - 1))
+        j = int(np.argmax(row >= distance))
+        z = form.z[0]
+        if j:
+            t = (distance - row[j - 1]) / (row[j] - row[j - 1])
+            z = form.z[j - 1] + t * (form.z[j] - form.z[j - 1])
+        piece.append((form.x[i], z))
+    return pieces + ([piece] if piece else [])
+
+
 def marks(H: SimpleNamespace, E: SimpleNamespace) -> dict:
     """Puntos K, B, G, M, F y Z con la escora de E, en ejes fijos (el mar, horizontal).
 

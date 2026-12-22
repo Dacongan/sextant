@@ -387,7 +387,7 @@ NAVAL_EXAMPLES = (
     "  sextant naval                      abre la pantalla con un casco de ejemplo\n\n"
     "  sextant --theme ansi-dark naval    con otro tema\n\n"
     "Flechas o ratón giran el casco, + y - acercan, g/G sube y baja G, a/d escora, c corta,\n"
-    "1-5 cambia de vista, t enseña las tablas, h lo envía a la Hoja y Esc vuelve a ella."
+    "1-7 cambia de vista (2: plano de formas), t enseña las tablas, h lo envía a la Hoja y Esc vuelve a ella."
 )
 
 

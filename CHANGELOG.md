@@ -7,7 +7,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
-- `sextant naval` (o «Ingeniería naval» en `Ctrl+P`): pantalla de ingeniería naval con el casco en 3D, sombreado, a escala y con sus líneas de formas, dibujado desde la cartilla de semimangas. Se gira con las flechas o el ratón, marca K, B, G, M y F, y se escora, se corta por crujía y se cambia el KG con el teclado. Tiene también la sección con el brazo GZ, la caja de cuadernas, las líneas de agua y la curva de áreas, y envía el cálculo a la Hoja.
+- `sextant naval` (o «Ingeniería naval» en `Ctrl+P`): pantalla de ingeniería naval con el casco en 3D, sombreado, a escala y con sus líneas de formas, dibujado desde la cartilla de semimangas. Se gira con las flechas o el ratón, marca K, B, G, M y F, y se escora, se corta por crujía y se cambia el KG con el teclado. Tiene también el plano de formas (longitudinales, líneas de agua y caja de cuadernas, numeradas desde popa), la sección con el brazo GZ y la curva de áreas, y envía el cálculo a la Hoja.
 - `estabilidad(H, kg=4.6 [m], heel=5)`: GM, brazo GZ y momento adrizante con las hidrostáticas `H`.
 - Tablas paramétricas en la Hoja: `barrido(P1, 1 [bar], 9 [bar], eta)` resuelve la hoja para varios valores de un dato con `Ctrl+R`; `Ctrl+G` dibuja la tabla y `file=` la guarda en CSV, PDF, SVG o PNG. Ejemplo en `examples/rankine_presion.sx`.
 - Tamaño y resolución al exportar gráficas: `file='g.pdf 12x6'` (cm), `file='g.pdf 1x1'` (proporción) o `file='g.png 12x6 600dpi'`, en cualquier `file=` y en `--file`. En el visor (`Ctrl+G` y `e`) se eligen en dos desplegables, y al guardar sale la línea `\includegraphics` para LaTeX.
