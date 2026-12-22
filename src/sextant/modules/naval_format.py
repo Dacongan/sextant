@@ -6,6 +6,7 @@ en la columna de la Hoja.
 from types import SimpleNamespace
 
 from sextant.format import cell, columns, quantity_text
+from sextant.modules.naval import SMALL_HEEL
 
 
 def _signed(q) -> str:
@@ -102,8 +103,32 @@ def _hydrostatics(r: SimpleNamespace) -> str:
     ])
 
 
+SMALL_HEEL_WARNING = "Aviso: GZ = GM·sen φ solo vale para escoras pequeñas (hasta {}°)"
+
+
+def _stability(r: SimpleNamespace) -> str:
+    summary = f"GM = {quantity_text(r.gm)}, {r.state}"
+    if r.heel.magnitude:
+        summary += f", GZ = {quantity_text(r.gz)}"
+    results = [
+        ["KB", quantity_text(r.kb)],
+        ["BM_T", quantity_text(r.bmt)],
+        ["KM_T = KB + BM_T", quantity_text(r.kmt)],
+        ["KG", quantity_text(r.kg)],
+        ["GM_T = KM_T − KG", quantity_text(r.gm)],
+        ["GM_L = KM_L − KG", quantity_text(r.gml)],
+        ["Escora φ (+ a estribor)", quantity_text(r.heel)],
+        ["GZ = GM_T·sen φ", quantity_text(r.gz)],
+        ["Momento adrizante = Δ·GZ", quantity_text(r.moment)],
+    ]
+    lines = [summary, columns(results)]
+    if not r.small:
+        lines.append(SMALL_HEEL_WARNING.format(SMALL_HEEL))
+    return "\n".join(lines)
+
+
 FORMATS = {"flotacion": _waterplane, "cuadernas": _sections, "flotaciones": _waterlines,
-           "hidrostaticas": _hydrostatics}
+           "hidrostaticas": _hydrostatics, "estabilidad": _stability}
 
 
 def format_result(value) -> str | None:

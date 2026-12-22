@@ -1,5 +1,7 @@
 """Tests de naval.py: gabarra con solución exacta, casco parabólico y errores."""
 
+import math
+
 import pytest
 import sympy
 
@@ -150,3 +152,68 @@ def test_format_hydrostatics_summary():
 def test_format_volumes():
     assert format_result(naval.waterlines_volume([0, 100, 200], 1)).startswith("∇ = 200 m³, KB")
     assert "LCB" in format_result(naval.sections_volume([0, 30, 0], 10))
+
+
+# --- Estabilidad inicial ---
+
+def test_barge_stability():
+    H = naval.hydrostatics(BARGE, 10, 2)
+    r = naval.stability(H, kg=6, heel=5)
+    gm = T / 2 + B ** 2 / (12 * T) - 6
+    assert r.state == "estable" and r.small
+    assert m(r.gm, "m") == pytest.approx(gm)
+    assert m(r.gz, "m") == pytest.approx(gm * math.sin(math.radians(5)))
+    assert m(r.moment, "t*m") == pytest.approx(1.025 * L * B * T * gm * math.sin(math.radians(5)))
+
+
+def test_stability_states_and_units():
+    H = naval.hydrostatics(BARGE, 10, 2)
+    assert naval.stability(H, 9).state == "inestable"
+    assert naval.stability(H, H.kmt).state == "indiferente"
+    assert m(naval.stability(H, "600 cm", Q_(0.1, "rad")).gz, "m") == pytest.approx(
+        m(naval.stability(H, 6).gm, "m") * math.sin(0.1))
+    assert not naval.stability(H, 6, 20).small
+
+
+def test_stability_errors():
+    H = naval.hydrostatics(BARGE, 10, 2)
+    with pytest.raises(ValueError, match="hidrostaticas"):
+        naval.stability(naval.waterplane([1, 2, 1], 1), 6)
+    with pytest.raises(ValueError, match="90"):
+        naval.stability(H, 6, 90)
+    with pytest.raises(ValueError, match="KG"):
+        naval.stability(H, "6 kg")
+
+
+@pytest.mark.parametrize("heel", [4, -4])
+def test_marks_agree_with_the_real_heeled_barge(heel):
+    H = naval.hydrostatics(BARGE, 10, 2)
+    E = naval.stability(H, 6, heel)
+    p = naval.marks(H, E)
+    assert p["G"][1] - p["Z"][1] == pytest.approx(m(E.gz, "m"))
+    assert p["G"][2] == p["Z"][2]
+    # Centro de carena exacto de la sección rectangular escorada (costados verticales).
+    tan = math.tan(math.radians(heel))
+    bm = B ** 2 / (12 * T)
+    exact = naval.heeled((50, -bm * tan, T / 2 + bm * tan ** 2 / 2), T, heel)
+    assert p["B"] == pytest.approx(exact, abs=0.01)
+
+
+def test_heel_to_starboard_sinks_the_starboard_side():
+    assert naval.heeled((0, -10, 8), 8, 5)[2] < 8 < naval.heeled((0, 10, 8), 8, 5)[2]
+    assert naval.heeled((3, 1, 2), 8, 0) == (3, 1, 2)
+
+
+def test_hull_lines():
+    r = naval.hull(BARGE, 10, 2, freeboard=3)
+    assert (r.length, r.beam, r.draft, r.top) == (100, 20, 8, 11)
+    assert len(r.sections) == 11 and len(r.waterlines) == 5
+    assert r.sections[0][0] == (0, 10, 11) and r.sections[0][-1] == (0, -10, 11)
+    assert r.deck[0] == r.deck[-1]
+
+
+def test_format_stability():
+    H = naval.hydrostatics(BARGE, 10, 2)
+    assert short_result(naval.stability(H, 6)) == "GM = 2.1667 m, estable …"
+    text = format_result(naval.stability(H, 6, 20))
+    assert "GZ = " in text and "Aviso" in text

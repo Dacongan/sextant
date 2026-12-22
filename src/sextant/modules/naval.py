@@ -7,10 +7,12 @@ Convenios:
 - x se mide en metros desde la perpendicular de popa; la primera cuaderna está en x0.
 - z se mide en metros desde la quilla; la primera flotación está en z0.
 - La maestra es el centro de las cuadernas; las distancias a la maestra son + hacia proa.
+- y es positiva a babor; la escora es positiva a estribor.
 - Las semimangas y las áreas son números en metros (m, m²). Los pasos h, x0, z0 aceptan
   también cantidades Pint de longitud. Los resultados salen como cantidades Pint.
 """
 
+from math import cos, radians, sin
 from types import SimpleNamespace
 
 from sextant.modules import calculus
@@ -24,6 +26,10 @@ RULES = {
     "simpson38": calculus.simpson38, "3/8": calculus.simpson38,
     "trapecios": calculus.trapezoid, "trapezoid": calculus.trapezoid,
 }
+
+SMALL_HEEL = 10   # grados: hasta aquí vale la estabilidad inicial, GZ = GM·sen φ
+NEED_HYDROSTATICS = "Primero calcula H = hidrostaticas(...) y pásale H a estabilidad"
+BAD_HEEL = "La escora debe estar entre −90° y 90°"
 
 
 # --- Datos de entrada ---
@@ -191,3 +197,84 @@ def hydrostatics(offsets: "list[list[float]]", hx: float, hz: float, x0: float =
         bmt=bmt, bml=bml, kmt=waterlines.kb + bmt, kml=waterlines.kb + bml,
         tpc=(density * plane.area * Q_(1, "cm")).to("t") / Q_(1, "cm"),
     )
+
+
+# --- Estabilidad inicial ---
+
+def stability(H: SimpleNamespace, kg: float, heel: float = 0) -> SimpleNamespace:
+    """Estabilidad inicial con el KG: GM, brazo GZ y momento adrizante para una escora en grados"""
+    if getattr(H, "naval", None) != "hidrostaticas":
+        raise ValueError(NEED_HYDROSTATICS)
+    kg = Q_(_metres(kg, "KG"), "m")
+    angle = quantity(heel, "degree").to("degree").magnitude
+    if abs(angle) >= 90:
+        raise ValueError(BAD_HEEL)
+    gm = Q_(_clean((H.kmt - kg).magnitude, H.kmt.magnitude), "m")
+    gz = gm * sin(radians(angle))
+    state = "indiferente" if gm.magnitude == 0 else "estable" if gm.magnitude > 0 else "inestable"
+    return SimpleNamespace(
+        naval="estabilidad", state=state, kg=kg, kb=H.kb, bmt=H.bmt, kmt=H.kmt,
+        gm=gm, gml=H.kml - kg, heel=Q_(angle, "degree"), gz=gz,
+        displacement=H.displacement, moment=H.displacement * gz,   # en t·m
+        small=abs(angle) <= SMALL_HEEL,
+    )
+
+
+# --- Geometría para dibujar el barco: puntos (x, y, z) en metros ---
+
+def heeled(point: tuple, draft: float, heel: float) -> tuple:
+    """Punto del barco → su sitio con el barco escorado (gira alrededor del eje de la flotación)."""
+    x, y, z = point
+    a = radians(heel)
+    return (x, y * cos(a) - (z - draft) * sin(a),
+            draft + y * sin(a) + (z - draft) * cos(a))
+
+
+def hull(offsets: "list[list[float]]", hx: float, hz: float, x0: float = 0, z0: float = 0,
+         freeboard: float = 0) -> SimpleNamespace:
+    """Líneas del casco adrizado: cuadernas, flotaciones y cubierta.
+
+    La cartilla llega hasta la flotación. El francobordo la prolonga con costados
+    verticales solo para el dibujo: no entra en ningún cálculo.
+    """
+    rows = _offsets(offsets)
+    hx, hz = _metres(hx, "hx"), _metres(hz, "hz")
+    x0, z0 = _metres(x0, "x0"), _metres(z0, "z0")
+    xs = [x0 + i * hx for i in range(len(rows))]
+    zs = [z0 + j * hz for j in range(len(rows[0]))]
+    draft = zs[-1]
+    top = draft + _metres(freeboard, "Francobordo")
+
+    sections = []
+    for x, row in zip(xs, rows):
+        side = [(x, y, z) for y, z in zip(row, zs)] + [(x, row[-1], top)]
+        starboard = [(x, -y, z) for _, y, z in side]
+        sections.append(side[::-1] + starboard)   # de la cubierta de babor a la de estribor
+
+    def outline(j: int, z: float) -> list:
+        """Contorno cerrado de una flotación, a la altura z."""
+        port = [(x, row[j], z) for x, row in zip(xs, rows)]
+        loop = port + [(x, -y, z) for x, y, _ in reversed(port)]
+        return loop + loop[:1]
+
+    return SimpleNamespace(
+        sections=sections, waterlines=[outline(j, z) for j, z in enumerate(zs)],
+        deck=outline(-1, top), xs=xs, zs=zs, offsets=rows, draft=draft, top=top,
+        length=xs[-1] - xs[0], beam=2 * max(max(row) for row in rows),
+    )
+
+
+def marks(H: SimpleNamespace, E: SimpleNamespace) -> dict:
+    """Puntos K, B, G, M, F y Z con la escora de E, en ejes fijos (el mar, horizontal).
+
+    G va en la vertical de B: el barco está sin trimado. Con ángulos pequeños M no se
+    mueve en el barco, y B queda siempre en su vertical, a la distancia BM.
+    """
+    draft, heel = H.draft.magnitude, E.heel.magnitude
+    x = H.lcb.magnitude
+    K = heeled((x, 0, 0), draft, heel)
+    G = heeled((x, 0, E.kg.magnitude), draft, heel)
+    M = heeled((x, 0, E.kmt.magnitude), draft, heel)
+    B = (x, M[1], M[2] - E.bmt.magnitude)
+    return {"K": K, "B": B, "G": G, "M": M, "F": (H.xf.magnitude, 0, draft),
+            "Z": (x, B[1], G[2])}   # GZ es horizontal: de G a la vertical de B
