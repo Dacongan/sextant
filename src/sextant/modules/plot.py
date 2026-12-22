@@ -218,7 +218,7 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         from matplotlib.figure import Figure
     except ImportError:
         raise ValueError("Para exportar hace falta matplotlib y no está instalado. Reinstala "
-                         "Sextant con: pipx install -e --force ~/Developer/Projects/sextant") from None
+                         "Sextant con: pipx install --force sextant-eng") from None
 
     figure = Figure(figsize=(6.4, 4.8), facecolor="white")
     if p.dim == 2:
