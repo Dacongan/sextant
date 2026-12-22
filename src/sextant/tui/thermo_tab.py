@@ -221,6 +221,9 @@ class ThermoTab(Horizontal):
 
     def show(self, entry: dict) -> None:
         """Muestra un estado del historial en la tabla y en el diagrama (de su fluido)."""
+        if self.fluid_timer is not None:   # si no, el diagrama volvería al fluido de la casilla
+            self.fluid_timer.stop()
+            self.fluid_timer = None
         self.current = entry
         self.fluid = entry["fluid"]
         result = entry["result"]
