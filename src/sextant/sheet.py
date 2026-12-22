@@ -37,7 +37,7 @@ from sextant.sweep import is_sweep, parse_sweep, run_sweep
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
 
 # «phi [deg]»: un nombre con su unidad y nada más.
-NAME_WITH_UNIT = re.compile(r"^\s*[A-Za-z_]\w*\s*\[[^\[\]]+\]\s*$")
+NAME_WITH_UNIT = re.compile(r"^\s*([A-Za-z_]\w*)\s*\[([^\[\]]+)\]\s*$")
 
 # Funciones que devuelven un ángulo en radianes.
 ARC_FUNCTIONS = {"asin", "acos", "atan", "atan2"}
@@ -206,6 +206,27 @@ def replace_units(code: str, whole: bool = True) -> str:
         begin = _operand_start(code, start)
         code = f"{code[:begin]}{_unit_call(code[begin:start].strip(), unit)}{code[end:]}"
     return code
+
+
+def unit_to_right(code: str, session: dict) -> str:
+    """'phi [deg] = 30' → 'phi = 30 [deg]': la unidad del nombre es la del valor.
+
+    La línea queda igual si a la derecha hay incógnitas (W [kJ] = P*V sin P):
+    entonces es una ecuación y hay que despejar.
+    """
+    sides = split_equation(code)
+    match = NAME_WITH_UNIT.match(sides[0]) if sides else None
+    if match is None or not is_unit(match[2]):
+        return code
+    right = sides[1].strip()
+    try:
+        if unknowns(replace_units(right, whole=False), session):
+            return code
+    except ValueError:
+        return code   # error de sintaxis: lo dirá el evaluador
+    if "[" in right and _operand_start(right, len(right)) > 0:
+        right = f"({right})"   # P [bar] = 200 [kPa] → P = (200 [kPa]) [bar]
+    return f"{match[1]} = {right} [{match[2]}]"
 
 
 # --- Dependencias ---
@@ -411,9 +432,10 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
             results.append(LineResult(code, comment, None, error=error, kind=kind))
             continue
 
-        sides = equation_sides(code, session)
+        line_code = unit_to_right(code, session)
+        sides = equation_sides(line_code, session)
         if sides is None:
-            python = replace_units(code)
+            python = replace_units(line_code)
             target, used = line_names(python)
         else:
             python = " = ".join(sides)
@@ -489,7 +511,7 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
         code, comment = split_comment(line)
         if isinstance(found, Exception):
             raise line_error(number, str(found) or type(found).__name__)
-        sides = split_equation(code) if code and found is None else None
+        sides = split_equation(unit_to_right(code, {})) if code and found is None else None
         if sides is not None:
             # «W = m*(h1 - h2) [kW]»: la unidad del final es de todo el lado derecho.
             whole = re.fullmatch(r"[A-Za-z_]\w*", sides[0]) is not None
