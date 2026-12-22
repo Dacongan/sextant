@@ -77,7 +77,8 @@ Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una com
 
 - `[1 -2]` son dos elementos y `[1 - 2]` uno, como en MATLAB. Un corchete solo con comas (`[1, 2, 3]`) sigue siendo una lista.
 - La unidad va detrás de la matriz y es la misma para todos los elementos: `F = [10; 20] [kN]` o `F [kN] = [10; 20]`. Con `K = [2 1; 1 3] [kN/m]`, `K**-1*F` sale en m, `F [N]` cambia de unidad y `F[0]` es 10 kN. Detrás de una lista (`[1, 2] [m]`), la unidad se pone a cada elemento.
-- `gauss`, `det`, `inv` y `autovalores` trabajan solo con los números: su resultado sale sin unidad. `linear` no admite matrices con unidad.
+- Con `F = [10; 20] [kN]` y esa `K`, `linear(K, F)` y `gauss(K, F)` dan x en m, `inv(K)` sale en m/kN, `det(K)` en kN²/m² y `autovalores(K)` en kN/m. Los pasos de `gauss` van solo con los números; debajo de la matriz se dice en qué unidad está cada cosa.
+- Usa `inv(K)` y `det(K)`: `K.inv()` y `K.det()` pierden la unidad. Las matrices de temperaturas van en K, no en °C.
 - Si el sistema es indeterminado, `gauss` da la solución general con parámetros t₁, t₂…; si es incompatible, lo dice.
 
 ## Cálculo

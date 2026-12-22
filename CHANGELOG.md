@@ -14,6 +14,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Unidades de ingeniería: `CV`, `PS`, `TR`, `frig/h`, `tep`, `MMBtu`, `cfm`, `gpm`, `lpm`, `mca`, `mmca`, `kp/cm2`, `psia`, `bara`, `lbm`, `lbmol`, `Nm`, `nudos`, `RPM`, `galUK`, `ppb`, `clo`, `met`… La lista está en la página «Unidades» de la documentación.
 - Los exponentes se pueden escribir pegados (`m3/h`, `N/mm2`) y el guion multiplica como en EES (`kJ/kg-K`).
 - Matrices con unidad en la Hoja, una para toda la matriz: `F = [10; 20] [kN]` o `F [kN] = [10; 20]`. Se pueden sumar, multiplicar (`K*u`, `K**-1*F`), cambiar de unidad (`F [N]`) y leer por elementos (`F[0]`). Detrás de una lista, la unidad se pone a cada elemento: `linear(A, b) [mm]`.
+- `linear`, `gauss`, `inv`, `det` y `autovalores` tienen en cuenta la unidad de la matriz: con K en kN/m y F en kN, `linear(K, F)` da x en m.
 - Las presiones manométricas (`barg`, `psig`) dan un error que explica que hay que escribir la absoluta.
 
 ### Cambiado
