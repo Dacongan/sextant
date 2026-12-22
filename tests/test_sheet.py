@@ -577,3 +577,57 @@ def test_arc_in_degrees_in_a_system(line):
     assert f"{session['phi'].units}" == "degree"
     assert session["phi"].magnitude == pytest.approx(53.1301, abs=1e-4)
     assert session["S"].to("kW").magnitude == pytest.approx(5)
+
+
+# --- La unidad detrás del nombre: phi [deg] = 30 ---
+
+@pytest.mark.parametrize("text, name, magnitude, unit", [
+    ("phi [deg] = 30", "phi", 30, "degree"),
+    ("phi [deg] = 2*15", "phi", 30, "degree"),
+    ("phi [deg] = pi/6", "phi", 0.523599, "degree"),   # como phi = pi/6 [deg]
+    ("phi [deg] = pi/6 [rad]", "phi", 30, "degree"),
+    ("phi [deg] = atan(1)", "phi", 45, "degree"),
+    ("phi [deg] = atan(4 [kW]/(3 [kW]))", "phi", 53.1301, "degree"),
+    ("a = 30\nphi [deg] = a", "phi", 30, "degree"),
+    ("P [bar] = 10", "P", 10, "bar"),
+    ("P [bar] = 200 [kPa]", "P", 2, "bar"),
+    ("P [bar] = 200 [kPa] + 1 [bar]", "P", 3, "bar"),
+    ("T [C] = 25", "T", 25, "degree_Celsius"),
+    ("T [C] = 300 [K]", "T", 26.85, "degree_Celsius"),
+    ("eta [%] = 30", "eta", 30, "percent"),
+    ("a = 0.3\neta [%] = a", "eta", 30, "percent"),
+    ("h [%] = aire(T=25 [C], HR=50).HR", "h", 50, "percent"),
+    ("W = 30 [kJ]\nP = 5 [bar]\nV [L] = W/P", "V", 60, "liter"),
+])
+def test_unit_after_the_name(text, name, magnitude, unit):
+    """En vivo y con Ctrl+R da lo mismo que con la unidad al final de la línea."""
+    results, live = evaluate_sheet(text)
+    assert results[-1].error is None
+    _, solved_session, _ = solve_sheet(text)
+    for session in (live, solved_session):
+        assert f"{session[name].units}" == unit
+        assert session[name].magnitude == pytest.approx(magnitude, rel=1e-5)
+
+
+def test_unit_after_the_name_has_no_false_residual():
+    _, _, report = solve_sheet("phi [deg] = 30")
+    assert all(residual < 1e-9 for _, residual in report.residuals)
+
+
+def test_unit_after_the_name_with_an_unknown_is_an_equation():
+    text = "W = 30 [kJ]\nV = 2 [m^3]\nW [kJ] = P*V"
+    results, live = evaluate_sheet(text)
+    assert results[-1].target == "P"
+    _, solved_session, _ = solve_sheet(text)
+    for session in (live, solved_session):
+        assert session["P"].to("kPa").magnitude == pytest.approx(15)
+
+
+def test_unit_after_the_name_can_reassign():
+    _, session = evaluate_sheet("P = 5 [bar]\nP [bar] = 3")
+    assert session["P"].to("bar").magnitude == pytest.approx(3)
+
+
+def test_unit_after_the_name_that_does_not_fit():
+    results, _ = evaluate_sheet("W = 2 [kW]\nV [L] = W")
+    assert results[-1].error == "No se puede pasar kW a L"

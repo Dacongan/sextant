@@ -25,8 +25,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Estas unidades significaban otra cosa y ahora son las de ingeniería: `[cfm]` (era centifermi), `[mca]` (microaño), `[PS]` (petasiemens), `[TR]` y `[R]` (constante de los gases), `[fg]` (femtogramo; ahora, frigoría) y `[bbl]` (barril de 119 L; ahora, el de petróleo, de 159 L).
 - `[kJ/kg/K]` es ahora kJ/(kg·K); antes, la segunda barra multiplicaba. `[W/mK]` es W/(m·K), no vatios por milikelvin.
 - Una cuenta sin unidad con `[%]` (o `[ppm]`) se pasa ahora a esa unidad: `sqrt(0.0625) [%]` da 25 % y `e4.x [%]`, 88.7 %. Antes se le pegaba el símbolo sin convertir (0.25 %). Un número escrito no cambia: `50 [%]` es 50 %. Si en una hoja habías puesto `x*100 [%]` para compensarlo, quita el `*100`.
+- `nombre [unidad] = valor` significa ahora lo mismo que `nombre = valor [unidad]`. Cambian tres casos: `phi [deg] = pi/6` da 0.52° al escribir (antes, 30°; para eso, `pi/6 [rad]`), `eta [%] = 0.3` es 0.3 % (antes, 30 %) y `P [bar] = 3` cambia el valor de una `P` que ya existía (antes, un error).
 
 ### Corregido
+- En la Hoja, `phi [deg] = 30` daba 1718.87° al escribir; `P [bar] = 10` y `T [C] = 25`, un error de unidades; y `eta [%] = 30`, 3000 %. Ahora dan 30°, 10 bar, 25 °C y 30 %, igual que con `Ctrl+R`.
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
 - En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
 - En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
