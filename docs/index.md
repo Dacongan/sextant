@@ -41,7 +41,7 @@ Y `sextant`, sin nada más, abre la interfaz completa.
 
 | | Interfaz (TUI) | Línea de comandos (CLI) |
 |---|---|---|
-| **Cómo** | `sextant` | `sextant calc "…"`, `solve`, `plot`, `thermo`, `table`, `psychro` |
+| **Cómo** | `sextant` | `sextant calc "…"`, `solve`, `plot`, `thermo`, `table`, `psychro`, `units` |
 | **Para qué** | sesiones de trabajo: historial, variables, diagramas | una respuesta al momento, o copiarla en un informe |
 | **Arranque** | la interfaz sale al instante; SymPy y CoolProp se cargan detrás | `sextant calc "2+2"` responde en menos de 1 s |
 

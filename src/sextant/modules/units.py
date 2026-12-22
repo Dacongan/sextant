@@ -183,13 +183,13 @@ def convert(unit_from: str, unit_to: str) -> "pint.Quantity":
     unidad de partida y quede la pedida.
     """
     ureg = registry()
+    scales = [TEMPERATURE_SCALES.get(unit.strip()) for unit in (unit_from, unit_to)]
+    if all(scales) and ("degC" in scales or "degF" in scales):
+        raise ValueError("Las temperaturas en °C o °F no se convierten multiplicando: "
+                         f"usa converttemp('{unit_from}', '{unit_to}', T)")
     source, target = parse_unit(unit_from), parse_unit(unit_to)
     if source.dimensionality != target.dimensionality:
         raise ValueError(f"No se puede pasar {unit_from} a {unit_to}: miden cosas distintas")
-    if not (ureg.Quantity(1, source)._is_multiplicative
-            and ureg.Quantity(1, target)._is_multiplicative):
-        raise ValueError("Las temperaturas en °C o °F no se convierten multiplicando: "
-                         f"usa converttemp('{unit_from}', '{unit_to}', T)")
     return ureg.Quantity(ureg.Quantity(1, source).to(target).magnitude, target / source)
 
 

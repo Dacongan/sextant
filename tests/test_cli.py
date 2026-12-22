@@ -200,3 +200,15 @@ def test_solve_command_newer_format(tmp_path):
     assert result.exit_code == 0
     assert "Aviso:" in result.output and "usa el formato 2" in result.output
     assert "2" in result.output
+
+
+def test_units_command():
+    result = runner.invoke(app, ["units", "250 MPa", "ksi"])
+    assert result.exit_code == 0 and "36.259 ksi" in result.output
+    result = runner.invoke(app, ["unidades", "-40 C", "F"])
+    assert result.exit_code == 0 and "-40 °F" in result.output
+
+
+def test_units_command_errors():
+    result = runner.invoke(app, ["units", "250 MPa", "m"])
+    assert result.exit_code == 1 and "No se puede pasar" in result.output

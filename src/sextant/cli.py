@@ -31,6 +31,7 @@ app = typer.Typer(
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
+        '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
         '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
         "  sextant --theme ansi-dark       otro tema solo esta vez (el de Ctrl+P se guarda)\n\n"
         f"{SIGNATURE}"
@@ -378,3 +379,31 @@ PSYCHRO_EXAMPLES = (
 )
 app.command("psychro", context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
 app.command("psicro", hidden=True, context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
+
+
+def units(
+    value: str = typer.Argument(..., help="Número con su unidad, entre comillas: \"250 MPa\"."),
+    unit: str = typer.Argument(..., help="Unidad a la que se pasa: ksi."),
+) -> None:
+    """Cambia un valor de unidad."""
+    from sextant.format import format_result
+    from sextant.modules.units import change_unit
+
+    try:
+        result = change_unit(value, unit)
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(result), markup=False)
+
+
+UNITS_EXAMPLES = (
+    "Ejemplos:\n\n"
+    '  sextant units "250 MPa" ksi          36.259 ksi\n\n'
+    '  sextant units "1200 cfm" m3/h        caudal\n\n'
+    '  sextant units "1 Btu/lb-R" kJ/kg-K   el guion multiplica, como en EES\n\n'
+    "  sextant units 25C F                  C y F son grados si las dos son temperaturas\n\n"
+    '  sextant unidades "3 TR" kW           lo mismo (alias: unidades)'
+)
+app.command("units", context_settings=NEGATIVE_VALUES, epilog=UNITS_EXAMPLES)(units)
+app.command("unidades", hidden=True, context_settings=NEGATIVE_VALUES, epilog=UNITS_EXAMPLES)(units)

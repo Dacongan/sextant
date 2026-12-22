@@ -2,6 +2,10 @@
 
 Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja (o en `sextant calc "…"`). Aquí van por categorías, las mismas del menú `Ctrl+F`, que las escribe por ti.
 
+## Unidades
+
+`convert('kJ/kg', 'Btu/lb')` da el factor para multiplicar, como en EES, y `converttemp('C', 'F', 25)` pasa temperaturas. Ejemplos y lista de unidades en [Unidades](unidades.md#cambiar-de-unidad).
+
 ## Termodinámica
 
 `estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pestaña Termo.

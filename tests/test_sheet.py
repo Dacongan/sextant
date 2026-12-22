@@ -502,3 +502,25 @@ def test_solution_and_blocks_show_pretty_names():
     results, session, report = solve_sheet("Q_dot_in = 2 [kW]\nm_dot*4 [kJ/kg] = Q_dot_in")
     assert ("Q_dot_in", "2 kW") in solution_rows(report)   # el nombre crudo: lo pinta quien lo muestra
     assert any("ṁ" in row for row in block_rows(report))
+
+
+# --- convert, converttemp y unidades de ingeniería en la Hoja ---
+
+def test_convert_multiplies_in_the_sheet():
+    results, session = evaluate_sheet("h = 2326 [kJ/kg]\nq = h*convert('kJ/kg', 'Btu/lb')\n"
+                                      "T = converttemp('C', 'F', 25)\n", {})[:2]
+    assert not [r.error for r in results if r.error]
+    assert f"{session['q'].units:~P}" == "Btu/lb"
+    assert abs(session["q"].magnitude - 1000) < 0.001   # Pint usa la Btu ISO, no la IT
+    assert round(session["T"].magnitude, 6) == 77
+
+
+def test_plain_exponents_and_ees_dash_in_brackets():
+    results, session = evaluate_sheet("V = 3600 [m3/h]\ncp = 4.18 [kJ/kg-K]\n", {})[:2]
+    assert not [r.error for r in results if r.error]
+    assert round(session["V"].to("m^3/s").magnitude, 9) == 1
+
+
+def test_gauge_pressure_error_in_the_sheet():
+    results = evaluate_sheet("P = 3 [barg]\n", {})[0]
+    assert "manométrica" in results[0].error
