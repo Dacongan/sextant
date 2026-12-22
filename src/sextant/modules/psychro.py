@@ -39,6 +39,7 @@ ATMOSPHERE = "101.325 kPa"
 
 def _ha():
     """HAPropsSI de CoolProp, importado la primera vez que hace falta."""
+    import CoolProp  # noqa: F401  (primero el paquete: ver thermo._cp)
     from CoolProp.HumidAirProp import HAPropsSI
 
     return HAPropsSI

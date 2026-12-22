@@ -105,6 +105,8 @@ PHASES = {
 
 def _cp():
     """Módulo de CoolProp, importado la primera vez que hace falta."""
+    # Primero el paquete: si dos hilos importan a la vez dos submódulos suyos, se bloquean.
+    import CoolProp  # noqa: F401
     import CoolProp.CoolProp as CP
 
     return CP

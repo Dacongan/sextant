@@ -32,6 +32,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `nombre [unidad] = valor` significa ahora lo mismo que `nombre = valor [unidad]`. Cambian tres casos: `phi [deg] = pi/6` da 0.52° al escribir (antes, 30°; para eso, `pi/6 [rad]`), `eta [%] = 0.3` es 0.3 % (antes, 30 %) y `P [bar] = 3` cambia el valor de una `P` que ya existía (antes, un error).
 
 ### Corregido
+- La app podía cerrarse con un error al arrancar si dos partes cargaban CoolProp en el mismo instante.
 - En la Hoja, `phi [deg] = 30` daba 1718.87° al escribir; `P [bar] = 10` y `T [C] = 25`, un error de unidades; y `eta [%] = 30`, 3000 %. Ahora dan 30°, 10 bar, 25 °C y 30 %, igual que con `Ctrl+R`.
 - Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
 - En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
