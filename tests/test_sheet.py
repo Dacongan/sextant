@@ -60,6 +60,8 @@ def test_unit_after_a_call_with_text():
     ("x = 1e-3 [m]", "x = unidad(1e-3, 'm')"),
     ("W = m*(h1 - h2) [kJ]", "W = unidad(m*(h1 - h2), 'kJ')"),
     ("P1 [kPa]", "unidad(P1, 'kPa')"),
+    ("F = [1; 2] [kN]", "F = unidad([1; 2], 'kN')"),
+    ("A[0, 1] [kN] * 2 [m]", "unidad(A[0, 1], 'kN') * unidad(2, 'm')"),
     ("F = 10 [kN] * 2 [m]", "F = unidad(10, 'kN') * unidad(2, 'm')"),
     ("h = agua(P=10, T=300).h [kJ/kg]", "h = unidad(agua(P=10, T=300).h, 'kJ/kg')"),
 ])
@@ -356,7 +358,55 @@ def test_sheet_matrices():
 
 def test_sheet_matrix_with_units_is_an_error():
     *_, error = values("L = 2 [m]\nB = [L 1]")
-    assert "no admiten unidades" in error
+    assert "la unidad va detrás" in error
+
+
+def matrix_with_unit(rows, unit):
+    import sympy as sp
+
+    return registry().Quantity(sp.Matrix(rows), unit)
+
+
+@pytest.mark.parametrize("line, rows, unit", [
+    ("F = [1 2; 3 4] [kN]", [[1, 2], [3, 4]], "kN"),
+    ("F [kN] = [1 2; 3 4]", [[1, 2], [3, 4]], "kN"),
+    ("F [kN] = [1; 2]*2", [[2], [4]], "kN"),
+    ("F = [1 2; 3 4] [kg/s] * 2 [m/s]", [[2, 4], [6, 8]], "kg*m/s**2"),
+    ("F = [20 30] [%]", [[20, 30]], "percent"),        # números escritos: ya están en %
+])
+def test_matrix_with_one_unit(line, rows, unit):
+    value, = values(line)
+    solved_value = solve_sheet(line)[0][0].value   # igual con Ctrl+R
+    expected = matrix_with_unit(rows, unit)
+    assert value.units == solved_value.units == expected.units
+    assert value.magnitude == solved_value.magnitude == expected.magnitude
+
+
+def test_matrix_product_keeps_the_order_with_units():
+    # B*K y K*B son distintos: la unidad no puede cambiar el orden del producto.
+    *_, left, right, u, force = values(
+        "K = [2 1; 1 3] [kN/m]\nB = [0 1; 0 0]\nB*K\nK*B\nK**-1*([1; 2] [kN])\nB*([1; 2] [kN])")
+    assert left == matrix_with_unit([[1, 3], [0, 0]], "kN/m")
+    assert right == matrix_with_unit([[0, 2], [0, 1]], "kN/m")
+    assert u.to("mm").magnitude.evalf(6) == matrix_with_unit([[200], [600]], "mm").magnitude.evalf(6)
+    assert force == matrix_with_unit([[2], [0]], "kN")
+
+
+def test_matrix_elements_and_conversion():
+    element, converted, transposed, error, rows = values(
+        "([1 2; 3 4] [kN])[0, 1]\n[1; 2] [kN] + 500 [N]*[1; 1]\ntranspose([1; 2] [kN])\n"
+        "([1; 2] [kN]) [m]\nG [kN] = [1 2; 3]")
+    assert element == registry().Quantity(2, "kN")
+    assert converted.to("N").magnitude.evalf(6) == matrix_with_unit([[1500], [2500]], "N").magnitude.evalf(6)
+    assert transposed == matrix_with_unit([[1, 2]], "kN")
+    assert error == "No se puede pasar kN a m"
+    assert rows == "Fila 2: 1 elemento, se esperaban 2"
+
+
+def test_unit_after_a_list_goes_to_each_element():
+    x, written = values("linear([[2, 0], [0, 4]], [2, 2]) [mm]\n[20, 30] [%]")
+    assert x == [registry().Quantity(1.0, "mm"), registry().Quantity(0.5, "mm")]
+    assert written == [registry().Quantity(20, "percent"), registry().Quantity(30, "percent")]
 
 
 # --- Valores iniciales, límites y sistemas (v0.7) ---

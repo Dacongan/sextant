@@ -289,7 +289,7 @@ def test_matrix_values():
 def test_matrix_errors():
     with pytest.raises(ValueError, match="Fila 2: 1 elemento, se esperaban 2"):
         calc("[1 2; 3]")
-    with pytest.raises(ValueError, match="no admiten unidades"):
+    with pytest.raises(ValueError, match="la unidad va detrás"):
         calc("[unidad(2, 'm') 1]")
 
 

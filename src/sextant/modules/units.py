@@ -86,7 +86,14 @@ def _new_registry() -> "pint.UnitRegistry":
     ureg = pint.UnitRegistry(autoconvert_offset_to_baseunit=True)
     for definition in NEW_UNITS:
         ureg.define(definition)
+    ureg.Quantity.__rmul__ = _left_product
+    ureg.Quantity._op_priority = 20   # en A*F, SymPy le cede la cuenta a la cantidad
     return ureg
+
+
+def _left_product(q: "pint.Quantity", left) -> "pint.Quantity":
+    """left*q sin cambiar el orden: Pint calcula q*left, y con matrices no es lo mismo."""
+    return type(q)(left, "dimensionless") * q if hasattr(left, "shape") else q * left
 
 
 def Q_(value: float, unit: str) -> "pint.Quantity":
@@ -182,17 +189,23 @@ def is_angle(unit: str) -> bool:
         return False
 
 
-def with_unit(value, unit: str) -> "pint.Quantity":
+def with_unit(value, unit: str, written: bool = False) -> "pint.Quantity":
     """unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte
 
+    Una matriz lleva una sola unidad para todos sus elementos; en una lista, la
+    lleva cada elemento.
+
     Con %, ppm…, un número calculado se convierte (0.25 → 25 %) y uno escrito tal
-    cual, que la Hoja pasa como texto, ya está en esa unidad ('50' → 50 %).
+    cual, que la Hoja pasa como texto, ya está en esa unidad ('50' → 50 %). Con
+    una matriz o una lista de números escritos, la Hoja pasa written=True.
     """
+    if isinstance(value, (list, tuple)):
+        return [with_unit(v, unit, written) for v in value]
     target = parse_unit(unit)
     ureg = registry()
     if isinstance(value, str):
         return ureg.Quantity(float(value), target)
-    if not isinstance(value, ureg.Quantity) and is_fraction(unit):
+    if not isinstance(value, ureg.Quantity) and is_fraction(unit) and not written:
         return ureg.Quantity(value, "dimensionless").to(target)
     if isinstance(value, ureg.Quantity):
         try:
