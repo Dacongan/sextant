@@ -151,6 +151,10 @@ OPERATORS = set("+-*/%=<>!")
 PYTHON_LIST = re.compile(r"\b(for|lambda|if)\b")
 
 
+MATRIX_UNITS = ("Los elementos de una matriz van sin unidad: la unidad va detrás "
+                "y es la misma para todos, [1 2; 3 4] [kN]")
+
+
 def _split_top(text: str, separator: str) -> list[str]:
     """Parte el texto por `separator` fuera de paréntesis, corchetes y comillas."""
     parts, depth, quote, start = [], 0, None, 0
@@ -228,7 +232,7 @@ def matrix(rows: list[list]):
     import sympy as sp
 
     if any(is_quantity(v) for row in rows for v in row):
-        raise ValueError("Las matrices no admiten unidades: escribe solo los números")
+        raise ValueError(MATRIX_UNITS)
     return sp.Matrix(rows)
 
 
@@ -333,9 +337,10 @@ def _symbolic_namespace() -> dict:
                  "atan", "atan2", "sinh", "cosh", "tanh",
                  "solve", "nsolve", "diff", "integrate", "limit", "series",
                  "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
-                 "Rational", "N", "transpose"]:
+                 "Rational", "N"]:
         namespace[name] = getattr(sp, name)
     namespace["matrix"] = matrix
+    namespace["transpose"] = lambda A: A.T   # la de SymPy no admite matrices con unidad
     namespace["degrees"] = lambda a: a * 180 / sp.pi
     namespace["radians"] = lambda a: a * sp.pi / 180
     namespace["log10"] = lambda a: sp.log(a, 10)

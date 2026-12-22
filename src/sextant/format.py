@@ -170,10 +170,27 @@ def electric(q):
     return q.to(PREFIXES[power] + target)
 
 
+def is_matrix(value) -> bool:
+    """True si es una matriz de SymPy."""
+    return is_sympy(value) and hasattr(value, "shape")
+
+
+def _matrix_text(matrix, unit: str) -> str:
+    """La matriz con la unidad a la derecha, en la fila del centro."""
+    blocks = []
+    for block in _sympy(matrix).split("\n≈\n"):   # la exacta y, si hace falta, la decimal
+        lines = block.splitlines()
+        lines[len(lines) // 2] += f" {unit}"
+        blocks.append("\n".join(lines).rstrip())
+    return "\n≈\n".join(blocks)
+
+
 def quantity_text(q) -> str:
     """Cantidad con su unidad de clase: 3051.6 kJ/kg"""
     q = electric(q)
     magnitude = q.magnitude
+    if is_matrix(magnitude):
+        return _matrix_text(magnitude, unit_label(q.units))
     if isinstance(magnitude, complex):
         text = _complex(magnitude)
         text = f"({text})" if "∠" in text else text   # sin parte imaginaria, sin paréntesis
@@ -261,6 +278,8 @@ def format_result(value) -> str:
         return ""
     if type(value).__module__ == "numpy" and hasattr(value, "tolist"):
         value = value.tolist()
+    if is_quantity(value) and getattr(value.magnitude, "ndim", 0):
+        value = list(value)   # [1, 2]*(3 [m]): Pint lo guarda como un array de NumPy
     if is_quantity(value):
         return quantity_text(value)
     if isinstance(value, bool):
@@ -307,6 +326,12 @@ def short_result(value) -> str:
     lines = text.splitlines()
     if len(lines) <= 1:
         return text
+    if is_quantity(value) and is_matrix(value.magnitude):
+        import sympy as sp
+
+        q = electric(value)
+        rows = sp.sstr(_round_floats(q.magnitude).tolist(), full_prec=False)
+        return f"Matrix({rows}) {unit_label(q.units)}".rstrip()
     if is_sympy(value):
         # El pretty print ocupa varias líneas: vale más la aproximación o la forma en texto.
         last = lines[-1]

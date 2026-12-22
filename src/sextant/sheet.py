@@ -9,6 +9,7 @@ Sintaxis de una línea:
 - Comentarios entre comillas dobles ("...") o tras //.
 - El texto de los argumentos va entre comillas simples: sat('R134a', T=-10).
 - Matrices al estilo MATLAB: `A = [2 1 -1; -3 -1 2]` (ver evaluator.matrices).
+  Con unidad, una sola para toda la matriz: `F = [10; 20] [kN]`.
 - Una ecuación con una sola incógnita se despeja: `P_1 * V_1 [m^3] = W_12`
   (el corchete pegado a la incógnita es su unidad de salida). Ver solver.py.
 - Sistemas (Ctrl+R, solve_sheet): todas las líneas con «=» son ecuaciones, en
@@ -41,6 +42,9 @@ NAME_WITH_UNIT = re.compile(r"^\s*([A-Za-z_]\w*)\s*\[([^\[\]]+)\]\s*$")
 
 # Funciones que devuelven un ángulo en radianes.
 ARC_FUNCTIONS = {"asin", "acos", "atan", "atan2"}
+
+# Una matriz o una lista con solo números escritos: [20 30; 40 50].
+NUMBERS = re.compile(r"\[[-+\d.eE\s,;]+\]")
 
 # Número con exponente a la izquierda del signo: el «1e» de «1e-3».
 EXPONENT = re.compile(r"\d[eE]$")
@@ -124,22 +128,22 @@ def _unit_bracket(code: str) -> tuple[int, int, str] | None:
         if end == -1 or "[" in code[i + 1:end]:
             continue
         before = code[:i].rstrip()
-        if before and (before[-1].isalnum() or before[-1] in "_.)") \
+        if before and (before[-1].isalnum() or before[-1] in "_.)]") \
                 and is_unit(code[i + 1:end]):
             return i, end + 1, code[i + 1:end].strip()
     return None
 
 
 def _operand_start(code: str, end: int) -> int:
-    """Dónde empieza el valor que acaba en `end`: 10, P1, (a+b), agua(P=10).h..."""
+    """Dónde empieza el valor que acaba en `end`: 10, P1, (a+b), agua(P=10).h, [1; 2]..."""
     i = len(code[:end].rstrip())
     while i > 0:
         char = code[i - 1]
-        if char == ")":
+        if char in ")]":
             depth = 0
             while i > 0:
                 i -= 1
-                depth += {")": 1, "(": -1}.get(code[i], 0)
+                depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(code[i], 0)
                 if depth == 0:
                     break
         elif char.isalnum() or char in "_.":
@@ -171,6 +175,8 @@ def _unit_call(expr: str, unit: str) -> str:
     if is_angle(unit) and _gives_radians(expr):
         expr = f"unidad({expr}, 'rad')"
     if is_fraction(unit):
+        if NUMBERS.fullmatch(expr):
+            return f"unidad({expr}, {unit!r}, written=True)"
         try:
             float(expr.strip("() "))
             expr = repr(expr.strip("() "))
@@ -220,10 +226,10 @@ def unit_to_right(code: str, session: dict) -> str:
         return code
     right = sides[1].strip()
     try:
-        if unknowns(replace_units(right, whole=False), session):
+        if unknowns(matrices(replace_units(right, whole=False)), session):
             return code
     except ValueError:
-        return code   # error de sintaxis: lo dirá el evaluador
+        pass   # error de sintaxis: lo dirá el evaluador
     if "[" in right and _operand_start(right, len(right)) > 0:
         right = f"({right})"   # P [bar] = 200 [kPa] → P = (200 [kPa]) [bar]
     return f"{match[1]} = {right} [{match[2]}]"

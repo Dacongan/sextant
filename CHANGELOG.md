@@ -13,6 +13,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `sextant units "250 MPa" ksi` (alias `unidades`) cambia de unidad desde la terminal.
 - Unidades de ingeniería: `CV`, `PS`, `TR`, `frig/h`, `tep`, `MMBtu`, `cfm`, `gpm`, `lpm`, `mca`, `mmca`, `kp/cm2`, `psia`, `bara`, `lbm`, `lbmol`, `Nm`, `nudos`, `RPM`, `galUK`, `ppb`, `clo`, `met`… La lista está en la página «Unidades» de la documentación.
 - Los exponentes se pueden escribir pegados (`m3/h`, `N/mm2`) y el guion multiplica como en EES (`kJ/kg-K`).
+- Matrices con unidad en la Hoja, una para toda la matriz: `F = [10; 20] [kN]` o `F [kN] = [10; 20]`. Se pueden sumar, multiplicar (`K*u`, `K**-1*F`), cambiar de unidad (`F [N]`) y leer por elementos (`F[0]`). Detrás de una lista, la unidad se pone a cada elemento: `linear(A, b) [mm]`.
 - Las presiones manométricas (`barg`, `psig`) dan un error que explica que hay que escribir la absoluta.
 
 ### Cambiado
@@ -33,6 +34,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
 - En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
 - En la Hoja, `atan(1) [deg]` daba 0.7854° en lugar de 45°. Ahora `asin`, `acos`, `atan` y `atan2` con `[deg]` detrás se pasan a grados, también al resolver sistemas (`phi [deg] = atan(Q/P)`).
+- Una matriz multiplicada por algo con unidad (`A*5 [kN]`) cerraba la app y `sextant solve`. Ahora se muestra con su unidad.
 - `rect` admite el ángulo con unidad: `rect(230 [V], 30 [deg])` daba 230 ∠ 0.52° sin avisar, y ahora 230 ∠ 30°. También vale `[rad]`; con cualquier otra unidad da un error.
 
 ## [0.9.0] - 2026-12-22

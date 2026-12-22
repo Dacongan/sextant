@@ -234,3 +234,16 @@ def test_pretty_name_is_plain_text_with_underscore(name, shown):
 @pytest.mark.parametrize("name", ["x", "x_", "_x", "a__b", "oMega"])
 def test_pretty_name_leaves_what_cannot_be_written(name):
     assert pretty_name(name) == name
+
+
+def test_matrix_with_unit():
+    from sextant.format import short_result
+    from sextant.modules.units import registry
+
+    force = registry().Quantity(sp.Matrix([[1, 2], [3, 4]]), "kN")
+    assert format_result(force) == "⎡1  2⎤\n⎢    ⎥ kN\n⎣3  4⎦"
+    assert short_result(force) == "Matrix([[1, 2], [3, 4]]) kN"
+    assert short_result(force / 4 * 1.0) == "Matrix([[0.25, 0.5], [0.75, 1.0]]) kN"
+    exact = format_result(registry().Quantity(sp.Matrix([sp.Rational(1, 5), 1]), "m"))
+    assert exact.count(" m") == 2 and "≈" in exact   # la exacta y la decimal
+    assert format_result([1, 2] * registry().Quantity(3, "m")) == "[3 m, 6 m]"
