@@ -246,3 +246,74 @@ def test_change_unit(text, unit, expected):
 def test_change_unit_errors(text, unit, message):
     with pytest.raises(ValueError, match=message):
         change_unit(text, unit)
+
+
+# --- Métodos de una matriz con unidad ---
+
+def stiffness():
+    """K = [2 1; 1 3] [kN/m], con determinante 5"""
+    import sympy as sp
+
+    return Q_(sp.Matrix([[2, 1], [1, 3]]), "kN/m")
+
+
+@pytest.mark.parametrize("name, args, unit", [
+    ("inv", (), "m/kN"), ("pinv", (), "m/kN"), ("det", (), "kN^2/m^2"), ("adjugate", (), "kN/m"),
+    ("norm", (), "kN/m"), ("row", (0,), "kN/m"), ("col", (1,), "kN/m"),
+])
+def test_matrix_methods_keep_the_unit(name, args, unit):
+    K = stiffness()
+    result = getattr(K, name)(*args)
+    assert result.units == Q_(1, unit).units
+    assert result.magnitude == getattr(K.magnitude, name)(*args)
+
+
+def test_adjugate_unit_depends_on_the_size():
+    import sympy as sp
+
+    assert Q_(sp.eye(3), "kN/m").adjugate().units == Q_(1, "kN^2/m^2").units
+
+
+def test_conjugate_transpose_keeps_the_unit():
+    import sympy as sp
+
+    Z = Q_(sp.Matrix([[1, sp.I], [0, 2]]), "ohm")
+    assert Z.H.units == Z.units
+    assert Z.H.magnitude == Z.magnitude.H
+
+
+def test_inverse_times_force_is_a_displacement():
+    import sympy as sp
+
+    u = stiffness().inv() * Q_(sp.Matrix([5, 10]), "kN")
+    assert u.units == Q_(1, "m").units
+    assert u.magnitude == sp.Matrix([1, 3])
+
+
+def test_matrix_methods_match_the_functions():
+    from sextant.modules.systems import det, inv
+
+    K = stiffness()
+    assert K.inv().units == inv(K).units and K.inv().magnitude == inv(K).magnitude
+    assert K.det() == det(K)
+
+
+@pytest.mark.parametrize("name", ["inv", "pinv", "det", "adjugate", "norm"])
+def test_matrix_in_celsius_asks_for_kelvin(name):
+    import sympy as sp
+
+    with pytest.raises(ValueError, match="temperaturas en K"):
+        getattr(Q_(sp.Matrix([[20, 10], [10, 30]]), "degC"), name)()
+
+
+def test_row_of_a_matrix_in_celsius():
+    import sympy as sp
+
+    row = Q_(sp.Matrix([[20, 10], [10, 30]]), "degC").row(0)
+    assert row.units == Q_(1, "degC").units and row.magnitude == sp.Matrix([[20, 10]])
+
+
+@pytest.mark.parametrize("name", ["inv", "det", "row", "H"])
+def test_a_number_with_unit_has_no_matrix_methods(name):
+    with pytest.raises(AttributeError):
+        getattr(Q_(5, "bar"), name)()

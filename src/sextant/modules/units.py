@@ -63,6 +63,21 @@ EES_DASH = re.compile(r"(?<=[\w)])-(?=[^\W\d])")
 # Presiones manométricas: pasarlas a bar o psi sin sumar la atmósfera daría un valor falso.
 GAUGE_UNITS = {"barg": "bar", "mbarg": "mbar", "psig": "psi", "kPag": "kPa", "MPag": "MPa"}
 
+# Cálculos con una matriz n×n de SymPy → exponente que lleva la unidad en el resultado.
+# Sin esto, Pint llama al método de la matriz y pierde la unidad sin avisar.
+MATRIX_POWERS = {
+    "inv": lambda n: -1,
+    "pinv": lambda n: -1,
+    "det": lambda n: n,
+    "adjugate": lambda n: n - 1,
+    "norm": lambda n: 1,
+}
+# Métodos que solo sacan una parte de la matriz: la unidad no cambia.
+MATRIX_PARTS = ("row", "col")
+
+OFFSET_MATRIX = ("Una matriz en {} no se puede operar así, porque el resultado dependería del "
+                 "cero de la escala: escribe las temperaturas en K")
+
 # Número al principio del texto (admite coma decimal) y unidad detrás.
 NUMBER_AND_UNIT = re.compile(r"^\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*(.*?)\s*$")
 
@@ -88,12 +103,30 @@ def _new_registry() -> "pint.UnitRegistry":
         ureg.define(definition)
     ureg.Quantity.__rmul__ = _left_product
     ureg.Quantity._op_priority = 20   # en A*F, SymPy le cede la cuenta a la cantidad
+    for name, power in MATRIX_POWERS.items():
+        setattr(ureg.Quantity, name, _matrix_method(name, power))
+    for name in MATRIX_PARTS:
+        setattr(ureg.Quantity, name, _matrix_method(name))
+    ureg.Quantity.H = property(lambda q: type(q)(q.magnitude.H, q.units))
     return ureg
 
 
 def _left_product(q: "pint.Quantity", left) -> "pint.Quantity":
     """left*q sin cambiar el orden: Pint calcula q*left, y con matrices no es lo mismo."""
     return type(q)(left, "dimensionless") * q if hasattr(left, "shape") else q * left
+
+
+def _matrix_method(name: str, power=None):
+    """Método de matriz que calcula con los números y pone la unidad al final (K.inv(), K.det()…)"""
+    def method(q, *args, **kwargs):
+        result = getattr(q.magnitude, name)(*args, **kwargs)
+        if power is None:
+            return type(q)(result, q.units)
+        # 0 °C no es 0 K: con una escala así, el resultado no tiene sentido.
+        if type(q)(0, q.units).to_root_units().magnitude != 0:
+            raise ValueError(OFFSET_MATRIX.format(f"{q.units:~P}"))
+        return type(q)(result, q.units ** power(q.magnitude.rows))
+    return method
 
 
 def Q_(value: float, unit: str) -> "pint.Quantity":
