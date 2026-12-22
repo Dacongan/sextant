@@ -6,6 +6,7 @@ arranque de la interfaz, que importa todos los módulos al abrirse.
 
 import re
 from functools import cache
+from threading import Lock
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -19,9 +20,19 @@ TEMPERATURE_UNITS = {"C": "degC", "ºC": "degC", "F": "degF", "ºF": "degF"}
 NUMBER_AND_UNIT = re.compile(r"^\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*(.*?)\s*$")
 
 
-@cache
+# Las pestañas calculan en hilos. Sin esto, dos hilos que piden el registro a la vez al
+# arrancar crean uno cada uno, y Pint no deja operar con cantidades de registros distintos.
+REGISTRY_LOCK = Lock()
+
+
 def registry() -> "pint.UnitRegistry":
     """Registro de unidades de Pint, compartido por todo Sextant."""
+    with REGISTRY_LOCK:
+        return _new_registry()
+
+
+@cache
+def _new_registry() -> "pint.UnitRegistry":
     import pint
 
     # Permite operar con °C (por ejemplo, cp * ΔT) pasando a kelvin por dentro.
