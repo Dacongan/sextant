@@ -70,9 +70,11 @@ class SheetTab(Vertical):
     SheetTab TextArea { width: 1fr; border: none; padding: 0 1; background: $background; }
     SheetTab TextArea:focus { border: none; }
     SheetTab #sheet-results { width: 45%; max-width: 70; padding: 0 1;
-                              border-left: vkey $secondary; }
+                              border-left: vkey $secondary;
+                              text-wrap: nowrap; text-overflow: ellipsis; }
     SheetTab #sheet-detail { height: 2fr; min-height: 6; border: round $secondary; padding: 0 1; }
-    SheetTab #sheet-status { height: 1; padding: 0 1; color: $secondary; }
+    SheetTab #sheet-status { height: 1; padding: 0 1; color: $secondary;
+                             text-wrap: nowrap; text-overflow: ellipsis; }
     SheetTab Input { display: none; border: round $accent; }
     SheetTab Input.visible { display: block; }
     """
@@ -80,10 +82,10 @@ class SheetTab(Vertical):
     BINDINGS = [
         Binding("ctrl+r", "solve", "▶ Resolver"),
         Binding("f2", "solve", show=False),
+        Binding("ctrl+f", "functions", "Funciones"),
         Binding("ctrl+s", "save", "Guardar"),
         Binding("ctrl+o", "ask('open')", "Abrir"),
         Binding("ctrl+g", "plot", "Gráfica"),
-        Binding("ctrl+f", "functions", "Funciones"),
         Binding("tab", "complete", show=False),
         Binding("escape", "cancel", show=False),
     ]
@@ -273,10 +275,11 @@ class SheetTab(Vertical):
                         style=c["data"])
         else:
             text = Text(style=c["data"])
-            if result.target:
+            value = format_result(result.value)
+            if result.target:   # «P1 = 10 bar»; un resultado de varias líneas va debajo
                 text.append_text(name_text(result.target))
-                text.append(" =\n")
-            text.append(format_result(result.value))
+                text.append(" =\n" if "\n" in value else " = ")
+            text.append(value)
             if is_sweep_table(result.value):
                 names = ", ".join(s.label for s in result.value.plot.series)
                 text.append(f"\n\n{SWEEP_PLOT.format(names)}", style=c["active"])

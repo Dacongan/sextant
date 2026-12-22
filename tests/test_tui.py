@@ -802,11 +802,27 @@ def test_optional_params_placeholder():
     import inspect
 
     from sextant.modules import stats
-    from sextant.tui.module_tab import _placeholder
+    from sextant.tui.module_tab import param_hint
 
     params = inspect.signature(stats.ci_mean).parameters.values()
-    assert [_placeholder(p) for p in params][:3] == [
-        "data  (list, opcional)", "conf  (float)", "sigma  (float, opcional)"]
+    assert [param_hint(p) for p in params][:3] == [
+        "lista de números, opcional", "0.95 por defecto · número", "número, opcional"]
+
+
+def test_every_menu_parameter_has_a_hint_in_spanish():
+    import inspect
+
+    from sextant.menu import catalog
+    from sextant.tui.function_menu import NAME_WIDTH, custom_form
+    from sextant.tui.module_tab import SEVERAL, TYPE_NAMES, VALUE_HINT, param_hint
+
+    known = [*TYPE_NAMES.values(), VALUE_HINT, SEVERAL]
+    for entries in catalog().values():
+        for name, func in entries:
+            assert len(name) < NAME_WIDTH, name   # si no, la lista lo cortaría
+            if custom_form(name) is None:
+                for param in inspect.signature(func).parameters.values():
+                    assert any(text in param_hint(param) for text in known), (name, param)
 
 
 # --- Menú de funciones (Ctrl+F) ---
@@ -1171,3 +1187,111 @@ def test_viewer_log_diagram_can_be_redrawn():
     draw(plotext, thermo.diagram(fluid="agua", diagram="P-v"))
     assert plotext.build() == plotext.build()
     plotext.clear_figure()
+
+
+# --- Tamaños de terminal ---
+
+SIZES = [(60, 20), (80, 24), (120, 35), (200, 55)]
+
+
+def assert_inside(app, *selectors: str) -> None:
+    """Cada zona se ve entera: tiene tamaño y no se sale de la pantalla."""
+    for selector in selectors:
+        region = app.screen.query_one(selector).region
+        assert region.width > 10 and region.height > 2, (selector, region, app.size)
+        assert app.screen.region.contains_region(region), (selector, region, app.size)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_function_menu_fits_the_terminal(size):
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=size) as pilot:
+            await open_menu(pilot, app, "Estadística", "contraste_medias")   # la de más casillas
+            menu = app.screen
+            assert_inside(app, "#menu", "#menu-categories", "#menu-functions")
+            menu.query_one("#menu-functions").focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.focused, Input)
+            assert_inside(app, "#menu", "#menu-form", ".preview-box")   # la vista previa, siempre
+            lists_visible = menu.query_one("#menu-functions").region.width > 0
+            assert lists_visible == (size[0] >= 72)
+            await pilot.press("escape")
+            await pilot.pause()
+            if size[0] < 72:   # estrecho: del formulario se vuelve a la lista
+                assert app.screen is menu and app.focused.id == "menu-functions"
+                await pilot.press("escape")
+                await pilot.pause()
+            assert app.screen is not menu
+
+    run(test)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_fluid_catalog_fits_the_terminal(size):
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=size) as pilot:
+            await started(pilot, app)
+            app.query_one("#fluid", Input).focus()
+            await open_catalog(pilot, app)
+            assert_inside(app, "#catalog", "#catalog-list")
+
+    run(test)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("tab, name, boxes, values", [
+    ("thermo", "ThermoTab", ("#prop1", "#prop2"), ("P=10 bar", "T=300 C")),
+    ("psychro", "PsychroTab", ("#air1", "#air2"), ("T=25", "HR=50")),
+])
+def test_thermo_and_psychro_fit_the_terminal(size, tab, name, boxes, values):
+    async def test():
+        app = SextantApp(tab=tab)
+        async with app.run_test(size=size) as pilot:
+            await ready(pilot, app, name)
+            table, diagram = f"#{tab}-table", f"#{tab}-diagram"
+            assert_inside(app, f"#{tab}-inputs", diagram)
+            for box, value in zip(boxes, values):
+                app.query_one(box, Input).value = value
+            app.query_one(name).calculate()
+            await pilot.pause()
+            assert_inside(app, f"#{tab}-inputs", table)
+            if size[0] >= 116:   # caben los dos
+                assert_inside(app, diagram)
+            else:                # solo uno: al calcular sale la tabla y F3 vuelve al diagrama
+                assert app.query_one(diagram).region.width == 0
+                await pilot.press("f3")
+                await pilot.pause()
+                assert_inside(app, diagram)
+                assert app.query_one(table).region.width == 0
+
+    run(test)
+
+
+def test_long_results_do_not_push_the_lines_below():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(80, 24)) as pilot:
+            app.query_one(TextArea).load_text("e1 = estado('Water', P=10 [bar], T=300 [C])\nb = 2")
+            await settle(pilot, app)
+            strips = app.screen._compositor.render_strips()
+            row = next(line for line in ("".join(s.text for s in strip) for strip in strips)
+                       if "b = 2 " in line)
+            assert row.count("b = 2") == 2   # la línea y, a su lado, su resultado
+
+    run(test)
+
+
+def test_command_palette_is_in_spanish():
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            await pilot.press("ctrl+p")
+            await pilot.pause()
+            assert app.screen.query_one(Input).placeholder == "Buscar un comando…"
+            titles = [command.title for command in app.get_system_commands(app.screen_stack[0])]
+            assert {"Tema", "Teclas", "Captura", "Salir"} <= set(titles)
+
+    run(test)

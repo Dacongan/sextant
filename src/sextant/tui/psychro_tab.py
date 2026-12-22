@@ -19,7 +19,7 @@ from sextant.modules import psychro
 from sextant.modules.plot_format import set_axes
 from sextant.modules.psychro_format import air_rows
 from sextant.sheet import bracket_units
-from sextant.tui.module_tab import Datum, SheetForm
+from sextant.tui.module_tab import Datum, SheetForm, one_panel
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
@@ -56,12 +56,40 @@ class PsychroTab(Horizontal):
     PsychroTab Checkbox { border: none; padding: 0 1 0 0; background: $background; }
     PsychroTab PlotextPlot { height: 1fr; }
     PsychroTab #psychro-title { padding: 0 1; color: $accent; }
-    PsychroTab #psychro-message { padding: 0 1; }
+    PsychroTab #psychro-message { padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
     PsychroTab DataTable { height: 1fr; background: $background; }
     PsychroTab #psychro-process { padding: 0 1; height: auto; }
+    PsychroTab #psychro-inputs Label { width: 100%; }
+    PsychroTab #psychro-inputs Label:first-child { margin-top: 0; }
+    PsychroTab #air1 { margin-bottom: 1; }
+
+    /* Terminal estrecha: datos a la izquierda; diagrama y tabla, uno encima del otro. */
+    .-narrow PsychroTab, .-medium PsychroTab { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
+                                       grid-columns: 32 1fr; }
+    .-narrow PsychroTab { grid-columns: 26 1fr; }
+    .-narrow PsychroTab #psychro-inputs, .-medium PsychroTab #psychro-inputs { row-span: 2; width: 100%; }
+    .-narrow PsychroTab #psychro-diagram, .-medium PsychroTab #psychro-diagram { width: 100%; }
+    .-narrow PsychroTab #psychro-table, .-medium PsychroTab #psychro-table { width: 100%; }
+    /* Y si además es baja, solo uno de los dos: el diagrama o, con F3 o al calcular, la tabla. */
+    .-short.-narrow PsychroTab, .-short.-medium PsychroTab {
+        grid-size: 2 1; grid-rows: 1fr; }
+    .-short.-narrow PsychroTab #psychro-inputs, .-short.-medium PsychroTab #psychro-inputs {
+        row-span: 1; }
+    .-short.-narrow PsychroTab #psychro-table, .-short.-medium PsychroTab #psychro-table {
+        display: none; }
+    .-short.-narrow PsychroTab.-table #psychro-table, .-short.-medium PsychroTab.-table #psychro-table {
+        display: block; }
+    .-short.-narrow PsychroTab.-table #psychro-diagram, .-short.-medium PsychroTab.-table #psychro-diagram {
+        display: none; }
+    .-wide PsychroTab #psychro-table { width: 46; }
     """
 
-    BINDINGS = [Binding("e", "export", "Exportar diagrama")]
+    SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
+
+    BINDINGS = [
+        Binding("e", "export", "Exportar diagrama"),
+        Binding("f3", "swap", "Diagrama/tabla"),
+    ]
 
     def __init__(self) -> None:
         super().__init__()
@@ -73,10 +101,10 @@ class PsychroTab(Horizontal):
     def compose(self) -> ComposeResult:
         with Vertical(id="psychro-inputs"):
             yield Label("Datos: T Twb Tdp HR W h v")
-            yield Input(placeholder="T=25 C", id="air1")
-            yield Input(placeholder="HR=50", id="air2")
+            yield Input(placeholder="T=25 C", id="air1", compact=True)
+            yield Input(placeholder="HR=50", id="air2", compact=True)
             yield Label("P o altitud · vacía: 1 atm")
-            yield Input(placeholder="altitud=1500", id="air-pressure")
+            yield Input(placeholder="altitud=1500", id="air-pressure", compact=True)
             yield Button("Calcular", id="air-calculate")
             yield Label("Historial")
             yield OptionList(id="psychro-history")
@@ -113,6 +141,18 @@ class PsychroTab(Horizontal):
         if self.current is not None and self.same_pressure(self.current["state"]):
             return self.current
         return None
+
+    # --- Terminal pequeña: diagrama o tabla ---
+
+    def check_action(self, action: str, parameters: tuple) -> bool:
+        """F3 solo sale en el pie si no caben los dos a la vez."""
+        return action != "swap" or one_panel(self.screen)
+
+    def action_swap(self) -> None:
+        self.toggle_class("-table")
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self.refresh_bindings)
 
     # --- Entradas ---
 
@@ -165,6 +205,7 @@ class PsychroTab(Horizontal):
 
     def show(self, entry: dict) -> None:
         """Muestra un estado del historial en la tabla y en el diagrama (a su presión)."""
+        self.add_class("-table")   # si solo cabe un panel, el del resultado
         self.current = entry
         state = entry["state"]
         self.pressure_pa = state.P.to("Pa").magnitude
@@ -304,16 +345,17 @@ FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
 class PsychroForm(SheetForm):
     """Formulario de aire(...): propiedad, dos datos y la presión o la altitud."""
 
-    def compose(self) -> ComposeResult:
-        yield Label(FORM_TITLE, classes="title")
+    def heading(self) -> str:
+        return FORM_TITLE
+
+    def fields(self) -> ComposeResult:
         yield Label(FORM_OUTPUT)
-        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output")
+        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output", compact=True)
         yield Label(FORM_DATA)
         yield Datum(FORM_UNITS, "T")
         yield Datum(FORM_UNITS, "HR")
         yield Label(FORM_WHERE)
         yield Datum(FORM_WHERE_UNITS, "P")
-        yield self.preview_box()
 
     def output(self) -> str:
         return str(self.query_one("#form-output", Select).value)
