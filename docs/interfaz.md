@@ -40,6 +40,26 @@ La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estad
 
 Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Sale desde el principio, a 1 atm; para verlo a otra presión sin calcular ningún estado, escribe `altitud=1500` o `P=80 kPa` y pulsa Enter con los datos vacíos. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
 
+## Ingeniería naval
+
+`sextant naval`, o «Ingeniería naval» en `Ctrl+P`, abre una pantalla aparte con el barco en 3D navegando. El casco sale de la cartilla de semimangas de la izquierda (una fila por cuaderna, o el nombre de una matriz de la Hoja), y a la derecha están las hidrostáticas y la estabilidad. Todo se recalcula al escribir. Empieza con un casco de ejemplo, el de Wigley.
+
+En el barco se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentro) y F (centro de flotación). Con escora sale también el brazo GZ, y GM pasa a rojo si el barco es inestable.
+
+| Tecla | Qué hace |
+|---|---|
+| flechas · `+` `-` · `r` | girar, zoom y volver a la vista inicial (`Mayús` + flecha gira de 2° en 2°) |
+| `1`-`5` | barco en 3D, sección con el brazo GZ, caja de cuadernas, flotación y curva de áreas |
+| `g` / `G` | subir / bajar G 0.1 m |
+| `a` / `d` | escorar 1° a babor / a estribor |
+| `m` | mostrar o quitar el mar |
+| `t` | tablas de multiplicadores, productos y sumas |
+| `h` | escribir el cálculo en la Hoja |
+| `Esc` | de una casilla al barco, y del barco a la Hoja |
+
+- El mar, la caseta y el francobordo son solo dibujo. Si el barco es largo, la eslora se dibuja acortada y el título dice cuánto; la manga y las alturas van a la misma escala.
+- GZ = GM·sen φ solo vale para escoras pequeñas: por encima de 10° sale un aviso. El barco se supone sin trimado.
+
 ## Tamaño de la terminal
 
 Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; con 120×36 o más se ve todo a la vez.
