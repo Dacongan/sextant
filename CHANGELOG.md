@@ -6,6 +6,9 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Corregido
+- Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
+
 ## [0.9.0] - 2026-12-22
 
 ### Añadido

@@ -102,3 +102,22 @@ def test_bracket_f_is_farad_and_fahrenheit_needs_degree_sign():
     assert parse_unit("ºF") == registry().degF
     assert parse_unit("°F") == registry().degF
     assert parse_unit("C") == registry().degC
+
+
+def test_threads_share_one_registry():
+    # En un proceso nuevo, porque aquí el registro ya está creado.
+    import subprocess
+    import sys
+
+    code = ("import threading\n"
+            "from sextant.modules.units import registry\n"
+            "gate, found = threading.Barrier(4), []\n"
+            "def ask():\n"
+            "    gate.wait()\n"
+            "    found.append(registry())\n"
+            "threads = [threading.Thread(target=ask) for _ in range(4)]\n"
+            "[t.start() for t in threads]\n"
+            "[t.join() for t in threads]\n"
+            "print(len({id(r) for r in found}))\n")
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert out.stdout.strip() == "1", out.stderr
