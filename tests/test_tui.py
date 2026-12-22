@@ -465,6 +465,7 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
             app.query_one("#prop1", Input).value = "T=0"
             app.query_one("#prop2", Input).value = ""
             tab.calculate()   # otro fluido: no entra en el diagrama del agua
+            await pilot.pause()   # el cambio de la casilla se procesa antes de elegir el estado
             tab.show(tab.history[0])
             app.query_one("ThermoTab DataTable", DataTable).focus()
             await pilot.pause()   # el foco se aplica en diferido: sin esto, la «e» puede llegar antes
@@ -483,6 +484,28 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
             await pilot.press("escape")
             await pilot.pause()
             assert not isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
+def test_thermo_tab_history_state_wins_over_a_pending_fluid_change(monkeypatch):
+    # Un retardo largo: el temporizador sigue en marcha por lento que vaya el equipo.
+    monkeypatch.setattr("sextant.tui.thermo_tab.FLUID_DELAY", 60)
+
+    async def test():
+        app = SextantApp(tab="thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await started(pilot, app)
+            tab = app.query_one("ThermoTab")
+            app.query_one("#prop1", Input).value = "P=10"
+            app.query_one("#prop2", Input).value = "T=300"
+            tab.calculate()
+            app.query_one("#fluid", Input).value = "R134a"
+            await pilot.pause()
+            assert tab.fluid_timer is not None   # la campana del R134a, pendiente
+            tab.show(tab.history[0])
+            assert tab.fluid_timer is None       # ya no puede quitar el estado del agua
+            assert tab.fluid == "agua" and tab.shown_entry() is tab.history[0]
 
     run(test)
 
@@ -765,18 +788,27 @@ async def open_menu(pilot, app, category: str, function: str):
     """Ctrl+F y elige la categoría y la función; devuelve el formulario."""
     from textual.widgets import OptionList
 
-    from sextant.tui.function_menu import FunctionMenu
+    from sextant.tui.function_menu import FunctionMenu, custom_form
 
     await pilot.press("ctrl+f")
     await pilot.pause()
     menu = app.screen
+    custom = custom_form(function)   # estado y aire tienen formulario a medida
     assert isinstance(menu, FunctionMenu)
     menu.query_one("#menu-categories", OptionList).highlighted = menu.categories.index(category)
     await pilot.pause()
     names = [name for name, _ in menu.entries]
     menu.query_one("#menu-functions", OptionList).highlighted = names.index(function)
-    await pilot.pause()
-    return menu.query_one("#menu-form").children[0]
+    for _ in range(100):   # el formulario anterior puede tardar en irse (Windows)
+        await pilot.pause(0.05)
+        forms = list(menu.query_one("#menu-form").children)
+        if len(forms) != 1 or not forms[0].is_mounted:
+            continue
+        if custom is not None and type(forms[0]) is type(custom):
+            return forms[0]
+        if getattr(forms[0], "name_in_sheet", None) == function:
+            return forms[0]
+    raise AssertionError(f"No ha aparecido el formulario de {function}: {forms}")
 
 
 def test_ctrl_f_inserts_the_line_below_the_cursor():
