@@ -3,6 +3,7 @@
 import asyncio
 
 import pytest
+from conftest import wait_until
 from textual.widgets import Static, TextArea
 
 from sextant.format import format_result
@@ -140,6 +141,7 @@ def test_both_tables_fit(size, theme):
 def test_scroll_the_data_in_a_short_terminal():
     async def steps(app, table, pilot):
         box = app.screen.query_one("#element-box")
+        await wait_until(pilot, lambda: box.max_scroll_y > 0)
         await pilot.press("ctrl+n")
         assert box.scroll_y > 0 and app.focused is table
         await pilot.press("pageup")
