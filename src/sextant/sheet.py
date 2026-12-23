@@ -27,6 +27,7 @@ from typing import NamedTuple
 from sextant import __version__
 from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import pretty_name, short_result
+from sextant.i18n import tr
 from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
@@ -50,7 +51,7 @@ NUMBERS = re.compile(r"\[[-+\d.eE\s,;]+\]")
 EXPONENT = re.compile(r"\d[eE]$")
 
 
-WHOLE_LINE_UNIT = ". El [{}] del final es la unidad de toda la línea; para ponerla solo al número: {}"
+WHOLE_LINE_UNIT = tr(". El [{}] del final es la unidad de toda la línea; para ponerla solo al número: {}")
 
 
 class LineResult(NamedTuple):
@@ -308,7 +309,7 @@ def guess_or_limits(code: str) -> tuple[str, str, object] | None:
     if match:
         name, expr = match.groups()
         if not _variable(name):
-            raise ValueError(f"{name} es un nombre del evaluador, no una variable de la hoja")
+            raise ValueError(tr("{} es un nombre del evaluador, no una variable de la hoja", name))
         return "guess", name, evaluate(replace_units(expr), {})
     if "<" not in code and ">" not in code:
         return None
@@ -360,7 +361,8 @@ def check_limits(name: str, limits: tuple, session: dict) -> str | None:
                   and (high is None or si_value(value) <= si_value(high)))
     except Exception:
         return None   # un complejo, una matriz o unidades que no cuadran: no se comprueba
-    return "✓ dentro" if inside else f"✗ {pretty_name(name)} = {short_result(value)}: fuera"
+    return tr("✓ dentro") if inside else tr("✗ {} = {}: fuera",
+                                        pretty_name(name), short_result(value))
 
 
 def _bounds(lines: list[str]) -> tuple[list, dict, dict]:
@@ -445,7 +447,7 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         if is_sweep(code):
             try:
                 parse_sweep(replace_units(code))
-                error, kind = "es una tabla paramétrica: Ctrl+R la calcula", "system"
+                error, kind = tr("es una tabla paramétrica: Ctrl+R la calcula"), "system"
             except Exception as exc:
                 error, kind = error_text(exc), None
             results.append(LineResult(code, comment, None, error=error, kind=kind))
@@ -492,8 +494,8 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
                     mentions = _mentions(lines, bounds)
                 if all(mentions.get(n, 0) >= 2 for n in missing):
                     kind = "system"
-                    error = (f"forma parte de un sistema (sin valor: {', '.join(missing)}); "
-                             "Ctrl+R resuelve la hoja entera")
+                    error = tr("forma parte de un sistema (sin valor: {}); Ctrl+R resuelve la "
+                             "hoja entera", ', '.join(missing))
             if kind is None and target:
                 failed.add(target)
         else:
@@ -540,13 +542,15 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
             equations.append((number, replace_units(sides[0], whole=False), right))
         parts.append((code, comment, found, sides))
     if not equations:
-        raise ValueError("La hoja no tiene ecuaciones que resolver (líneas con «=»)")
+        raise ValueError(tr("La hoja no tiene ecuaciones que resolver (líneas con «=»)"))
 
     names = system_unknowns(equations, {})
     for number, found in enumerate(bounds, 1):
         if isinstance(found, tuple) and found[1] not in names:
-            what = "valor inicial" if found[0] == "guess" else "límites"
-            raise line_error(number, f"{found[1]} tiene {what}, pero no sale en ninguna ecuación")
+            message = (tr("{} tiene valor inicial, pero no sale en ninguna ecuación", found[1])
+                       if found[0] == "guess" else
+                       tr("{} tiene límites, pero no sale en ninguna ecuación", found[1]))
+            raise line_error(number, message)
 
     report = solve_system(equations, guesses=guesses, limits=limits)
     session = dict(report.values)
@@ -563,7 +567,7 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
         elif sides is not None:
             name = report.solved[number]
             block, method = blocks[number]
-            note = f"resuelve {name} · {block_text(block, method)}"
+            note = tr("resuelve {} · {}", name, block_text(block, method))
             results.append(LineResult(code, comment, name, session[name], note=note, kind="solved"))
         elif is_sweep(code):
             try:
@@ -587,7 +591,7 @@ def block_text(names: list[str], method: str) -> str:
     """'directa', o 'bloque de 2 (T2, P2) · numérica' si se resuelven a la vez."""
     if len(names) == 1:
         return method
-    return f"bloque de {len(names)} ({', '.join(names)}) · {method}"
+    return tr("bloque de {} ({}) · {}", len(names), ', '.join(names), method)
 
 
 def solution_rows(report: SimpleNamespace) -> list[tuple[str, str]]:
@@ -602,7 +606,8 @@ def block_rows(report: SimpleNamespace) -> list[str]:
     """'2. T2, P2 · numérica · líneas 4, 7': los bloques en el orden en que se resuelven."""
     rows = []
     for i, (names, lines, method) in enumerate(report.blocks, 1):
-        where = f"línea{'s' if len(lines) > 1 else ''} {', '.join(map(str, lines))}"
+        where = (tr("línea {}", lines[0]) if len(lines) == 1 else
+                 tr("líneas {}", ', '.join(map(str, lines))))
         rows.append(f"{i}. {', '.join(map(pretty_name, names))} · {method} · {where}")
     return rows
 
@@ -610,16 +615,18 @@ def block_rows(report: SimpleNamespace) -> list[str]:
 def solution_summary(report: SimpleNamespace) -> str:
     """'8 incógnitas en 5 bloques · residuo máximo 3.2e-13 (línea 4)'."""
     n, m = len(report.values), len(report.blocks)
-    text = f"{n} incógnita{'s' if n != 1 else ''} en {m} bloque{'s' if m != 1 else ''}"
+    unknowns = tr("1 incógnita") if n == 1 else tr("{} incógnitas", n)
+    parts = [tr("{} en 1 bloque", unknowns) if m == 1 else tr("{} en {} bloques", unknowns, m)]
     if not report.residuals:
-        return text
+        return parts[0]
     line, worst = max(report.residuals, key=lambda item: item[1])
-    text += f" · residuo máximo {worst:.1e} (línea {line})"
+    parts.append(tr("residuo máximo {:.1e} (línea {})", worst, line))
     high = [str(line) for line, residual in report.residuals if residual > TOLERANCE]
-    if high:
-        where = f"la línea {high[0]}" if len(high) == 1 else f"las líneas {', '.join(high)}"
-        text += f" · ⚠ por encima de {TOLERANCE:g} en {where}"
-    return text
+    if len(high) == 1:
+        parts.append(tr("⚠ por encima de {:g} en la línea {}", TOLERANCE, high[0]))
+    elif high:
+        parts.append(tr("⚠ por encima de {:g} en las líneas {}", TOLERANCE, ', '.join(high)))
+    return " · ".join(parts)
 
 
 # --- Líneas que envían Termo y Psicro ---
@@ -679,7 +686,7 @@ SX_FORMAT = 1   # versión del formato que escribe y lee este Sextant
 HEADER = "// sx-format: {} · Sextant {}"
 HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
 
-NEWER_FORMAT = ("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
+NEWER_FORMAT = tr("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
                 "puede que algunas líneas no funcionen. Actualiza Sextant. "
                 "Si la guardas, se guardará con el formato {}.")
 
