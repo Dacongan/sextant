@@ -67,7 +67,7 @@ INDICES = [
 TRANSLATED = ("family", "alloy", "temper", "form", "detail", "basis", "wet", "kind", "notes", "table",
               "page")
 CERAMIC, WOOD, MINIMUM = data_text("Cerámica"), data_text("Madera"), data_text("mínimo")
-MEAN, YES = data_text("media"), data_text("sí")
+POLYMER, MEAN, YES = data_text("Polímero"), data_text("media"), data_text("sí")
 
 
 # --- Lectura de los CSV ---
@@ -257,11 +257,12 @@ def _plain(text: str) -> str:
 
 def _matches(row: dict, name: str) -> bool:
     """¿La fila es el material «7075», «7075-T6» o «AS4/3502» (sin el 12k de la mecha)?"""
-    if is_ceramic(row) or is_wood(row):     # «alúmina», «Al2O3 AD-999», «pino», «White oak»
+    if is_ceramic(row) or is_wood(row) or is_polymer(row):     # «alúmina», «pino», «PEI»
         words = [_plain(word) for word in name.split()]
         names = [_plain(word) for text in (*both(row["alloy"]), row.get("common", ""))
                  for word in text.split()]
         names += [_plain(temper) for temper in both(row["temper"])]
+        names += [_plain(short) for short in re.findall(r"\((\w+)\)", row["temper"])]    # (PEI)
         return (any(text.startswith(words[0]) for text in names)
                 and all(word in "".join(names) for word in words))
     no_tow = re.sub(r" [\d.]+k(?=[ /])", "", row["alloy"])
@@ -317,7 +318,7 @@ def _groups(rows: list[dict]) -> dict:
     return groups
 
 
-# --- Cerámicas, maderas y compuestos ---
+# --- Cerámicas, maderas, polímeros y compuestos ---
 
 def is_ceramic(row: dict) -> bool:
     return row["family"] == CERAMIC
@@ -325,6 +326,10 @@ def is_ceramic(row: dict) -> bool:
 
 def is_wood(row: dict) -> bool:
     return row["family"] == WOOD
+
+
+def is_polymer(row: dict) -> bool:
+    return row["family"] == POLYMER
 
 
 def is_composite(row: dict) -> bool:
