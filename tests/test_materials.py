@@ -8,7 +8,7 @@ import pytest
 
 from sextant.format import format_result
 from sextant.modules import materials
-from sextant.modules.materials import DATA, find, indices, material, rank, reference
+from sextant.modules.materials import DATA, ashby, find, indices, material, rank, reference
 from sextant.modules.units import Q_
 
 
@@ -149,6 +149,63 @@ def test_user_library_errors(only_built_in_data, text, message):
     (only_built_in_data / "mios.csv").write_text(text, encoding="utf-8")
     with pytest.raises(ValueError, match=message):
         find("PLA")
+
+
+# --- Diagrama de Ashby ---
+
+def test_ashby_chart_by_families():
+    p = ashby("Sy-rho", where="family=='Titanio' or family=='Magnesio'")
+    assert {s.label for s in p.series} == {"Titanio", "Magnesio"}
+    assert p.xscale == p.yscale == "log" and "MIL-HDBK-5J" in p.title
+
+
+def test_ashby_index_line_has_constant_index():
+    p = ashby("E-rho", index="E^0.5/rho")
+    line = p.series[-1]
+    values = [y ** 0.5 / x for x, y in zip(line.xs, line.ys)]
+    assert values == pytest.approx([values[0]] * len(values))
+    assert p.texts[0][0] == "Beryllium"
+
+
+@pytest.mark.parametrize("args, message", [
+    (("E",), "No conozco el diagrama"), (("E-E",), "No conozco el diagrama"),
+    (("E-rho", "Sy/rho"), "tiene que usar"), (("E-rho", "E+rho"), "no es una recta"),
+])
+def test_ashby_errors(args, message):
+    with pytest.raises(ValueError, match=message):
+        ashby(*args)
+
+
+@pytest.mark.parametrize("name", ["g.pdf", "g.svg"])
+def test_ashby_export(only_built_in_data, name):
+    p = ashby("E-rho", index="E/rho", file=str(only_built_in_data / name))
+    assert (only_built_in_data / name).stat().st_size > 1000 and p.file.endswith(name)
+
+
+# --- En la Hoja y en la CLI ---
+
+def test_in_the_sheet():
+    from sextant.sheet import evaluate_sheet
+
+    lines, session = evaluate_sheet("m = material('7075-T651', t=10 [mm])\n"
+                           "A = (20 [kN] / m.Sy) [mm^2]\n"
+                           "ranking('E^0.5/rho', top=3)\n"
+                           "ashby('E-rho', 'E^0.5/rho')")
+    assert not any(line.error for line in lines), [line.error for line in lines]
+    close(session["A"], 20e3 / session["m"].Sy.to("MPa").magnitude, "mm^2")
+    assert "**" not in format_result(lines[2].value)
+
+
+def test_cli():
+    from typer.testing import CliRunner
+
+    from sextant.cli import app
+
+    run = lambda *args: CliRunner().invoke(app, ["materials", *args])
+    assert "Fuente: U.S. Department of Defense" in run("7075-T651", "--t", "10mm").output
+    assert run("7075", "--bibtex").output.startswith("@techreport")
+    assert "1.º" in run("--index", "E^0.5/rho", "--top", "3").output
+    assert run("adamantium").exit_code == 1
 
 
 # --- Coherencia de los datos ---

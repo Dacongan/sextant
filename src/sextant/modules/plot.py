@@ -20,8 +20,8 @@ y Psicro) preparen sus series y usen este mismo exportador:
 - texts: lista de (texto, x, y) que se escriben junto al punto (x, y).
 - yaxis: "left" (por defecto) o "right": lado del eje y en el archivo exportado
   (el diagrama psicrométrico lo lleva a la derecha, como las cartas de ASHRAE).
-- style de cada serie: "main" (por defecto), "guide" (gris), "faint" (gris claro)
-  o "dots" (solo puntos, sin línea). Las "guide" y "faint" no salen en la leyenda.
+- style de cada serie: "main" (por defecto), "guide" (gris), "faint" (gris claro),
+  "dots" (puntos negros) o "cloud" (puntos con su color y su leyenda, sin unir). Las "guide" y "faint" no salen en la leyenda.
 """
 
 import re
@@ -335,7 +335,11 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
             ax.plot(s.xs, s.ys, "o", color="black", zorder=3, label=_subscripts(s.tex) or None)
         else:
             color = COLORS[drawn % len(COLORS)]
-            if s.kind == "points":
+            if style == "cloud":    # con más series que colores, cambia también la forma
+                shape = MARKERS[(drawn + drawn // len(COLORS)) % len(MARKERS)]
+                ax.plot(s.xs, s.ys, color=color, linestyle="none", markersize=3,
+                        marker=shape, label=_subscripts(s.tex) or None)
+            elif s.kind == "points":
                 ax.plot(s.xs, s.ys, color=color, linestyle=":", linewidth=0.8, markerfacecolor="white",
                         marker=MARKERS[drawn % len(MARKERS)], label=_subscripts(s.tex) or None)
             else:

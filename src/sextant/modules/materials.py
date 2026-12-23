@@ -14,6 +14,7 @@ Un dato que falta en la fuente queda vacío (None): nunca se completa.
 
 import ast
 import csv
+import math
 import operator
 import re
 from functools import cache
@@ -23,7 +24,7 @@ from types import SimpleNamespace
 from sextant.modules.units import Q_, quantity
 
 CATEGORY = "Materiales"
-CATEGORY_ORDER = 90
+CATEGORY_ORDER = 85
 
 DATA = Path(__file__).parent.parent / "data"
 USER_DATA = Path.home() / ".config" / "sextant" / "materials"
@@ -104,9 +105,14 @@ OPERATIONS = {
 }
 
 
+def _shown(text: str) -> str:
+    """La fórmula con ^ (la Hoja cambia ^ por ** antes de llamar)."""
+    return text.strip().replace("**", "^")
+
+
 def _formula(text: str) -> ast.expr:
     try:
-        return ast.parse(text.strip().replace("^", "**"), mode="eval").body
+        return ast.parse(_shown(text).replace("^", "**"), mode="eval").body
     except SyntaxError:
         raise ValueError(f"No entiendo la fórmula «{text}». Ejemplos: E^0.5/rho, "
                          "rho<3000 and Sy>300") from None
@@ -270,7 +276,7 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
     best.sort(key=lambda item: -item[0])
     shown = best[:top]
     kinds = {row.get("kind", "") for _, row in shown}
-    return SimpleNamespace(index=index, where=where, names=names, ranking=shown,
+    return SimpleNamespace(index=_shown(index), where=where, names=names, ranking=shown,
                            total=len(best), mixed=len(kinds) > 1,
                            references=_references([row for _, row in shown]))
 
@@ -278,6 +284,100 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
 def indices() -> SimpleNamespace:
     """Índices de Ashby habituales para el mínimo peso o volumen"""
     return SimpleNamespace(ashby=INDICES, reference=ASHBY)
+
+
+# --- Diagrama de Ashby ---
+
+AXIS_LABELS = {
+    "E": ("E [GPa]", "$E$ [GPa]"), "G": ("G [GPa]", "$G$ [GPa]"), "nu": ("ν", r"$\nu$"),
+    "rho": ("ρ [kg/m³]", r"$\rho$ [kg/m³]"), "Sy": ("Sy [MPa]", "$S_y$ [MPa]"),
+    "Su": ("Su [MPa]", "$S_u$ [MPa]"), "Sc": ("Sc [MPa]", "$S_c$ [MPa]"),
+    "Ss": ("Ss [MPa]", "$S_s$ [MPa]"), "el": ("el [%]", "Alargamiento [%]"),
+}
+BEST = 5        # la recta del índice deja por encima a los mejores
+
+
+def ashby(diagram: str = "E-rho", index: str = "", where: str = "",
+          file: str = "") -> SimpleNamespace:
+    """Diagrama de Ashby por familias (E-rho), con la recta de un índice; file="g.pdf" lo exporta"""
+    y, _, x = diagram.replace(" ", "").partition("-")
+    if x not in AXIS_LABELS or y not in AXIS_LABELS or x == y:
+        raise ValueError(f"No conozco el diagrama «{diagram}». Ejemplos: E-rho, Sy-rho, Sy-E "
+                         f"(propiedades: {', '.join(AXIS_LABELS)})")
+    families, used = {}, []
+    for group in _groups(_filter(_rows(), where)).values():
+        rows = [row for row in group if row[x] and row[y]]
+        if rows:        # de cada material, su variante más desfavorable en vertical
+            row = min(rows, key=lambda r: r[y])
+            families.setdefault(row["family"] or "Otros", []).append(row)
+            used.append(row)
+    if not used:
+        raise ValueError("Ningún material cumple lo que pides y tiene esos datos")
+    series = [SimpleNamespace(kind="points", label=family, tex=family, style="cloud",
+                              xs=[row[x] for row in rows], ys=[row[y] for row in rows])
+              for family, rows in families.items()]
+    texts = []
+    if index.strip():
+        line, texts = _index_line(index, x, y, used)
+        series.append(line)
+    editions = _load(USER_DATA)[1]
+    names = sorted({editions[r["source_id"]]["edition"] if r["source_id"] else r["source"]
+                    for r in used})
+    result = SimpleNamespace(
+        dim=2, view=None, file="", series=series, texts=texts,
+        labels=(AXIS_LABELS[x][0], AXIS_LABELS[y][0]),
+        tex_labels=(AXIS_LABELS[x][1], AXIS_LABELS[y][1]), xscale="log", yscale="log",
+        title=f"{y}-{x} · Fuente: {', '.join(names)}", references=_references(used))
+    for axis, name, margin in (("xlim", x, 1.6), ("ylim", y, 1.15)):   # hueco para la leyenda
+        values = [row[name] for row in used]
+        setattr(result, axis, (min(values) / margin, max(values) * 1.15))
+    if file:
+        from sextant.modules.plot import export
+
+        result.file = export(result, file)
+    return result
+
+
+def _index_line(index: str, x: str, y: str, rows: list[dict]) -> tuple:
+    """Recta de índice constante, en ejes logarítmicos, y el nombre de los tres mejores."""
+    node = _formula(index)
+    names = _names(node)
+    if not set(names) <= {x, y} or y not in names:
+        raise ValueError(f"El índice «{_shown(index)}» tiene que usar las propiedades del "
+                         f"diagrama: {y} y {x}")
+
+    def value(a, b):
+        return _evaluate(node, names, {x: a, y: b})
+
+    def slopes(a, b):
+        base = value(a, b)
+        return [math.log(v / base) / math.log(2) for v in (value(2 * a, b), value(a, 2 * b))]
+
+    try:
+        (p, q), other = slopes(1.0, 1.0), slopes(7.0, 3.0)
+        straight = all(math.isclose(a, b, abs_tol=1e-9) for a, b in zip((p, q), other)) and q
+    except (TypeError, ValueError, ZeroDivisionError):
+        straight = False
+    if not straight:
+        raise ValueError(f"El índice «{_shown(index)}» no es un producto de potencias: "
+                         "no es una recta en el diagrama")
+    best = sorted(rows, key=lambda r: -value(r[x], r[y]))
+    level = value(best[min(BEST, len(best)) - 1][x], best[min(BEST, len(best)) - 1][y])
+    low, high = min(r[x] for r in rows), max(r[x] for r in rows)
+    xs = [low * (high / low) ** (i / 40) for i in range(41)]
+    ys = [(level / value(1.0, 1.0) / a ** p) ** (1 / q) for a in xs]
+    # Solo el tramo que cae dentro del diagrama.
+    bottom, top = min(r[y] for r in rows) / 1.15, max(r[y] for r in rows) * 1.15
+    inside = [(a, b) for a, b in zip(xs, ys) if bottom <= b <= top]
+    line = SimpleNamespace(kind="line", label="", tex="", style="guide",
+                           xs=[a for a, _ in inside], ys=[b for _, b in inside])
+    named = []
+    for row in best:    # sin escribir un nombre encima de otro
+        near = any(abs(math.log(row[x] / a)) < 0.1 and abs(math.log(row[y] / b)) < 0.1
+                   for _, a, b in named)
+        if not near and len(named) < 3:
+            named.append((row["alloy"], row[x], row[y]))
+    return line, named
 
 
 # --- Referencias ---
