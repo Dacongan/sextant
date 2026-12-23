@@ -684,6 +684,23 @@ def test_command_palette_has_one_entry_per_tab():
     run(test)
 
 
+@pytest.mark.parametrize("line, shown", [
+    ("diagrama(estado('Water', P=10 [bar], T=300 [C]))", "Gráfica 2D: P = 10 bar"),
+    ("diagrama(fluid='agua')", "Gráfica 2D: Water · T-s"),   # ninguna curva tiene nombre
+])
+def test_sheet_detail_skips_unnamed_curves(line, shown):
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(100, 40)) as pilot:
+            app.query_one(TextArea).load_text(line)
+            await settle(pilot, app)
+            detail = str(app.query_one("#sheet-detail-text").render()).splitlines()[0]
+            assert detail.startswith(shown)
+            assert ", ," not in detail and not detail.endswith(", ")
+
+    run(test)
+
+
 def test_sheet_ctrl_g_opens_plot_viewer_and_turns_3d(tmp_path):
     from textual_plotext import PlotextPlot
 

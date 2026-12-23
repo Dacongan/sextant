@@ -280,7 +280,9 @@ class SheetTab(Vertical):
                            pretty_name(result.target), limits_text(result.target, result.value))
                         + (f"   {result.note}" if result.note else ""), style=c["data"])
         elif is_plot(result.value):
-            names = ", ".join(s.label for s in result.value.series)
+            # Hay curvas sin nombre (la campana); si no lo tiene ninguna, vale el título.
+            names = (", ".join(s.label for s in result.value.series if s.label)
+                     or getattr(result.value, "title", ""))
             text = Text(tr("Gráfica {}D: {}\n"
                            "Ctrl+G la abre en el visor", result.value.dim, names),
                         style=c["data"])
