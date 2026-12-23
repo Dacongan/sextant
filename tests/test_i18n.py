@@ -1,0 +1,110 @@
+"""Idioma: qué idioma se elige y que ningún texto se quede sin traducir."""
+
+import ast
+import os
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+import sextant
+from sextant import i18n
+from sextant.config import load_config, save_config
+from sextant.english import ENGLISH
+
+SOURCE = Path(sextant.__file__).parent
+
+
+def translated_texts() -> list[tuple[str, str]]:
+    """[(archivo:línea, texto)] de cada tr("...") del código."""
+    found = []
+    for path in sorted(SOURCE.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr":
+                if isinstance(node.args[0], ast.Constant):
+                    found.append((f"{path.name}:{node.lineno}", node.args[0].value))
+                else:
+                    assert not isinstance(node.args[0], ast.JoinedStr), \
+                        f"{path.name}:{node.lineno}: tr() lleva huecos {{}}, no una f-string"
+    return found
+
+
+def gaps(text: str) -> list[str]:
+    """Los huecos de un texto, sin su número: '{1:.2f} de {0}' → ['{:.2f}', '{}']."""
+    return sorted(re.sub(r"^\{\d+", "{", gap) for gap in re.findall(r"\{[^{}]*\}", text))
+
+
+def english(*args: str, **env: str) -> str:
+    """Lo que escribe `sextant ...` en inglés."""
+    result = subprocess.run([sys.executable, "-c", "from sextant.cli import app; app()", *args],
+                            capture_output=True, text=True, encoding="utf-8", timeout=120,
+                            env={**os.environ, "SEXTANT_LANG": "en", "PYTHONIOENCODING": "utf-8",
+                                 "COLUMNS": "200", **env})
+    return result.stdout + result.stderr
+
+
+def test_every_text_has_a_translation():
+    missing = [f"{where}: {text}" for where, text in translated_texts() if text not in ENGLISH]
+    assert not missing
+
+
+def test_translations_keep_the_gaps():
+    wrong = [text for text, translation in ENGLISH.items() if gaps(text) != gaps(translation)]
+    assert not wrong
+
+
+@pytest.mark.parametrize("args, env, config, expected", [
+    (["--lang", "es"], "en", "en", "es"),
+    (["--lang=en", "calc", "1"], "es", "es", "en"),
+    ([], "en", "es", "en"),
+    ([], "", "es", "es"),
+    (["--lang", "fr"], "", "en", "en"),
+])
+def test_language_order(monkeypatch, args, env, config, expected):
+    monkeypatch.setattr(sys, "argv", ["sextant", *args])
+    monkeypatch.setenv("SEXTANT_LANG", env)
+    save_config("lang", config)
+    assert i18n.language.__wrapped__() == expected
+
+
+@pytest.mark.parametrize("system, expected", [
+    ("es_ES.UTF-8", "es"), ("en_US.UTF-8", "en"), ("fr_FR.UTF-8", "en"), ("C", "en"),
+])
+def test_system_language(monkeypatch, system, expected):
+    monkeypatch.setattr(sys, "argv", ["sextant"])
+    monkeypatch.delenv("SEXTANT_LANG")
+    monkeypatch.setenv("LC_ALL", system)
+    assert i18n.language.__wrapped__() == expected
+
+
+def test_windows_language(monkeypatch):
+    for variable in ("LC_ALL", "LC_MESSAGES", "LANG"):
+        monkeypatch.delenv(variable, raising=False)
+    monkeypatch.setattr(i18n.locale, "getlocale", lambda: ("Spanish_Spain", "1252"))
+    assert i18n._from_system() == "es"
+    monkeypatch.setattr(i18n.locale, "getlocale", lambda: (None, None))
+    assert i18n._from_system() == "en"
+
+
+def test_preferences_do_not_overwrite_each_other():
+    save_config("theme", "nord")
+    i18n.save_language("en")
+    assert load_config() == {"theme": "nord", "lang": "en"}
+
+
+def test_cli_in_english():
+    assert "opens the interface on the Sheet" in english("--help")
+    assert "Division by zero" in english("calc", "1/0")
+    assert "there is no language" in english("--lang", "fr")
+
+
+def test_solve_in_english(tmp_path):
+    path = tmp_path / "s.sx"
+    path.write_text("x + y = 5\nx - y = 1\ncos(w) = w\n", encoding="utf-8")
+    text = english("solve", str(path))
+    assert "3 unknowns in 2 blocks" in text
+    assert "block" in text.lower() and "numerical" in text
+    path.write_text("x + y = 5\n", encoding="utf-8")
+    assert "1 equation and 2 unknowns: missing equations for" in english("solve", str(path))

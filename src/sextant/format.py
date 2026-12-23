@@ -13,6 +13,8 @@ import pkgutil
 import unicodedata
 from functools import cache
 
+from sextant.i18n import tr
+
 # Por debajo de esta fracción del módulo, una parte real o imaginaria se toma como 0
 # (así exp(j*pi) se ve como -1 y no como -1 + 1.2246e-16j).
 TINY = 1e-12
@@ -234,9 +236,9 @@ def columns(rows: list, right: bool = False) -> str:
 
 # --- Tablas paramétricas (sweep.py) ---
 
-SWEEP_TITLE = "Barrido de {}: {} puntos de {} a {}"
-SWEEP_SHORT = "▸ tabla de {} puntos"
-SWEEP_FAILED = "⚠ Puntos sin solución: {} de {}"
+SWEEP_TITLE = tr("Barrido de {}: {} puntos de {} a {}")
+SWEEP_SHORT = tr("▸ tabla de {} puntos")
+SWEEP_FAILED = tr("⚠ Puntos sin solución: {} de {}")
 
 
 def is_sweep_table(value) -> bool:
@@ -258,7 +260,7 @@ def _sweep_table(table) -> str:
         for point, reason in table.failed:
             text += f"\n  {pretty_name(x.label)} = {format_result(point)}: {reason}"
     if table.file:
-        text += f"\n\nGuardado en {table.file}"
+        text += "\n\n" + tr("Guardado en {}", table.file)
     return text
 
 
@@ -323,7 +325,7 @@ def is_plot(value) -> bool:
 def short_result(value) -> str:
     """El resultado en una sola línea: el valor, o el título si es una tabla."""
     if is_plot(value):
-        return f"▸ gráfica {value.dim}D"
+        return tr("▸ gráfica {}D", value.dim)
     if is_sweep_table(value):
         return SWEEP_SHORT.format(len(value.columns[0].values))
     text = format_result(value)

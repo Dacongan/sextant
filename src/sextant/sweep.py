@@ -14,19 +14,20 @@ from types import SimpleNamespace
 
 from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
 from sextant.format import electric, is_quantity, pretty_label, unit_label
+from sextant.i18n import tr
 from sextant.solver import SYMBOLS, names_in, solve_system
 
 SWEEP = re.compile(r"^\s*barrido\s*\(")
 POINTS = 10          # valores de la variable si no se da n
 MAX_POINTS = 1000
 
-USAGE = "Escribe barrido(variable, desde, hasta, resultados): barrido(P_alta, 10 [bar], 100 [bar], eta)"
-NOT_A_DATUM = ("Solo se puede barrer un dato de la hoja, con una línea como «P = 30 [bar]», "
+USAGE = tr("Escribe barrido(variable, desde, hasta, resultados): barrido(P_alta, 10 [bar], 100 [bar], eta)")
+NOT_A_DATUM = tr("Solo se puede barrer un dato de la hoja, con una línea como «P = 30 [bar]», "
                "y {} no lo es")
-NOT_A_NUMBER = "{} no es un número real: pide uno, como e1.h o abs(Z)"
-UNITS_DIFFER = "Las unidades de «desde» y «hasta» no cuadran con las de {} en la hoja"
-WRONG_POINTS = "n es el número de puntos: un entero entre 2 y {}"
-WRONG_OPTION = "barrido no admite «{}»: las opciones son n=20 y file='tabla.csv'"
+NOT_A_NUMBER = tr("{} no es un número real: pide uno, como e1.h o abs(Z)")
+UNITS_DIFFER = tr("Las unidades de «desde» y «hasta» no cuadran con las de {} en la hoja")
+WRONG_POINTS = tr("n es el número de puntos: un entero entre 2 y {}")
+WRONG_OPTION = tr("barrido no admite «{}»: las opciones son n=20 y file='tabla.csv'")
 
 
 def is_sweep(code: str) -> bool:
@@ -43,7 +44,7 @@ def parse_sweep(code: str) -> SimpleNamespace:
     try:
         call = ast.parse(text, mode="eval").body
     except SyntaxError:
-        raise ValueError("Sintaxis no válida") from None
+        raise ValueError(tr("Sintaxis no válida")) from None
     alone = isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "barrido"
     if not alone or len(call.args) < 4 or not isinstance(call.args[0], ast.Name):
         raise ValueError(USAGE)
@@ -91,7 +92,7 @@ def _values(sweep: SimpleNamespace, session: dict) -> list:
         try:
             return np.linspace(float(start), float(stop), sweep.n).tolist()
         except (TypeError, ValueError):
-            raise ValueError(NOT_A_NUMBER.format("«desde» o «hasta»")) from None
+            raise ValueError(NOT_A_NUMBER.format(tr("«desde» o «hasta»"))) from None
     try:
         start.to(datum.units)
         ends = float(start.magnitude), float(stop.to(start.units).magnitude)
@@ -156,7 +157,7 @@ def run_sweep(sweep: SimpleNamespace, equations: list, session: dict,
             rows.append([None] * len(sweep.outputs))
             failed.append((point, str(error) or type(error).__name__))
     if len(failed) == len(points):
-        raise ValueError(f"Ningún punto tiene solución. {failed[0][1]}")
+        raise ValueError(tr("Ningún punto tiene solución. {}", failed[0][1]))
 
     table = SimpleNamespace(
         sweep=sweep.name, failed=failed, file="",

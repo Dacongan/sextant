@@ -20,6 +20,7 @@ import tokenize
 import warnings
 
 from sextant.format import is_quantity, is_sympy, unit_label
+from sextant.i18n import tr
 from sextant.modules import (calculus, elements, materials, naval, odes, phasors, plot, psychro, stats, systems, thermo,
                              units)
 
@@ -42,22 +43,22 @@ def diagram(*items, file: str = "", join: bool = True, fluid: str = "", ref: str
               for s in (i if isinstance(i, (list, tuple)) else [i])]
     air = [hasattr(s, "Twb") for s in states]
     if any(air) and not all(air):
-        raise ValueError("Mezclas estados de Termo y de Psicro: van en diagramas distintos")
+        raise ValueError(tr("Mezclas estados de Termo y de Psicro: van en diagramas distintos"))
     if len(kinds) > 1:
-        raise ValueError(f"Da un solo tipo de diagrama, no {', '.join(kinds)}")
+        raise ValueError(tr("Da un solo tipo de diagrama, no {}", ', '.join(kinds)))
     wants_air = (states and all(air)) or kinds == ["psicro"] or P is not None \
         or altitude is not None
     if wants_air:
         if states and not all(air):
-            raise ValueError("P y altitude son del diagrama psicrométrico, no de Termo")
+            raise ValueError(tr("P y altitude son del diagrama psicrométrico, no de Termo"))
         if fluid or (kinds and kinds != ["psicro"]):
-            raise ValueError("El diagrama psicrométrico no tiene tipos ni fluido: diagrama(a1, a2)")
+            raise ValueError(tr("El diagrama psicrométrico no tiene tipos ni fluido: diagrama(a1, a2)"))
         if states:
             return psychro.diagram(states, join=join, file=file, P=P, altitude=altitude)
         return psychro.diagram(file=file, P=P, altitude=altitude)
     if not states and not fluid:
-        raise ValueError("Da estados, fluid='agua' para la campana sola o 'psicro' "
-                         "para el diagrama psicrométrico vacío")
+        raise ValueError(tr("Da estados, fluid='agua' para la campana sola o 'psicro' "
+                            "para el diagrama psicrométrico vacío"))
     return thermo.diagram(states, kinds[0] if kinds else "T-s", file=file, fluid=fluid, ref=ref)
 
 
@@ -88,7 +89,7 @@ def imag_part(z):
 def sweep(variable, start, stop, *outputs, n=10, file=""):
     """Tabla paramétrica con Ctrl+R: barrido(P1, 1 [bar], 9 [bar], eta, n=20)"""
     # En la Hoja, la línea barrido(...) la calcula sweep.py. Aquí solo se llega desde otro sitio.
-    raise ValueError("barrido(...) va sola en una línea de la Hoja y se calcula con Ctrl+R")
+    raise ValueError(tr("barrido(...) va sola en una línea de la Hoja y se calcula con Ctrl+R"))
 
 
 # Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
@@ -157,7 +158,7 @@ OPERATORS = set("+-*/%=<>!")
 PYTHON_LIST = re.compile(r"\b(for|lambda|if)\b")
 
 
-MATRIX_UNITS = ("Los elementos de una matriz van sin unidad: la unidad va detrás "
+MATRIX_UNITS = tr("Los elementos de una matriz van sin unidad: la unidad va detrás "
                 "y es la misma para todos, [1 2; 3 4] [kN]")
 
 
@@ -228,8 +229,10 @@ def _matrix(content: str) -> str | None:
         return None
     for n, row in enumerate(table[1:], start=2):
         if len(row) != len(table[0]):
-            got = f"{len(row)} elemento" + ("" if len(row) == 1 else "s")
-            raise ValueError(f"Fila {n}: {got}, se esperaban {len(table[0])}")
+            if len(row) == 1:
+                raise ValueError(tr("Fila {}: 1 elemento, se esperaban {}", n, len(table[0])))
+            raise ValueError(tr("Fila {}: {} elementos, se esperaban {}",
+                                n, len(row), len(table[0])))
     return "matrix([" + ", ".join("[" + ", ".join(row) + "]" for row in table) + "])"
 
 
@@ -294,30 +297,30 @@ def parse_assignments(texts: list[str]) -> dict[str, str]:
         name, equals, value = text.partition("=")
         name, value = name.strip(), value.strip()
         if not equals or not name or not value:
-            raise ValueError(f"Escribe propiedad=valor, por ejemplo P=10 bar (no «{text}»)")
+            raise ValueError(tr("Escribe propiedad=valor, por ejemplo P=10 bar (no «{}»)", text))
         if name in props:
-            raise ValueError(f"{name} aparece dos veces")
+            raise ValueError(tr("{} aparece dos veces", name))
         props[name] = value
     return props
 
 
 # --- Mensajes de error ---
 
-DECIMAL_COMMA = "La coma separa datos: los decimales llevan punto (1.5)"
-UNITS_DIFFER = "Las unidades no cuadran: {} frente a {}"
-NO_UNIT = "sin unidad"
-OFFSET = "Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin"
-OUT_OF_DOMAIN = "Ese valor está fuera del dominio de la función (por ejemplo, log(0))"
-TOO_BIG = "El resultado es demasiado grande"
-SIZES = "Los tamaños de las matrices no casan: {}"
-NOT_A_FUNCTION = "Falta un operador antes del paréntesis: 3*(4), no 3(4)"
-NOT_A_LIST = "Ese valor no tiene elementos: los corchetes [0] son para listas y matrices"
-NO_ELEMENT = "No hay ningún elemento en esa posición (la primera es la 0)"
-MISSING = "A la función le faltan datos: {}"
-UNKNOWN_ARGUMENT = "La función no tiene ningún dato llamado «{}»"
-NO_FIELD = "Ese resultado no tiene «{}»"
-UNKNOWN_NAME = "Nombre desconocido: {}"
-DID_YOU_MEAN = "Nombre desconocido: {} (¿quieres decir {}?)"
+DECIMAL_COMMA = tr("La coma separa datos: los decimales llevan punto (1.5)")
+UNITS_DIFFER = tr("Las unidades no cuadran: {} frente a {}")
+NO_UNIT = tr("sin unidad")
+OFFSET = tr("Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin")
+OUT_OF_DOMAIN = tr("Ese valor está fuera del dominio de la función (por ejemplo, log(0))")
+TOO_BIG = tr("El resultado es demasiado grande")
+SIZES = tr("Los tamaños de las matrices no casan: {}")
+NOT_A_FUNCTION = tr("Falta un operador antes del paréntesis: 3*(4), no 3(4)")
+NOT_A_LIST = tr("Ese valor no tiene elementos: los corchetes [0] son para listas y matrices")
+NO_ELEMENT = tr("No hay ningún elemento en esa posición (la primera es la 0)")
+MISSING = tr("A la función le faltan datos: {}")
+UNKNOWN_ARGUMENT = tr("La función no tiene ningún dato llamado «{}»")
+NO_FIELD = tr("Ese resultado no tiene «{}»")
+UNKNOWN_NAME = tr("Nombre desconocido: {}")
+DID_YOU_MEAN = tr("Nombre desconocido: {} (¿quieres decir {}?)")
 SPANISH_FUNCTIONS = {"sen": "sin", "tg": "tan", "raiz": "sqrt", "raíz": "sqrt", "arcsen": "asin",
                      "arccos": "acos", "arctg": "atan", "senh": "sinh", "tgh": "tanh"}
 
@@ -433,21 +436,21 @@ def reserved_names() -> set[str]:
 def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
     """Comprueba el árbol y devuelve (variable a asignar o None, expresión)."""
     if len(tree.body) != 1:
-        raise ValueError("Escribe una sola expresión")
+        raise ValueError(tr("Escribe una sola expresión"))
     node = tree.body[0]
     target = None
     if isinstance(node, ast.Assign):
         if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
-            raise ValueError("Solo se admite asignar a un nombre: a = ...")
+            raise ValueError(tr("Solo se admite asignar a un nombre: a = ..."))
         target = node.targets[0].id
     elif not isinstance(node, ast.Expr):
-        raise ValueError("Solo se admiten expresiones y asignaciones")
+        raise ValueError(tr("Solo se admiten expresiones y asignaciones"))
 
     for child in ast.walk(node):
         if isinstance(child, ast.Attribute) and child.attr.startswith("_"):
-            raise ValueError(f"Atributo no permitido: {child.attr}")
+            raise ValueError(tr("Atributo no permitido: {}", child.attr))
         if isinstance(child, ast.Name) and child.id.startswith("_"):
-            raise ValueError(f"Nombre no permitido: {child.id}")
+            raise ValueError(tr("Nombre no permitido: {}", child.id))
     return target, node.value
 
 
@@ -455,9 +458,9 @@ def evaluate(expr: str, session: dict) -> object:
     """Evalúa una expresión de la Hoja y guarda el resultado en session["ans"]."""
     text = expr.strip().replace("^", "**")
     if not text:
-        raise ValueError("Expresión vacía")
+        raise ValueError(tr("Expresión vacía"))
     if FORBIDDEN.search(text):
-        raise ValueError("Expresión no permitida")
+        raise ValueError(tr("Expresión no permitida"))
     text = raw_strings(matrices(text))
 
     with warnings.catch_warnings():
@@ -465,7 +468,7 @@ def evaluate(expr: str, session: dict) -> object:
         try:
             tree = ast.parse(text, mode="exec")
         except SyntaxError:
-            raise ValueError("Sintaxis no válida") from None
+            raise ValueError(tr("Sintaxis no válida")) from None
         target, value_node = _check(tree)
         code = compile(ast.Expression(body=value_node), "<calc>", "eval")
     if _has_decimal_comma(value_node, text):
@@ -489,7 +492,7 @@ def evaluate(expr: str, session: dict) -> object:
         raise ValueError(DID_YOU_MEAN.format(error.name, meant) if meant
                          else UNKNOWN_NAME.format(error.name)) from None
     except ZeroDivisionError:
-        raise ValueError("División por cero") from None
+        raise ValueError(tr("División por cero")) from None
 
     if target:
         session[target] = result

@@ -1,13 +1,17 @@
+import os
+
 import pytest
 
-from sextant.tui import theme
+os.environ["SEXTANT_LANG"] = "es"   # los tests comprueban los textos en español
+
+from sextant import config   # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def isolated_config(tmp_path, monkeypatch):
     """Ningún test lee ni escribe la configuración real (~/.config/sextant)."""
     path = tmp_path / "config" / "sextant" / "config.json"
-    monkeypatch.setattr(theme, "CONFIG", path)
+    monkeypatch.setattr(config, "CONFIG", path)
     return path
 
 

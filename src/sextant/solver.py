@@ -23,6 +23,7 @@ from types import SimpleNamespace
 
 from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import is_quantity, pretty_name, short_result
+from sextant.i18n import tr
 from sextant.modules.units import registry, with_unit
 
 # x y z t s son símbolos del evaluador, pero en una ecuación cuentan como incógnitas.
@@ -38,6 +39,10 @@ TOLERANCE = 1e-8
 # Unidad de la incógnita pegada a ella: «V_1 [m^3]», que la Hoja traduce a unidad(V_1, 'm^3').
 UNIT_CALL = r"unidad\(\s*{name}\s*,\s*'([^']*)'\s*\)"
 LITERAL_UNIT = re.compile(r"unidad\([^()]*,\s*'([^']*)'\s*\)")
+
+# Cómo se ha resuelto cada incógnita.
+DIRECT, NUMERIC, SOLVED_FOR = tr("directa"), tr("numérica"), tr("despejada")
+NUMERIC_SOLUTION = tr("solución numérica")
 
 
 # --- Separar la ecuación y buscar las incógnitas ---
@@ -71,7 +76,7 @@ def names_in(code: str) -> list[str]:
     try:
         tree = ast.parse(raw_strings(code.replace("^", "**")), mode="eval")
     except SyntaxError:
-        raise ValueError("Sintaxis no válida") from None
+        raise ValueError(tr("Sintaxis no válida")) from None
     nodes = sorted((n for n in ast.walk(tree) if isinstance(n, ast.Name)),
                    key=lambda n: (n.lineno, n.col_offset))
     return list(dict.fromkeys(n.id for n in nodes))
@@ -98,7 +103,7 @@ def _si_unit(dims) -> str:
 def _unit_text(unit: str) -> str:
     """Una unidad como se lee en clase: J en vez de kg·m²/s²."""
     if not unit:
-        return "adimensional"
+        return tr("adimensional")
     return f"{registry().Quantity(1, unit).to_preferred(_preferred()).units:~P}"
 
 
@@ -161,15 +166,15 @@ def unknown_unit(left: str, right: str, session: dict, name: str) -> str:
         pint_errors = [e for e in failures if type(e).__module__.startswith("pint")]
         if failures and len(pint_errors) < len(failures):
             # Falló algo que no son las unidades: suele ser la incógnita dentro de una función.
-            raise ValueError(f"No se pudo despejar {name}: {failures[-1]}. Si {name} va dentro "
-                             "de una función (estado, aire...), dale un valor inicial con su "
-                             f"unidad ({name} ~ 300 [C], por ejemplo)")
-        raise ValueError("Las unidades de la ecuación no son compatibles")
+            raise ValueError(tr("No se pudo despejar {}: {}. Si {} va dentro de una función "
+                                "(estado, aire...), dale un valor inicial con su unidad ({} ~ "
+                                "300 [C], por ejemplo)", name, failures[-1], name, name))
+        raise ValueError(tr("Las unidades de la ecuación no son compatibles"))
     unit, l_value, r_value = tried[-1]
-    where = f" (con {name} en {_unit_text(unit)})" if unit else ""
+    where = tr(" (con {} en {})", name, _unit_text(unit)) if unit else ""
     raise ValueError(
-        f"Las unidades no cuadran{where}: el lado izquierdo da "
-        f"{_unit_text(_si_unit(_dims(l_value)))} y el derecho {_unit_text(_si_unit(_dims(r_value)))}")
+        tr("Las unidades no cuadran{}: el lado izquierdo da {} y el derecho {}",
+           where, _unit_text(_si_unit(_dims(l_value))), _unit_text(_si_unit(_dims(r_value)))))
 
 
 # --- Resolver ---
@@ -196,7 +201,8 @@ def _symbolic_solutions(left: str, right: str, session: dict, name: str,
     try:
         expr = sp.sympify(_residual(left, right, session, name, _unknown(symbol, unit)))
         if symbol not in expr.free_symbols:
-            raise ValueError(f"{name} desaparece al despejar: la ecuación no depende de {name}")
+            raise ValueError(tr("{} desaparece al despejar: la ecuación no depende de {}",
+                                name, name))
         found = sp.solve(expr, symbol)
     except ValueError:
         raise
@@ -226,12 +232,12 @@ def _numeric_solution(left: str, right: str, session: dict, name: str, unit: str
         else:
             root, info, ok, _ = fsolve(f, [start], full_output=True)
     except Exception as error:
-        raise ValueError(f"No se pudo despejar {name}: {error}") from None
+        raise ValueError(tr("No se pudo despejar {}: {}", name, error)) from None
     values = dict(session)
     values[name] = _unknown(float(root[0]), unit)
     if relative_residual(left, right, values) > TOLERANCE:
-        raise ValueError(f"No se encontró solución para {name} "
-                         f"(numérica, desde {name} = {start:g} en SI)")
+        raise ValueError(tr("No se encontró solución para {} (numérica, desde {} = {:g} en SI)",
+                            name, name, start))
     return float(root[0])
 
 
@@ -273,7 +279,7 @@ def _relative_difference(l_value, r_value) -> float:
 def _real(value):
     if isinstance(value, complex):
         if abs(value.imag) > 1e-12 * max(1, abs(value)):
-            raise ValueError("el resultado es complejo")
+            raise ValueError(tr("el resultado es complejo"))
         return value.real
     return value
 
@@ -295,18 +301,18 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
     """
     found = list(dict.fromkeys(unknowns(left, session) + unknowns(right, session)))
     if not found:
-        raise ValueError("0 incógnitas: todas las variables tienen valor "
-                         "(para comprobar una igualdad usa ==)")
+        raise ValueError(tr("0 incógnitas: todas las variables tienen valor "
+                            "(para comprobar una igualdad usa ==)"))
     if len(found) > 1:
-        raise ValueError(f"{len(found)} incógnitas ({', '.join(found)}): "
-                         "es un sistema: escribe sus ecuaciones y pulsa Ctrl+R")
+        raise ValueError(tr("{} incógnitas ({}): es un sistema: escribe sus ecuaciones y pulsa "
+                            "Ctrl+R", len(found), ', '.join(found)))
     name = found[0]
 
     # La unidad pegada a la incógnita («V_1 [m^3]») es su unidad de salida.
     pattern = re.compile(UNIT_CALL.format(name=re.escape(name)))
     wanted = dict.fromkeys(pattern.findall(left) + pattern.findall(right))
     if len(wanted) > 1:
-        raise ValueError(f"{name} lleva dos unidades distintas: {', '.join(wanted)}")
+        raise ValueError(tr("{} lleva dos unidades distintas: {}", name, ', '.join(wanted)))
     left, right = pattern.sub(name, left), pattern.sub(name, right)
 
     if is_quantity(guess):
@@ -315,17 +321,17 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
         unit = unknown_unit(left, right, session, name)
     start = 1.0 if guess is None else si_value(guess)
     bounds = si_bounds(limits)
-    notes = [f"despejada {pretty_name(name)}"]
+    notes = [tr("despejada {}", pretty_name(name))]
     solutions = _symbolic_solutions(left, right, session, name, unit)
     if solutions is not None and bounds:
         inside = [s for s in solutions if not isinstance(s, complex)
                   and bounds[0] <= s <= bounds[1]]
         if not inside:
-            raise ValueError(f"Ninguna solución de {name} está dentro de sus límites")
+            raise ValueError(tr("Ninguna solución de {} está dentro de sus límites", name))
         solutions = inside
     if solutions is None:
         solutions = [_numeric_solution(left, right, session, name, unit, start, bounds)]
-        notes.append(f"solución numérica (scipy, desde {name} = {start:g} en SI)")
+        notes.append(tr("{} (scipy, desde {} = {:g} en SI)", NUMERIC_SOLUTION, name, start))
 
     output = next(iter(wanted), None) or guess_unit(guess)
     results = [_with_unit(s, unit, output, left, right, session, name) for s in solutions]
@@ -335,8 +341,8 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
         chosen = min(solutions, key=lambda s: abs(s - start))   # la más cercana al valor inicial
     value = results[solutions.index(chosen)]
     if len(results) > 1:
-        notes.append(f"{len(results)} soluciones: {', '.join(short_result(r) for r in results)}; "
-                     f"se asigna {short_result(value)}")
+        notes.append(tr("{} soluciones: {}; se asigna {}",
+                        len(results), ', '.join(short_result(r) for r in results), short_result(value)))
     return name, value, " · ".join(notes)
 
 
@@ -355,8 +361,8 @@ def _with_unit(number, unit: str, wanted: str | None, left: str, right: str,
         try:
             return with_unit(q, wanted)
         except Exception:
-            raise ValueError(f"{name} sale en {_unit_text(unit)} y [{wanted}] "
-                             "no es compatible") from None
+            raise ValueError(tr("{} sale en {} y [{}] no es compatible",
+                                name, _unit_text(unit), wanted)) from None
     for candidate in _line_units(left, right, session):
         if registry().Quantity(1, candidate).dimensionality == q.dimensionality:
             return q.to(candidate)
@@ -375,14 +381,14 @@ def _with_unit(number, unit: str, wanted: str | None, left: str, right: str,
 def _message(error: Exception) -> str:
     """El texto de un error, con los de unidades de Pint en español."""
     if type(error).__name__ == "DimensionalityError":
-        return (f"las unidades no cuadran: {_unit_text(_si_unit(error.dim1))} frente a "
-                f"{_unit_text(_si_unit(error.dim2))}")
+        return tr("las unidades no cuadran: {} frente a {}",
+                _unit_text(_si_unit(error.dim1)), _unit_text(_si_unit(error.dim2)))
     return error_text(error)
 
 
 def line_error(line: int, message: str) -> ValueError:
     """Un error que dice en qué línea está: error.line = 7."""
-    error = ValueError(f"Línea {line}: {message}")
+    error = ValueError(tr("Línea {}: {}", line, message))
     error.line = line
     return error
 
@@ -493,13 +499,14 @@ def blocks(equations: list[tuple[int, str, str]], unknowns: list[str],
     missing = [name for k, name in enumerate(unknowns) if k not in used]
     problems = []
     if extra:
-        problems.append(f"sobran ecuaciones (líneas {', '.join(map(str, extra))})")
+        problems.append(tr("sobran ecuaciones (líneas {})", ', '.join(map(str, extra))))
     if missing:
-        problems.append(f"faltan ecuaciones para {', '.join(missing)}")
+        problems.append(tr("faltan ecuaciones para {}", ', '.join(missing)))
     if problems:
         n, m = len(equations), len(unknowns)
-        raise ValueError(f"{n} ecuaci{'ón' if n == 1 else 'ones'} y "
-                         f"{m} incógnita{'' if m == 1 else 's'}: " + "; ".join(problems))
+        found = tr("1 ecuación") if n == 1 else tr("{} ecuaciones", n)
+        wanted = tr("1 incógnita") if m == 1 else tr("{} incógnitas", m)
+        raise ValueError(tr("{} y {}: {}", found, wanted, "; ".join(problems)))
 
     owner = {int(k): i for i, k in enumerate(match)}   # incógnita → su ecuación
     edges = [(i, owner[k]) for i, ks in enumerate(uses) for k in ks if owner[k] != i]
@@ -650,18 +657,19 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
         try:
             l_value, r_value = evaluate(left, dict(values)), evaluate(right, dict(values))
         except Exception as error:
-            hint = (f". Da un valor inicial con su unidad, por ejemplo {nameless[0]} ~ 300 [C]"
+            hint = (tr(". Da un valor inicial con su unidad, por ejemplo {} ~ 300 [C]",
+                       nameless[0])
                     if nameless else "")
-            raise line_error(line, f"no se puede evaluar en el punto inicial: "
-                             f"{_message(error)}{hint}") from None
+            raise line_error(line, tr("no se puede evaluar en el punto inicial: {}{}",
+                                      _message(error), hint)) from None
         if _dims(l_value) != _dims(r_value):
             if nameless:
-                raise line_error(line, f"no se puede deducir la unidad de {', '.join(nameless)}:"
-                                 f" pégasela ({nameless[0]} [m]) o dale un valor inicial con "
-                                 f"unidad ({nameless[0]} ~ 1 [m])")
-            raise line_error(line, f"las unidades no cuadran: el lado izquierdo da "
-                             f"{_unit_text(_si_unit(_dims(l_value)))} y el derecho "
-                             f"{_unit_text(_si_unit(_dims(r_value)))}")
+                raise line_error(line, tr("no se puede deducir la unidad de {}: pégasela ({} "
+                                          "[m]) o dale un valor inicial con unidad ({} ~ 1 [m])",
+                                          ', '.join(nameless), nameless[0], nameless[0]))
+            raise line_error(line, tr("las unidades no cuadran: el lado izquierdo da {} y el "
+                                      "derecho {}",
+                                      _unit_text(_si_unit(_dims(l_value))), _unit_text(_si_unit(_dims(r_value)))))
         sides = [si_value(l_value), si_value(r_value)]
         complex_mode = complex_mode or any(isinstance(v, complex) and v.imag for v in sides)
         scales.append(max(1e-12, *(abs(complex(v)) for v in sides)) if any(sides) else 1.0)
@@ -685,7 +693,7 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
         low, high = [b[0] for b in bounds], [b[1] for b in bounds]
         z0 = np.array([_inside(v, lo, hi) for v, lo, hi in zip(z0, low, high)])
         z = least_squares(residuals, z0, bounds=(low, high), xtol=1e-15, ftol=1e-15).x
-        method = "scipy least_squares, con límites"
+        method = tr("scipy least_squares, con límites")
         # least_squares se para cerca de la raíz; root la afina si no se sale de los límites.
         polished = root(residuals, z, method="hybr", options={"xtol": 1e-13}).x
         if (np.all((polished >= low) & (polished <= high))
@@ -697,9 +705,9 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
             z = least_squares(residuals, z0, xtol=1e-15, ftol=1e-15).x
     worst = float(np.max(np.abs(residuals(z))))
     if not worst <= TOLERANCE:
-        raise ValueError(f"El bloque {{{', '.join(names)}}} (líneas {lines}) no converge "
-                         f"(residuo {worst:.2g}). Prueba con valores iniciales: "
-                         f"{torn[0]} ~ …")
+        raise ValueError(tr("El bloque {{{}}} (líneas {}) no converge (residuo {:.2g}). Prueba "
+                            "con valores iniciales: {} ~ …",
+                            ', '.join(names), lines, worst, torn[0]))
 
     values = values_at(z, complex_mode)
     found = {}
@@ -716,7 +724,7 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
         values[name] = found[name]
     for name, (_, expr) in definitions.items():
         found[name] = values[name] = evaluate(expr, dict(values))
-    return found, method + (" · complejo" if complex_mode else "")
+    return found, method + (tr(" · complejo") if complex_mode else "")
 
 
 def solve_system(equations: list[tuple[int, str, str]], known: dict | None = None,
@@ -744,14 +752,15 @@ def solve_system(equations: list[tuple[int, str, str]], known: dict | None = Non
             units = pattern.findall(left) + pattern.findall(right)
             if units and name in unknowns:
                 if wanted.setdefault(name, units[0]) != units[0] or len(set(units)) > 1:
-                    raise line_error(line, f"{name} lleva dos unidades distintas")
+                    raise line_error(line, tr("{} lleva dos unidades distintas", name))
                 left, right = pattern.sub(name, left), pattern.sub(name, right)
         cleaned.append((line, left, right))
     original, equations = equations, cleaned
 
     for name in list(guesses) + list(limits):
         if name not in unknowns:
-            raise ValueError(f"{name} tiene valor inicial o límites, pero no es una incógnita")
+            raise ValueError(tr("{} tiene valor inicial o límites, pero no es una incógnita",
+                                name))
 
     session = dict(known)
     solved, report = {}, []
@@ -763,14 +772,14 @@ def solve_system(equations: list[tuple[int, str, str]], known: dict | None = Non
             name = names[0]
             try:
                 if _bare_name(left) == name and name not in names_in(right):
-                    expr, method = right, "directa"
+                    expr, method = right, DIRECT
                 elif _bare_name(right) == name and name not in names_in(left):
-                    expr, method = left, "directa"
+                    expr, method = left, DIRECT
                 else:
                     _, value, note = solve_equation(*original[members[0]][1:], session,
                                                     guesses.get(name), limits.get(name))
-                    method = "numérica" if "numérica" in note else "despejada"
-                if method == "directa":
+                    method = NUMERIC if NUMERIC_SOLUTION in note else SOLVED_FOR
+                if method == DIRECT:
                     value = evaluate(expr, dict(session))
                     if name in wanted:
                         value = with_unit(value, wanted[name])
@@ -786,7 +795,7 @@ def solve_system(equations: list[tuple[int, str, str]], known: dict | None = Non
             except ValueError:
                 raise
             except Exception as error:
-                raise ValueError(f"Bloque {{{', '.join(names)}}}: {error}") from None
+                raise ValueError(tr("Bloque {{{}}}: {}", ', '.join(names), error)) from None
         session.update(found)
         for (line, *_), name in zip(block, names):
             solved[line] = name
