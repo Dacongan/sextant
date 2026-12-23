@@ -8,7 +8,9 @@ import pytest
 
 from sextant.format import format_result
 from sextant.modules import materials
-from sextant.modules.materials import DATA, ashby, find, indices, material, rank, reference
+from sextant.modules.materials import (
+    DATA, ashby, browse, call, find, highlight, indices, material, rank, reference, stress_strain,
+)
 from sextant.modules.units import Q_
 
 
@@ -286,6 +288,83 @@ def test_composite_card_says_what_was_tested():
 def test_ashby_names_do_not_overlap():
     names = [name for name, _, _ in ashby("E-rho", "E^0.5/rho").texts]
     assert names[0] == "M55J 6k/954-3" and "Beryllium" not in names     # están pegados
+
+
+# --- Curva de tensión-deformación ---
+
+def test_curve_goes_through_its_data():
+    m = material("2024 T3", form="Sheet", direction="LT")
+    p = stress_strain(m)
+    (_, at_yield, sy), (_, at_break, su) = p.texts
+    young = m.row["E"] * 1000
+    assert (sy, su) == (m.row["Sy"], m.row["Su"])
+    assert at_yield == pytest.approx(100 * sy / young + 0.2)        # 0.2 % de deformación plástica
+    assert at_break == pytest.approx(100 * su / young + m.row["el"])
+    line = p.series[0]
+    assert line.xs == sorted(line.xs) and line.ys[-1] == pytest.approx(su)
+    slope = (line.ys[1] - line.ys[0]) / (line.xs[1] - line.xs[0]) * 100
+    assert slope == pytest.approx(young, rel=1e-3)      # arranca con el módulo elástico
+    assert any("NACA TN-902" in text for text in p.references)
+
+
+def test_curve_says_where_the_elongation_comes_from():
+    assert "el de LT" in stress_strain("7075-T651").title
+
+
+def test_curve_without_elongation_is_only_elastic():
+    p = stress_strain("AISI 1025 Normalized")
+    assert "solo el tramo elástico" in p.title and [name for name, _, _ in p.texts] == ["Sy"]
+
+
+def test_composite_curve_is_a_line():
+    p = stress_strain("AS4/3501-6")
+    assert len(p.series[0].xs) == 2 and "lineal hasta la rotura" in p.title
+
+
+def test_curve_without_data_and_export(only_built_in_data):
+    with pytest.raises(ValueError, match="no tiene los datos de la curva"):
+        stress_strain("T700S 12k/3900-2")
+    file = only_built_in_data / "curva.pdf"
+    assert stress_strain("7075-T651", file=str(file)).file and file.stat().st_size > 1000
+
+
+# --- Catálogo ---
+
+def test_browse_by_name_family_and_filter():
+    assert len(browse()) == 335
+    assert {m.family for m in browse("titanio")} == {"Titanio"}
+    assert all("AS4" in m.alloy for m in browse("as4"))
+    assert all(m.usual["rho"] < 3000 for m in browse("rho<3000 and Sy>500"))
+    assert browse("adamantium") == []
+
+
+@pytest.mark.parametrize("name", ["7075-T651", "AS4/3501-6", "Ti-6Al-4V annealed"])
+def test_call_gives_the_same_row(name):
+    from sextant.sheet import evaluate_sheet
+
+    for row in material(name).row, browse(name)[0].rows[-1]:
+        text, exact = call(row)
+        lines, session = evaluate_sheet(f"m = {text}")
+        assert not lines[0].error, lines[0].error
+        assert session["m"].row is row or not exact
+
+
+def test_highlighted_material():
+    row = material("7075-T651").row
+    p = highlight(row, "Su-rho")
+    assert [s.label for s in p.series] == ["Los demás", "Aluminio", ""]
+    assert (p.series[-1].xs, p.series[-1].ys) == ([row["rho"]], [row["Su"]])
+    assert p.texts[0][0] == "7075"
+    composite = material("AS4/3501-6").row
+    assert highlight(composite, "Sy-rho").texts == []       # sin Sy no hay punto
+
+
+def test_every_variant_can_be_told_apart_by_its_text():
+    from sextant.modules.materials_format import variant_text
+
+    texts = [variant_text(row) for row in browse("AS4/3501-6 unidirectional tape (bleed)")[0].rows]
+    assert "dirección 1 · 24 °C · media" in texts and any("con humedad" in t for t in texts)
+    assert "base" in variant_text(material("7075-T651").row)
 
 
 # --- Coherencia de los datos ---
