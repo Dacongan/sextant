@@ -3,6 +3,7 @@
 import asyncio
 
 import pytest
+from conftest import wait_until
 from textual.widgets import TextArea, Tree
 
 from sextant.modules import materials
@@ -131,6 +132,7 @@ def test_enlarge_and_missing_data():
 def test_more_data_and_enlarge_what_is_shown():
     async def steps(app, screen, pilot):
         box = screen.query_one("#mat-card")
+        await wait_until(pilot, lambda: box.max_scroll_y > 0)
         await pilot.press("ctrl+n")
         assert box.scroll_y > 0
         while box.scroll_y < box.max_scroll_y:

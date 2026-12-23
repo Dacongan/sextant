@@ -9,3 +9,12 @@ def isolated_config(tmp_path, monkeypatch):
     path = tmp_path / "config" / "sextant" / "config.json"
     monkeypatch.setattr(theme, "CONFIG", path)
     return path
+
+
+async def wait_until(pilot, condition, tries: int = 100) -> None:
+    """Espera a que la pantalla llegue a un estado; en un equipo lento tarda más de un refresco."""
+    for _ in range(tries):
+        if condition():
+            return
+        await pilot.pause(0.05)
+    raise AssertionError("la pantalla no ha llegado al estado esperado")
