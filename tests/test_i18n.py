@@ -273,3 +273,20 @@ def test_data_words_in_the_other_language():
     english = materials.material("Si3N4 NC-132 silicon nitride", form="hot-pressed")
     assert english.row is materials.material("Si3N4 NC-132 nitruro de silicio").row
     assert materials.material("AS4/3502", basis="mean").basis == "media"
+
+
+RANKING = """
+from sextant.modules import materials
+for _, row in materials.rank("Su/rho", top=500).ranking:
+    print(row["alloy"], row["Su"], row["temp"])
+"""
+
+
+def test_same_ranking_in_both_languages():
+    """Los datos se traducen al leerlos: el código no puede comparar con el texto español."""
+    english, spanish = (subprocess.run(
+        [sys.executable, "-c", RANKING], capture_output=True, text=True, encoding="utf-8",
+        env={**os.environ, "SEXTANT_LANG": lang, "PYTHONIOENCODING": "utf-8"}).stdout
+        for lang in ("en", "es"))
+    numbers = [re.findall(r"[\d.]+ \S+$", text, re.M) for text in (english, spanish)]
+    assert len(numbers[0]) > 100 and numbers[0] == numbers[1]

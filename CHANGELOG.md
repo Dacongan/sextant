@@ -6,6 +6,9 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Arreglado
+- En inglés, los rankings y los filtros de compuestos mezclaban los ensayos con humedad con los secos y daban valores distintos que en español (fallo de la 0.13.0). (In English, rankings and filters of composites mixed wet and dry tests; bug in 0.13.0.)
+
 ## [0.13.0] - 2026-12-23
 
 ### Añadido
