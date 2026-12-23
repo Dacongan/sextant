@@ -33,6 +33,7 @@ app = typer.Typer(
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
         "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
         "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
+        "  sextant elements                tabla periódica (alias: elementos)\n\n"
         '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
         '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
         "  sextant --theme ansi-dark       otro tema solo esta vez (el de Ctrl+P se guarda)\n\n"
@@ -398,6 +399,39 @@ def naval() -> None:
     from sextant.tui.app import run
 
     run(theme=session_theme, naval=True)
+
+
+ELEMENTS_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant elements           abre la tabla periódica\n\n"
+    "  sextant elements Fe        las propiedades del hierro (también: hierro o 26)\n\n"
+    "Flechas o ratón eligen, escribir un símbolo lleva a él, espacio cambia entre la tabla\n"
+    "normal y la ampliada, Enter lo envía a la Hoja y Esc vuelve a ella."
+)
+
+
+def elements(
+    name: str = typer.Argument("", help="Símbolo, nombre o número atómico. Sin él, abre la tabla."),
+) -> None:
+    """Tabla periódica: los 118 elementos y sus propiedades."""
+    if not name:
+        from sextant.tui.app import run
+
+        run(theme=session_theme, elements=True)
+        return
+    from sextant.format import format_result
+    from sextant.modules.elements import element
+
+    try:
+        result = element(name)
+    except ValueError as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(result), markup=False)
+
+
+app.command("elements", epilog=ELEMENTS_EXAMPLES)(elements)
+app.command("elementos", hidden=True, epilog=ELEMENTS_EXAMPLES)(elements)
 
 
 def materials(

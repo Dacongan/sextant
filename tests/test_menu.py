@@ -10,7 +10,7 @@ from sextant.sheet import evaluate_sheet
 
 def test_catalog_categories_in_menu_order():
     assert list(catalog()) == ["Termodinámica", "Psicrometría", "Complejos", "Sistemas",
-                               "Cálculo", "EDOs", "Estadística", "Naval", "Materiales",
+                               "Cálculo", "EDOs", "Estadística", "Naval", "Materiales", "Química",
                                "Gráficas",
                                "Unidades"]
 
