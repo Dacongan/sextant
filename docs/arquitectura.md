@@ -21,6 +21,8 @@ flowchart TB
         NA["naval"]
         TH["thermo"]
         PS["psychro"]
+        MA["materials"]
+        EL["elements"]
         PL["plot"]
         UN["units"]
     end
@@ -32,6 +34,8 @@ flowchart TB
     NA --> CA
     TH --> L3[("CoolProp")]
     PS --> L3
+    MA --> L6[("data/*.csv")]
+    EL --> L6
     PL --> L5[("matplotlib, al exportar")]
     UN --> L4[("Pint")]
 ```
@@ -62,6 +66,8 @@ src/sextant/
     ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
     ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
     ├── stats.py        distribuciones, intervalos, contrastes y ajustes (SciPy)
+    ├── materials.py    metales, filtros, índices y diagramas de Ashby
+    ├── elements.py     tabla periódica
     ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios) y estabilidad inicial
     └── units.py        unidades (Pint)
 ```

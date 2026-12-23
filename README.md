@@ -76,6 +76,8 @@ s       7.1246  kJ/kg·K
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
 | `sextant thermo`, `sextant psychro` | open the Termo or Psicro tab |
+| `sextant materials 7075-T6` | alloy properties, Ashby indices and charts, always with their source |
+| `sextant elements` | periodic table, 18 or 32 columns |
 | `sextant naval` | naval architecture screen: shaded 3D hull with K, B, G and M, hydrostatics and stability |
 | `sextant units "250 MPa" ksi` | converts units |
 | `sextant --help` | help; every command has examples (`sextant thermo --help`) |

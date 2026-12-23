@@ -8,6 +8,12 @@ Sextant se apoya en:
 - [CoolProp](http://www.coolprop.org) para las propiedades termodinámicas. Bell, I. H., Wronski, J., Quoilin, S. y Lemort, V. (2014). *Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp*. Industrial & Engineering Chemistry Research, 53(6), 2498–2508.
 - [Pint](https://pint.readthedocs.io) para las unidades.
 
+Datos:
+
+- **Metales:** U.S. Department of Defense, *Metallic Materials and Elements for Aerospace Vehicle Structures*, MIL-HDBK-5J, 2003 (difusión pública sin límite).
+- **Elementos:** masas atómicas de la [CIAAW](https://www.ciaaw.org) (IUPAC), energías de ionización de la [NIST Atomic Spectra Database](https://physics.nist.gov/asd) y lo demás de [PubChem](https://pubchem.ncbi.nlm.nih.gov/periodic-table/) (NIH).
+- **Índices de selección:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6.ª ed.
+
 Los valores de comprobación salen de Çengel, Y. A. y Boles, M. A., *Termodinámica*.
 
 **Licencia MIT.** Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
