@@ -1,26 +1,30 @@
-"""Pantalla de la tabla periódica (`sextant elements`): la tabla arriba y los datos del
-elemento elegido debajo. Con espacio se cambia entre la tabla normal, de 18 columnas, y la
+"""Pantalla de la tabla periódica (`sextant elements`): la tabla, que ocupa todo lo que
+puede, y debajo los datos del elemento elegido y su último orbital. Con espacio se cambia entre la tabla normal, de 18 columnas, y la
 ampliada, de 32, con lantánidos y actínidos en su sitio.
 """
 
 from rich.style import Style
 from rich.text import Text
+from textual.color import Color
 from textual import events
 from textual.app import ComposeResult
 from textual.binding import Binding
-from textual.containers import VerticalScroll
+from textual.containers import Horizontal, VerticalScroll
 from textual.message import Message
 from textual.screen import Screen
 from textual.widgets import Footer, Static
 
-from sextant.modules.elements import SOURCES, all_elements, positions
+from sextant.modules.elements import ORBITALS, all_elements, positions, subshells
 from sextant.modules.elements_format import element_rows, mass_text
-from sextant.tui.theme import colors, rich_color
+from sextant.tui.orbital_view import OrbitalScreen, draw, orbital_name
+from sextant.tui.theme import colors, is_ansi, rich_color
 
 BLOCKS = ["s", "p", "d", "f"]       # cada bloque, un color del tema
 SHEET_COMMENT = "Tabla periódica"
 TITLE = "{} · {} · Z = {} · {}"
 SENT = "Añadido a la Hoja como {}"
+SOURCES_LINE = "Fuentes: IUPAC/CIAAW (masa), NIST (ionización) y PubChem (lo demás)"
+DATA_HEIGHT = 12        # alto del panel de datos; el resto es para la tabla
 HELP = "Escribe un símbolo para ir a él (Fe)"
 MARKS = {(5, 2): "57+", (6, 2): "89+"}      # tabla normal: aquí van La-Lu y Ac-Lr
 
@@ -34,6 +38,7 @@ class ElementTable(Static, can_focus=True):
         Binding("up", "move(-1, 0)", show=False),
         Binding("down", "move(1, 0)", show=False),
         Binding("space", "wide", "Normal/ampliada"),
+        Binding("tab", "orbitals", "Orbitales"),
         Binding("enter", "send", "A la Hoja"),
     ]
 
@@ -52,15 +57,34 @@ class ElementTable(Static, can_focus=True):
     def cell_size(self) -> tuple[int, int]:
         """Ancho y alto de cada casilla, los mayores que caben."""
         count = 32 if self.wide else 18
-        width = max(2, min(5, self.size.width // count))
-        return width, 2 if self.app.size.height >= 40 and width >= 4 else 1
+        width = max(2, min(10, self.size.width // count))
+        free = self.app.size.height - DATA_HEIGHT - 2       # el pie y la leyenda
+        height = max(1, min(4, free // (7 if self.wide else 9)))
+        return width, height if width >= 3 else 1
+
+    def tile(self, e, inside: int, height: int) -> list[str]:
+        """Los renglones de la casilla: número, símbolo y, si caben, masa o nombre."""
+        if height == 1:
+            return [e.symbol]
+        # Con 4 cifras; el 1e-9 es para que 55.845 se redondee a 55.85 y no a 55.84.
+        mass = (f"[{e.mass_number}]" if e.mass is None
+                else f"{e.mass.magnitude * (1 + 1e-9):#.4g}")
+        lines = [str(e.Z), e.symbol, mass if inside >= 6 else ""]
+        if height == 4 and inside >= 6:
+            lines.insert(2, e.name if len(e.name) < inside else e.name[:inside - 2] + ".")
+        return (lines + [""] * height)[:height]
 
     def grid(self) -> dict:
         return positions(self.wide)
 
     def render(self) -> Text:
-        palette = [rich_color(c) for c in colors(self.app)["series"]]
-        dim = rich_color(colors(self.app)["dim"])
+        theme = colors(self.app)
+        palette = [rich_color(c) for c in theme["series"]]
+        dim = rich_color(theme["dim"])
+        # Fondo de cada casilla: el color de su bloque, muy oscuro (los temas ANSI no mezclan).
+        flat = any(is_ansi(c) for c in (theme["background"], *theme["series"][:4]))
+        tints = [[None if flat else Color.parse(theme["background"]).blend(
+            Color.parse(c), amount).hex for amount in (0.16, 0.24)] for c in theme["series"][:4]]
         width, height = self.cell_size()
         grid = self.grid()
         out = Text(no_wrap=True, end="")
@@ -72,11 +96,13 @@ class ElementTable(Static, can_focus=True):
                         mark = "" if self.wide or part else MARKS.get((row, column), "")
                         out.append(mark[:width].ljust(width), dim)
                         continue
-                    text = str(e.Z) if height == 2 and part == 0 else e.symbol
-                    style = Style(color=palette[BLOCKS.index(e.block)], bold=text == e.symbol,
+                    inside = width - 1 if width > 3 else width      # con hueco entre casillas, si cabe
+                    text = self.tile(e, inside, height)[part]
+                    block = BLOCKS.index(e.block)
+                    style = Style(color=palette[block], bold=text == e.symbol,
+                                  bgcolor=tints[block][(row + column) % 2] if height > 1 else None,
                                   reverse=e is self.element)
-                    inside = max(width - 1, 2)      # con hueco entre casillas, si cabe
-                    out.append(text.ljust(inside), style)
+                    out.append((" " * (inside >= 5) + text).ljust(inside), style)
                     out.append(" " * (width - inside))
                 out.append("\n")
         out.append("Bloques: ", dim)
@@ -109,6 +135,9 @@ class ElementTable(Static, can_focus=True):
         self.wide = not self.wide
         self.typed = ""
         self.refresh(layout=True)
+
+    def action_orbitals(self) -> None:
+        self.app.push_screen(OrbitalScreen(self.element))
 
     def action_send(self) -> None:
         self.post_message(self.Sent())
@@ -143,7 +172,9 @@ class ElementsScreen(Screen):
     DEFAULT_CSS = """
     ElementsScreen { background: $background; }
     ElementsScreen ElementTable { height: auto; margin: 0 1; }
-    ElementsScreen #element-box { height: 1fr; border: round $secondary; padding: 0 1; }
+    ElementsScreen #element-bottom { height: 1fr; }
+    ElementsScreen #element-box { width: 1fr; border: round $secondary; padding: 0 1; }
+    ElementsScreen #element-orbital { width: 24; height: 100%; border: round $secondary; }
     ElementsScreen #element-data { width: auto; }
     """
     BINDINGS = [
@@ -154,8 +185,10 @@ class ElementsScreen(Screen):
 
     def compose(self) -> ComposeResult:
         yield ElementTable()
-        with VerticalScroll(id="element-box", can_focus=False):
-            yield Static(id="element-data")
+        with Horizontal(id="element-bottom"):
+            with VerticalScroll(id="element-box", can_focus=False):
+                yield Static(id="element-data")
+            yield Static(id="element-orbital")
         yield Footer()
 
     def on_mount(self) -> None:
@@ -165,7 +198,7 @@ class ElementsScreen(Screen):
 
     def on_resize(self) -> None:
         self.query_one(ElementTable).refresh(layout=True)
-        self.show_element()
+        self.call_after_refresh(self.show_element)
 
     def on_element_table_picked(self) -> None:
         self.show_element()
@@ -184,7 +217,7 @@ class ElementsScreen(Screen):
         rows = element_rows(e)
         half = (len(rows) + 1) // 2 if self.app.size.width >= 110 else len(rows)
         label = max(len(name) for name, _ in rows) + 2
-        value = max(len(text) for _, text in rows[:half]) + 4
+        value = max(len(text) for _, text in rows[:half]) + 3
         out = Text(TITLE.format(e.symbol, e.name, e.Z, mass_text(e)) + "\n", palette["active"],
                    no_wrap=True)
         for i in range(half):
@@ -192,9 +225,22 @@ class ElementsScreen(Screen):
                 out.append(name.ljust(label), palette["dim"])
                 out.append(text.ljust(value), palette["data"])
             out.append("\n")
-        for what, source in SOURCES:
-            out.append(f"{what}: {source}\n", palette["dim"])
+        out.append(SOURCES_LINE, palette["dim"])
         self.query_one("#element-data", Static).update(out)
+        self.show_orbital(e)
+
+    def show_orbital(self, e) -> None:
+        """El último orbital que se llena, en pequeño, si hay sitio."""
+        box = self.query_one("#element-orbital", Static)
+        box.display = self.app.size.width >= 120
+        width, height = box.content_size
+        if not box.display or width < 4 or height < 4:
+            return
+        n, l, _ = subshells(e)[-1]
+        m = ORBITALS[l][0][0]
+        box.border_title = orbital_name(n, l, m)
+        series = [rich_color(c) for c in colors(self.app)["series"]]
+        box.update(draw(e, n, l, m, 30, width, height, series))
 
     def action_scroll_data(self, direction: int) -> None:
         """En una terminal baja, el resto de los datos."""

@@ -59,10 +59,28 @@ Si un ranking mezcla mínimos de diseño con otros tipos de valor (`kind`), avis
 | flechas o ratón | elegir un elemento |
 | escribir un símbolo | ir a él: `f` `e` → Fe |
 | `espacio` | cambiar entre la tabla normal (18 columnas) y la ampliada (32), con lantánidos y actínidos en su sitio |
+| `Tab` | ver sus orbitales en 3D |
 | `Enter` | enviarlo a la Hoja: `el_Fe1 = elemento('Fe')` |
 | `RePág` y `AvPág` | el resto de los datos, si la terminal es baja |
 | `Esc` | volver |
 
 `sextant elements Fe` da los datos sin abrir la pantalla. En la Hoja, `elemento('Fe').mass` es la masa atómica con su unidad.
+
+### Orbitales
+
+`Tab` abre los orbitales del elemento elegido, girando en 3D. A la derecha salen las subcapas en orden de llenado, con sus electrones (↑↓).
+
+| Tecla | Qué hace |
+|---|---|
+| `↑` `↓` | cambiar de subcapa: 4s, 3d… |
+| `←` `→` | cambiar de orbital dentro de ella: 3d z², 3d xz… |
+| `espacio` | parar o seguir girando |
+| `Tab` o `Esc` | volver a la tabla |
+
+Cada punto es una posición posible del electrón, sorteada según |ψ|²: donde hay más puntos es más probable encontrarlo. Los dos colores son el signo de ψ.
+
+**Es una aproximación:** son orbitales hidrogenoides, la solución exacta para un solo electrón, con la carga efectiva de las reglas de Slater. En un átomo con más electrones, la forma orienta bien, pero el tamaño es aproximado. Los electrones de cada subcapa se reparten con la regla de Hund.
+
+### Fuentes
 
 En la tabla ampliada, el grupo 3 es Sc, Y, Lu y Lr. **Fuentes:** masas, IUPAC/CIAAW; energías de ionización, NIST; lo demás, PubChem. Los valores de PubChem que otra base de datos no confirma se dejan vacíos.

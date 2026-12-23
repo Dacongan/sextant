@@ -10,6 +10,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Materiales**: `sextant materials` (alias `materiales`) y, en la Hoja, `material`, `buscar_material`, `ranking`, `indices` y `referencia`. Propiedades de unas cien aleaciones del MIL-HDBK-5J, con filtros, índices de Ashby y la referencia de cada dato, también en BibTeX. Admite materiales propios en CSV.
 - **Diagramas de Ashby**: `ashby('E-rho', 'E^0.5/rho')` o `sextant materials --diagram E-rho`, por familias y con la recta del índice, en la terminal o en PDF, SVG o PNG.
 - **Tabla periódica**: `sextant elements` (alias `elementos`), normal o ampliada, con las propiedades de los 118 elementos. En la Hoja, `elemento('Fe')`.
+- **Orbitales**: con `Tab` en la tabla periódica, los orbitales de cada elemento en 3D, calculados con la función de onda, y sus electrones por subcapa.
 
 ## [0.10.0] - 2026-12-23
 
