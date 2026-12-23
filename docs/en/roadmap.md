@@ -18,6 +18,7 @@
 - [x] **v0.12** Composites and ceramics, materials catalog with filters (tension, corrosion…) and stress-strain curve; keys for Mac, function search and errors explained in plain words.
 - [x] **v0.13** Everything in English and Spanish: interface, command line, function names, data and documentation.
 - [x] **v0.14** Woods and high-performance polymers in the materials catalog.
+- [x] **v0.15** Interface without tabs: the full-screen Sheet, and the tools in `Ctrl+P`.
 - [ ] **v1.0** Release on PyPI as `sextant-eng`.
 - [ ] **v1.1** Ideal gas.
 
