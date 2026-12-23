@@ -1,6 +1,6 @@
 """Cómo se muestran los resultados de psychro.py: aire húmedo, procesos, mezclas e impulsión.
 
-format_result() la llama sextant.format; air_rows() la usa también la pestaña Psicro.
+format_result() la llama sextant.format; air_rows() la usa también la pantalla de Psicrometría.
 """
 
 from types import SimpleNamespace

@@ -6,10 +6,20 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Cambiado
+- **La interfaz ya no tiene pestañas.** Sextant abre la Hoja, y `Ctrl+P` abre las herramientas: Termodinámica, Psicrometría, Materiales, Tabla periódica e Ingeniería naval. Todas ocupan la pantalla entera y con `Esc` se vuelve a la Hoja.
+- Al volver a una herramienta, sigue como se dejó: los datos escritos y el historial. Antes, Materiales, la tabla periódica e Ingeniería naval empezaban de cero.
+- Las teclas `1`, `2` y `3` ya no cambian de pestaña. `sextant thermo` y `sextant psychro` siguen abriendo su pantalla.
+
 ### Arreglado
 - En la Hoja, el panel de detalle de un diagrama ya no enseña comas sueltas por las curvas sin nombre. Si ninguna lo tiene, sale el título del diagrama.
 
 ### In English
+
+**Changed**
+- **The interface no longer has tabs.** Sextant opens the Sheet, and `Ctrl+P` opens the tools: Thermodynamics, Psychrometrics, Materials, Periodic table and Naval engineering. Each one takes the whole screen, and `Esc` goes back to the Sheet.
+- When you go back to a tool, it is as you left it: the data you typed and the history. Before, Materials, the periodic table and Naval engineering started from scratch.
+- The `1`, `2` and `3` keys no longer switch tabs. `sextant thermo` and `sextant psychro` still open their screen.
 
 **Fixed**
 - In the Sheet, the detail panel of a diagram no longer shows stray commas for unnamed curves. If none has a name, it shows the title of the diagram.

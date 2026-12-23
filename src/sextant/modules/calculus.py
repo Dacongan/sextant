@@ -1,7 +1,7 @@
 """Cálculo: primitivas, integrales definidas e impropias, derivadas y límites con SymPy,
 y las reglas de integración de clase (trapecios, Simpson 1/3 y 3/8) con su tabla.
 
-Las funciones reciben expresiones de SymPy: en la Hoja y en la pestaña, "x**2*sin(x)"
+Las funciones reciben expresiones de SymPy: en la Hoja, "x**2*sin(x)"
 ya llega así porque x es un símbolo. Si no se dice la variable, se usa la única
 que aparece en la expresión (o x si hay varias o ninguna).
 

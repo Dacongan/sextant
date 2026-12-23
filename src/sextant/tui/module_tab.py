@@ -6,7 +6,7 @@ la Hoja (vista previa). Enter en una casilla elige la línea.
 
 FunctionForm se genera solo a partir de la firma y el docstring de una función: una
 casilla por parámetro. Termo y Psicro tienen el suyo a medida (ThermoForm en
-thermo_tab.py y PsychroForm en psychro_tab.py).
+thermo_view.py y PsychroForm en psychro_view.py).
 """
 
 import inspect

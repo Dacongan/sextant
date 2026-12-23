@@ -2,7 +2,7 @@
 
 Funciones puras: separar comentarios, traducir las unidades entre corchetes,
 ver de qué variables depende cada línea, evaluar la hoja entera y leer o
-escribir archivos .sx. La pestaña Hoja de la TUI solo edita y muestra.
+escribir archivos .sx. La Hoja de la TUI solo edita y muestra.
 
 Sintaxis de una línea:
 - `P1 = 10 [bar]` asigna; `P1 [kPa]` muestra P1 pasado a kPa.

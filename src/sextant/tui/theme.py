@@ -1,6 +1,6 @@
 """Colores de la interfaz: el tema Sextant, los colores del tema activo y el tema guardado.
 
-Las pestañas no usan colores fijos: piden a colors(app) los del tema activo cada vez
+Las pantallas no usan colores fijos: piden a colors(app) los del tema activo cada vez
 que dibujan, así que con cualquier tema de Textual (también los ANSI, como ansi-dark)
 el texto y las gráficas cambian con él.
 """
@@ -92,12 +92,12 @@ def save_theme(name: str) -> None:
     save_config("theme", name)
 
 def text_colors(app) -> dict[str, str]:
-    """Los colores de colors(app) en el formato de Rich, para el texto de las pestañas."""
+    """Los colores de colors(app) en el formato de Rich, para el texto de las pantallas."""
     return {role: rich_color(color) for role, color in colors(app).items() if role != "series"}
 
 
 def plot_colors(app) -> dict:
-    """Los colores de colors(app) en el formato de plotext, para las gráficas de las pestañas."""
+    """Los colores de colors(app) en el formato de plotext, para las gráficas de las pantallas."""
     palette = colors(app)
     result = {role: plotext_color(color) for role, color in palette.items() if role != "series"}
     result["series"] = [plotext_color(color) for color in palette["series"]]

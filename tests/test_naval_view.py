@@ -21,7 +21,7 @@ SIDE, BOW, ABOVE = (0, -90), (0, 0), (90, 0)   # vistas: costado de estribor, pr
 def run_naval(steps, size=(150, 44), theme="sextant"):
     """Abre la pantalla naval y ejecuta steps(app, screen, pilot)."""
     async def test():
-        app = SextantApp(naval=True, theme=theme)
+        app = SextantApp("naval", theme=theme)
         async with app.run_test(size=size) as pilot:
             await pilot.pause()
             screen = app.screen
@@ -424,8 +424,8 @@ def test_open_from_the_command_palette_only_once():
             await pilot.pause()
             assert "Ingeniería naval" in [
                 command.title for command in app.get_system_commands(app.screen)]
-            app.open_naval()
+            app.open_tool("naval")
             await pilot.pause()
-            app.open_naval()
+            app.open_tool("naval")
             assert sum(isinstance(s, NavalScreen) for s in app.screen_stack) == 1
     asyncio.run(test())

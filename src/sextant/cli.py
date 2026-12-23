@@ -61,7 +61,7 @@ def main(
     lang: str = typer.Option(None, "--lang", help=tr("Idioma solo para esta vez: es o en. "
                                 "El que eliges con Ctrl+P se guarda.")),
 ) -> None:
-    """Sin subcomando abre la interfaz en la pestaña Hoja."""
+    """Sin subcomando abre la interfaz en la Hoja."""
     global session_theme
     if version:
         console.print(SIGNATURE, markup=False)
@@ -274,7 +274,7 @@ def thermo(
     diagram: str = typer.Option(None, "--diagram", help=tr("Abre el diagrama T-s, p-h, P-v o h-s en el visor.")),
     file: str = typer.Option("", "--file", help=tr("Exporta el diagrama a PDF, SVG o PNG (T-s si no se dice).")),
 ) -> None:
-    """Estado o saturación de un fluido. Sin argumentos abre la pestaña Termo."""
+    """Estado o saturación de un fluido. Sin argumentos abre la pantalla de Termodinámica."""
     from sextant.evaluator import parse_assignments
     from sextant.modules import thermo as th
 
@@ -286,7 +286,7 @@ def thermo(
     if fluid is None:
         from sextant.tui.app import run
 
-        run(tab="thermo", theme=session_theme)
+        run("thermo", theme=session_theme)
         return
     try:
         values = parse_assignments(props or [])
@@ -368,7 +368,7 @@ def psychro(
     diagram: bool = typer.Option(False, "--diagram", help=tr("Abre el diagrama psicrométrico en el visor.")),
     file: str = typer.Option("", "--file", help=tr("Exporta el diagrama psicrométrico a PDF, SVG o PNG.")),
 ) -> None:
-    """Estado del aire húmedo. Sin argumentos abre la pestaña Psicro."""
+    """Estado del aire húmedo. Sin argumentos abre la pantalla de Psicrometría."""
     from sextant.evaluator import parse_assignments
     from sextant.format import format_result
     from sextant.modules import psychro as ps
@@ -376,7 +376,7 @@ def psychro(
     if not props:
         from sextant.tui.app import run
 
-        run(tab="psychro", theme=session_theme)
+        run("psychro", theme=session_theme)
         return
     try:
         values = parse_assignments(props)
@@ -421,7 +421,7 @@ def naval() -> None:
     """Ingeniería naval: casco en 3D con K, B, G y M, hidrostáticas y estabilidad."""
     from sextant.tui.app import run
 
-    run(theme=session_theme, naval=True)
+    run("naval", theme=session_theme)
 
 
 app.command("naval", help=tr(naval.__doc__), epilog=NAVAL_EXAMPLES)(naval)
@@ -443,7 +443,7 @@ def elements(
     if not name:
         from sextant.tui.app import run
 
-        run(theme=session_theme, elements=True)
+        run("elements", theme=session_theme)
         return
     from sextant.format import format_result
     from sextant.modules.elements import element
@@ -483,7 +483,7 @@ def materials(
     if not any((name, index, where, diagram, file)):
         from sextant.tui.app import run
 
-        run(theme=session_theme, materials=True)
+        run("materials", theme=session_theme)
         return
 
     def card():

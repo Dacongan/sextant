@@ -20,7 +20,7 @@ def only_built_in_data(tmp_path, monkeypatch):
 
 def run_screen(steps, size=(160, 48), theme="sextant"):
     async def test():
-        app = SextantApp(materials=True, theme=theme)
+        app = SextantApp("materials", theme=theme)
         async with app.run_test(size=size) as pilot:
             await pilot.pause()
             assert isinstance(app.screen, MaterialsScreen)

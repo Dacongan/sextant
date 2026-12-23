@@ -1,4 +1,4 @@
-"""Pestaña Termo: entradas a la izquierda, diagrama en el centro y tabla a la derecha.
+"""Pantalla de termodinámica (Ctrl+P): entradas a la izquierda, diagrama en el centro y tabla a la derecha.
 
 Todo el cálculo está en modules/thermo.py; aquí solo se dibuja.
 """
@@ -9,9 +9,10 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
+from textual.screen import Screen
 from textual.suggester import SuggestFromList
 from textual.widgets import (
-    Button, DataTable, Input, Label, OptionList, RadioButton, RadioSet, Select, Static,
+    Button, DataTable, Footer, Input, Label, OptionList, RadioButton, RadioSet, Select, Static,
 )
 from textual_plotext import PlotextPlot
 
@@ -60,47 +61,47 @@ def states_of(result) -> list:
     return [result] if hasattr(result, "phase") else [result.liquid, result.vapor]
 
 
-class ThermoTab(Horizontal):
+class ThermoView(Horizontal):
     """Vista dividida de termodinámica."""
 
     DEFAULT_CSS = """
-    ThermoTab #thermo-inputs { width: 32; border: round $secondary; padding: 0 1; }
-    ThermoTab #thermo-diagram { width: 1fr; border: round $secondary; }
-    ThermoTab #thermo-table { width: 52; border: round $secondary; }
-    ThermoTab Label { color: $secondary; margin-top: 1; }
-    ThermoTab #thermo-inputs Label { width: 100%; }
-    ThermoTab #thermo-inputs Label:first-child { margin-top: 0; }
-    ThermoTab #prop1 { margin-bottom: 1; }
-    ThermoTab Button { width: 100%; margin-top: 1; }
-    ThermoTab #history { height: 1fr; border: none; background: $background; }
-    ThermoTab RadioSet { layout: horizontal; border: none; background: $background; width: 100%; }
-    ThermoTab PlotextPlot { height: 1fr; }
-    ThermoTab #title { padding: 0 1; color: $accent; }
-    ThermoTab #message { padding: 0 1; }
-    ThermoTab DataTable { height: 1fr; background: $background; }
-    ThermoTab #hint { color: $secondary; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    ThermoView #thermo-inputs { width: 32; border: round $secondary; padding: 0 1; }
+    ThermoView #thermo-diagram { width: 1fr; border: round $secondary; }
+    ThermoView #thermo-table { width: 52; border: round $secondary; }
+    ThermoView Label { color: $secondary; margin-top: 1; }
+    ThermoView #thermo-inputs Label { width: 100%; }
+    ThermoView #thermo-inputs Label:first-child { margin-top: 0; }
+    ThermoView #prop1 { margin-bottom: 1; }
+    ThermoView Button { width: 100%; margin-top: 1; }
+    ThermoView #history { height: 1fr; border: none; background: $background; }
+    ThermoView RadioSet { layout: horizontal; border: none; background: $background; width: 100%; }
+    ThermoView PlotextPlot { height: 1fr; }
+    ThermoView #title { padding: 0 1; color: $accent; }
+    ThermoView #message { padding: 0 1; }
+    ThermoView DataTable { height: 1fr; background: $background; }
+    ThermoView #hint { color: $secondary; padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
 
     /* Terminal estrecha: datos a la izquierda; diagrama y tabla, uno encima del otro. */
-    .-narrow ThermoTab, .-medium ThermoTab { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
+    .-narrow ThermoView, .-medium ThermoView { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
                                        grid-columns: 32 1fr; }
-    .-narrow ThermoTab { grid-columns: 26 1fr; }
-    .-narrow ThermoTab #thermo-inputs, .-medium ThermoTab #thermo-inputs { row-span: 2; width: 100%; }
-    .-narrow ThermoTab #thermo-diagram, .-medium ThermoTab #thermo-diagram { width: 100%; }
-    .-narrow ThermoTab #thermo-table, .-medium ThermoTab #thermo-table { width: 100%; }
-    .-narrow ThermoTab RadioSet, .-narrow ThermoTab RadioButton { padding: 0; }
-    .-narrow ThermoTab .catalog-button { display: none; }
+    .-narrow ThermoView { grid-columns: 26 1fr; }
+    .-narrow ThermoView #thermo-inputs, .-medium ThermoView #thermo-inputs { row-span: 2; width: 100%; }
+    .-narrow ThermoView #thermo-diagram, .-medium ThermoView #thermo-diagram { width: 100%; }
+    .-narrow ThermoView #thermo-table, .-medium ThermoView #thermo-table { width: 100%; }
+    .-narrow ThermoView RadioSet, .-narrow ThermoView RadioButton { padding: 0; }
+    .-narrow ThermoView .catalog-button { display: none; }
     /* Y si además es baja, solo uno de los dos: el diagrama o, con Ctrl+T o al calcular, la tabla. */
-    .-short.-narrow ThermoTab, .-short.-medium ThermoTab {
+    .-short.-narrow ThermoView, .-short.-medium ThermoView {
         grid-size: 2 1; grid-rows: 1fr; }
-    .-short.-narrow ThermoTab #thermo-inputs, .-short.-medium ThermoTab #thermo-inputs {
+    .-short.-narrow ThermoView #thermo-inputs, .-short.-medium ThermoView #thermo-inputs {
         row-span: 1; }
-    .-short.-narrow ThermoTab #thermo-table, .-short.-medium ThermoTab #thermo-table {
+    .-short.-narrow ThermoView #thermo-table, .-short.-medium ThermoView #thermo-table {
         display: none; }
-    .-short.-narrow ThermoTab.-table #thermo-table, .-short.-medium ThermoTab.-table #thermo-table {
+    .-short.-narrow ThermoView.-table #thermo-table, .-short.-medium ThermoView.-table #thermo-table {
         display: block; }
-    .-short.-narrow ThermoTab.-table #thermo-diagram, .-short.-medium ThermoTab.-table #thermo-diagram {
+    .-short.-narrow ThermoView.-table #thermo-diagram, .-short.-medium ThermoView.-table #thermo-diagram {
         display: none; }
-    .-wide ThermoTab #thermo-table { width: 46; }
+    .-wide ThermoView #thermo-table { width: 46; }
     """
 
     SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
@@ -121,7 +122,8 @@ class ThermoTab(Horizontal):
         self.ready = False    # CoolProp cargado: hasta entonces no se dibuja (no se bloquea)
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="thermo-inputs"):
+        with Vertical(id="thermo-inputs") as inputs:
+            inputs.border_title = tr("Termodinámica")
             yield Label(tr("Fluido"))
             yield FluidField(Input(value=tr("agua"), id="fluid", compact=True))
             yield Label(tr("Referencia (refrigerantes)"))
@@ -378,6 +380,24 @@ class ThermoTab(Horizontal):
         plot.refresh()
 
 
+class ThermoScreen(Screen):
+    """Termodinámica a pantalla completa, encima de la Hoja."""
+
+    BINDINGS = [Binding("escape", "close", tr("Volver"))]
+
+    def compose(self) -> ComposeResult:
+        yield ThermoView()
+        yield Footer()
+
+    def on_mount(self) -> None:
+        for box in self.query(Input):
+            box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
+        self.query(Input).first().focus()
+
+    def action_close(self) -> None:
+        self.dismiss()
+
+
 # --- Formulario del menú de funciones (Ctrl+F en la Hoja) ---
 
 # Unidad habitual de cada dato, como se escribe en la Hoja.
@@ -460,8 +480,3 @@ class ThermoForm(SheetForm):
         args.append(f"{name2}={value2}")
         call = f"{shown_name('estado')}({', '.join(args)})"
         return f"{call}.{self.output()}" if self.output() else call
-
-
-def build_tab() -> ThermoTab:
-    """La pestaña Termo (app.py la busca aquí por el nombre del módulo)."""
-    return ThermoTab()

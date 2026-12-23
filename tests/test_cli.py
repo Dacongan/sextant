@@ -138,7 +138,7 @@ def test_sx_file_opens_the_sheet(monkeypatch):
     import sextant.tui.app as tui
 
     calls = []
-    monkeypatch.setattr(tui, "run", lambda tab="hoja", path=None, theme=None: calls.append(path))
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None: calls.append(path))
     assert runner.invoke(app, ["ciclo.sx"]).exit_code == 0
     assert runner.invoke(app, ["hoja", "otra.sx"]).exit_code == 0
     assert calls == ["ciclo.sx", "otra.sx"]
@@ -218,9 +218,9 @@ def test_naval_opens_its_screen(monkeypatch):
     import sextant.tui.app as tui
 
     calls = []
-    monkeypatch.setattr(tui, "run", lambda **options: calls.append(options))
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None: calls.append(tool))
     assert runner.invoke(app, ["naval"]).exit_code == 0
-    assert calls == [{"theme": None, "naval": True}]
+    assert calls == ["naval"]
 
 
 def test_calc_accepts_units():

@@ -1,7 +1,7 @@
 """Cómo se muestran los resultados de thermo.py: estados, saturaciones y tablas tipo Çengel.
 
 format_result() la llama sextant.format; las filas y títulos los usan también la
-CLI (tablas Rich) y la pestaña Termo.
+CLI (tablas Rich) y la pantalla de Termodinámica.
 """
 
 from types import SimpleNamespace

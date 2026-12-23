@@ -123,8 +123,8 @@ ENGLISH = {
     "líquido (f)": "liquid (f)",
     "vapor (g)": "vapor (g)",
     "Diagrama guardado en {}": "Diagram saved to {}",
-    "Estado o saturación de un fluido. Sin argumentos abre la pestaña Termo.":
-        "State or saturation of a fluid. Without arguments, opens the Thermo tab.",
+    "Estado o saturación de un fluido. Sin argumentos abre la pantalla de Termodinámica.":
+        "State or saturation of a fluid. Without arguments, opens the Thermodynamics screen.",
     "Fluido: agua, R134a, amoniaco, R454B…": "Fluid: water, R134a, ammonia, R454B…",
     "Propiedades: P=10bar T=300C. Con una sola, saturación.":
         "Properties: P=10bar T=300C. With only one, saturation.",
@@ -180,8 +180,8 @@ ENGLISH = {
         "  sextant table water liquid 20 260 20 P=5MPa        compressed liquid\n\n"
         "  sextant table R134a satT -40 40 5                  refrigerant\n\n"
         "In the saturation tables, the range is of T (satT) or P (satP). 200 rows at most.",
-    "Estado del aire húmedo. Sin argumentos abre la pestaña Psicro.":
-        "State of moist air. Without arguments, opens the Psychro tab.",
+    "Estado del aire húmedo. Sin argumentos abre la pantalla de Psicrometría.":
+        "State of moist air. Without arguments, opens the Psychrometrics screen.",
     "Dos datos: T=25 HR=50. Opcional: P=95kPa o altitud=1500.":
         "Two values: T=25 RH=50. Optional: P=95kPa or altitude=1500.",
     "Abre el diagrama psicrométrico en el visor.": "Opens the psychrometric chart in the viewer.",
@@ -1407,20 +1407,21 @@ ENGLISH = {
     # --- tui/app.py ---
     "Buscar un comando…": "Search for a command…",
     "Buscar un tema…": "Search for a theme…",
+    "Estados y saturación de un fluido, con su diagrama":
+        "States and saturation of a fluid, with its diagram",
+    "Aire húmedo: estados, procesos y diagrama psicrométrico":
+        "Moist air: states, processes and psychrometric chart",
     "Ingeniería naval": "Naval engineering",
     "Casco en 3D, hidrostáticas y estabilidad": "3D hull, hydrostatics and stability",
     "Tabla periódica": "Periodic table",
     "Los 118 elementos y sus propiedades": "The 118 elements and their properties",
     "Catálogo con ficha, diagrama de Ashby y curva σ-ε":
         "Catalog with data sheet, Ashby diagram and σ-ε curve",
-    "Pestañas": "Tabs",
     "Elegir": "Pick",
-    "Entrar": "Enter",
     "Salir": "Quit",
-    "Comandos": "Commands",
+    "Herramientas": "Tools",
     "Hoja": "Sheet",
-    "Pestaña {}": "{} tab",
-    "Ir a la pestaña {}": "Go to the {} tab",
+    "Volver a la Hoja": "Go back to the Sheet",
     "Tema": "Theme",
     "Cambiar los colores de la interfaz": "Change the colors of the interface",
     "Abrir Sextant en español": "Open Sextant in Spanish",
@@ -1640,7 +1641,7 @@ ENGLISH = {
     "Exportar": "Export",
     "grafica.pdf": "plot.pdf",
 
-    # --- tui/psychro_tab.py ---
+    # --- tui/psychro_view.py ---
     "Exportar diagrama": "Export diagram",
     "Diagrama/tabla": "Diagram/table",
     "Datos: T Twb Tdp HR W h v": "Values: T Twb Tdp RH W h v",
@@ -1694,6 +1695,7 @@ ENGLISH = {
     "Solo se usa al resolver: es el punto de partida del método numérico.":
         "It is only used when solving: it is the starting point of the numerical method.",
     "Ctrl+G dibuja {}": "Ctrl+G plots {}",
+    "Ctrl+P herramientas: termodinámica, psicrometría, materiales y más\n"
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
@@ -1703,6 +1705,7 @@ ENGLISH = {
     "\"comentario\"  o  // comentario   ·   texto entre comillas simples: 'R134a'\n"
     "Ctrl+F menú de funciones · Tab completa el nombre de una función\n"
     "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea":
+        "Ctrl+P tools: thermodynamics, psychrometrics, materials and more\n"
         "P1 = 10 [bar]   assigns (units in brackets)\n"
         "W = m*(h1 - h2) [kJ]   the final unit applies to everything\n"
         "P_1 * V_1 [m^3] = W_12   solves for the only unknown (the bracket next to it is its "
@@ -1737,7 +1740,7 @@ ENGLISH = {
     "guardada": "saved",
     "abierta": "opened",
 
-    # --- tui/thermo_tab.py ---
+    # --- tui/thermo_view.py ---
     "agua": "water",
     "Fluido": "Fluid",
     "Referencia (refrigerantes)": "Reference state (refrigerants)",

@@ -35,10 +35,10 @@ HINT_FORM_NARROW = tr("Enter inserta la línea · Esc vuelve a la lista")
 def custom_form(name: str) -> SheetForm | None:
     """Formulario a medida de Termo (estado) y Psicro (aire); None para las demás."""
     if name in ("estado", "state"):
-        from sextant.tui.thermo_tab import ThermoForm
+        from sextant.tui.thermo_view import ThermoForm
         return ThermoForm()
     if name in ("aire", "air"):
-        from sextant.tui.psychro_tab import PsychroForm
+        from sextant.tui.psychro_view import PsychroForm
         return PsychroForm()
     return None
 

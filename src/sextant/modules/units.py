@@ -84,7 +84,7 @@ OFFSET_MATRIX = tr("Una matriz en {} no se puede operar así, porque el resultad
 NUMBER_AND_UNIT = re.compile(r"^\s*([-+]?(?:\d+[.,]?\d*|[.,]\d+)(?:[eE][-+]?\d+)?)\s*(.*?)\s*$")
 
 
-# Las pestañas calculan en hilos. Sin esto, dos hilos que piden el registro a la vez al
+# Las pantallas calculan en hilos. Sin esto, dos hilos que piden el registro a la vez al
 # arrancar crean uno cada uno, y Pint no deja operar con cantidades de registros distintos.
 REGISTRY_LOCK = Lock()
 
