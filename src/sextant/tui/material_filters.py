@@ -27,7 +27,7 @@ SHOW = tr("Ver {} de {} materiales")
 NOTHING = tr("Ningún material cumple todo")
 MISSING = tr("A otros {} les falta algún dato de los que pides: no se pueden comprobar.")
 LOAD_NOTE = tr("La tracción se compara con Sy en los metales y con Su en los compuestos. Las "
-             "cerámicas no entran: solo hay datos a flexión.")
+             "cerámicas y las maderas no entran: solo hay datos a flexión.")
 SOURCES = tr("Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
            "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.")
 NOT_A_NUMBER = tr("«{}» no es un número")

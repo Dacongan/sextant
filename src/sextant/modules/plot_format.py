@@ -13,7 +13,7 @@ from sextant.i18n import tr
 
 WIDTH, HEIGHT = 72, 22                  # tamaño del dibujo de texto, en caracteres
 # Puntos de cada serie: todos distintos, porque los colores se repiten (o no hay).
-MARKERS = ["●", "×", "+", "◆", "■", "▲", "○", "◇", "□", "▼"]
+MARKERS = ["●", "×", "+", "◆", "■", "▲", "○", "◇", "□", "▼", "★", "▶", "◀"]
 WIRES = 16                              # líneas de la malla 3D por cada dirección
 LIMIT = 0.85                            # la caja 3D proyectada cabe siempre en ±0.85
 
@@ -116,8 +116,11 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
 
     markers = iter(MARKERS * 3)
     guide = {"color": axes_color} if axes_color else {}
+    cloud = is_cloud(p)
+    # En una nube las rectas van primero, para que no tapen los puntos.
+    series = sorted(p.series, key=lambda s: getattr(s, "style", "") != "guide") if cloud else p.series
     i = 0   # las series "guide" y "faint" no gastan colores de la paleta
-    for s in p.series:
+    for s in series:
         kind = getattr(s, "style", "main")
         if kind in ("guide", "faint"):
             for xs, ys in segments(s):
@@ -135,7 +138,6 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
             for k, (xs, ys) in enumerate(segments(s)):
                 plt.plot(xs, ys, marker="braille", label=s.label if k == 0 else None, **style)
     beside = {}
-    cloud = is_cloud(p)
     for text, x, y in getattr(p, "texts", []):
         if cloud:       # el nombre, junto a su punto y no encima
             left, right = axis_values(p.xlim, xlog)

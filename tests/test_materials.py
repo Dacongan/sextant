@@ -91,8 +91,8 @@ def test_rank_takes_the_worst_variant_of_each_material():
 
 
 def test_rank_light_stiff_beam():
-    best = rank("E^0.5/rho", "family!='Compuesto'", top=1).ranking[0][1]
-    assert best["family"] == "Berilio"
+    best = [row for _, row in rank("E^0.5/rho", "family!='Compuesto'", top=2).ranking]
+    assert [row["family"] for row in best] == ["Madera", "Berilio"]     # balsa y berilio
 
 
 @pytest.mark.parametrize("index, message", [
@@ -162,7 +162,7 @@ def test_ashby_chart_by_families():
 
 
 def test_ashby_index_line_has_constant_index():
-    p = ashby("E-rho", index="E^0.5/rho", where="family!='Compuesto'")
+    p = ashby("E-rho", index="E^0.5/rho", where="family!='Compuesto' and family!='Madera'")
     line = p.series[-1]
     values = [y ** 0.5 / x for x, y in zip(line.xs, line.ys)]
     assert values == pytest.approx([values[0]] * len(values))
@@ -358,14 +358,15 @@ def test_curve_without_data_and_export(only_built_in_data):
 # --- Catálogo ---
 
 def test_browse_by_name_family_and_filter():
-    assert len(browse()) == 387
+    assert len(browse()) == 581
     assert {m.family for m in browse("titanio")} == {"Titanio"}
     assert all("AS4" in m.alloy for m in browse("as4"))
     assert all(m.usual["rho"] < 3000 for m in browse("rho<3000 and Sy>500"))
     assert browse("adamantium") == []
 
 
-@pytest.mark.parametrize("name", ["7075-T651", "AS4/3501-6", "Ti-6Al-4V annealed"])
+@pytest.mark.parametrize("name", ["7075-T651", "AS4/3501-6", "Ti-6Al-4V annealed", "Sitka spruce",
+                                  "Sucupira Bowdichia"])
 def test_call_gives_the_same_row(name):
     from sextant.sheet import evaluate_sheet
 
@@ -505,6 +506,60 @@ def test_every_ceramic_row_has_origin_and_makes_sense(source):
             assert not row[name] or low <= float(row[name]) <= high, (name, row)
 
 
+# --- Maderas (Wood Handbook, tablas 5–3a, 5–4a y 5–5a) ---
+
+@pytest.mark.parametrize("name, options, expected", [
+    ("White oak", {}, {"E": 12.3, "Su": 105, "Scu": 51.3, "Ss": 13.8}),
+    ("White oak", {"wet": "sí"}, {"E": 8.6, "Su": 57}),
+    ("Balsa", {}, {"E": 3.4, "Su": 21.6, "Scu": 14.9}),
+    ("Pinus radiata", {}, None),        # el nombre botánico es un detalle, no el nombre
+])
+def test_wood_values(name, options, expected):
+    if expected is None:
+        with pytest.raises(ValueError):
+            material(name, **options)
+        return
+    row = material(name, **options).row
+    assert row["direction"] == "1" and {key: row[key] for key in expected} == expected
+
+
+def test_wood_density_with_the_example_of_the_handbook():
+    # Pág. 4–9: el fresno blanco, con G = 0.55 en verde, pesa 678 kg/m³ al 12 %
+    assert 1000 * 0.55 / (1 - 0.265 * 0.55 * (1 - 12 / 30)) * 1.12 == pytest.approx(678, abs=4)
+    dry, green = material("White oak").row, material("White oak", wet="sí").row
+    assert dry["rho"] == round(1000 * 0.68 * 1.12) and green["rho"] is None
+
+
+def test_wood_by_its_spanish_name_and_by_origin():
+    assert material("roble blanco americano").row["alloy"] == "White oak"
+    assert {m.family for m in browse("pino")} == {"Madera"}
+    assert material("Sitka spruce", form="Canadá").row["table"] == "5–4a"
+
+
+def test_wood_has_no_tension_strength_nor_curve():
+    assert material("White oak").row["St"] is None
+    assert not any(row["family"] == "Madera" for _, row in rank("St/rho", top=900).ranking)
+    with pytest.raises(ValueError, match="no hay curva"):
+        materials.stress_strain("White oak")
+
+
+def test_every_wood_row_has_origin_and_makes_sense():
+    with open(DATA / "wood_handbook.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == 703 and len({row["alloy"] for row in rows}) == 194
+    limits = {"1": {"E": (2, 30), "rho": (150, 1450), "Su": (10, 220), "Scu": (5, 130),
+                    "Ss": (1, 25)},
+              "2": {"rho": (150, 1450), "Su": (0.5, 10), "Sc": (0.5, 25)}}
+    for row in rows:
+        assert row["family"] == "Madera" and row["alloy"] and row["form"] and row["detail"], row
+        assert row["table"] in ("5–3a", "5–4a", "5–5a") and row["page"] and row["pdf_page"]
+        assert row["wet"] in ("sí", "no") and not (row["wet"] == "sí" and row["rho"]), row
+        assert not row["rho"] or "ρ calculada" in row["notes"], row
+        for name in ("E", "rho", "Su", "Sc", "Scu", "Ss"):
+            low, high = limits[row["direction"]].get(name, (0, 0))
+            assert not row[name] or low <= float(row[name]) <= high, (name, row)
+
+
 def test_every_composite_row_has_origin_and_makes_sense():
     with open(DATA / "mil_hdbk_17_2f.csv", encoding="utf-8", newline="") as file:
         rows = list(csv.DictReader(file))
@@ -550,7 +605,8 @@ def test_ashby_in_the_terminal_tells_families_apart():
     from sextant.format import format_result
 
     text = format_result(ashby("E-rho", "E^0.5/rho", "family!='Compuesto'"))
-    families = ["Acero", "Aluminio", "Magnesio", "Titanio", "Superaleación", "Berilio", "Cobre"]
+    families = ["Acero", "Aluminio", "Magnesio", "Titanio", "Superaleación", "Berilio", "Cobre",
+                "Cerámica", "Madera"]
     markers = [line.split(name)[0].strip(" │┤")[-1] for name in families
                for line in [next(l for l in text.splitlines() if f" {name} " in l)]]
     assert len(set(markers)) == len(families)       # una forma para cada una

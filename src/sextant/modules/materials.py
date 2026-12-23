@@ -30,7 +30,7 @@ from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
 
-from sextant.i18n import both, data_text, known_text, tr
+from sextant.i18n import both, data_text, known_text, language, tr
 from sextant.modules.units import Q_, quantity
 
 CATEGORY = tr("Materiales")
@@ -66,7 +66,7 @@ INDICES = [
 # Columnas que se traducen al leer un CSV, y las palabras que mira el código.
 TRANSLATED = ("family", "alloy", "temper", "form", "detail", "basis", "wet", "kind", "notes", "table",
               "page")
-CERAMIC, MINIMUM = data_text("Cerámica"), data_text("mínimo")
+CERAMIC, WOOD, MINIMUM = data_text("Cerámica"), data_text("Madera"), data_text("mínimo")
 MEAN, YES = data_text("media"), data_text("sí")
 
 
@@ -133,7 +133,10 @@ def _load(user_folder: Path) -> tuple[list[dict], dict]:
         path = DATA / f"{name}.csv"
         for line, raw in enumerate(_read(path), start=2):
             row = _row(raw, path, line, data_text) | {"source_id": name}
-            row["St"] = None if is_ceramic(row) else row["Su"] if is_composite(row) else row["Sy"]
+            row["St"] = (None if is_ceramic(row) or is_wood(row) else
+                         row["Su"] if is_composite(row) else row["Sy"])
+            if language() == "es" and row.get("common"):
+                row["temper"] = row["common"]       # «White oak · roble blanco americano»
             rows.append(_with_corrosion(row))
     for path in sorted(user_folder.glob("*.csv")):
         for line, raw in enumerate(_read(path), start=2):
@@ -254,9 +257,10 @@ def _plain(text: str) -> str:
 
 def _matches(row: dict, name: str) -> bool:
     """¿La fila es el material «7075», «7075-T6» o «AS4/3502» (sin el 12k de la mecha)?"""
-    if is_ceramic(row):     # «alúmina», «Al2O3 AD-999» o «nitruro de silicio AS800»
+    if is_ceramic(row) or is_wood(row):     # «alúmina», «Al2O3 AD-999», «pino», «White oak»
         words = [_plain(word) for word in name.split()]
-        names = [_plain(word) for alloy in both(row["alloy"]) for word in alloy.split()]
+        names = [_plain(word) for text in (*both(row["alloy"]), row.get("common", ""))
+                 for word in text.split()]
         names += [_plain(temper) for temper in both(row["temper"])]
         return (any(text.startswith(words[0]) for text in names)
                 and all(word in "".join(names) for word in words))
@@ -313,10 +317,14 @@ def _groups(rows: list[dict]) -> dict:
     return groups
 
 
-# --- Cerámicas y compuestos ---
+# --- Cerámicas, maderas y compuestos ---
 
 def is_ceramic(row: dict) -> bool:
     return row["family"] == CERAMIC
+
+
+def is_wood(row: dict) -> bool:
+    return row["family"] == WOOD
 
 
 def is_composite(row: dict) -> bool:
@@ -329,9 +337,9 @@ def is_brittle(row: dict) -> bool:
     return is_ceramic(row) or is_composite(row)
 
 
-USUAL = {       # lo habitual de un compuesto, si no se pide otra cosa
+USUAL = {       # lo habitual de un compuesto o una madera, si no se pide otra cosa
     "direction": lambda row: row["direction"] == "1",
-    "temp": lambda row: ROOM[0] <= row["temp"] <= ROOM[1],
+    "temp": lambda row: row["temp"] is None or ROOM[0] <= row["temp"] <= ROOM[1],
     "wet": lambda row: row["wet"] != YES,
     "basis": lambda row: row["basis"] == MEAN,
 }
@@ -339,7 +347,7 @@ USUAL = {       # lo habitual de un compuesto, si no se pide otra cosa
 
 def _usual(rows: list[dict], asked: list[str]) -> list[dict]:
     """Las filas habituales de un material, sin tocar lo que ya se ha pedido."""
-    if not all(is_composite(row) for row in rows):
+    if not all(is_composite(row) or is_wood(row) for row in rows):
         return rows
     for name, test in USUAL.items():
         if name not in asked:
@@ -348,7 +356,7 @@ def _usual(rows: list[dict], asked: list[str]) -> list[dict]:
 
 
 def _pool(rows: list[dict], where: str) -> list[dict]:
-    """Filas que cumplen el filtro; de cada compuesto, solo las habituales."""
+    """Filas que cumplen el filtro; de cada compuesto o madera, solo las habituales."""
     asked = _names(_formula(where)) if where.strip() else []
     usual = [row for group in _groups(rows).values() for row in _usual(group, asked)]
     return _filter(usual, where)
@@ -602,6 +610,9 @@ def stress_strain(item, file: str = "") -> SimpleNamespace:
     row = (item if isinstance(item, dict) else
            material(item).row if isinstance(item, str) else item.row)
     name = " · ".join(text for text in (row["alloy"], row["temper"]) if text)
+    if is_wood(row):
+        raise ValueError(tr("De las maderas no hay curva: a flexión dejan de ser lineales antes de "
+                            "romperse y el manual no da ese tramo"))
     if not row["E"] or not (row["Su"] if is_brittle(row) else row["Sy"]):
         raise ValueError(tr("«{}» no tiene los datos de la curva (E y resistencia)", name))
     strains, stresses, marks, shape = _curve(row)

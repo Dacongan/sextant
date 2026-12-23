@@ -149,11 +149,19 @@ WORDS = {
     "Superaleación": "Superalloy",
     "Cobalto-níquel": "Cobalt-nickel",
     "Cerámica": "Ceramic",
+    "Madera": "Wood",
     "Compuesto": "Composite",
     "mínimo": "minimum",
     "típico": "typical",
     "media": "mean",
     "sí": "yes",
+    # Maderas: tipo y origen
+    "frondosa": "hardwood",
+    "conífera": "softwood",
+    "Estados Unidos": "United States",
+    "Canadá": "Canada",
+    "África": "Africa",
+    "América": "America",
     # Cerámicas: nombre y proceso
     "HfO2 cúbica": "Cubic HfO2",
     "HfO2 cúbica con Pr2O3": "Cubic HfO2 with Pr2O3",
@@ -219,6 +227,14 @@ WORDS = {
 
 # Trozos de las notas, que se cambian en este orden.
 PIECES = [
+    ("ρ calculada con", "ρ calculated with"),
+    (" al 12 % (pág.", " at 12 % (p."),
+    (" en verde (pág.", " green (p."),
+    ("ensayo al", "tested at"),
+    ("de la tabla inglesa: no cuadra con la métrica",
+     "from the inch-pound table: it does not match the metric one"),
+    ("vacío: la tabla métrica no cuadra con la inglesa",
+     "empty: the metric table does not match the inch-pound one"),
     ("se deja vacío, en el manual no cuadra con Su y E",
      "left empty, in the handbook it does not match Su and E"),
     ("valores de tendencia; incertidumbre relativa: E y G",
