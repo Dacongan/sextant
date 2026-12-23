@@ -6,6 +6,14 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Arreglado
+- En la Hoja, el panel de detalle de un diagrama ya no enseña comas sueltas por las curvas sin nombre. Si ninguna lo tiene, sale el título del diagrama.
+
+### In English
+
+**Fixed**
+- In the Sheet, the detail panel of a diagram no longer shows stray commas for unnamed curves. If none has a name, it shows the title of the diagram.
+
 ## [0.14.0] - 2026-12-23
 
 ### Añadido
