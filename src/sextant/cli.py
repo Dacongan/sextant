@@ -270,7 +270,7 @@ def thermo(
     fluid: str = typer.Argument(None, help=tr("Fluido: agua, R134a, amoniaco, R454B…")),
     props: list[str] = typer.Argument(None, help=tr("Propiedades: P=10bar T=300C. Con una sola, saturación.")),
     ref: str = typer.Option("ASHRAE", "--ref", help=tr("Referencia de refrigerantes: ASHRAE, IIR o NBP.")),
-    show_list: bool = typer.Option(False, "--lista", help=tr("Muestra los fluidos disponibles.")),
+    show_list: bool = typer.Option(False, "--lista", "--list", help=tr("Muestra los fluidos disponibles.")),
     diagram: str = typer.Option(None, "--diagram", help=tr("Abre el diagrama T-s, p-h, P-v o h-s en el visor.")),
     file: str = typer.Option("", "--file", help=tr("Exporta el diagrama a PDF, SVG o PNG (T-s si no se dice).")),
 ) -> None:

@@ -23,6 +23,7 @@ from textual.worker import get_current_worker
 from sextant.format import format_result
 from sextant.evaluator import error_text
 from sextant.i18n import tr
+from sextant.names import shown_name
 from sextant.menu import call_text, example, label, preview
 from sextant.tui.theme import text_colors
 
@@ -212,10 +213,10 @@ class FunctionForm(SheetForm):
         return f"{self.name_in_sheet}: {label(self.func)}"
 
     def fields(self) -> ComposeResult:
-        width = max((len(p.name) for p in self.params), default=0) + 2
+        width = max((len(shown_name(p.name)) for p in self.params), default=0) + 2
         for param in self.params:
             with Horizontal(classes="row"):
-                yield Label(Text(param.name.ljust(width)))
+                yield Label(Text(shown_name(param.name).ljust(width)))
                 yield Input(placeholder=param_hint(
                     param, example(self.name_in_sheet, param.name)), compact=True)
 
@@ -259,7 +260,7 @@ class Datum(Horizontal):
 
     def compose(self) -> ComposeResult:
         name, value = self.start
-        yield Select([(n, n) for n in self.units], value=name, allow_blank=False, compact=True)
+        yield Select([(shown_name(n), n) for n in self.units], value=name, allow_blank=False, compact=True)
         yield Input(value, placeholder=VALUE_HINT, classes="value", compact=True)
         yield Input(self.units[name], placeholder=UNIT_HINT, classes="unit", compact=True)
 

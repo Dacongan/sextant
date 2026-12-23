@@ -24,6 +24,7 @@ from types import SimpleNamespace
 from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import is_quantity, pretty_name, short_result
 from sextant.i18n import tr
+from sextant.names import to_spanish, used_names
 from sextant.modules.units import registry, with_unit
 
 # x y z t s son símbolos del evaluador, pero en una ecuación cuentan como incógnitas.
@@ -77,9 +78,7 @@ def names_in(code: str) -> list[str]:
         tree = ast.parse(raw_strings(code.replace("^", "**")), mode="eval")
     except SyntaxError:
         raise ValueError(tr("Sintaxis no válida")) from None
-    nodes = sorted((n for n in ast.walk(tree) if isinstance(n, ast.Name)),
-                   key=lambda n: (n.lineno, n.col_offset))
-    return list(dict.fromkeys(n.id for n in nodes))
+    return used_names(tree)
 
 
 def unknowns(code: str, session: dict) -> list[str]:
@@ -529,6 +528,7 @@ def blocks(equations: list[tuple[int, str, str]], unknowns: list[str],
 def _substitute(code: str, definitions: dict[str, str]) -> str:
     """Cambia cada nombre definido por su expresión entre paréntesis."""
     tree = ast.parse(code.replace("^", "**"), mode="eval")
+    to_spanish(tree)    # que una variable «state» no sustituya a la función state(...)
     for node in ast.walk(tree):
         for field, child in ast.iter_fields(node):
             if isinstance(child, ast.Name) and child.id in definitions:
