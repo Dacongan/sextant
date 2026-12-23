@@ -1,6 +1,6 @@
 """Catálogo de sustancias de Termo: buscador arriba y fluidos por grupos debajo.
 
-Lo abren el botón «Catálogo» o F4 en la casilla de la sustancia, tanto en la
+Lo abren el botón «Catálogo» o Ctrl+L en la casilla de la sustancia, tanto en la
 pestaña Termo como en el formulario de estado del menú de funciones (Ctrl+F).
 Qué fluidos hay y en qué grupo va cada uno lo decide modules/thermo.py.
 """
@@ -151,7 +151,7 @@ class FluidCatalog(ModalScreen):
 
 
 class FluidField(Horizontal):
-    """Casilla de la sustancia con el botón del catálogo al lado; F4 también lo abre."""
+    """Casilla de la sustancia con el botón del catálogo al lado; Ctrl+L también lo abre."""
 
     DEFAULT_CSS = """
     FluidField { height: auto; }
@@ -159,7 +159,7 @@ class FluidField(Horizontal):
     FluidField .catalog-button { width: 12; min-width: 12; margin: 0 0 0 1; }
     """
 
-    BINDINGS = [Binding("f4", "catalog", BUTTON)]
+    BINDINGS = [Binding("ctrl+l", "catalog", BUTTON), Binding("f4", "catalog", show=False)]
 
     def __init__(self, field: Input) -> None:
         super().__init__(field, Button(BUTTON, classes="catalog-button", compact=True))

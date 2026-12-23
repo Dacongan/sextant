@@ -58,9 +58,9 @@ def test_variants_change_the_card_and_the_call():
         await pilot.pause()
         first = screen.row
         assert (first["direction"], first["wet"], first["basis"]) == ("1", "no", "media")
-        await pilot.press("pagedown")
+        await pilot.press("tab")
         assert screen.row is not first
-        await pilot.press("pageup")
+        await pilot.press("shift+tab")
         assert screen.row is first
     run_screen(steps)
 
@@ -106,14 +106,14 @@ def test_views_fit_the_terminal(size, views, theme):
             assert screen.query_one("#mat-ashby").display == (view in ASHBY)
             shown = view == CURVE or size[0] == 160
             assert screen.query_one("#mat-curve").display == shown
-            await pilot.press("f5")
+            await pilot.press("ctrl+t")
         assert screen.view == 0
     run_screen(steps, size, theme)
 
 
 def test_enlarge_and_missing_data():
     async def steps(app, screen, pilot):
-        await pilot.press("f7")
+        await pilot.press("ctrl+y")
         await pilot.pause()
         assert isinstance(app.screen, PlotScreen)
         await pilot.press("escape")
@@ -121,8 +121,25 @@ def test_enlarge_and_missing_data():
         await pilot.press(*"t700s")     # solo tiene cortante interlaminar: ni curva ni punto
         await pilot.pause()
         assert screen.group.alloy.startswith("T700S")
-        await pilot.press("f7")
+        await pilot.press("ctrl+y")
         await pilot.pause()
         assert app.screen is screen
         assert "no tiene los datos" in str(screen.query_one("#mat-curve").border_title)
     run_screen(steps)
+
+
+def test_more_data_and_enlarge_what_is_shown():
+    async def steps(app, screen, pilot):
+        box = screen.query_one("#mat-card")
+        await pilot.press("ctrl+n")
+        assert box.scroll_y > 0
+        while box.scroll_y < box.max_scroll_y:
+            await pilot.press("ctrl+n")
+        await pilot.press("ctrl+n")
+        assert box.scroll_y == 0        # al final, vuelve arriba
+        await pilot.press("ctrl+t", "ctrl+t")
+        assert screen.views()[screen.view] == CURVE
+        await pilot.press("ctrl+g")
+        await pilot.pause()
+        assert app.screen.plot.labels == ("ε [%]", "σ [MPa]")
+    run_screen(steps, (80, 24))

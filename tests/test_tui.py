@@ -1055,7 +1055,7 @@ def test_catalog_filter_finds_by_name_spanish_and_r_number():
 async def open_catalog(pilot, app):
     from sextant.tui.fluid_catalog import FluidCatalog
 
-    await pilot.press("f4")
+    await pilot.press("ctrl+l")
     await pilot.pause()
     assert isinstance(app.screen, FluidCatalog)
     await app.screen.workers.wait_for_complete()
@@ -1306,9 +1306,9 @@ def test_thermo_and_psychro_fit_the_terminal(size, tab, name, boxes, values):
             assert_inside(app, f"#{tab}-inputs", table)
             if size[0] >= 116:   # caben los dos
                 assert_inside(app, diagram)
-            else:                # solo uno: al calcular sale la tabla y F3 vuelve al diagrama
+            else:                # solo uno: al calcular sale la tabla y Ctrl+T vuelve al diagrama
                 assert app.query_one(diagram).region.width == 0
-                await pilot.press("f3")
+                await pilot.press("ctrl+t")
                 await pilot.pause()
                 assert_inside(app, diagram)
                 assert app.query_one(table).region.width == 0

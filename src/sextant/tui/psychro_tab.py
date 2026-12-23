@@ -70,7 +70,7 @@ class PsychroTab(Horizontal):
     .-narrow PsychroTab #psychro-inputs, .-medium PsychroTab #psychro-inputs { row-span: 2; width: 100%; }
     .-narrow PsychroTab #psychro-diagram, .-medium PsychroTab #psychro-diagram { width: 100%; }
     .-narrow PsychroTab #psychro-table, .-medium PsychroTab #psychro-table { width: 100%; }
-    /* Y si además es baja, solo uno de los dos: el diagrama o, con F3 o al calcular, la tabla. */
+    /* Y si además es baja, solo uno de los dos: el diagrama o, con Ctrl+T o al calcular, la tabla. */
     .-short.-narrow PsychroTab, .-short.-medium PsychroTab {
         grid-size: 2 1; grid-rows: 1fr; }
     .-short.-narrow PsychroTab #psychro-inputs, .-short.-medium PsychroTab #psychro-inputs {
@@ -88,7 +88,8 @@ class PsychroTab(Horizontal):
 
     BINDINGS = [
         Binding("e", "export", "Exportar diagrama"),
-        Binding("f3", "swap", "Diagrama/tabla"),
+        Binding("ctrl+t", "swap", "Diagrama/tabla"),
+        Binding("f3", "swap", show=False),
     ]
 
     def __init__(self) -> None:
@@ -147,7 +148,7 @@ class PsychroTab(Horizontal):
     # --- Terminal pequeña: diagrama o tabla ---
 
     def check_action(self, action: str, parameters: tuple) -> bool:
-        """F3 solo sale en el pie si no caben los dos a la vez."""
+        """Ctrl+T solo sale en el pie si no caben los dos a la vez."""
         return action != "swap" or one_panel(self.screen)
 
     def action_swap(self) -> None:

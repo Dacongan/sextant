@@ -87,7 +87,7 @@ class ThermoTab(Horizontal):
     .-narrow ThermoTab #thermo-table, .-medium ThermoTab #thermo-table { width: 100%; }
     .-narrow ThermoTab RadioSet, .-narrow ThermoTab RadioButton { padding: 0; }
     .-narrow ThermoTab .catalog-button { display: none; }
-    /* Y si además es baja, solo uno de los dos: el diagrama o, con F3 o al calcular, la tabla. */
+    /* Y si además es baja, solo uno de los dos: el diagrama o, con Ctrl+T o al calcular, la tabla. */
     .-short.-narrow ThermoTab, .-short.-medium ThermoTab {
         grid-size: 2 1; grid-rows: 1fr; }
     .-short.-narrow ThermoTab #thermo-inputs, .-short.-medium ThermoTab #thermo-inputs {
@@ -105,7 +105,8 @@ class ThermoTab(Horizontal):
 
     BINDINGS = [
         Binding("e", "export", "Exportar diagrama"),
-        Binding("f3", "swap", "Diagrama/tabla"),
+        Binding("ctrl+t", "swap", "Diagrama/tabla"),
+        Binding("f3", "swap", show=False),
     ]
 
     def __init__(self) -> None:
@@ -190,7 +191,7 @@ class ThermoTab(Horizontal):
     # --- Terminal pequeña: diagrama o tabla ---
 
     def check_action(self, action: str, parameters: tuple) -> bool:
-        """F3 solo sale en el pie si no caben los dos a la vez."""
+        """Ctrl+T solo sale en el pie si no caben los dos a la vez."""
         return action != "swap" or one_panel(self.screen)
 
     def action_swap(self) -> None:
@@ -389,7 +390,7 @@ FORM_OUTPUTS = [
     ("mu  viscosidad", "mu"), ("k  conductividad", "k"),
 ]
 FORM_TITLE = "estado: propiedades de un fluido con CoolProp"
-FORM_FLUID = "Sustancia (agua, R134a…) · F4: lista"
+FORM_FLUID = "Sustancia (agua, R134a…) · Ctrl+L: lista"
 FORM_OUTPUT = "Propiedad que se calcula"
 FORM_DATA = "Datos · con uno solo, saturación"
 FORM_REF = "Referencia (refrigerantes)"

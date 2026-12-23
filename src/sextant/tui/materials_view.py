@@ -18,6 +18,7 @@ from textual_plotext import PlotextPlot
 from sextant.modules import materials
 from sextant.modules.materials_format import about_rows, value_rows, variant_text, warnings
 from sextant.modules.plot_format import draw
+from sextant.tui.module_tab import next_page
 from sextant.tui.plot_view import PlotScreen
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
@@ -33,7 +34,7 @@ SENT_SIMILAR = ("Añadido a la Hoja como {}, pero hay varias variantes con esos 
                 "la Hoja usa la más desfavorable")
 CURVE = "σ-ε"
 CARD = "ficha"
-ASHBY = ["E-rho", "Su-rho", "Su-E"]     # diagramas de Ashby, con F5
+ASHBY = ["E-rho", "Su-rho", "Su-E"]     # diagramas de Ashby, con Ctrl+T
 FEW = 60            # con menos resultados que estos, las familias salen abiertas
 BOTH_PLOTS = 140    # ancho de la terminal a partir del que caben los dos dibujos
 LOW = 34            # por debajo de esta altura, la ficha y los dibujos se turnan
@@ -66,14 +67,13 @@ class MaterialsScreen(Screen):
     BINDINGS = [
         Binding("down", "move('down')", "Elegir", key_display="↑↓", priority=True),
         Binding("up", "move('up')", show=False, priority=True),
-        Binding("pagedown", "variant(1)", "Variante", key_display="Re/Av Pág", priority=True),
-        Binding("pageup", "variant(-1)", show=False, priority=True),
+        Binding("tab", "variant(1)", "Variante", key_display="Tab", priority=True),
+        Binding("shift+tab", "variant(-1)", show=False, priority=True),
         Binding("enter", "send", "A la Hoja", priority=True),
-        Binding("f5", "next_view", "Diagrama"),
-        Binding("f6", "enlarge('ashby')", "Ampliar"),
-        Binding("f7", "enlarge('curve')", "Ampliar σ-ε"),
-        Binding("shift+down", "scroll_card(1)", "Más datos", key_display="⇧↑↓"),
-        Binding("shift+up", "scroll_card(-1)", show=False),
+        Binding("ctrl+t", "next_view", "Diagrama"),
+        Binding("ctrl+g", "enlarge('ashby')", "Ampliar"),
+        Binding("ctrl+y", "enlarge('curve')", "Ampliar σ-ε"),
+        Binding("ctrl+n", "more_data", "Más datos"),
         Binding("escape", "close", "Volver"),
     ]
 
@@ -165,7 +165,7 @@ class MaterialsScreen(Screen):
         return self.group.rows[self.index]
 
     def views(self) -> list[str]:
-        """Lo que se turna con F5, según lo que quepa a la vez."""
+        """Lo que se turna con Ctrl+T, según lo que quepa a la vez."""
         size = self.app.size
         plots = ASHBY if size.width >= BOTH_PLOTS else [ASHBY[0], CURVE, *ASHBY[1:]]
         return [CARD, *plots] if size.height < LOW else plots
@@ -261,13 +261,15 @@ class MaterialsScreen(Screen):
         """La gráfica a pantalla completa; allí, la tecla e la exporta."""
         if self.group is None:
             return
+        if self.views()[self.view % len(self.views())] == CURVE:
+            which = "curve"     # la que se está viendo
         try:
             self.app.push_screen(PlotScreen(self.plot(which), f"{which}.pdf"))
         except ValueError as error:
             self.notify(str(error), severity="warning")
 
-    def action_scroll_card(self, direction: int) -> None:
-        self.query_one("#mat-card").scroll_relative(y=3 * direction, animate=False)
+    def action_more_data(self) -> None:
+        next_page(self.query_one("#mat-card"))
 
     def action_send(self) -> None:
         """Enter: en una familia, la abre o la cierra; en un material, lo escribe en la Hoja."""

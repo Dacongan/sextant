@@ -219,8 +219,16 @@ class FunctionForm(SheetForm):
 # --- Piezas comunes de Termo y Psicro ---
 
 def one_panel(screen) -> bool:
-    """True si la terminal es tan baja y estrecha que solo cabe el diagrama o la tabla (F3 cambia)."""
+    """True si la terminal es tan baja y estrecha que solo cabe el diagrama o la tabla (Ctrl+T cambia)."""
     return screen.has_class("-short") and (screen.has_class("-narrow") or screen.has_class("-medium"))
+
+
+def next_page(box) -> None:
+    """Baja una página de un cuadro con más datos de los que caben; al final, vuelve arriba."""
+    if box.scroll_y >= box.max_scroll_y:
+        box.scroll_home(animate=False)
+    else:
+        box.scroll_relative(y=max(1, box.size.height - 1), animate=False)
 
 
 class Datum(Horizontal):

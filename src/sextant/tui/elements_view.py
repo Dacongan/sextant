@@ -17,6 +17,7 @@ from textual.widgets import Footer, Static
 from sextant.modules.elements import ORBITALS, all_elements, positions, subshells
 from sextant.modules.elements_format import element_rows, mass_text
 from sextant.tui.orbital_view import OrbitalScreen, draw, orbital_name
+from sextant.tui.module_tab import next_page
 from sextant.tui.theme import colors, is_ansi, rich_color
 
 BLOCKS = ["s", "p", "d", "f"]       # cada bloque, un color del tema
@@ -178,7 +179,8 @@ class ElementsScreen(Screen):
     ElementsScreen #element-data { width: auto; }
     """
     BINDINGS = [
-        Binding("pagedown", "scroll_data(1)", "Más datos", key_display="Re/Av Pág"),
+        Binding("ctrl+n", "more_data", "Más datos"),
+        Binding("pagedown", "scroll_data(1)", show=False),
         Binding("pageup", "scroll_data(-1)", show=False),
         Binding("escape", "close", "Volver"),
     ]
@@ -241,6 +243,9 @@ class ElementsScreen(Screen):
         box.border_title = orbital_name(n, l, m)
         series = [rich_color(c) for c in colors(self.app)["series"]]
         box.update(draw(e, n, l, m, 30, width, height, series))
+
+    def action_more_data(self) -> None:
+        next_page(self.query_one("#element-box"))
 
     def action_scroll_data(self, direction: int) -> None:
         """En una terminal baja, el resto de los datos."""
