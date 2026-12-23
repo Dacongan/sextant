@@ -74,7 +74,7 @@ s       7.1246  kJ/kg·K
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
 | `sextant thermo`, `sextant psychro` | abren la pestaña Termo o Psicro |
-| `sextant materials` | catálogo de materiales: aleaciones y compuestos, con su fuente, diagramas de Ashby y curva de tensión-deformación |
+| `sextant materials` | catálogo de materiales: aleaciones, compuestos y cerámicas, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |
 | `sextant materials 7075-T6` | los datos de un material |
 | `sextant elements` | tabla periódica, normal o ampliada |
 | `sextant naval` | pantalla de ingeniería naval: casco en 3D sombreado con K, B, G y M, hidrostáticas y estabilidad |
@@ -107,7 +107,7 @@ En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funcion
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Tabla periódica con el hierro elegido, sus propiedades y su último orbital"></td>
   </tr>
   <tr>
-    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas y 39 compuestos, cada dato con su fuente, con diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
+    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas, 39 compuestos y 52 cerámicas, cada dato con su fuente, con filtros (tracción, corrosión en agua de mar…), diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
     <td><b>Tabla periódica.</b> Los 118 elementos, en 18 o 32 columnas, con sus propiedades y sus orbitales en 3D.</td>
   </tr>
 </table>

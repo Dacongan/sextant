@@ -489,6 +489,7 @@ MATERIALS_EXAMPLES = (
     "  sextant materials 7075-T651 --curve               su curva de tensión-deformación\n\n"
     "  sextant materials Ti-6Al-4V --bibtex              su referencia, para la bibliografía\n\n"
     '  sextant materials --where "rho<3000 and Sy>400"   los que cumplen un filtro\n\n'
+    '  sextant materials --where "sea>=3 and St>=300"    en agua de mar y con 300 MPa a tracción\n\n'
     '  sextant materials --index "E^0.5/rho" --top 5     ranking: viga rígida y ligera\n\n'
     '  sextant materials --diagram E-rho --index "E^0.5/rho"   diagrama de Ashby\n\n'
     "  sextant materials --diagram Sy-rho --file sy.pdf  el diagrama, a PDF\n\n"

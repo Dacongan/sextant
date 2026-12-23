@@ -16,7 +16,7 @@ Con `Ctrl+R`, la Hoja se resuelve entera como un sistema de ecuaciones, en cualq
 
 <img src="capturas/menu.svg" alt="Menú de funciones abierto con Ctrl+F sobre la Hoja: a la izquierda las categorías, en el centro las funciones de Termodinámica y a la derecha el formulario de estado, con la sustancia, la propiedad que se calcula, dos datos con su unidad y la vista previa de la entalpía" width="100%">
 
-Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval, Materiales, Química y Gráficas), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termo y Psicro tienen un formulario propio: sustancia (con el catálogo, `F4`), propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
+Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval, Materiales, Química, Gráficas y Unidades), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termo y Psicro tienen un formulario propio: sustancia (con el catálogo, `Ctrl+L`), propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
 
 Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abajo sus argumentos: `ajuste_l` + `Tab` → `ajuste_lineal(`.
 
@@ -73,6 +73,7 @@ Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentr
 
 Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; con 120×36 o más se ve todo a la vez.
 
+- **Buscar una función**: con el menú abierto, empieza a escribir y salen las de todas las categorías.
 - **Menú de funciones**: con menos de 116 columnas, la lista solo enseña los nombres (la descripción sale en el formulario). Con menos de 72, se ven las listas o el formulario: `Enter` pasa al formulario y `Esc` vuelve.
 - **Termo y Psicro**: con menos de 116 columnas, la tabla va debajo del diagrama. Si además hay menos de 36 filas, se ve uno de los dos: al calcular sale la tabla, y `Ctrl+T` cambia.
 

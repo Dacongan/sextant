@@ -12,7 +12,7 @@ cual se ve en la terminal, con sus colores.
 import asyncio
 from pathlib import Path
 
-from textual.widgets import Input, RadioButton
+from textual.widgets import Input, RadioButton, Select
 
 from sextant.tui.app import SextantApp
 
@@ -145,6 +145,16 @@ async def materials(pilot) -> None:
     await pilot.pause()
 
 
+async def filters(pilot) -> None:
+    pilot.app.open_materials()
+    await pilot.pause()
+    await pilot.press("ctrl+f")
+    await pilot.pause()
+    await pilot.press(*"200", "tab", *"1.5")
+    pilot.app.screen.query_one("#f-sea", Select).value = "sea>=3"   # buena o mejor
+    await pilot.pause()
+
+
 async def elements(pilot) -> None:
     pilot.app.open_elements()
     await pilot.pause()
@@ -169,6 +179,7 @@ CAPTURES = [
     ("psicro", "psychro", psychro),
     ("ashby", "hoja", ashby),
     ("materiales", "hoja", materials),
+    ("filtros", "hoja", filters),
     ("tabla-periodica", "hoja", elements),
     ("orbitales", "hoja", orbitals),
 ]

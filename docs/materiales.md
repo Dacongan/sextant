@@ -2,7 +2,7 @@
 
 ## Materiales
 
-Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables, aluminio, magnesio, titanio, superaleaciones, berilio, cobre y cobalto-níquel) y de 39 materiales compuestos, casi todos de fibra de carbono. Contando cada tratamiento por separado, son 335 materiales. **Cada resultado dice de dónde sale**, con la tabla y la página, para poder citarlo.
+Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables, aluminio, magnesio, titanio, superaleaciones, berilio, cobre y cobalto-níquel), de 39 materiales compuestos, casi todos de fibra de carbono, y de 52 cerámicas. Contando cada tratamiento por separado, son 387 materiales. **Cada resultado dice de dónde sale**, con la tabla y la página, para poder citarlo.
 
 ### Catálogo
 
@@ -10,13 +10,14 @@ Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables
 
 <img src="capturas/materiales.svg" alt="Catálogo de materiales con el aluminio 7075 elegido: la lista por familias, la ficha con su fuente, el diagrama E-rho y la curva de tensión-deformación" width="100%">
 
-El buscador admite un nombre (`7075`), una familia (`titanio`) o un filtro (`rho<3000 and Sy>400`).
+El buscador admite un nombre (`7075`), una familia (`titanio`) o un filtro (`rho<3000 and Sy>400`). `Ctrl+F` abre el panel de filtros, que lo escribe por ti.
 
 | Tecla | Qué hace |
 |---|---|
 | `↑` `↓` | cambiar de material |
 | `Tab` / `Shift+Tab` | cambiar de variante: forma, espesor, base y dirección, o temperatura y humedad en los compuestos |
 | `Enter` | enviarlo a la Hoja: `m1 = material('7075 T6', …)`. Sobre una familia, la abre o la cierra |
+| `Ctrl+F` | panel de filtros |
 | `Ctrl+T` | cambiar de diagrama: E-ρ, Su-ρ, Su-E y, si no cabe a la vez, la curva o la ficha |
 | `Ctrl+G` | ampliar el diagrama; allí, `e` lo exporta a PDF, SVG o PNG |
 | `Ctrl+Y` | ampliar la curva de tensión-deformación |
@@ -24,6 +25,33 @@ El buscador admite un nombre (`7075`), una familia (`titanio`) o un filtro (`rho
 | `Esc` | volver |
 
 Con 140 columnas o más se ven los dos dibujos a la vez.
+
+### Elegir un material: los filtros
+
+Con `Ctrl+F` se rellena lo que se le pide al material y el panel va contando cuántos lo cumplen:
+
+<img src="capturas/filtros.svg" alt="Panel de filtros: tracción que debe aguantar, coeficiente de seguridad, resistencia al agua de mar y salada, y mínimo y máximo de cada propiedad" width="100%">
+
+- **Tracción que debe aguantar**, con su coeficiente de seguridad. Se compara con el límite elástico `Sy` en los metales y con la rotura `Su` en los compuestos. Las cerámicas no entran, porque sus datos son a flexión.
+- **Agua de mar, agua salada y agua dulce** (ver «Corrosión»).
+- **Familia** y un mínimo y un máximo para cada propiedad.
+
+`Enter` aplica los filtros y el diagrama de Ashby marca los que cumplen. El panel deja su texto en el buscador (`sea>=3 and St>=300 and rho<=5000`), que sirve igual en `buscar_material(where='…')`, en `ranking` y en `sextant materials --where "…"`.
+
+**Un material sin el dato no cumple el filtro**, y se dice cuántos hay así: puede que valgan, pero no se puede comprobar. No hay filtros de precio, soldabilidad, reciclaje ni huella de carbono, porque no tenemos una fuente abierta con esos datos.
+
+### Corrosión
+
+| Nombre | Qué valora | Valores | Fuente |
+|---|---|---|---|
+| `sea` | corrosión general en agua de mar | de 0 (muy mala) a 5 (inerte) | S. C. Dexter, *Handbook of Oceanographic Engineering Materials, Vol. I*, WHOI-4-72, 1972, págs. 11-12 |
+| `scc` | agrietamiento bajo tensión en agua salada | 1 (baja), 2 (media) o 3 (alta) | NASA, MSFC-STD-3029 Rev. A, 2005, tablas I a III |
+| `fresh` | corrosión en agua dulce (ríos y embalses) | de 0 (muy mala) a 5 (inerte) | U.S. Army Corps of Engineers, REMR TN EM-CR-1.5, 1988 |
+
+- **`sea` y `scc` no son lo mismo.** Un acero 4130 no se agrieta con facilidad en agua salada (`scc` 3), pero se oxida (`sea` 1). Para una pieza sumergida y cargada hay que mirar las dos.
+- **Cada valoración se aplica solo a las aleaciones que nombra su fuente**, con su tratamiento y su forma. Las demás salen con «—».
+- **En agua dulce hay muy pocos datos:** los inoxidables de la serie 300, el 17-4PH H1150, el Custom 450 y el acero al carbono. La nota no da una escala: la valoración es nuestra lectura de lo que dice, y la ficha lo explica. Que una aleación resista el agua de mar no garantiza que resista la dulce, y del aluminio no hemos encontrado datos abiertos.
+- **Son orientativas.** El resultado depende también del oxígeno, la velocidad y la temperatura del agua y de los metales en contacto.
 
 ### Órdenes y funciones
 
@@ -49,7 +77,7 @@ F = 20 [kN]
 A = (F / m.Sy) [mm^2]
 ```
 
-**Propiedades:** `E` y `G` en GPa; `Sy` (límite elástico), `Su` (rotura), `Sc` (límite elástico a compresión) y `Ss` (rotura a cortante) en MPa; `rho` en kg/m³; `nu`; `el` (alargamiento) en %; en los compuestos, también `Scu` (rotura a compresión) e `ILSS` (cortante interlaminar) en MPa, y `temp` (temperatura del ensayo) en °C; `t_min` y `t_max` (espesor) en mm. En los filtros valen también los textos, entre comillas: `family=='Titanio'`, `basis=='A'`, `direction=='L'`.
+**Propiedades:** `E` y `G` en GPa; `Sy` (límite elástico), `Su` (rotura), `Sc` (límite elástico a compresión) y `Ss` (rotura a cortante) en MPa; `rho` en kg/m³; `nu`; `el` (alargamiento) en %; en los compuestos, también `Scu` (rotura a compresión) e `ILSS` (cortante interlaminar) en MPa, y `temp` (temperatura del ensayo) en °C; en las cerámicas, `KIC` (tenacidad a la fractura) en MPa·m½; `St` (lo que aguanta a tracción) en MPa; `sea`, `scc` y `fresh` (corrosión); `t_min` y `t_max` (espesor) en mm. En los filtros valen también los textos, entre comillas: `family=='Titanio'`, `basis=='A'`, `direction=='L'`.
 
 <img src="capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad de los metales, por familias, con la recta del índice" width="100%">
 
@@ -59,7 +87,7 @@ A = (F / m.Sy) [mm^2]
 
 - **Metales:** la ecuación de Ramberg-Osgood, ε = σ/E + 0.002·(σ/Sy)ⁿ, con el exponente n que hace que en la rotura (Su) la deformación plástica sea el alargamiento del manual. Ese alargamiento incluye la estricción, así que la curva es solo aproximada cerca de la rotura (W. Ramberg y W. R. Osgood, NACA TN-902, 1943).
 - **Si falta el alargamiento** en esa dirección, se toma el de otra dirección de la misma pieza y el título lo dice. Si no hay ninguno, solo se dibuja el tramo elástico.
-- **Compuestos:** una recta hasta la rotura.
+- **Compuestos y cerámicas:** una recta hasta la rotura. En las cerámicas, a flexión.
 
 ### Qué valores son: metales
 
@@ -81,6 +109,23 @@ Salen del **MIL-HDBK-17-2F** (*Composite Materials Handbook, Volume 2. Polymer M
 - Tres materiales no tienen densidad, porque el manual solo da un intervalo, y no entran en los índices con `rho`.
 - **El manual ya no está en vigor:** le sigue el CMH-17. No vale para certificar.
 
+### Qué valores son: cerámicas
+
+Salen de cinco informes públicos del NIST y de la NASA, y la ficha cita el suyo:
+
+| Fuente | Qué da |
+|---|---|
+| R. G. Munro, *Elastic Moduli Data for Polycrystalline Oxide Ceramics*, NISTIR 6853, 2002 | `E`, `G`, `nu` y densidad teórica de 24 óxidos |
+| R. G. Munro, S. W. Freiman y T. L. Baker, *Fracture Toughness Data for Brittle Materials*, NISTIR 6153, 1998 | `KIC` de 24 cerámicas y, de la mayoría, `E` y densidad |
+| R. G. Munro, *Material Properties of Titanium Diboride*, J. Res. NIST 105, 2000 | diboruro de titanio |
+| NASA/TM-2002-211821 y NASA/TM-2000-210026 | nitruros de silicio AS800, SN282 y NC-132 |
+
+- **Son valores típicos, no mínimos de diseño.** Cambian mucho con la porosidad, el tamaño de grano y el proceso.
+- **`Su` es la resistencia a flexión**, no a tracción. Solo cuatro cerámicas la tienen.
+- **Los óxidos del NISTIR 6853 son material sin poros a 23 °C**, calculado con el ajuste del propio informe. `G` y `nu` salen de `E` y del módulo volumétrico. Cuando el informe estima algún coeficiente, la ficha lo dice.
+- **No tienen límite elástico ni alargamiento:** se rompen sin fluir.
+- Se encuentran por su fórmula, su grado o su nombre: `material('Al2O3')`, `material('NC-132')`, `material('nitruro de silicio AS800')`.
+
 ### Cómo se han comprobado
 
 **Metales.** Los datos se extraen del PDF con un programa (`tools/extraer_mil_hdbk_5j.py`), no a mano. Las filas se han comparado con otro lector de PDF y con la edición anterior (MIL-HDBK-5H, 1998). Las diferencias se han revisado una a una: son correcciones de la 5J o celdas que cubren varias columnas. Se ha contrastado además una muestra con hojas de fabricantes.
@@ -88,6 +133,8 @@ Salen del **MIL-HDBK-17-2F** (*Composite Materials Handbook, Volume 2. Polymer M
 Se han dejado fuera las columnas que en el propio manual no son coherentes (por ejemplo, una base A mayor que la B), las tablas sin base estadística y los laminados con fibra.
 
 **Compuestos.** También se extraen con un programa (`tools/extraer_mil_hdbk_17_2f.py`). Las 1337 medias comparadas con otro lector de PDF coinciden, y también 807 de las 814 comparadas con la edición anterior (MIL-HDBK-17-2E, 1999); las otras 7 son de ensayos que no se recogen aquí o de una columna que la 2E parte en dos. Dos alargamientos del HITEX 33 6k/E7K8 se han dejado vacíos, porque en el propio manual no cuadran con su módulo y su resistencia.
+
+**Cerámicas y corrosión.** Los informes del NIST y el de Woods Hole son escaneos: sus tablas se han copiado mirando la página (`tools/ceramicas.py` y `tools/corrosion.py`) y las de cerámicas se han contrastado con un OCR. No se usan las bases SRD del NIST, que tienen derechos de autor.
 
 ### Tus propios materiales
 

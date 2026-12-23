@@ -10,9 +10,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Compuestos**: 39 materiales del MIL-HDBK-17-2F, casi todos de fibra de carbono, en la dirección de la fibra o la transversal, a varias temperaturas y con humedad: `material('AS4/3501-6', direction=2)`, `material('T650-35/976', temp=121 [C], wet=True)`. Entran en los rankings y en los diagramas de Ashby, con un aviso.
 - **Catálogo de materiales**: `sextant materials`, o «Materiales» en `Ctrl+P`, con buscador, lista por familias, ficha con su fuente, diagrama de Ashby y curva de tensión-deformación. `Enter` envía el material a la Hoja.
 - **Curva de tensión-deformación** aproximada: `tension_deformacion('7075-T651')` o `sextant materials 7075-T651 --curve`. En los metales se calcula con Ramberg-Osgood; no es un ensayo.
+- **Cerámicas**: 52 materiales de informes del NIST y de la NASA (óxidos, carburos, nitruros…), con su tenacidad a la fractura `KIC`: `material('nitruro de silicio AS800')`.
+- **Filtros de materiales**: `Ctrl+F` en el catálogo abre un panel con la tracción que debe aguantar y su coeficiente de seguridad, el agua en la que trabaja, la familia y el mínimo y el máximo de cada propiedad. Dice cuántos cumplen y a cuántos les falta algún dato.
+- **Corrosión**: `sea` (agua de mar), `scc` (agrietamiento en agua salada) y `fresh` (agua dulce) en la ficha y en los filtros, cada una con su fuente.
+- **Buscador en el menú de funciones**: con `Ctrl+F` abierto, basta con empezar a escribir. Las casillas de los formularios enseñan un ejemplo.
 - `sextant materials` admite `--direction`, `--temp`, `--wet`, `--basis` y `--curve`.
 
 ### Cambiado
+- La paleta de comandos (`Ctrl+P`) empieza por las pestañas y las pantallas; los ajustes van al final.
+- El catálogo de sustancias enseña y reconoce el nombre español de 27 fluidos más.
 - `sextant materials` sin nada detrás abre el catálogo; antes escribía la lista entera.
 - **Teclas para Mac**: ninguna acción depende ya de las teclas de función ni de `RePág`/`AvPág`. `Ctrl+T` cambia entre el diagrama y la tabla (antes, `F3`), `Ctrl+L` abre el catálogo de sustancias (antes, `F4`) y `Ctrl+N` enseña más datos en la tabla periódica. Las teclas antiguas siguen valiendo.
 

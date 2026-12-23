@@ -76,7 +76,7 @@ s       7.1246  kJ/kg·K
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
 | `sextant thermo`, `sextant psychro` | open the Termo or Psicro tab |
-| `sextant materials` | materials catalogue: alloys and composites, with their source, Ashby charts and stress-strain curve |
+| `sextant materials` | materials catalogue: alloys, composites and ceramics, with filters, their source, Ashby charts and stress-strain curve |
 | `sextant materials 7075-T6` | the data of one material |
 | `sextant elements` | periodic table, 18 or 32 columns |
 | `sextant naval` | naval architecture screen: shaded 3D hull with K, B, G and M, hydrostatics and stability |
@@ -109,7 +109,7 @@ In the interface, **Ctrl+R** solves the sheet, **Ctrl+F** opens the function men
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Periodic table with iron selected, its properties and its last orbital"></td>
   </tr>
   <tr>
-    <td><b>Materials.</b> About a hundred aerospace alloys and 39 composites, each value with its source, with Ashby charts, rankings and an approximate stress-strain curve.</td>
+    <td><b>Materials.</b> About a hundred aerospace alloys, 39 composites and 52 ceramics, each value with its source, with filters (strength, sea water corrosion…), Ashby charts, rankings and an approximate stress-strain curve.</td>
     <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
   </tr>
 </table>
