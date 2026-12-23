@@ -437,6 +437,54 @@ def test_ceramic_curve_rank_and_chart():
     assert "sección 9.26, pág. 121" in reference("MgO")
 
 
+# --- Corrosión ---
+
+@pytest.mark.parametrize("name, options, sea, scc, fresh", [
+    ("6061 T6", {}, 2, 3, None),                # WHOI-4-72, pág. 12; MSFC-STD-3029, tabla I-B
+    ("7075 T651", {}, 0, 1, None),              # tabla III-B
+    ("7075 T7351", {}, 0, 3, None),             # tabla I-B
+    ("2024 T851", {"form": "Plate"}, None, 2, None),    # tabla II-C: chapa gruesa y extrusión
+    ("2024 T851", {"form": "Bar"}, None, 3, None),      # tabla I-B: barra
+    ("5083 O", {}, 2, 2, None), ("5083 H112", {}, 2, 3, None),
+    ("Ti-6Al-4V Annealed", {}, 5, 3, None),
+    ("17-4PH H1150", {}, 2, 2, 4), ("17-4PH H900", {}, 2, 2, None),
+    ("AISI 1025", {}, 1, 3, 1),
+    ("D6AC", {}, 1, 1, None),                   # más de 1379 MPa de rotura: tabla III-A
+    ("Clad 2024 T3", {}, None, None, None),     # ningún documento lo nombra
+])
+def test_corrosion_ratings(name, options, sea, scc, fresh):
+    m = material(name, **options)
+    assert (m.sea, m.scc, m.fresh) == (sea, scc, fresh)
+
+
+def test_cracking_of_low_alloy_steel_depends_on_its_strength():
+    for row in find("AISI 4130").materials + find("AISI 4135").materials:
+        for r in row.rows:
+            assert r["scc"] == (3 if r["Su"] < 1241 else 2 if r["Su"] < 1379 else 1)
+
+
+def test_corrosion_says_where_it_comes_from():
+    text = format_result(material("6061-T6"))
+    for part in ("Resistencia al agua de mar       regular", "la mejor de las aleaciones",
+                 "WHOI-4-72", "tabla I-B, pág. 31", "orientativa"):
+        assert part in text, part
+    assert "agua" not in format_result(material("TiB2"))
+    found = format_result(find(where="sea>=5 and St>800"))
+    assert "Ti-6Al-4V" in found and "WHOI-4-72" in found and "no se pueden comprobar" in found
+
+
+def test_tension_a_material_can_take():
+    assert material("7075-T651").St == material("7075-T651").Sy
+    composite = material("AS4/3501-6")
+    assert composite.St == composite.Su and material("TiB2").St is None
+
+
+def test_every_corrosion_rule_is_used():
+    used = {id(rule) for row in materials._rows() for rule in row["corrosion"]}
+    rules = {id(r): r for group in materials._corrosion_rules().values() for r in group}.values()
+    assert len(used) == len(rules) and all(r["page"] and (r["note"] or r["table"]) for r in rules)
+
+
 # --- Coherencia de los datos ---
 
 CERAMICS = {"nistir_6853": 24, "nistir_6153": 24, "jres_105_709": 1, "nasa_tm_2002_211821": 2,

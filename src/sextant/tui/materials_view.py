@@ -17,7 +17,7 @@ from textual_plotext import PlotextPlot
 
 from sextant.modules import materials
 from sextant.modules.materials_format import (
-    about_rows, test_notes, value_rows, variant_text, warnings,
+    about_rows, corrosion_notes, corrosion_rows, test_notes, value_rows, variant_text, warnings,
 )
 from sextant.modules.plot_format import draw
 from sextant.tui.module_tab import next_page
@@ -194,7 +194,7 @@ class MaterialsScreen(Screen):
         m = materials.card(row)
         box = self.query_one("#mat-card")
         box.border_title = " · ".join(text for text in (m.alloy, m.temper) if text)
-        values, about = value_rows(m), about_rows(m)
+        values, about = value_rows(m), about_rows(m) + corrosion_rows(m)
         wide = box.size.width >= TWO_COLUMNS
         table = Table.grid(padding=(0, 2))
         if wide:
@@ -210,7 +210,7 @@ class MaterialsScreen(Screen):
         below.append(VARIANT.format(self.index + 1, len(self.group.rows), variant_text(row)) + "\n",
                      colors["active"])
         below.append(SOURCE.format(m.reference), colors["dim"])
-        for text in filter(None, [test_notes(row), *warnings([row])]):
+        for text in filter(None, [test_notes(row), *warnings([row]), *corrosion_notes(row)]):
             below.append("\n" + text, colors["dim"])
         self.query_one("#mat-data", Static).update(Group(table, below))
 
