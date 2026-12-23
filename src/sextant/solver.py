@@ -260,7 +260,11 @@ def _inside(start: float, low: float, high: float) -> float:
 
 def relative_residual(left: str, right: str, values: dict) -> float:
     """|izquierda − derecha| / el mayor de los dos lados (absoluto si los dos son casi 0)."""
-    l_value, r_value = evaluate(left, dict(values)), evaluate(right, dict(values))
+    return _relative_difference(evaluate(left, dict(values)), evaluate(right, dict(values)))
+
+
+def _relative_difference(l_value, r_value) -> float:
+    """El residuo relativo de dos lados ya evaluados."""
     difference = abs(complex(si_value(l_value - r_value)))
     scale = max(abs(complex(si_value(l_value))), abs(complex(si_value(r_value))))
     return difference / scale if scale > 1e-12 else difference
@@ -751,6 +755,7 @@ def solve_system(equations: list[tuple[int, str, str]], known: dict | None = Non
 
     session = dict(known)
     solved, report = {}, []
+    direct = {}   # {línea: (nombre, expresión, unidad)} de las directas con unidad
     for members, names in blocks(equations, unknowns, guesses):
         block = [equations[i] for i in members]
         if len(block) == 1:
@@ -758,15 +763,18 @@ def solve_system(equations: list[tuple[int, str, str]], known: dict | None = Non
             name = names[0]
             try:
                 if _bare_name(left) == name and name not in names_in(right):
-                    value, method = evaluate(right, dict(session)), "directa"
+                    expr, method = right, "directa"
                 elif _bare_name(right) == name and name not in names_in(left):
-                    value, method = evaluate(left, dict(session)), "directa"
+                    expr, method = left, "directa"
                 else:
                     _, value, note = solve_equation(*original[members[0]][1:], session,
                                                     guesses.get(name), limits.get(name))
                     method = "numérica" if "numérica" in note else "despejada"
-                if name in wanted and method == "directa":
-                    value = with_unit(value, wanted[name])
+                if method == "directa":
+                    value = evaluate(expr, dict(session))
+                    if name in wanted:
+                        value = with_unit(value, wanted[name])
+                        direct[line] = (name, expr, wanted[name])
             except Exception as error:
                 if getattr(error, "line", None):
                     raise
@@ -787,7 +795,13 @@ def solve_system(equations: list[tuple[int, str, str]], known: dict | None = Non
     residuals = []
     for line, left, right in equations:
         try:
-            residuals.append((line, relative_residual(left, right, session)))
+            if line in direct:   # phi [deg] = 30: el 30 son grados, como al resolver
+                name, expr, unit = direct[line]
+                residual = _relative_difference(
+                    session[name], with_unit(evaluate(expr, dict(session)), unit))
+            else:
+                residual = relative_residual(left, right, session)
+            residuals.append((line, residual))
         except Exception:
             pass   # lados que no son números (un estado, una matriz...): no hay residuo
     values = {name: session[name] for name in unknowns}

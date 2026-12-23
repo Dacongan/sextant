@@ -41,6 +41,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Una matriz multiplicada por algo con unidad (`A*5 [kN]`) cerraba la app y `sextant solve`. Ahora se muestra con su unidad.
 - `K.inv()`, `K.det()`, `K.pinv()`, `K.adjugate()`, `K.norm()`, `K.row(0)`, `K.col(0)` y `K.H` perdían la unidad de la matriz sin avisar: con K en kN/m y F en kN, `K.inv()*F` salía en kN y no en m. Ahora la conservan, igual que `inv(K)` y `det(K)`.
 - `rect` admite el ángulo con unidad: `rect(230 [V], 30 [deg])` daba 230 ∠ 0.52° sin avisar, y ahora 230 ∠ 30°. También vale `[rad]`; con cualquier otra unidad da un error.
+- Con `Ctrl+R`, `a = 30` y `phi [deg] = a` daban bien los 30°, pero avisaban de un residuo falso de 0.98. Con otras unidades (`P [bar] = a`, `T [C] = a`) la línea se quedaba sin comprobar. Ahora se comprueban todas.
 
 ## [0.9.0] - 2026-12-22
 
