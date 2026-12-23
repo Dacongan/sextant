@@ -14,6 +14,7 @@ from textual.message import Message
 from textual.screen import Screen
 from textual.widgets import Footer, Static
 
+from sextant.i18n import tr
 from sextant.modules.elements import ORBITALS, all_elements, positions, subshells
 from sextant.modules.elements_format import element_rows, mass_text
 from sextant.tui.orbital_view import OrbitalScreen, draw, orbital_name
@@ -21,12 +22,12 @@ from sextant.tui.module_tab import next_page
 from sextant.tui.theme import colors, is_ansi, rich_color
 
 BLOCKS = ["s", "p", "d", "f"]       # cada bloque, un color del tema
-SHEET_COMMENT = "Tabla periódica"
+SHEET_COMMENT = tr("Tabla periódica")
 TITLE = "{} · {} · Z = {} · {}"
-SENT = "Añadido a la Hoja como {}"
-SOURCES_LINE = "Fuentes: IUPAC/CIAAW (masa), NIST (ionización) y PubChem (lo demás)"
+SENT = tr("Añadido a la Hoja como {}")
+SOURCES_LINE = tr("Fuentes: IUPAC/CIAAW (masa), NIST (ionización) y PubChem (lo demás)")
 DATA_HEIGHT = 12        # alto del panel de datos; el resto es para la tabla
-HELP = "Escribe un símbolo para ir a él (Fe)"
+HELP = tr("Escribe un símbolo para ir a él (Fe)")
 MARKS = {(5, 2): "57+", (6, 2): "89+"}      # tabla normal: aquí van La-Lu y Ac-Lr
 
 
@@ -34,13 +35,13 @@ class ElementTable(Static, can_focus=True):
     """La tabla dibujada con texto; se mueve con las flechas y con el ratón."""
 
     BINDINGS = [
-        Binding("left", "move(0, -1)", "Mover", key_display="←→↑↓"),
+        Binding("left", "move(0, -1)", tr("Mover"), key_display="←→↑↓"),
         Binding("right", "move(0, 1)", show=False),
         Binding("up", "move(-1, 0)", show=False),
         Binding("down", "move(1, 0)", show=False),
-        Binding("space", "wide", "Normal/ampliada"),
-        Binding("tab", "orbitals", "Orbitales"),
-        Binding("enter", "send", "A la Hoja"),
+        Binding("space", "wide", tr("Normal/ampliada")),
+        Binding("tab", "orbitals", tr("Orbitales")),
+        Binding("enter", "send", tr("A la Hoja")),
     ]
 
     class Picked(Message):
@@ -106,10 +107,10 @@ class ElementTable(Static, can_focus=True):
                     out.append((" " * (inside >= 5) + text).ljust(inside), style)
                     out.append(" " * (width - inside))
                 out.append("\n")
-        out.append("Bloques: ", dim)
+        out.append(tr("Bloques: "), dim)
         for block, color in zip(BLOCKS, palette):
             out.append(f"{block}  ", color)
-        out.append(self.typed and f"  Buscando: {self.typed}" or f"  {HELP}", dim)
+        out.append(self.typed and tr("  Buscando: {}", self.typed) or f"  {HELP}", dim)
         return out
 
     def pick(self, e) -> None:
@@ -179,10 +180,10 @@ class ElementsScreen(Screen):
     ElementsScreen #element-data { width: auto; }
     """
     BINDINGS = [
-        Binding("ctrl+n", "more_data", "Más datos"),
+        Binding("ctrl+n", "more_data", tr("Más datos")),
         Binding("pagedown", "scroll_data(1)", show=False),
         Binding("pageup", "scroll_data(-1)", show=False),
-        Binding("escape", "close", "Volver"),
+        Binding("escape", "close", tr("Volver")),
     ]
 
     def compose(self) -> ComposeResult:

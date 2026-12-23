@@ -16,15 +16,16 @@ from textual.widgets import Footer, Static, TabbedContent, TabPane, Tabs
 
 import sextant.modules
 from sextant import SIGNATURE, __version__
+from sextant.i18n import save_language, tr
 from sextant.tui.sheet_tab import SheetTab
 from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
 
-SEARCH_COMMANDS = "Buscar un comando…"
-SEARCH_THEMES = "Buscar un tema…"
-NAVAL_COMMAND = ("Ingeniería naval", "Casco en 3D, hidrostáticas y estabilidad")
-ELEMENTS_COMMAND = ("Tabla periódica", "Los 118 elementos y sus propiedades")
-MATERIALS_COMMAND = ("Materiales", "Catálogo con ficha, diagrama de Ashby y curva σ-ε")
+SEARCH_COMMANDS = tr("Buscar un comando…")
+SEARCH_THEMES = tr("Buscar un tema…")
+NAVAL_COMMAND = (tr("Ingeniería naval"), tr("Casco en 3D, hidrostáticas y estabilidad"))
+ELEMENTS_COMMAND = (tr("Tabla periódica"), tr("Los 118 elementos y sus propiedades"))
+MATERIALS_COMMAND = (tr("Materiales"), tr("Catálogo con ficha, diagrama de Ashby y curva σ-ε"))
 
 
 def discover_modules() -> list:
@@ -115,13 +116,13 @@ class SextantApp(App):
     HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (72, "-medium"), (116, "-wide"), (150, "-huge")]
     VERTICAL_BREAKPOINTS = [(0, "-short"), (36, "-tall")]
     BINDINGS = [
-        Binding("escape", "focus_tabs", "Pestañas"),
-        Binding("1", "pick_tab(1)", "Elegir", key_display="1-3"),
+        Binding("escape", "focus_tabs", tr("Pestañas")),
+        Binding("1", "pick_tab(1)", tr("Elegir"), key_display="1-3"),
         *[Binding(str(n), f"pick_tab({n})", show=False) for n in range(2, 4)],
-        Binding("enter", "enter_tab", "Entrar"),
+        Binding("enter", "enter_tab", tr("Entrar")),
         Binding("down", "enter_tab", show=False),
-        Binding("ctrl+q", "quit", "Salir"),
-        Binding("ctrl+p", "command_palette", "Comandos", show=False, priority=True),
+        Binding("ctrl+q", "quit", tr("Salir")),
+        Binding("ctrl+p", "command_palette", tr("Comandos"), show=False, priority=True),
     ]
 
     def __init__(self, tab: str = "hoja", path: str | None = None,
@@ -144,7 +145,7 @@ class SextantApp(App):
 
     def compose(self) -> ComposeResult:
         with TabbedContent(initial=self.start_tab):
-            with TabPane("Hoja", id="hoja"):
+            with TabPane(tr("Hoja"), id="hoja"):
                 yield SheetTab(self.path)
             for module in self.modules:
                 with TabPane(module.TAB_NAME, id=tab_id(module)):
@@ -187,29 +188,39 @@ class SextantApp(App):
         for tabs in screen.query(TabbedContent):
             for pane in tabs.query(TabPane):
                 label = str(tabs.get_tab(pane.id).label)
-                yield SystemCommand(f"Pestaña {label}", f"Ir a la pestaña {label}",
+                yield SystemCommand(tr("Pestaña {}", label), tr("Ir a la pestaña {}", label),
                                     partial(self.open_tab, pane.id))
         yield SystemCommand(*MATERIALS_COMMAND, self.open_materials)
         yield SystemCommand(*ELEMENTS_COMMAND, self.open_elements)
         yield SystemCommand(*NAVAL_COMMAND, self.open_naval)
-        yield SystemCommand("Tema", "Cambiar los colores de la interfaz", self.action_change_theme)
+        yield SystemCommand(tr("Tema"), tr("Cambiar los colores de la interfaz"), self.action_change_theme)
+        # Los dos idiomas, para encontrarlo aunque no se entienda el que está puesto.
+        yield SystemCommand("Idioma · Language: Español", tr("Abrir Sextant en español"),
+                            partial(self.change_language, "es"))
+        yield SystemCommand("Idioma · Language: English", tr("Abrir Sextant en inglés"),
+                            partial(self.change_language, "en"))
         if screen.query("HelpPanel"):
-            yield SystemCommand("Teclas", "Ocultar el panel de teclas", self.action_hide_help_panel)
+            yield SystemCommand(tr("Teclas"), tr("Ocultar el panel de teclas"), self.action_hide_help_panel)
         else:
-            yield SystemCommand("Teclas", "Ver las teclas que se pueden usar aquí",
+            yield SystemCommand(tr("Teclas"), tr("Ver las teclas que se pueden usar aquí"),
                                 self.action_show_help_panel)
         if screen.maximized is not None:
-            yield SystemCommand("Restaurar", "Volver al tamaño normal", screen.action_minimize)
+            yield SystemCommand(tr("Restaurar"), tr("Volver al tamaño normal"), screen.action_minimize)
         elif screen.focused is not None and screen.focused.allow_maximize:
-            yield SystemCommand("Maximizar", "Ampliar la zona activa a toda la pantalla",
+            yield SystemCommand(tr("Maximizar"), tr("Ampliar la zona activa a toda la pantalla"),
                                 screen.action_maximize)
-        yield SystemCommand("Captura", "Guardar la pantalla como imagen SVG",
+        yield SystemCommand(tr("Captura"), tr("Guardar la pantalla como imagen SVG"),
                             lambda: self.set_timer(0.1, self.deliver_screenshot))
-        yield SystemCommand("Salir", "Cerrar Sextant", self.action_quit)
+        yield SystemCommand(tr("Salir"), tr("Cerrar Sextant"), self.action_quit)
 
     def action_command_palette(self) -> None:
         if not CommandPalette.is_open(self):
             self.push_screen(CommandPalette(placeholder=SEARCH_COMMANDS, id="--command-palette"))
+
+    def change_language(self, name: str) -> None:
+        """Guarda el idioma; los textos se eligen al arrancar, así que vale desde la próxima vez."""
+        save_language(name)
+        self.notify(tr("Idioma guardado: cierra Sextant y vuelve a abrirlo"))
 
     def search_themes(self) -> None:
         self.push_screen(CommandPalette(providers=[ThemeProvider], placeholder=SEARCH_THEMES))

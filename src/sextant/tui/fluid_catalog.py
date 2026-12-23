@@ -13,15 +13,16 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from sextant.i18n import tr
 from sextant.modules import thermo
 
-TITLE = "Catálogo de sustancias"
-SEARCH = "Busca: agua, amoniaco, R744, metano…"
-HINT = "Escribe para filtrar · ↑↓ elegir · Enter elige · Esc cierra"
-LOADING = "Cargando las sustancias de CoolProp…"
-NOTHING_FOUND = "Ninguna sustancia coincide con «{}»"
+TITLE = tr("Catálogo de sustancias")
+SEARCH = tr("Busca: agua, amoniaco, R744, metano…")
+HINT = tr("Escribe para filtrar · ↑↓ elegir · Enter elige · Esc cierra")
+LOADING = tr("Cargando las sustancias de CoolProp…")
+NOTHING_FOUND = tr("Ninguna sustancia coincide con «{}»")
 GROUP = "{} ({})"
-BUTTON = "Catálogo"
+BUTTON = tr("Catálogo")
 
 
 def search_keys() -> dict[str, set[str]]:
@@ -66,7 +67,7 @@ class FluidCatalog(ModalScreen):
     """
 
     BINDINGS = [
-        Binding("escape", "close", "Cerrar"),
+        Binding("escape", "close", tr("Cerrar")),
         Binding("down", "move('down')", show=False),
         Binding("up", "move('up')", show=False),
     ]

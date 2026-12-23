@@ -19,16 +19,17 @@ from textual.screen import ModalScreen
 from textual.widgets import Input, OptionList, Select, Static
 from textual.widgets.option_list import Option
 
+from sextant.i18n import tr
 from sextant.menu import catalog, label, search
 from sextant.tui.module_tab import FunctionForm, SheetForm
 
-TITLE = "Funciones"
-SEARCH = "Escribe para buscar una función: integral, media, mezcla…"
-NOTHING_FOUND = "Ninguna función coincide"
-HINT_LISTS = "↑↓ elegir · Enter o Tab avanza · escribe para buscar · Esc cierra"
-HINT_SEARCH = "↓ o Enter va a la lista · Esc borra la búsqueda"
-HINT_FORM = "Enter inserta la línea en la Hoja · Tab casilla siguiente · Esc cierra"
-HINT_FORM_NARROW = "Enter inserta la línea · Esc vuelve a la lista"
+TITLE = tr("Funciones")
+SEARCH = tr("Escribe para buscar una función: integral, media, mezcla…")
+NOTHING_FOUND = tr("Ninguna función coincide")
+HINT_LISTS = tr("↑↓ elegir · Enter o Tab avanza · escribe para buscar · Esc cierra")
+HINT_SEARCH = tr("↓ o Enter va a la lista · Esc borra la búsqueda")
+HINT_FORM = tr("Enter inserta la línea en la Hoja · Tab casilla siguiente · Esc cierra")
+HINT_FORM_NARROW = tr("Enter inserta la línea · Esc vuelve a la lista")
 
 
 def custom_form(name: str) -> SheetForm | None:
@@ -70,7 +71,7 @@ class FunctionMenu(ModalScreen):
     FunctionMenu.-narrow .-filling OptionList { display: none; }
     """
 
-    BINDINGS = [Binding("escape", "close", "Cerrar")]
+    BINDINGS = [Binding("escape", "close", tr("Cerrar"))]
 
     def __init__(self) -> None:
         super().__init__()

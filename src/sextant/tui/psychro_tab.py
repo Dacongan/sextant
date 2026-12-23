@@ -15,6 +15,7 @@ from textual.widgets import (
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
+from sextant.i18n import tr
 from sextant.modules import psychro
 from sextant.modules.plot_format import set_axes
 from sextant.modules.psychro_format import air_rows
@@ -22,10 +23,10 @@ from sextant.sheet import bracket_units
 from sextant.tui.module_tab import Datum, SheetForm, one_panel
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
-OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
+OPTIONAL_LINES = {"h": "h", "Twb": tr("T húmeda"), "v": "v"}
 ATMOSPHERE_PA = 101325.0
-AXIS_LABELS = ("T seca [°C]", "W [g/kg a.s.]")
-CHART_TITLE = "Diagrama psicrométrico · P = {:.4g} kPa"
+AXIS_LABELS = (tr("T seca [°C]"), tr("W [g/kg a.s.]"))
+CHART_TITLE = tr("Diagrama psicrométrico · P = {:.4g} kPa")
 
 
 @lru_cache(maxsize=8)
@@ -87,8 +88,8 @@ class PsychroTab(Horizontal):
     SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
 
     BINDINGS = [
-        Binding("e", "export", "Exportar diagrama"),
-        Binding("ctrl+t", "swap", "Diagrama/tabla"),
+        Binding("e", "export", tr("Exportar diagrama")),
+        Binding("ctrl+t", "swap", tr("Diagrama/tabla")),
         Binding("f3", "swap", show=False),
     ]
 
@@ -101,22 +102,22 @@ class PsychroTab(Horizontal):
 
     def compose(self) -> ComposeResult:
         with Vertical(id="psychro-inputs"):
-            yield Label("Datos: T Twb Tdp HR W h v")
+            yield Label(tr("Datos: T Twb Tdp HR W h v"))
             yield Input(placeholder="T=25 C", id="air1", compact=True)
-            yield Input(placeholder="HR=50", id="air2", compact=True)
-            yield Label("P o altitud · vacía: 1 atm")
-            yield Input(placeholder="altitud=1500", id="air-pressure", compact=True)
-            yield Button("Calcular", id="air-calculate")
-            yield Label("Historial")
+            yield Input(placeholder=tr("HR") + "=50", id="air2", compact=True)
+            yield Label(tr("P o altitud · vacía: 1 atm"))
+            yield Input(placeholder=tr("altitud=1500"), id="air-pressure", compact=True)
+            yield Button(tr("Calcular"), id="air-calculate")
+            yield Label(tr("Historial"))
             yield OptionList(id="psychro-history")
         with Vertical(id="psychro-diagram"):
             with Horizontal(id="lines"):
-                yield Checkbox("unir estados", value=True, id="join")
+                yield Checkbox(tr("unir estados"), value=True, id="join")
                 for key, label in OPTIONAL_LINES.items():
                     yield Checkbox(label, value=key == "h", id=f"show-{key}")
             yield PlotextPlot()
         with Vertical(id="psychro-table"):
-            yield Static("Escribe dos datos y pulsa Enter", id="psychro-title")
+            yield Static(tr("Escribe dos datos y pulsa Enter"), id="psychro-title")
             yield Static("", id="psychro-message")
             yield DataTable(cursor_type="cell")
             yield Static("", id="psychro-process")
@@ -179,7 +180,7 @@ class PsychroTab(Horizontal):
             props = parse_assignments(texts)
             where = parse_assignments([pressure_text]) if pressure_text else {}
             if set(where) - {"P", "altitud"}:
-                raise ValueError("En la presión escribe P=... o altitud=...")
+                raise ValueError(tr("En la presión escribe P=... o altitud=..."))
             if not texts:   # sin datos: solo el diagrama a esa presión
                 self.pressure_pa = psychro._pressure(where.get("P"), where.get("altitud"))
                 self.draw()
@@ -213,11 +214,12 @@ class PsychroTab(Horizontal):
         state = entry["state"]
         self.pressure_pa = state.P.to("Pa").magnitude
         pressure = f"{state.P.to('kPa').magnitude:.5g} kPa"
-        self.query_one("#psychro-title", Static).update(f"{entry['n']} · aire húmedo a {pressure}")
-        self.show_message("Enter en la tabla: enviar el estado a la Hoja", "data")
+        self.query_one("#psychro-title", Static).update(tr("{} · aire húmedo a {}",
+                                                           entry['n'], pressure))
+        self.show_message(tr("Enter en la tabla: enviar el estado a la Hoja"), "data")
         table = self.query_one(DataTable)
         table.clear(columns=True)
-        table.add_columns("", "valor", "unidad")
+        table.add_columns("", tr("valor"), tr("unidad"))
         for attr, label, value, unit in air_rows(state):
             table.add_row(label, value, unit, key=attr)
         self.query_one("#psychro-process", Static).update(self.process_text(entry))
@@ -234,7 +236,7 @@ class PsychroTab(Horizontal):
             return
         from sextant.tui.plot_view import PlotScreen
 
-        self.app.push_screen(PlotScreen(plot, file_name="carta.pdf", ask_file=True))
+        self.app.push_screen(PlotScreen(plot, file_name=tr("carta.pdf"), ask_file=True))
 
     def previous(self, entry: dict) -> dict | None:
         """Estado anterior del historial a la misma presión (el proceso parte de él)."""
@@ -255,15 +257,15 @@ class PsychroTab(Horizontal):
             return Text("")
         dW = 1000 * (entry["state"].W - before["state"].W)
         lines = [
-            f"q sensible  {r.Qs.magnitude:.5g} kJ/kg",
-            f"q latente   {r.Ql.magnitude:.5g} kJ/kg",
-            f"q total     {r.Q.magnitude:.5g} kJ/kg",
+            tr("q sensible  {:.5g} kJ/kg", r.Qs.magnitude),
+            tr("q latente   {:.5g} kJ/kg", r.Ql.magnitude),
+            tr("q total     {:.5g} kJ/kg", r.Q.magnitude),
             f"ΔW          {dW:.5g} g/kg",
         ]
         if r.SHF is not None:
             lines.append(f"SHF         {r.SHF:.4g}")
-        text = Text(f"Proceso {before['n']} → {entry['n']}", style=text_colors(self.app)["active"])
-        text.append(" (por kg de aire seco)\n" + "\n".join(lines))
+        text = Text(tr("Proceso {} → {}", before['n'], entry['n']), style=text_colors(self.app)["active"])
+        text.append(tr(" (por kg de aire seco)\n") + "\n".join(lines))
         return text
 
     def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
@@ -271,8 +273,8 @@ class PsychroTab(Horizontal):
         if self.current is None:
             return
         sheet = self.app.query_one("SheetTab")
-        name = sheet.add_line("a", self.current["n"], sheet_call(self.current), "Psicro")
-        self.show_message(f"{name} → Hoja (usa {name}.h, proceso({name}, ...))", "active")
+        name = sheet.add_line("a", self.current["n"], sheet_call(self.current), tr("Psicro"))
+        self.show_message(tr("{} → Hoja (usa {}.h, proceso({}, ...))", name, name, name), "active")
 
     def draw(self) -> None:
         """Diagrama psicrométrico a su presión, con los estados del historial a esa presión."""
@@ -331,18 +333,18 @@ FORM_UNITS = {"T": "C", "HR": "", "Twb": "C", "Tdp": "C", "W": "kg/kg",
 FORM_WHERE_UNITS = {"P": "kPa", "altitude": "m"}
 # Lo que se puede pedir del estado; "" inserta el estado entero.
 FORM_OUTPUTS = [
-    ("estado entero (a1.h, a1.W...)", ""), ("h  entalpía", "h"),
-    ("W  humedad absoluta", "W"), ("HR  humedad relativa", "HR"), ("T  temperatura seca", "T"),
-    ("Twb  temperatura húmeda", "Twb"), ("Tdp  temperatura de rocío", "Tdp"),
-    ("v  volumen específico", "v"), ("rho  densidad", "rho"),
-    ("pv  presión de vapor", "pv"), ("cp  calor específico", "cp"),
+    (tr("estado entero (a1.h, a1.W...)"), ""), (tr("h  entalpía"), "h"),
+    (tr("W  humedad absoluta"), "W"), (tr("HR  humedad relativa"), "HR"), (tr("T  temperatura seca"), "T"),
+    (tr("Twb  temperatura húmeda"), "Twb"), (tr("Tdp  temperatura de rocío"), "Tdp"),
+    (tr("v  volumen específico"), "v"), (tr("rho  densidad"), "rho"),
+    (tr("pv  presión de vapor"), "pv"), (tr("cp  calor específico"), "cp"),
 ]
-FORM_TITLE = "aire: estado del aire húmedo con CoolProp"
-FORM_OUTPUT = "Propiedad que se calcula"
-FORM_DATA = "Dos datos (HR en %)"
-FORM_WHERE = "Presión o altitud · vacía: 1 atm"
-FORM_NEED_DATA = "Escribe el valor de los dos datos"
-FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
+FORM_TITLE = tr("aire: estado del aire húmedo con CoolProp")
+FORM_OUTPUT = tr("Propiedad que se calcula")
+FORM_DATA = tr("Dos datos (HR en %)")
+FORM_WHERE = tr("Presión o altitud · vacía: 1 atm")
+FORM_NEED_DATA = tr("Escribe el valor de los dos datos")
+FORM_SAME_DATUM = tr("Los dos datos deben ser propiedades distintas")
 
 
 class PsychroForm(SheetForm):

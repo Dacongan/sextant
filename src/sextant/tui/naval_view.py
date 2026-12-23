@@ -28,6 +28,7 @@ from textual_plotext import PlotextPlot
 
 from sextant.evaluator import evaluate
 from sextant.format import format_result, quantity_text
+from sextant.i18n import tr
 from sextant.modules import naval
 from sextant.modules.plot_format import set_axes
 from sextant.modules.units import quantity
@@ -56,36 +57,42 @@ EXAMPLE = """\
 
 # Casillas: id, nombre con su unidad y valor de ejemplo.
 FIELDS = [
-    ("hx", "hx cuadernas [m]", "8"),
-    ("hz", "hz flotaciones [m]", "1.5"),
-    ("draft", "Calado T [m]", "6"),
+    ("hx", tr("hx cuadernas [m]"), "8"),
+    ("hz", tr("hz flotaciones [m]"), "1.5"),
+    ("draft", tr("Calado T [m]"), "6"),
     ("kg", "KG [m]", "6"),
-    ("heel", "Escora [°] (+ estribor)", "0"),
-    ("rho", "Densidad [t/m³]", "1.025"),
+    ("heel", tr("Escora [°] (+ estribor)"), "0"),
+    ("rho", tr("Densidad [t/m³]"), "1.025"),
 ]
-RULES = [("Simpson 1/3", "simpson"), ("Simpson 3/8", "3/8"), ("Trapecios", "trapecios")]
+RULES = [("Simpson 1/3", "simpson"), ("Simpson 3/8", "3/8"), (tr("Trapecios"), "trapecios")]
 
-OFFSETS_LABEL = "Cartilla de semimangas [m]"
-OFFSETS_HELP = "Fila: cuaderna, de popa a proa · columna: flotación, de la quilla a la cubierta"
-RULE_LABEL = "Regla"
-VIEWS = ["Casco en 3D", "Plano de formas", "Caja de cuadernas", "Líneas de agua",
-         "Longitudinales", "Estabilidad", "Curva de áreas"]
+OFFSETS_LABEL = tr("Cartilla de semimangas [m]")
+OFFSETS_HELP = tr("Fila: cuaderna, de popa a proa · columna: flotación, de la quilla a la cubierta")
+RULE_LABEL = tr("Regla")
+HULL = tr("Casco en 3D")
+LINES_PLAN = tr("Plano de formas")
+BODY_PLAN = tr("Caja de cuadernas")
+WATERLINES = tr("Líneas de agua")
+BUTTOCKS = tr("Longitudinales")
+STABILITY = tr("Estabilidad")
+AREAS = tr("Curva de áreas")
+VIEWS = [HULL, LINES_PLAN, BODY_PLAN, WATERLINES, BUTTOCKS, STABILITY, AREAS]
 TITLE_3D = "{} · elev {:.0f}° · azim {:.0f}°"
-TITLE_ERROR = "El dibujo es de los últimos datos válidos"
-SECTION_TITLE = "Estabilidad · cuaderna más ancha, vista desde popa (estribor a la derecha)"
-PLAN_TITLE = "{} · n/N resalta una cuaderna"
-SMALL_TITLE = "{} · pulsa f para verlo a pantalla completa"
-STATION_TITLE = "{} · cuaderna {}: x = {:g} m · semimanga {:.2f} m · área sumergida {:.2f} m²"
-SCALE_NOTE = "eslora a {:.2g} de la escala de la manga"
-AREAS_TITLE = "Curva de áreas · el área bajo la curva es ∇ = {}"
-STATES = {"estable": "● ESTABLE", "inestable": "▲ INESTABLE", "indiferente": "■ INDIFERENTE"}
+TITLE_ERROR = tr("El dibujo es de los últimos datos válidos")
+SECTION_TITLE = tr("Estabilidad · cuaderna más ancha, vista desde popa (estribor a la derecha)")
+PLAN_TITLE = tr("{} · n/N resalta una cuaderna")
+SMALL_TITLE = tr("{} · pulsa f para verlo a pantalla completa")
+STATION_TITLE = tr("{} · cuaderna {}: x = {:g} m · semimanga {:.2f} m · área sumergida {:.2f} m²")
+SCALE_NOTE = tr("eslora a {:.2g} de la escala de la manga")
+AREAS_TITLE = tr("Curva de áreas · el área bajo la curva es ∇ = {}")
+STATES = {"estable": tr("● ESTABLE"), "inestable": tr("▲ INESTABLE"), "indiferente": tr("■ INDIFERENTE")}
 STATE_COLORS = {"estable": "data", "inestable": "error", "indiferente": "active"}
 ERROR = "Error: {}"
-BIG_HEEL = "φ > {}°: GZ = GM·sen φ ya no es fiable"
-SENT = "{} y {} → Hoja (Esc para volver a ella)"
-FIX_FIRST = "Corrige los datos antes de enviarlos a la Hoja"
-SHEET_COMMENT = "Naval"
-NOT_A_MATRIX = "La cartilla debe ser una matriz de números o el nombre de una de la Hoja"
+BIG_HEEL = tr("φ > {}°: GZ = GM·sen φ ya no es fiable")
+SENT = tr("{} y {} → Hoja (Esc para volver a ella)")
+FIX_FIRST = tr("Corrige los datos antes de enviarlos a la Hoja")
+SHEET_COMMENT = tr("Naval")
+NOT_A_MATRIX = tr("La cartilla debe ser una matriz de números o el nombre de una de la Hoja")
 
 VIEW = (18.0, -50.0)          # elevación y azimut del principio: desde la amura de estribor
 STEP, FINE = 10, 2            # grados por pulsación
@@ -167,7 +174,7 @@ class ShipArea(Vertical, can_focus=True):
     """El dibujo. Sus teclas solo valen con el foco en él: en las casillas se escribe."""
 
     BINDINGS = [
-        Binding("left", f"screen.turn(0, {-STEP})", "Girar", key_display="←→↑↓"),
+        Binding("left", f"screen.turn(0, {-STEP})", tr("Girar"), key_display="←→↑↓"),
         Binding("right", f"screen.turn(0, {STEP})", show=False),
         Binding("up", f"screen.turn({STEP}, 0)", show=False),
         Binding("down", f"screen.turn({-STEP}, 0)", show=False),
@@ -177,21 +184,21 @@ class ShipArea(Vertical, can_focus=True):
         Binding("shift+down", f"screen.turn({-FINE}, 0)", show=False),
         Binding("plus", f"screen.zoom({1 / ZOOM})", "Zoom", key_display="+-"),
         Binding("minus", f"screen.zoom({ZOOM})", show=False),
-        Binding("1", "screen.view(0)", "Vista", key_display="1-7"),
+        Binding("1", "screen.view(0)", tr("Vista"), key_display="1-7"),
         *[Binding(str(n + 1), f"screen.view({n})", show=False) for n in range(1, 7)],
         Binding("g", f"screen.nudge('kg', {KG_STEP})", "KG", key_display="g/G"),
         Binding("G", f"screen.nudge('kg', {-KG_STEP})", show=False),
-        Binding("d", f"screen.nudge('heel', {HEEL_STEP})", "Escora", key_display="a/d"),
+        Binding("d", f"screen.nudge('heel', {HEEL_STEP})", tr("Escora"), key_display="a/d"),
         Binding("a", f"screen.nudge('heel', {-HEEL_STEP})", show=False),
-        Binding("n", "screen.pick(1)", "Cuaderna", key_display="n/N"),
+        Binding("n", "screen.pick(1)", tr("Cuaderna"), key_display="n/N"),
         Binding("N", "screen.pick(-1)", show=False),
-        Binding("f", "screen.fill", "Pantalla completa"),
-        Binding("c", "screen.flip('cut')", "Corte"),
-        Binding("l", "screen.flip('solid')", "Líneas"),
-        Binding("m", "screen.flip('moving')", "Mar"),
-        Binding("t", "screen.tables", "Tablas"),
-        Binding("h", "screen.send", "A la Hoja"),
-        Binding("r", "screen.reset", "Vista inicial"),
+        Binding("f", "screen.fill", tr("Pantalla completa")),
+        Binding("c", "screen.flip('cut')", tr("Corte")),
+        Binding("l", "screen.flip('solid')", tr("Líneas")),
+        Binding("m", "screen.flip('moving')", tr("Mar")),
+        Binding("t", "screen.tables", tr("Tablas")),
+        Binding("h", "screen.send", tr("A la Hoja")),
+        Binding("r", "screen.reset", tr("Vista inicial")),
     ]
 
     def on_mouse_down(self) -> None:
@@ -224,7 +231,7 @@ class TablesScreen(ModalScreen):
                                   background: $background; padding: 0 1; }
     TablesScreen Static { width: auto; }
     """
-    BINDINGS = [Binding("escape,t", "dismiss", "Cerrar")]
+    BINDINGS = [Binding("escape,t", "dismiss", tr("Cerrar"))]
 
     def __init__(self, text: str) -> None:
         super().__init__()
@@ -277,9 +284,9 @@ class NavalScreen(Screen):
     """
 
     BINDINGS = [
-        Binding("ctrl+t", "swap", "Casco/resultados"),
+        Binding("ctrl+t", "swap", tr("Casco/resultados")),
         Binding("f3", "swap", show=False),
-        Binding("escape", "close", "Volver"),
+        Binding("escape", "close", tr("Volver")),
     ]
 
     def __init__(self) -> None:
@@ -450,7 +457,7 @@ class NavalScreen(Screen):
 
     def action_view(self, number: int) -> None:
         self.shown, self.pan, self.zoom = number, (0, 0), 1.0
-        areas = VIEWS[number] == "Curva de áreas"
+        areas = VIEWS[number] == AREAS
         self.query_one(ShipCanvas).display = not areas
         self.query_one(PlotextPlot).display = areas
         self.request()
@@ -531,11 +538,11 @@ class NavalScreen(Screen):
         rows = [
             ("KG", quantity_text(E.kg)), ("KB", quantity_text(H.kb)),
             ("BM", quantity_text(H.bmt)), ("KM", quantity_text(H.kmt)), ("", ""),
-            ("Escora φ", f"{E.heel.magnitude:g}°"), ("GZ = GM·sen φ", quantity_text(E.gz)),
-            ("Momento Δ·GZ", f"{E.moment.to('t*m').magnitude:.5g} t·m"), ("", ""),
-            ("Volumen ∇", quantity_text(H.volume)), ("Desplaz. Δ", quantity_text(H.displacement)),
-            ("Calado T", quantity_text(H.draft)), ("LCB (popa)", quantity_text(H.lcb)),
-            ("XF (popa)", quantity_text(H.xf)), ("Área flot.", quantity_text(H.area)),
+            (tr("Escora φ"), f"{E.heel.magnitude:g}°"), (tr("GZ = GM·sen φ"), quantity_text(E.gz)),
+            (tr("Momento Δ·GZ"), f"{E.moment.to('t*m').magnitude:.5g} t·m"), ("", ""),
+            (tr("Volumen ∇"), quantity_text(H.volume)), (tr("Desplaz. Δ"), quantity_text(H.displacement)),
+            (tr("Calado T"), quantity_text(H.draft)), (tr("LCB (popa)"), quantity_text(H.lcb)),
+            (tr("XF (popa)"), quantity_text(H.xf)), (tr("Área flot."), quantity_text(H.area)),
             ("TPC", quantity_text(H.tpc)), ("I_T", quantity_text(H.it)),
             ("BM_L", quantity_text(H.bml)), ("GM_L", quantity_text(E.gml)),
         ]
@@ -564,7 +571,7 @@ class NavalScreen(Screen):
         if self.ship is None:
             return
         name = VIEWS[self.shown]
-        if name == "Curva de áreas":
+        if name == AREAS:
             plot = self.query_one(PlotextPlot)
             plot.theme = plotext_theme(self.app)
             plot.plt.clear_figure()
@@ -572,7 +579,7 @@ class NavalScreen(Screen):
             plot.refresh()
         elif self.shown == 0:
             title = self.draw_ship()
-        elif name == "Estabilidad":
+        elif name == STABILITY:
             title = self.draw_section()
         else:
             title = self.draw_plan(name)
@@ -669,7 +676,7 @@ class NavalScreen(Screen):
         behind = rgb[0] << 16 | rgb[1] << 8 | rgb[2] if self.filled else ship_render.NONE
         self.write_marks(cells, place, tones, behind)
         self.show_cells(cells, palette)
-        return TITLE_3D.format(VIEWS[0], *self.view)
+        return TITLE_3D.format(HULL, *self.view)
 
     def move(self, u: float, v: float) -> tuple:
         """Aplica a un punto de la pantalla el zoom (desde el centro) y el desplazamiento."""
@@ -710,7 +717,7 @@ class NavalScreen(Screen):
         ship, form, (columns, rows) = self.ship, self.form, self.canvas_size()
         body = lines_plan.body(ship, form)
         note = ""
-        if name == "Plano de formas":
+        if name == LINES_PLAN:
             # Longitudinal arriba, horizontal debajo con las cuadernas alineadas, y la caja al
             # lado o, si así sale todo más grande, debajo. La manga y el puntal van a la misma
             # escala en las tres.
@@ -732,12 +739,12 @@ class NavalScreen(Screen):
             places = [(profile, 2 * GAP, top, along, across), (plan, 2 * GAP, low, along, across),
                       (body, center, bottom, across, across)]
             note = SCALE_NOTE.format(across / along)
-        elif name == "Caja de cuadernas":
+        elif name == BODY_PLAN:
             scale = max(ship.beam / (2 * max(columns - 2 * GAP, 8)),
                         ship.top / (4 * max(rows - 7, 4)))
             places = [(body, columns, 4 * rows - 10, scale, scale)]
         else:
-            part = lines_plan.plan(ship, form) if name == "Líneas de agua" else \
+            part = lines_plan.plan(ship, form) if name == WATERLINES else \
                 lines_plan.profile(ship, form)
             places, along, across = self.strips(part)
             note = SCALE_NOTE.format(across / along)
@@ -763,7 +770,7 @@ class NavalScreen(Screen):
         self.write_labels(cells, labels, tones)
         self.show_cells(cells, palette)
 
-        if name == "Plano de formas" and columns < SMALL and not self.has_class("-full"):
+        if name == LINES_PLAN and columns < SMALL and not self.has_class("-full"):
             return SMALL_TITLE.format(name)
         if self.station is None:
             title = PLAN_TITLE.format(name)
@@ -846,5 +853,5 @@ class NavalScreen(Screen):
         line(plt, [(lcb, 0), (lcb, top)], c["active"])
         plt.text(f" LCB = {quantity_text(H.lcb)}", lcb, 0.1 * top, color=c["active"],
                  background=c["background"], alignment="left")
-        set_axes(plt, [], [], ("x desde popa [m]", "A [m²]"), xlim=(xs[0], xs[-1]), ylim=(0, top))
+        set_axes(plt, [], [], (tr("x desde popa [m]"), "A [m²]"), xlim=(xs[0], xs[-1]), ylim=(0, top))
         return AREAS_TITLE.format(quantity_text(H.volume))

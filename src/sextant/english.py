@@ -307,7 +307,7 @@ ENGLISH = {
     'sat(P=10) o sat("R134a", T=-10): saturación (agua si no se dice el fluido)':
         'sat(P=10) or sat("R134a", T=-10): saturation (water if no fluid is given)',
     "diagrama(e1, e2, 'p-h') de Termo o diagrama(a1, a2) psicrométrico; file='d.pdf' lo exporta":
-        "diagram(s1, s2, 'p-h') of Thermo or psychrometric diagram(a1, a2); file='d.pdf' "
+        "diagram(e1, e2, 'p-h') of Thermo or psychrometric diagram(a1, a2); file='d.pdf' "
         "exports it",
     "Mezclas estados de Termo y de Psicro: van en diagramas distintos":
         "You are mixing Thermo and Psychro states: they go in different diagrams",
@@ -1376,4 +1376,363 @@ ENGLISH = {
         '"{}" is not a temperature scale: use C, F, K or R',
     "No entiendo «{}»: escribe un número y su unidad, como 250 MPa":
         '"{}" is not understood: write a number and its unit, such as 250 MPa',
+
+    # --- tui/app.py ---
+    "Buscar un comando…": "Search for a command…",
+    "Buscar un tema…": "Search for a theme…",
+    "Ingeniería naval": "Naval engineering",
+    "Casco en 3D, hidrostáticas y estabilidad": "3D hull, hydrostatics and stability",
+    "Tabla periódica": "Periodic table",
+    "Los 118 elementos y sus propiedades": "The 118 elements and their properties",
+    "Catálogo con ficha, diagrama de Ashby y curva σ-ε":
+        "Catalog with data sheet, Ashby diagram and σ-ε curve",
+    "Pestañas": "Tabs",
+    "Elegir": "Pick",
+    "Entrar": "Enter",
+    "Salir": "Quit",
+    "Comandos": "Commands",
+    "Hoja": "Sheet",
+    "Pestaña {}": "{} tab",
+    "Ir a la pestaña {}": "Go to the {} tab",
+    "Tema": "Theme",
+    "Cambiar los colores de la interfaz": "Change the colors of the interface",
+    "Abrir Sextant en español": "Open Sextant in Spanish",
+    "Abrir Sextant en inglés": "Open Sextant in English",
+    "Teclas": "Keys",
+    "Ocultar el panel de teclas": "Hide the keys panel",
+    "Ver las teclas que se pueden usar aquí": "Show the keys you can use here",
+    "Restaurar": "Restore",
+    "Volver al tamaño normal": "Go back to the normal size",
+    "Maximizar": "Maximize",
+    "Ampliar la zona activa a toda la pantalla": "Expand the active area to the whole screen",
+    "Captura": "Screenshot",
+    "Guardar la pantalla como imagen SVG": "Save the screen as an SVG image",
+    "Cerrar Sextant": "Close Sextant",
+    "Idioma guardado: cierra Sextant y vuelve a abrirlo":
+        "Language saved: close Sextant and open it again",
+
+    # --- tui/elements_view.py ---
+    "Añadido a la Hoja como {}": "Added to the Sheet as {}",
+    "Fuentes: IUPAC/CIAAW (masa), NIST (ionización) y PubChem (lo demás)":
+        "Sources: IUPAC/CIAAW (mass), NIST (ionization) and PubChem (everything else)",
+    "Escribe un símbolo para ir a él (Fe)": "Type a symbol to go to it (Fe)",
+    "Mover": "Move",
+    "Normal/ampliada": "Standard/long",
+    "Orbitales": "Orbitals",
+    "A la Hoja": "To the Sheet",
+    "Bloques: ": "Blocks: ",
+    "  Buscando: {}": "  Searching: {}",
+    "Más datos": "More data",
+    "Volver": "Back",
+
+    # --- tui/fluid_catalog.py ---
+    "Catálogo de sustancias": "Substance catalog",
+    "Busca: agua, amoniaco, R744, metano…": "Search: water, ammonia, R744, methane…",
+    "Escribe para filtrar · ↑↓ elegir · Enter elige · Esc cierra":
+        "Type to filter · ↑↓ pick · Enter selects · Esc closes",
+    "Cargando las sustancias de CoolProp…": "Loading the CoolProp substances…",
+    "Ninguna sustancia coincide con «{}»": 'No substance matches "{}"',
+    "Catálogo": "Catalog",
+    "Cerrar": "Close",
+
+    # --- tui/function_menu.py ---
+    "Funciones": "Functions",
+    "Escribe para buscar una función: integral, media, mezcla…":
+        "Type to search for a function: integral, mean, mix…",
+    "Ninguna función coincide": "No function matches",
+    "↑↓ elegir · Enter o Tab avanza · escribe para buscar · Esc cierra":
+        "↑↓ pick · Enter or Tab moves on · type to search · Esc closes",
+    "↓ o Enter va a la lista · Esc borra la búsqueda":
+        "↓ or Enter goes to the list · Esc clears the search",
+    "Enter inserta la línea en la Hoja · Tab casilla siguiente · Esc cierra":
+        "Enter inserts the line in the Sheet · Tab next box · Esc closes",
+    "Enter inserta la línea · Esc vuelve a la lista":
+        "Enter inserts the line · Esc goes back to the list",
+
+    # --- tui/lines_plan.py ---
+    "Longitudinal": "Sheer plan",
+    "Horizontal": "Half-breadth plan",
+    "Transversal": "Body plan",
+    "popa": "aft",
+    "proa": "bow",
+
+    # --- tui/material_filters.py ---
+    "Filtros": "Filters",
+    "Qué tiene que cumplir": "What it has to meet",
+    "Propiedades, entre un mínimo y un máximo": "Properties, between a minimum and a maximum",
+    "Da igual": "Any",
+    "Tracción que debe aguantar [MPa]": "Tension it must withstand [MPa]",
+    "Coeficiente de seguridad": "Safety factor",
+    "mín.": "min.",
+    "máx.": "max.",
+    "Ver {} de {} materiales": "See {} of {} materials",
+    "Ningún material cumple todo": "No material meets everything",
+    "A otros {} les falta algún dato de los que pides: no se pueden comprobar.":
+        "Another {} lack some of the values you ask for: they cannot be checked.",
+    "La tracción se compara con Sy en los metales y con Su en los compuestos. Las cerámicas no "
+    "entran: solo hay datos a flexión.":
+        "Tension is compared with Sy in metals and with Su in composites. Ceramics are left "
+        "out: there is only flexural data.",
+    "Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
+    "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.":
+        "Water: only the alloys rated by the sources cited in the data sheet. Price, "
+        "weldability and recycling are not here: no open source has that data.",
+    "«{}» no es un número": '"{}" is not a number',
+    "Tab casilla siguiente · Enter aplica · Ctrl+L borra todo · Esc vuelve":
+        "Tab next box · Enter applies · Ctrl+L clears everything · Esc goes back",
+    "Regular o mejor": "Fair or better",
+    "Buena o mejor": "Good or better",
+    "Excelente o inerte": "Excellent or inert",
+    "Resistencia media o alta": "Medium or high resistance",
+    "Resistencia alta": "High resistance",
+    "Temperatura del ensayo (compuestos)": "Test temperature (composites)",
+    "Borrar todo": "Clear everything",
+
+    # --- tui/materials_view.py ---
+    "Materiales · {} de {}": "Materials · {} of {}",
+    "a otros {} les falta algún dato": "another {} lack some value",
+    "Busca: 7075, titanio, rho<3000 and Sy>400…": "Search: 7075, titanium, rho<3000 and Sy>400…",
+    "Ningún material coincide con «{}»": 'No material matches "{}"',
+    "Variante {} de {}: {}": "Variant {} of {}: {}",
+    "Añadido a la Hoja como {}, pero hay varias variantes con esos mismos datos: la Hoja usa la "
+    "más desfavorable":
+        "Added to the Sheet as {}, but several variants share that same data: the Sheet uses "
+        "the least favorable one",
+    "Variante": "Variant",
+    "Diagrama": "Diagram",
+    "Ampliar": "Enlarge",
+    "Ampliar σ-ε": "Enlarge σ-ε",
+
+    # --- tui/module_tab.py ---
+    "Escribe los datos; Enter inserta la línea en la Hoja":
+        "Write the values; Enter inserts the line in the Sheet",
+    "Vista previa": "Preview",
+    "{}, opcional": "{}, optional",
+    "{1} por defecto · {0}": "{1} by default · {0}",
+    "uno o varios, separados por comas": "one or more, separated by commas",
+    "texto": "text",
+    "entero": "integer",
+    "número": "number",
+    "número o complejo": "number or complex",
+    "True o False": "True or False",
+    "lista": "list",
+    "lista de números": "list of numbers",
+    "matriz": "matrix",
+    "expresión": "expression",
+    "resultado de otra línea": "result of another line",
+    " o ": " or ",
+
+    # --- tui/naval_view.py ---
+    "hx cuadernas [m]": "hx stations [m]",
+    "hz flotaciones [m]": "hz waterlines [m]",
+    "Calado T [m]": "Draft T [m]",
+    "Escora [°] (+ estribor)": "Heel [°] (+ starboard)",
+    "Densidad [t/m³]": "Density [t/m³]",
+    "Cartilla de semimangas [m]": "Table of offsets, half-breadths [m]",
+    "Fila: cuaderna, de popa a proa · columna: flotación, de la quilla a la cubierta":
+        "Row: station, from stern to bow · column: waterline, from keel to deck",
+    "Regla": "Rule",
+    "Casco en 3D": "3D hull",
+    "Plano de formas": "Lines plan",
+    "Caja de cuadernas": "Body plan",
+    "Líneas de agua": "Half-breadth plan",
+    "Longitudinales": "Sheer plan",
+    "Estabilidad": "Stability",
+    "Curva de áreas": "Sectional area curve",
+    "El dibujo es de los últimos datos válidos": "The drawing uses the last valid data",
+    "Estabilidad · cuaderna más ancha, vista desde popa (estribor a la derecha)":
+        "Stability · widest station, seen from astern (starboard on the right)",
+    "{} · n/N resalta una cuaderna": "{} · n/N highlights a station",
+    "{} · pulsa f para verlo a pantalla completa": "{} · press f to see it full screen",
+    "{} · cuaderna {}: x = {:g} m · semimanga {:.2f} m · área sumergida {:.2f} m²":
+        "{} · station {}: x = {:g} m · half-breadth {:.2f} m · submerged area {:.2f} m²",
+    "eslora a {:.2g} de la escala de la manga": "length at {:.2g} of the scale of the beam",
+    "Curva de áreas · el área bajo la curva es ∇ = {}":
+        "Sectional area curve · the area under the curve is ∇ = {}",
+    "● ESTABLE": "● STABLE",
+    "▲ INESTABLE": "▲ UNSTABLE",
+    "■ INDIFERENTE": "■ NEUTRAL",
+    "φ > {}°: GZ = GM·sen φ ya no es fiable": "φ > {}°: GZ = GM·sin φ is no longer reliable",
+    "{} y {} → Hoja (Esc para volver a ella)": "{} and {} → Sheet (Esc to go back to it)",
+    "Corrige los datos antes de enviarlos a la Hoja":
+        "Fix the data before sending it to the Sheet",
+    "La cartilla debe ser una matriz de números o el nombre de una de la Hoja":
+        "The table of offsets must be a matrix of numbers or the name of one in the Sheet",
+    "Girar": "Rotate",
+    "Vista": "View",
+    "Escora": "Heel",
+    "Cuaderna": "Station",
+    "Pantalla completa": "Full screen",
+    "Corte": "Cut",
+    "Líneas": "Lines",
+    "Mar": "Sea",
+    "Tablas": "Tables",
+    "Vista inicial": "Initial view",
+    "Casco/resultados": "Hull/results",
+    "Escora φ": "Heel φ",
+    "GZ = GM·sen φ": "GZ = GM·sin φ",
+    "Momento Δ·GZ": "Moment Δ·GZ",
+    "Volumen ∇": "Volume ∇",
+    "Desplaz. Δ": "Displac. Δ",
+    "LCB (popa)": "LCB (aft)",
+    "XF (popa)": "XF (aft)",
+    "Área flot.": "WP area",
+    "x desde popa [m]": "x from aft [m]",
+
+    # --- tui/orbital_view.py ---
+    "Más puntos = más probable encontrar ahí el electrón. Los dos colores son el signo de ψ. Es "
+    "un orbital hidrogenoide con la carga efectiva de Slater: la forma y los nodos son exactos "
+    "para un solo electrón; el tamaño aquí es aproximado.":
+        "More dots = more likely to find the electron there. The two colors are the sign of ψ. "
+        "It is a hydrogen-like orbital with the effective charge from Slater's rules: the shape "
+        "and the nodes are exact for a single electron; here the size is approximate.",
+    "Subcapa": "Subshell",
+    "Orbital": "Orbital",
+    "Girar/parar": "Rotate/stop",
+    "\nCarga efectiva: {:.2f}\n":
+        "\nEffective charge: {:.2f}\n",
+    "Nodos: {} radiales y {} angulares\n\n":
+        "Nodes: {} radial and {} angular\n\n",
+
+    # --- tui/plot_view.py ---
+    "16×10 cm · ancho de página": "16×10 cm · page width",
+    "8×6 cm · una columna": "8×6 cm · one column",
+    "12×12 cm · cuadrada (1x1)": "12×12 cm · square (1x1)",
+    "12×6 cm · apaisada (2:1)": "12×6 cm · landscape (2:1)",
+    "Archivo · .pdf, .svg o .png": "File · .pdf, .svg or .png",
+    "grafica.pdf, o con otra medida: grafica.pdf 10x7":
+        "plot.pdf, or with another size: plot.pdf 10x7",
+    "Guardada en {}": "Saved to {}",
+    "Guardada en {}   ·   en LaTeX: \\includegraphics{{{}}}":
+        "Saved to {}   ·   in LaTeX: \\includegraphics{{{}}}",
+    "Enter en el archivo guarda · Tab tamaño y resolución · Esc cancela":
+        "Enter in the file box saves · Tab size and resolution · Esc cancels",
+    "Azimut": "Azimuth",
+    "Elevación": "Elevation",
+    "Vista clásica": "Default view",
+    "Exportar": "Export",
+    "grafica.pdf": "plot.pdf",
+
+    # --- tui/psychro_tab.py ---
+    "Exportar diagrama": "Export diagram",
+    "Diagrama/tabla": "Diagram/table",
+    "Datos: T Twb Tdp HR W h v": "Values: T Twb Tdp RH W h v",
+    "P o altitud · vacía: 1 atm": "P or altitude · empty: 1 atm",
+    "altitud=1500": "altitude=1500",
+    "Calcular": "Calculate",
+    "Historial": "History",
+    "unir estados": "join states",
+    "Escribe dos datos y pulsa Enter": "Write two values and press Enter",
+    "En la presión escribe P=... o altitud=...": "In the pressure box write P=... or altitude=...",
+    "{} · aire húmedo a {}": "{} · moist air at {}",
+    "Enter en la tabla: enviar el estado a la Hoja":
+        "Enter on the table: send the state to the Sheet",
+    "carta.pdf": "chart.pdf",
+    "q sensible  {:.5g} kJ/kg": "sensible q  {:.5g} kJ/kg",
+    "q latente   {:.5g} kJ/kg": "latent q    {:.5g} kJ/kg",
+    "q total     {:.5g} kJ/kg": "total q     {:.5g} kJ/kg",
+    "Proceso {} → {}": "Process {} → {}",
+    " (por kg de aire seco)\n": " (per kg of dry air)\n",
+    "{} → Hoja (usa {}.h, proceso({}, ...))": "{} → Sheet (use {}.h, process({}, ...))",
+    "estado entero (a1.h, a1.W...)": "whole state (a1.h, a1.W...)",
+    "h  entalpía": "h  enthalpy",
+    "W  humedad absoluta": "W  humidity ratio",
+    "HR  humedad relativa": "RH  relative humidity",
+    "T  temperatura seca": "T  dry-bulb temperature",
+    "Twb  temperatura húmeda": "Twb  wet-bulb temperature",
+    "Tdp  temperatura de rocío": "Tdp  dew-point temperature",
+    "v  volumen específico": "v  specific volume",
+    "rho  densidad": "rho  density",
+    "pv  presión de vapor": "pv  vapor pressure",
+    "cp  calor específico": "cp  specific heat",
+    "aire: estado del aire húmedo con CoolProp": "air: state of moist air with CoolProp",
+    "Propiedad que se calcula": "Property to calculate",
+    "Dos datos (HR en %)": "Two values (RH in %)",
+    "Presión o altitud · vacía: 1 atm": "Pressure or altitude · empty: 1 atm",
+    "Escribe el valor de los dos datos": "Write the value of the two properties",
+    "Los dos datos deben ser propiedades distintas": "The two values must be different properties",
+
+    # --- tui/sheet_tab.py ---
+    "Ninguna función empieza por {}": "No function starts with {}",
+    "No se pudo abrir: {}": "Could not open: {}",
+    "No se pudo guardar: {}": "Could not save: {}",
+    "Esta línea no es una gráfica": "This line is not a plot",
+    "La tabla paramétrica se calcula con Ctrl+R; después, Ctrl+G la dibuja":
+        "The parametric table is calculated with Ctrl+R; then Ctrl+G plots it",
+    "Guardar como: escribe el archivo y pulsa Enter · Esc cancela":
+        "Save as: write the file name and press Enter · Esc cancels",
+    "Abrir (los cambios sin guardar se pierden): escribe el archivo y pulsa Enter · Esc cancela":
+        "Open (unsaved changes are lost): write the file name and press Enter · Esc cancels",
+    "Valor inicial de {}:": "Initial value of {}:",
+    "Solo se usa al resolver: es el punto de partida del método numérico.":
+        "It is only used when solving: it is the starting point of the numerical method.",
+    "Ctrl+G dibuja {}": "Ctrl+G plots {}",
+    "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
+    "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
+    "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
+    "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
+    "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
+    "barrido(P1, 1 [bar], 9 [bar], eta)   tabla paramétrica (con Ctrl+R; Ctrl+G la dibuja)\n"
+    "\"comentario\"  o  // comentario   ·   texto entre comillas simples: 'R134a'\n"
+    "Ctrl+F menú de funciones · Tab completa el nombre de una función\n"
+    "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea":
+        "P1 = 10 [bar]   assigns (units in brackets)\n"
+        "W = m*(h1 - h2) [kJ]   the final unit applies to everything\n"
+        "P_1 * V_1 [m^3] = W_12   solves for the only unknown (the bracket next to it is its "
+        "unit)\n"
+        "Ctrl+R or F2 solves the sheet as a system: equations in any order (⧗ system)\n"
+        "T2 ~ 300 [C]   initial value · 0 <= x2 <= 1  or  x2 >= 0   limits\n"
+        "sweep(P1, 1 [bar], 9 [bar], eta)   parametric table (with Ctrl+R; Ctrl+G plots it)\n"
+        "\"comment\"  or  // comment   ·   text in single quotes: 'R134a'\n"
+        "Ctrl+F function menu · Tab completes the name of a function\n"
+        "Ctrl+S saves · Ctrl+O opens an .sx · Ctrl+G opens the plot of the line",
+    "▶ Resolver": "▶ Solve",
+    "Guardar": "Save",
+    "Abrir": "Open",
+    "Gráfica": "Plot",
+    "P1 = 10 [bar]   (Ctrl+S guarda, Ctrl+O abre)": "P1 = 10 [bar]   (Ctrl+S saves, Ctrl+O opens)",
+    "resolviendo…": "solving…",
+    "✓ resuelto: {}": "✓ solved: {}",
+    "⧗ sistema · Ctrl+R": "⧗ system · Ctrl+R",
+    "~ {}  valor inicial": "~ {}  initial value",
+    "{}  límites": "{}  limits",
+    "  ⚠ despejada": "  ⚠ solved",
+    "⧗ Esta línea {}": "⧗ This line {}",
+    "Límites de {}: {}": "Limits of {}: {}",
+    "Gráfica {}D: {}\nCtrl+G la abre en el visor": "{}D plot: {}\nCtrl+G opens it in the viewer",
+    "Solución del sistema (Ctrl+R)\n": "Solution of the system (Ctrl+R)\n",
+    "\nBloques, en el orden en que se resuelven:\n":
+        "\nBlocks, in the order they are solved:\n",
+    "hoja sin guardar": "unsaved sheet",
+    "hoja.sx": "sheet.sx",
+    "Guardar como...": "Save as...",
+    "Abrir el archivo...": "Open the file...",
+    "guardada": "saved",
+    "abierta": "opened",
+
+    # --- tui/thermo_tab.py ---
+    "agua": "water",
+    "Fluido": "Fluid",
+    "Referencia (refrigerantes)": "Reference state (refrigerants)",
+    "Propiedades": "Properties",
+    "T=300 C (vacía: sat.)": "T=300 C (empty: sat.)",
+    "Escribe dos propiedades y pulsa Enter": "Write two properties and press Enter",
+    "{} → Hoja (usa {}.h, {}.s...)": "{} → Sheet (use {}.h, {}.s...)",
+    "Error al dibujar: {}": "Drawing error: {}",
+    "estado entero (e1.h, e1.s...)": "whole state (e1.h, e1.s...)",
+    "s  entropía": "s  entropy",
+    "T  temperatura": "T  temperature",
+    "P  presión": "P  pressure",
+    "u  energía interna": "u  internal energy",
+    "x  título": "x  quality",
+    "cv  calor específico a v cte.": "cv  specific heat at constant v",
+    "mu  viscosidad": "mu  viscosity",
+    "k  conductividad": "k  conductivity",
+    "estado: propiedades de un fluido con CoolProp": "state: properties of a fluid with CoolProp",
+    "Sustancia (agua, R134a…) · Ctrl+L: lista": "Substance (water, R134a…) · Ctrl+L: list",
+    "Datos · con uno solo, saturación": "Values · with only one, saturation",
+    "Escribe la sustancia": "Write the substance",
+    "Escribe el valor del primer dato": "Write the value of the first property",
+    "En saturación se inserta la tabla entera: elige «estado entero»":
+        'In saturation the whole table is inserted: pick "whole state"',
 }

@@ -15,6 +15,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Input, Select, Static
 from textual_plotext import PlotextPlot
 
+from sextant.i18n import tr
 from sextant.modules.plot import VIEW, export, export_options
 from sextant.modules.plot_format import draw
 from sextant.tui.theme import SEXTANT, load_theme, plot_colors, plotext_theme, text_colors
@@ -23,16 +24,16 @@ STEP, FINE = 10, 1                                    # grados por pulsación
 
 # Lo que se añade al nombre del archivo; qué significa lo decide modules/plot.py.
 SIZES = [
-    ("12×8 cm · normal", "12x8"), ("16×10 cm · ancho de página", "16x10"),
-    ("8×6 cm · una columna", "8x6"), ("12×12 cm · cuadrada (1x1)", "12x12"),
-    ("12×9 cm · 4:3", "12x9"), ("16×9 cm · 16:9", "16x9"), ("12×6 cm · apaisada (2:1)", "12x6"),
+    ("12×8 cm · normal", "12x8"), (tr("16×10 cm · ancho de página"), "16x10"),
+    (tr("8×6 cm · una columna"), "8x6"), (tr("12×12 cm · cuadrada (1x1)"), "12x12"),
+    ("12×9 cm · 4:3", "12x9"), ("16×9 cm · 16:9", "16x9"), (tr("12×6 cm · apaisada (2:1)"), "12x6"),
 ]
 RESOLUTIONS = [(f"{dpi} dpi", f"{dpi}dpi") for dpi in (150, 300, 600, 1200)]
-FILE_TITLE = "Archivo · .pdf, .svg o .png"
-FILE_HINT = "grafica.pdf, o con otra medida: grafica.pdf 10x7"
-SAVED = "Guardada en {}"
-SAVED_LATEX = "Guardada en {}   ·   en LaTeX: \\includegraphics{{{}}}"
-EXPORT_HELP = "Enter en el archivo guarda · Tab tamaño y resolución · Esc cancela"
+FILE_TITLE = tr("Archivo · .pdf, .svg o .png")
+FILE_HINT = tr("grafica.pdf, o con otra medida: grafica.pdf 10x7")
+SAVED = tr("Guardada en {}")
+SAVED_LATEX = tr("Guardada en {}   ·   en LaTeX: \\includegraphics{{{}}}")
+EXPORT_HELP = tr("Enter en el archivo guarda · Tab tamaño y resolución · Esc cancela")
 
 
 class PlotScreen(Screen):
@@ -57,20 +58,20 @@ class PlotScreen(Screen):
     HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (84, "-medium")]
 
     BINDINGS = [
-        Binding("left", f"turn(0, {-STEP})", "Azimut", key_display="←→"),
+        Binding("left", f"turn(0, {-STEP})", tr("Azimut"), key_display="←→"),
         Binding("right", f"turn(0, {STEP})", show=False),
-        Binding("up", f"turn({STEP}, 0)", "Elevación", key_display="↑↓"),
+        Binding("up", f"turn({STEP}, 0)", tr("Elevación"), key_display="↑↓"),
         Binding("down", f"turn({-STEP}, 0)", show=False),
         Binding("shift+left", f"turn(0, {-FINE})", show=False),
         Binding("shift+right", f"turn(0, {FINE})", show=False),
         Binding("shift+up", f"turn({FINE}, 0)", show=False),
         Binding("shift+down", f"turn({-FINE}, 0)", show=False),
-        Binding("r", "reset", "Vista clásica"),
-        Binding("e", "ask_file", "Exportar"),
-        Binding("escape", "close", "Cerrar"),
+        Binding("r", "reset", tr("Vista clásica")),
+        Binding("e", "ask_file", tr("Exportar")),
+        Binding("escape", "close", tr("Cerrar")),
     ]
 
-    def __init__(self, plot, file_name: str = "grafica.pdf", ask_file: bool = False) -> None:
+    def __init__(self, plot, file_name: str = tr("grafica.pdf"), ask_file: bool = False) -> None:
         """file_name: nombre que se propone al exportar; ask_file: abre ya la casilla."""
         super().__init__()
         self.plot = plot

@@ -12,36 +12,37 @@ from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import ModalScreen
 from textual.widgets import Button, Input, Label, Select, Static
 
+from sextant.i18n import tr
 from sextant.modules import materials
 from sextant.modules.materials import UNITS
 from sextant.modules.materials_format import LABELS
 from sextant.tui.theme import text_colors
 
-TITLE = "Filtros"
-NEEDS, RANGES = "Qué tiene que cumplir", "Propiedades, entre un mínimo y un máximo"
-ANY = "Da igual"
-LOAD, SAFETY = "Tracción que debe aguantar [MPa]", "Coeficiente de seguridad"
-MINIMUM, MAXIMUM = "mín.", "máx."
-SHOW = "Ver {} de {} materiales"
-NOTHING = "Ningún material cumple todo"
-MISSING = "A otros {} les falta algún dato de los que pides: no se pueden comprobar."
-LOAD_NOTE = ("La tracción se compara con Sy en los metales y con Su en los compuestos. Las "
+TITLE = tr("Filtros")
+NEEDS, RANGES = tr("Qué tiene que cumplir"), tr("Propiedades, entre un mínimo y un máximo")
+ANY = tr("Da igual")
+LOAD, SAFETY = tr("Tracción que debe aguantar [MPa]"), tr("Coeficiente de seguridad")
+MINIMUM, MAXIMUM = tr("mín."), tr("máx.")
+SHOW = tr("Ver {} de {} materiales")
+NOTHING = tr("Ningún material cumple todo")
+MISSING = tr("A otros {} les falta algún dato de los que pides: no se pueden comprobar.")
+LOAD_NOTE = tr("La tracción se compara con Sy en los metales y con Su en los compuestos. Las "
              "cerámicas no entran: solo hay datos a flexión.")
-SOURCES = ("Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
+SOURCES = tr("Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
            "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.")
-NOT_A_NUMBER = "«{}» no es un número"
-HINT = "Tab casilla siguiente · Enter aplica · Ctrl+L borra todo · Esc vuelve"
+NOT_A_NUMBER = tr("«{}» no es un número")
+HINT = tr("Tab casilla siguiente · Enter aplica · Ctrl+L borra todo · Esc vuelve")
 DELAY = 0.2         # segundos sin teclear antes de volver a contar
 
 # Desplegables: (id, nombre, [(texto, filtro)]).
 CHOICES = [
-    ("sea", "En agua de mar", [("Regular o mejor", "sea>=2"), ("Buena o mejor", "sea>=3"),
-                               ("Excelente o inerte", "sea>=4")]),
-    ("scc", "Agrietamiento en agua salada", [("Resistencia media o alta", "scc>=2"),
-                                             ("Resistencia alta", "scc>=3")]),
-    ("fresh", "En agua dulce", [("Regular o mejor", "fresh>=2"), ("Buena o mejor", "fresh>=3")]),
+    ("sea", tr("En agua de mar"), [(tr("Regular o mejor"), "sea>=2"), (tr("Buena o mejor"), "sea>=3"),
+                               (tr("Excelente o inerte"), "sea>=4")]),
+    ("scc", tr("Agrietamiento en agua salada"), [(tr("Resistencia media o alta"), "scc>=2"),
+                                             (tr("Resistencia alta"), "scc>=3")]),
+    ("fresh", tr("En agua dulce"), [(tr("Regular o mejor"), "fresh>=2"), (tr("Buena o mejor"), "fresh>=3")]),
 ]
-PROPERTIES = [*LABELS, ("temp", "Temperatura del ensayo (compuestos)")]
+PROPERTIES = [*LABELS, ("temp", tr("Temperatura del ensayo (compuestos)"))]
 
 
 def number_in(text: str) -> float | None:
@@ -90,8 +91,8 @@ class MaterialFilters(ModalScreen):
     MaterialFilters #filters-hint { height: 1; color: $secondary; }
     """
     BINDINGS = [
-        Binding("escape", "close", "Volver"),
-        Binding("ctrl+l", "clear", "Borrar todo", priority=True),
+        Binding("escape", "close", tr("Volver")),
+        Binding("ctrl+l", "clear", tr("Borrar todo"), priority=True),
         Binding("down", "app.focus_next", show=False),
         Binding("up", "app.focus_previous", show=False),
     ]
@@ -108,7 +109,7 @@ class MaterialFilters(ModalScreen):
             box.border_title = TITLE
             with VerticalScroll(can_focus=False):
                 yield Label(NEEDS, classes="title first")
-                yield from self.choice("family", "Familia", families)
+                yield from self.choice("family", tr("Familia"), families)
                 yield from self.numbers(LOAD, [("load", "300")])
                 yield from self.numbers(SAFETY, [("safety", "1")])
                 for key, name, options in CHOICES:
