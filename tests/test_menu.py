@@ -1,3 +1,5 @@
+import inspect
+
 import pytest
 
 from sextant.evaluator import SHORTCUTS
@@ -98,3 +100,23 @@ def test_signature_hint():
 def test_convert_form_writes_the_units_as_text():
     func = dict(catalog()["Unidades"])["convert"]
     assert call_text("convert", func, ["m3/h", "L/s"]) == "convert('m3/h', 'L/s')"
+
+
+def test_search_functions_in_every_category():
+    from sextant.menu import search
+
+    menu = catalog()
+    names = [name for name, _ in search(menu, "media")]
+    assert names[0] == "ic_media" and "describir" in names      # antes, las del nombre
+    assert "limite" in [name for name, _ in search(menu, "LÍMITE")]
+    assert {"flotacion", "estabilidad"} <= {name for name, _ in search(menu, "naval")}
+    assert search(menu, "nadaquever") == []
+
+
+def test_every_example_belongs_to_a_parameter():
+    from sextant.menu import EXAMPLES
+
+    params = {(name, param) for entries in catalog().values() for name, func in entries
+              for param in inspect.signature(func).parameters}
+    for key in EXAMPLES:
+        assert key in params or key in {param for _, param in params}, key

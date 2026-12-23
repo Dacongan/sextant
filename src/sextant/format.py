@@ -108,6 +108,7 @@ def _sympy(value) -> str:
 
 # Unidades de Pint → como se escriben en clase. Las demás, con la abreviatura de Pint.
 UNIT_LABELS = {
+    "megapascal * meter ** 0.5": "MPa·m½",
     "degree_Celsius": "°C",
     "kilojoule / kilogram": "kJ/kg",
     "kilojoule / kelvin / kilogram": "kJ/kg·K",
