@@ -21,7 +21,7 @@ from textual.widgets import Input, Label, Select, Static
 from textual.worker import get_current_worker
 
 from sextant.format import format_result
-from sextant.menu import call_text, label, preview
+from sextant.menu import call_text, example, label, preview
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de calcular la vista previa
@@ -61,11 +61,15 @@ def type_name(hint) -> str:
     return " o ".join(TYPE_NAMES.get(name, name) for name in text.split(" | ") if name != "None")
 
 
-def param_hint(param: inspect.Parameter) -> str:
-    """Ayuda de una casilla vacía: qué se escribe y si es opcional («0.95 por defecto · número»)."""
+def param_hint(param: inspect.Parameter, sample: str = "") -> str:
+    """Ayuda de una casilla vacía: qué se escribe y si es opcional («0.95 por defecto · número»).
+
+    `sample` es un ejemplo («7075-T651»), que dice más que el tipo de dato.
+    """
     if param.kind is inspect.Parameter.VAR_POSITIONAL:
         return SEVERAL
-    text = VALUE_HINT if param.annotation is inspect.Parameter.empty else type_name(param.annotation)
+    text = sample or (VALUE_HINT if param.annotation is inspect.Parameter.empty
+                      else type_name(param.annotation))
     if param.default is inspect.Parameter.empty:
         return text
     if param.default is None or param.default == "":
@@ -103,6 +107,7 @@ class SheetForm(Vertical):
                              border-title-color: $secondary; scrollbar-size-vertical: 1; }
     SheetForm .preview-box:focus { border: round $accent; }
     SheetForm .preview { height: auto; }
+    .-medium SheetForm Datum Select, .-medium SheetForm Datum .unit { width: 9; }
     .-tall SheetForm .row, .-tall SheetForm Datum { margin-bottom: 1; }
     .-tall SheetForm .fields > Label { margin-top: 1; }
     .-tall SheetForm .preview-box { margin-top: 1; }
@@ -209,7 +214,8 @@ class FunctionForm(SheetForm):
         for param in self.params:
             with Horizontal(classes="row"):
                 yield Label(Text(param.name.ljust(width)))
-                yield Input(placeholder=param_hint(param), compact=True)
+                yield Input(placeholder=param_hint(
+                    param, example(self.name_in_sheet, param.name)), compact=True)
 
     def call(self) -> str:
         texts = [box.value for box in self.query(Input)]

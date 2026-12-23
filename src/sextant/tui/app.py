@@ -8,8 +8,9 @@ from functools import partial
 
 from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
-from textual.command import CommandPalette
+from textual.command import CommandPalette, DiscoveryHit
 from textual.containers import Horizontal
+from textual.system_commands import SystemCommandsProvider
 from textual.theme import ThemeProvider
 from textual.widgets import Footer, Static, TabbedContent, TabPane, Tabs
 
@@ -54,6 +55,15 @@ def _preload_libraries() -> None:
     import CoolProp  # noqa: F401  (el paquete, nunca un submódulo: ver thermo._cp)
 
 
+class Commands(SystemCommandsProvider):
+    """Los comandos de la paleta en el orden de get_system_commands, no por orden alfabético."""
+
+    async def discover(self):
+        for name, help_text, callback, shown in self.app.get_system_commands(self.screen):
+            if shown:
+                yield DiscoveryHit(name, callback, help=help_text)
+
+
 class SextantApp(App):
     """Sextant: calculadora de ingeniería.
 
@@ -86,6 +96,8 @@ class SextantApp(App):
     FluidCatalog OptionList > .option-list--option-highlighted {
         color: $background; background: $accent; text-style: bold; }
 
+    CommandPalette > Vertical, CommandPalette #--results { width: 76; max-width: 100%; }
+
     /* Los temas ANSI usan los colores de la terminal, que no se pueden mezclar con el fondo. */
     Input.-textual-compact:ansi, Select.-textual-compact:ansi > SelectCurrent,
     FluidField .catalog-button:ansi { background: ansi_bright_black; color: ansi_bright_white; }
@@ -98,6 +110,7 @@ class SextantApp(App):
     FluidCatalog OptionList:ansi > .option-list--option-highlighted {
         color: ansi_black; background: $accent; }
     """
+    COMMANDS = {Commands}
     # Tamaños de terminal que miran los estilos de las pestañas y de los menús.
     HORIZONTAL_BREAKPOINTS = [(0, "-narrow"), (72, "-medium"), (116, "-wide"), (150, "-huge")]
     VERTICAL_BREAKPOINTS = [(0, "-short"), (36, "-tall")]
@@ -170,15 +183,15 @@ class SextantApp(App):
         return True
 
     def get_system_commands(self, screen) -> Iterable[SystemCommand]:
-        """Paleta de comandos (Ctrl+P): una entrada por pestaña y los de Textual, en español."""
+        """Paleta de comandos (Ctrl+P): primero lo que se abre y después los ajustes."""
         for tabs in screen.query(TabbedContent):
             for pane in tabs.query(TabPane):
                 label = str(tabs.get_tab(pane.id).label)
                 yield SystemCommand(f"Pestaña {label}", f"Ir a la pestaña {label}",
                                     partial(self.open_tab, pane.id))
-        yield SystemCommand(*NAVAL_COMMAND, self.open_naval)
-        yield SystemCommand(*ELEMENTS_COMMAND, self.open_elements)
         yield SystemCommand(*MATERIALS_COMMAND, self.open_materials)
+        yield SystemCommand(*ELEMENTS_COMMAND, self.open_elements)
+        yield SystemCommand(*NAVAL_COMMAND, self.open_naval)
         yield SystemCommand("Tema", "Cambiar los colores de la interfaz", self.action_change_theme)
         if screen.query("HelpPanel"):
             yield SystemCommand("Teclas", "Ocultar el panel de teclas", self.action_hide_help_panel)

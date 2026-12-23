@@ -4,7 +4,9 @@ import pytest
 from conftest import wait_until
 
 from textual.app import App
-from textual.widgets import Input, Select, Static, TabbedContent, Tabs, TextArea
+from textual.widgets import (
+    Input, OptionList, Select, Static, TabbedContent, Tabs, TextArea,
+)
 
 from sextant import __version__
 from sextant.modules import calculus, odes, phasors
@@ -861,13 +863,13 @@ def test_every_menu_parameter_has_a_hint_in_spanish():
     import inspect
 
     from sextant.menu import catalog
-    from sextant.tui.function_menu import NAME_WIDTH, custom_form
+    from sextant.tui.function_menu import custom_form
     from sextant.tui.module_tab import SEVERAL, TYPE_NAMES, VALUE_HINT, param_hint
 
     known = [*TYPE_NAMES.values(), VALUE_HINT, SEVERAL]
     for entries in catalog().values():
         for name, func in entries:
-            assert len(name) < NAME_WIDTH, name   # si no, la lista lo cortaría
+            assert len(name) <= 22, name   # con ancho medio, la lista lo cortaría
             if custom_form(name) is None:
                 for param in inspect.signature(func).parameters.values():
                     assert any(text in param_hint(param) for text in known), (name, param)
@@ -1346,3 +1348,63 @@ def test_command_palette_is_in_spanish():
             assert {"Tema", "Teclas", "Captura", "Salir"} <= set(titles)
 
     run(test)
+
+
+@pytest.mark.parametrize("size", [(130, 40), (80, 24), (60, 24)])
+def test_function_menu_search(size):
+    from sextant.tui.function_menu import FunctionMenu
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause()
+            await pilot.press("ctrl+f")
+            await wait_until(pilot, lambda: isinstance(app.screen, FunctionMenu)
+                             and app.focused is not None)
+            menu = app.screen
+            search = menu.query_one("#menu-search", Input)
+            await pilot.press(*"mezcla")         # desde las listas, sin ir antes al buscador
+            await wait_until(pilot, lambda: search.value == "mezcla")
+            assert [name for name, _ in menu.entries] == ["mezcla"]
+            await pilot.press("enter")
+            await wait_until(pilot, lambda: app.focused.id == "menu-functions")
+            await pilot.press("enter")
+            await wait_until(pilot, lambda: isinstance(app.focused, Input)
+                             and app.focused is not search)     # ya en su formulario
+            search.focus()
+            await pilot.press("escape")          # borra la búsqueda y vuelve a las categorías
+            await wait_until(pilot, lambda: menu.found is None
+                             and app.focused.id == "menu-categories")
+            assert len(menu.entries) == len(menu.menu[menu.categories[0]])
+            await pilot.press("escape")
+            await wait_until(pilot, lambda: app.screen is not menu)
+
+    run(test)
+
+
+def test_command_palette_starts_with_what_you_open():
+    app = SextantApp()
+
+    async def test():
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            titles = [c.title for c in app.get_system_commands(app.screen)]
+            assert titles[:4] == ["Pestaña Hoja", "Pestaña Termo", "Pestaña Psicro", "Materiales"]
+            assert titles[-1] == "Salir"
+            await pilot.press("ctrl+p")
+            await wait_until(pilot, lambda: [o for o in app.screen.query(OptionList)
+                                             if o.option_count >= len(titles)])
+            shown = app.screen.query_one(OptionList)
+            first = [shown.get_option_at_index(i).hit.text for i in range(4)]
+            assert first == titles[:4]
+
+    run(test)
+
+
+def test_fluid_catalog_order_and_spanish_names():
+    from sextant.modules import thermo
+    from sextant.tui.fluid_catalog import sort_key
+
+    assert sorted(["HeavyWater", "Water"], key=sort_key) == ["Water", "HeavyWater"]
+    assert set(thermo.SPANISH_NAMES) <= {f for names in thermo.fluids().values() for f in names}
+    assert thermo.resolve("óxido de etileno") == "EthyleneOxide"

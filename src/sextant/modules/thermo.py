@@ -43,7 +43,17 @@ SPANISH_NAMES = {
     "n-Octane": "octano", "Propylene": "propileno", "Ethylene": "etileno",
     "Benzene": "benceno", "Toluene": "tolueno", "CycloHexane": "ciclohexano",
     "Cyclopentane": "ciclopentano", "Methanol": "metanol", "Ethanol": "etanol",
-    "Acetone": "acetona",
+    "Acetone": "acetona", "CarbonylSulfide": "sulfuro de carbonilo",
+    "OrthoDeuterium": "ortodeuterio", "ParaDeuterium": "paradeuterio",
+    "1-Butene": "1-buteno", "cis-2-Butene": "cis-2-buteno", "trans-2-Butene": "trans-2-buteno",
+    "IsoButene": "isobuteno", "Isohexane": "isohexano", "Neopentane": "neopentano",
+    "n-Nonane": "nonano", "n-Decane": "decano", "n-Undecane": "undecano",
+    "n-Dodecane": "dodecano", "CycloPropane": "ciclopropano", "EthylBenzene": "etilbenceno",
+    "m-Xylene": "m-xileno", "o-Xylene": "o-xileno", "p-Xylene": "p-xileno",
+    "Propyne": "propino", "Dichloroethane": "dicloroetano", "DiethylEther": "éter dietílico",
+    "DimethylEther": "éter dimetílico", "DimethylCarbonate": "carbonato de dimetilo",
+    "EthyleneOxide": "óxido de etileno", "PropyleneGlycol": "propilenglicol",
+    "Tetrahydrofuran": "tetrahidrofurano", "VinylChloride": "cloruro de vinilo",
 }
 
 

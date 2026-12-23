@@ -44,9 +44,9 @@ def filter_fluids(groups: dict[str, list[str]], keys: dict[str, set[str]],
     return found
 
 
-def sort_key(fluid: str) -> str:
-    """Orden alfabético por lo que se ve («agua · Water»), sin tildes ni mayúsculas."""
-    return thermo._without_accents(thermo.fluid_label(fluid)).lower()
+def sort_key(fluid: str) -> list[str]:
+    """Orden alfabético por lo que se ve, sin tildes ni mayúsculas: «agua» antes que «agua pesada»."""
+    return thermo._without_accents(thermo.fluid_label(fluid)).lower().split(" · ")
 
 
 class FluidCatalog(ModalScreen):
