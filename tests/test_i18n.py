@@ -14,6 +14,7 @@ import sextant
 from sextant import i18n
 from sextant.cli import app
 from sextant.config import load_config, save_config
+from sextant.data_english import PIECES, WORDS
 from sextant.english import ENGLISH
 from sextant.evaluator import SHORTCUTS
 from sextant.menu import label
@@ -65,7 +66,7 @@ def test_no_text_without_tr():
     """Un texto en español fuera de tr(...) sale en español también en inglés."""
     found = []
     for path in sorted(SOURCE.rglob("*.py")):
-        if path.name == "english.py":
+        if path.name in ("english.py", "data_english.py"):
             continue
         tree, known = ast.parse(path.read_text(encoding="utf-8")), set()
         for node in ast.walk(tree):
@@ -218,3 +219,54 @@ def test_menu_offers_english_names():
     result = subprocess.run([sys.executable, "-c", MENU], capture_output=True, text=True,
                             encoding="utf-8", env={**os.environ, "SEXTANT_LANG": "en"})
     assert result.stdout.strip() == "True False ['state'] ['estabilidad', 'estado']"
+
+
+# --- Datos: elementos y materiales ---
+
+DATA_IN_ENGLISH = """
+from sextant.modules import elements, materials
+from sextant.modules.materials_format import format_result
+print(elements.element("hierro").name, elements.element("iron").category)
+rows, sources = materials._load(materials.USER_DATA)
+rules = [rule for found in materials._corrosion_rules().values() for rule in found]
+for row in [*rows, *rules, *sources.values(), *(vars(e) for e in elements.all_elements())]:
+    print("|".join(value for value in row.values() if isinstance(value, str)))
+for where in ("family=='Titanio' and Sy>900", "family=='Titanium' and Sy>900"):
+    print("found", len(materials.find(where=where).materials))
+print(len(materials.browse("alúmina")) == len(materials.browse("alumina")) > 0)
+print(format_result(materials.material("AS4/3502", basis="media")))
+"""
+
+
+def test_data_in_english():
+    result = subprocess.run([sys.executable, "-c", DATA_IN_ENGLISH], capture_output=True,
+                            text=True, encoding="utf-8",
+                            env={**os.environ, "SEXTANT_LANG": "en", "PYTHONIOENCODING": "utf-8"})
+    assert not result.stderr
+    lines = result.stdout.splitlines()
+    assert lines[0] == "Iron Transition metal"
+    counts = [line for line in lines if line.startswith("found")]
+    assert counts[0] == counts[1] != "found 0"
+    assert "True" in lines
+    assert "mean of the tests, not a design minimum" in result.stdout
+    # «el» es también el símbolo del alargamiento, y René 41, una aleación.
+    left = [line for line in lines if SPANISH.search(re.sub(r"\bel(?= \(|:|\s)|René", "", line))]
+    assert not left
+
+
+def test_data_words_keep_their_figures():
+    """Al traducir solo cambian palabras: las cifras son las del CSV."""
+    for spanish, english in [*WORDS.items(), *PIECES]:
+        assert re.findall(r"\d+", spanish) == re.findall(r"\d+", english)
+
+
+def test_data_words_in_the_other_language():
+    from sextant.modules import elements, materials
+
+    assert elements.element("iron").name == "Hierro"
+    assert materials.browse("titanium") and materials.browse("silicon nitride")
+    assert (len(materials.find(where="family=='Titanium'").materials)
+            == len(materials.find(where="family=='Titanio'").materials))
+    english = materials.material("Si3N4 NC-132 silicon nitride", form="hot-pressed")
+    assert english.row is materials.material("Si3N4 NC-132 nitruro de silicio").row
+    assert materials.material("AS4/3502", basis="mean").basis == "media"

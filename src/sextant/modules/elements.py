@@ -11,7 +11,7 @@ from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 
-from sextant.i18n import tr
+from sextant.i18n import both, data_text, tr
 from sextant.modules.units import Q_
 
 CATEGORY = tr("Química")
@@ -38,7 +38,7 @@ def all_elements() -> list[SimpleNamespace]:
         rows = list(csv.DictReader(file))
     found = []
     for row in rows:
-        values = dict(row)
+        values = {name: data_text(text) for name, text in row.items()}
         for name in ("Z", "period", "group", "mass_number"):
             values[name] = int(row[name]) if row[name] else None
         for name, unit in UNITS.items():
@@ -58,7 +58,7 @@ def element(name: str) -> SimpleNamespace:
     """Propiedades de un elemento por su símbolo, nombre o número atómico (Fe, hierro, 26)"""
     wanted = _plain(str(name))
     for e in all_elements():
-        if wanted in (str(e.Z), e.symbol.lower(), _plain(e.name)):
+        if wanted in (str(e.Z), e.symbol.lower(), *map(_plain, both(e.name))):
             return e
     raise ValueError(tr("No hay ningún elemento «{}». Ejemplos: Fe, hierro, 26", name))
 

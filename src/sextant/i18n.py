@@ -65,3 +65,36 @@ def tr(text: str, *values) -> str:
     """El texto en el idioma elegido, con los valores en sus huecos {}."""
     text = _translations().get(text, text)
     return text.format(*values) if values else text
+
+
+# --- Textos de los CSV de datos ---
+
+def data_text(text: str) -> str:
+    """Un texto de un CSV («Aluminio», «15 probetas») en el idioma elegido."""
+    if language() == "es" or not text:
+        return text
+    from sextant.data_english import PIECES, WORDS
+
+    if text in WORDS:
+        return WORDS[text]
+    for spanish, english in PIECES:
+        text = text.replace(spanish, english)
+    return text
+
+
+@cache
+def _data_words() -> dict[str, str]:
+    """{palabra en el otro idioma: la misma en el idioma elegido}"""
+    from sextant.data_english import WORDS
+
+    return WORDS if language() == "en" else {en: es for es, en in WORDS.items()}
+
+
+def known_text(text: str) -> str:
+    """Lo que escribe el usuario, en el idioma elegido: «Titanium» y «Titanio» valen siempre."""
+    return _data_words().get(text, text)
+
+
+def both(text: str) -> list[str]:
+    """Una palabra de los datos en los dos idiomas, para encontrarla escrita en cualquiera."""
+    return [text, *(other for other, own in _data_words().items() if own == text)]

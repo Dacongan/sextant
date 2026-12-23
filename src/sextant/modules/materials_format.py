@@ -6,7 +6,9 @@ from types import SimpleNamespace
 
 from sextant.format import EMPTY, cell, columns, number, quantity_text
 from sextant.i18n import tr
-from sextant.modules.materials import UNITS, is_ceramic, is_composite, reference
+from sextant.modules.materials import (
+    MEAN, MINIMUM as MINIMUM_KIND, UNITS, YES, is_ceramic, is_composite, reference,
+)
 
 LABELS = [
     ("E", tr("Módulo elástico E")), ("G", tr("Módulo de cortante G")), ("nu", tr("Coef. de Poisson ν")),
@@ -36,7 +38,7 @@ BASES = {
     "A": tr("A: lo supera el 99 % de la población, con un 95 % de confianza"),
     "B": tr("B: lo supera el 90 % de la población, con un 95 % de confianza"),
     "S": tr("S: mínimo de la especificación"),
-    "media": tr("media de los ensayos, no un mínimo de diseño"),
+    MEAN: tr("media de los ensayos, no un mínimo de diseño"),
 }
 MINIMUM = tr("Son mínimos de diseño, no valores típicos.")
 OLD = tr("El MIL-HDBK-5J ya no está en vigor (lo sustituye el MMPDS): no vale para certificar.")
@@ -71,7 +73,7 @@ def _thickness(row) -> str:
 
 
 def warnings(rows) -> list[str]:
-    out = [MINIMUM] if any(row.get("kind") == "mínimo" for row in rows) else []
+    out = [MINIMUM] if any(row.get("kind") == MINIMUM_KIND for row in rows) else []
     out += [COMPOSITE] if any(is_composite(row) for row in rows) else []
     out += [CERAMIC] if any(is_ceramic(row) for row in rows) else []
     return out + [text for source, text in (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17))
@@ -88,7 +90,7 @@ def variant_text(row) -> str:
     """Lo que distingue a una variante: «Sheet · 0.5–1.2 mm · base A · L» o «2 · 82 °C · húmeda»."""
     if is_composite(row):
         parts = [tr("dirección {}", row['direction']), f"{row['temp']:.0f} °C",
-                 tr("con humedad") if row["wet"] == "sí" else "", _basis_text(row)]
+                 tr("con humedad") if row["wet"] == YES else "", _basis_text(row)]
     else:
         parts = [row["form"], _thickness(row), row.get("detail", ""), _basis_text(row),
                  row["direction"]]
@@ -107,7 +109,7 @@ def about_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
              (tr("Detalle"), m.detail), (tr("Especificación"), m.spec),
              (tr("Dirección"), DIRECTIONS.get(m.direction, m.direction)),
              (tr("Temperatura"), f"{number(row['temp'])} °C" if composite else ""),
-             (tr("Humedad"), {"sí": tr("probeta con humedad"), "no": tr("probeta sin acondicionar")}
+             (tr("Humedad"), {YES: tr("probeta con humedad"), "no": tr("probeta sin acondicionar")}
               .get(m.wet, m.wet)),
              (tr("Base"), BASES.get(m.basis, m.basis))]
     return [(label, text) for label, text in about if text]
@@ -135,8 +137,9 @@ def corrosion_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
 def corrosion_notes(row) -> list[str]:
     """De dónde sale cada valoración, con lo que explica la fuente."""
     names = {key: name for key, name, _ in CORROSION}
-    lines = [tr("{}: {}. Fuente: {}",
-                names[rule['property']], rule['note'] or tr('según tratamiento y resistencia'), reference(rule)) for rule in row["corrosion"]]
+    unexplained = tr("según tratamiento y resistencia")
+    lines = [tr("{}: {}. Fuente: {}", names[rule["property"]], rule["note"] or unexplained,
+                reference(rule)) for rule in row["corrosion"]]
     return [*lines, CORROSION_GUIDE] if lines else []
 
 
