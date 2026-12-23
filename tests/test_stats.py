@@ -348,3 +348,8 @@ def test_read_columns_without_header_and_errors(tmp_path):
         st.read_columns(str(bad))
     with pytest.raises(ValueError, match="No existe"):
         st.read_columns(str(tmp_path / "no.csv"))
+
+
+def test_fit_equation_without_rounding_noise():
+    assert st.fit_poly([1, 2, 3, 4], [1, 4, 9, 16], 2).equation == "y = 1.0*x^2"
+    assert "0.19*x" in st.fit_poly([1, 2, 3, 4], [1.1, 3.9, 9.2, 15.8], 2).equation

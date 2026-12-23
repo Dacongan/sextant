@@ -563,3 +563,10 @@ def test_ashby_names_do_not_leave_the_chart():
 
     text = format_result(ashby("Sy-rho", "Sy/rho"))     # el mejor está en el borde derecho
     assert "280 Maraging" in text
+
+
+def test_find_by_family_and_say_when_data_is_missing():
+    found = materials.find("titanio", "rho<5000 and Sy>900").materials
+    assert found and {m.family for m in found} == {"Titanio"}
+    with pytest.raises(ValueError, match="no da algún dato"):
+        materials.find("", "family=='Titanio' and fresh>=3")

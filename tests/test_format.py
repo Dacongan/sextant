@@ -247,3 +247,8 @@ def test_matrix_with_unit():
     exact = format_result(registry().Quantity(sp.Matrix([sp.Rational(1, 5), 1]), "m"))
     assert exact.count(" m") == 2 and "≈" in exact   # la exacta y la decimal
     assert format_result([1, 2] * registry().Quantity(3, "m")) == "[3 m, 6 m]"
+
+
+def test_huge_integers():
+    assert format_result(2**64) == "18446744073709551616"
+    assert format_result(2**100000) == "9.9900e+30102"

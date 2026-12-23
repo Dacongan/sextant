@@ -143,9 +143,10 @@ def test_scroll_the_data_in_a_short_terminal():
         box = app.screen.query_one("#element-box")
         await wait_until(pilot, lambda: box.max_scroll_y > 0)
         await pilot.press("ctrl+n")
-        assert box.scroll_y > 0 and app.focused is table
+        await wait_until(pilot, lambda: box.scroll_y > 0)
+        assert app.focused is table
         await pilot.press("pageup")
-        assert box.scroll_y == 0
+        await wait_until(pilot, lambda: box.scroll_y == 0)
     run_table(steps, (80, 24))
 
 

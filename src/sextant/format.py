@@ -8,6 +8,7 @@ los formatea su archivo modules/<módulo>_format.py, y format_result() se los pa
 import cmath
 import importlib
 import math
+from decimal import Decimal
 import pkgutil
 import unicodedata
 from functools import cache
@@ -286,7 +287,9 @@ def format_result(value) -> str:
     if isinstance(value, bool):
         return str(value)
     if isinstance(value, int):
-        return str(value)
+        # Más de 100 bits (unas 30 cifras): en notación científica. Python se niega a
+        # escribir un entero de más de 4300 cifras.
+        return str(value) if value.bit_length() <= 100 else f"{Decimal(value):.5g}"
     if isinstance(value, float):
         return number(value)
     if isinstance(value, complex):

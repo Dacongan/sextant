@@ -25,7 +25,7 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 from sextant import __version__
-from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
+from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import pretty_name, short_result
 from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
@@ -48,6 +48,9 @@ NUMBERS = re.compile(r"\[[-+\d.eE\s,;]+\]")
 
 # Número con exponente a la izquierda del signo: el «1e» de «1e-3».
 EXPONENT = re.compile(r"\d[eE]$")
+
+
+WHOLE_LINE_UNIT = ". El [{}] del final es la unidad de toda la línea; para ponerla solo al número: {}"
 
 
 class LineResult(NamedTuple):
@@ -212,6 +215,16 @@ def replace_units(code: str, whole: bool = True) -> str:
         begin = _operand_start(code, start)
         code = f"{code[:begin]}{_unit_call(code[begin:start].strip(), unit)}{code[end:]}"
     return code
+
+
+def _unit_hint(code: str, error: Exception) -> str:
+    """Si falla «P + 3 [bar]»: el corchete del final es de toda la línea, no solo del 3."""
+    match = re.search(r"[+-]\s*([\d.]+)\s*\[([^\[\]]+)\]$", code.strip())
+    if type(error).__name__ != "DimensionalityError" or not match or code.count("[") > 1:
+        return ""
+    if match[2].strip("ºo°") in ("C", "F"):     # sumar grados Celsius tampoco valdría así
+        return ""
+    return WHOLE_LINE_UNIT.format(match[2], f"({match[1]} [{match[2]}])")
 
 
 def unit_to_right(code: str, session: dict) -> str:
@@ -423,7 +436,7 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
             results.append(LineResult(code, comment, None))
             continue
         if isinstance(found, Exception):
-            results.append(LineResult(code, comment, None, error=str(found) or type(found).__name__))
+            results.append(LineResult(code, comment, None, error=error_text(found)))
             continue
         if found is not None:
             kind, name, value = found
@@ -434,7 +447,7 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
                 parse_sweep(replace_units(code))
                 error, kind = "es una tabla paramétrica: Ctrl+R la calcula", "system"
             except Exception as exc:
-                error, kind = str(exc) or type(exc).__name__, None
+                error, kind = error_text(exc), None
             results.append(LineResult(code, comment, None, error=error, kind=kind))
             continue
 
@@ -466,7 +479,7 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
                     target, value, note = solve_equation(*sides, session, guesses.get(name),
                                                          limits.get(name))
             except Exception as exc:
-                error = str(exc) or type(exc).__name__
+                error = error_text(exc) + _unit_hint(line_code, exc)
                 if sides is not None:
                     target = None
         cache_now[key] = (inputs, target, value, error, note)
@@ -516,7 +529,7 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     for number, (line, found) in enumerate(zip(lines, bounds), 1):
         code, comment = split_comment(line)
         if isinstance(found, Exception):
-            raise line_error(number, str(found) or type(found).__name__)
+            raise line_error(number, error_text(found))
         sides = split_equation(unit_to_right(code, {})) if code and found is None else None
         if sides is not None:
             # «W = m*(h1 - h2) [kW]»: la unidad del final es de todo el lado derecho.
@@ -558,12 +571,12 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
                                   guesses, limits)
                 results.append(LineResult(code, comment, None, table))
             except Exception as exc:
-                results.append(LineResult(code, comment, None, error=str(exc) or type(exc).__name__))
+                results.append(LineResult(code, comment, None, error=error_text(exc)))
         else:
             try:
                 value = evaluate(replace_units(code), dict(session))
             except Exception as exc:
-                results.append(LineResult(code, comment, None, error=str(exc) or type(exc).__name__))
+                results.append(LineResult(code, comment, None, error=error_text(exc)))
                 continue
             session["ans"] = value
             results.append(LineResult(code, comment, None, value))

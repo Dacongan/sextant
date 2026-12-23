@@ -21,7 +21,7 @@ import ast
 import re
 from types import SimpleNamespace
 
-from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
+from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import is_quantity, pretty_name, short_result
 from sextant.modules.units import registry, with_unit
 
@@ -377,7 +377,7 @@ def _message(error: Exception) -> str:
     if type(error).__name__ == "DimensionalityError":
         return (f"las unidades no cuadran: {_unit_text(_si_unit(error.dim1))} frente a "
                 f"{_unit_text(_si_unit(error.dim2))}")
-    return str(error) or type(error).__name__
+    return error_text(error)
 
 
 def line_error(line: int, message: str) -> ValueError:
