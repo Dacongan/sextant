@@ -29,6 +29,7 @@ from textual_plotext import PlotextPlot
 from sextant.evaluator import evaluate
 from sextant.format import format_result, quantity_text
 from sextant.i18n import tr
+from sextant.names import shown_name
 from sextant.modules import naval
 from sextant.modules.plot_format import set_axes
 from sextant.modules.units import quantity
@@ -507,9 +508,9 @@ class NavalScreen(Screen):
         hx, hz, rho, kg, heel = (bracket_units(self.field(name))
                                  for name in ("hx", "hz", "rho", "kg", "heel"))
         rule = self.query_one("#rule", Select).value
-        H = sheet.add_line("H", 1, f"hidrostaticas({offsets}, hx={hx}, hz={hz}, "
+        H = sheet.add_line("H", 1, f"{shown_name('hidrostaticas')}({offsets}, hx={hx}, hz={hz}, "
                                    f"rule='{rule}', rho={rho})", SHEET_COMMENT)
-        E = sheet.add_line("E", 1, f"estabilidad({H}, kg={kg}, heel={heel})", SHEET_COMMENT)
+        E = sheet.add_line("E", 1, f"{shown_name('estabilidad')}({H}, kg={kg}, heel={heel})", SHEET_COMMENT)
         self.message = (SENT.format(H, E), "active")
         self.show_results()
 

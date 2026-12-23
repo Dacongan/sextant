@@ -16,6 +16,7 @@ from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
 from sextant.i18n import tr
+from sextant.names import shown_name
 from sextant.modules import psychro
 from sextant.modules.plot_format import set_axes
 from sextant.modules.psychro_format import air_rows
@@ -37,10 +38,10 @@ def cached_chart(pressure_pa: float):
 
 def sheet_call(entry: dict) -> str:
     """La llamada que reproduce el estado en la Hoja: aire(T=25 [C], HR=50)."""
-    args = [f"{name}={bracket_units(value)}" for name, value in entry["props"].items()]
+    args = [f"{shown_name(name)}={bracket_units(value)}" for name, value in entry["props"].items()]
     for name, value in entry["where"].items():
         args.append(f"{'altitude' if name == 'altitud' else name}={bracket_units(value)}")
-    return f"aire({', '.join(args)})"
+    return f"{shown_name('aire')}({', '.join(args)})"
 
 
 class PsychroTab(Horizontal):
@@ -374,11 +375,11 @@ class PsychroForm(SheetForm):
             raise ValueError(FORM_NEED_DATA)
         if name1 == name2:
             raise ValueError(FORM_SAME_DATUM)
-        args = [f"{name1}={value1}", f"{name2}={value2}"]
+        args = [f"{shown_name(name1)}={value1}", f"{shown_name(name2)}={value2}"]
         if value3:
             args.append(f"{where}={value3}")
-        call = f"aire({', '.join(args)})"
-        return f"{call}.{self.output()}" if self.output() else call
+        call = f"{shown_name('aire')}({', '.join(args)})"
+        return f"{call}.{shown_name(self.output())}" if self.output() else call
 
 
 def build_tab() -> PsychroTab:

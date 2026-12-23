@@ -17,7 +17,7 @@ from sextant.format import electric, is_quantity, pretty_label, unit_label
 from sextant.i18n import tr
 from sextant.solver import SYMBOLS, names_in, solve_system
 
-SWEEP = re.compile(r"^\s*barrido\s*\(")
+SWEEP = re.compile(r"^\s*(barrido|sweep)\s*\(")
 POINTS = 10          # valores de la variable si no se da n
 MAX_POINTS = 1000
 
@@ -45,7 +45,7 @@ def parse_sweep(code: str) -> SimpleNamespace:
         call = ast.parse(text, mode="eval").body
     except SyntaxError:
         raise ValueError(tr("Sintaxis no válida")) from None
-    alone = isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id == "barrido"
+    alone = isinstance(call, ast.Call) and isinstance(call.func, ast.Name) and call.func.id in ("barrido", "sweep")
     if not alone or len(call.args) < 4 or not isinstance(call.args[0], ast.Name):
         raise ValueError(USAGE)
 
@@ -67,7 +67,7 @@ def _label(text: str, node) -> str:
     """Lo que escribió el usuario, sin la unidad: unidad(m, 'kg/h') → m."""
     if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "unidad":
         node = node.args[0]
-    label = ast.get_source_segment(text, node).replace("**", "^").replace(".HR/100", ".HR")
+    label = ast.get_source_segment(text, node).replace("**", "^").replace(".HR/100", ".HR").replace(".RH/100", ".RH")
     return re.sub(r"\br(?=['\"])", "", label)   # raw_strings puso r'Water'
 
 

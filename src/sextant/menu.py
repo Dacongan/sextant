@@ -10,11 +10,13 @@ aparece solo en cuanto sus funciones tengan atajo en la Hoja.
 """
 
 import inspect
+import re
 import sys
 import unicodedata
 
 from sextant.evaluator import SHORTCUTS, evaluate
 from sextant.i18n import tr
+from sextant.names import ENGLISH_NAMES, shown_name
 from sextant.sheet import replace_units, split_comment
 
 # Atajos de evaluator.py y units.py, que no son módulos del menú: su categoría.
@@ -86,7 +88,7 @@ def catalog() -> dict[str, list[tuple[str, object]]]:
 
     result: dict[str, list] = {}
     for category, name, func in sorted(entries, key=position):
-        result.setdefault(category, []).append((name, func))
+        result.setdefault(category, []).append((shown_name(name), func))
     return result
 
 
@@ -98,7 +100,7 @@ def label(func) -> str:
 
 def example(name: str, param: str) -> str:
     """Ejemplo para una casilla del formulario de una función, o "" si no hay."""
-    return EXAMPLES.get((name, param)) or EXAMPLES.get(param, "")
+    return EXAMPLES.get((ENGLISH_NAMES.get(name, name), param)) or EXAMPLES.get(param, "")
 
 
 def search(menu: dict, text: str) -> list[tuple[str, object]]:
@@ -149,7 +151,7 @@ def call_text(name: str, func, texts: list[str]) -> str:
         if param.kind is param.VAR_POSITIONAL:
             args.append(text)
         elif by_name or param.kind is param.KEYWORD_ONLY:
-            args.append(f"{param.name}={text}")
+            args.append(f"{shown_name(param.name)}={text}")
         else:
             args.append(text)
     return f"{name}({', '.join(args)})"
@@ -162,15 +164,16 @@ def preview(call: str, session: dict):
 
 
 def sheet_names() -> list[str]:
-    """Nombres de función que Tab completa en la Hoja, sin repetir."""
-    return sorted(SHORTCUTS)
+    """Nombres de función que Tab completa en la Hoja, sin repetir, en el idioma de la interfaz."""
+    return sorted({shown_name(name) for name in SHORTCUTS})
 
 
 def completions(prefix: str) -> list[str]:
-    """Nombres de función que empiezan por `prefix`."""
+    """Nombres de función que empiezan por `prefix`; si no hay ninguno, los del otro idioma."""
     if not prefix:
         return []
-    return [name for name in sheet_names() if name.startswith(prefix)]
+    names = [name for name in sheet_names() if name.startswith(prefix)]
+    return names or sorted(n for n in {*SHORTCUTS, *ENGLISH_NAMES} if n.startswith(prefix))
 
 
 def common_prefix(names: list[str]) -> str:
@@ -186,9 +189,10 @@ def common_prefix(names: list[str]) -> str:
 
 def signature_hint(name: str) -> str:
     """La firma de un atajo con su etiqueta: 'pol(z: complex)  Binómica → polar ...'."""
-    func = SHORTCUTS[name]
+    func = SHORTCUTS[ENGLISH_NAMES.get(name, name)]
     try:
         signature = str(inspect.signature(func)).split(" -> ")[0]
     except (TypeError, ValueError):
         signature = "(...)"
+    signature = re.sub(r"\bHR\b", shown_name("HR"), signature)
     return f"{name}{signature}  {label(func)}".rstrip()

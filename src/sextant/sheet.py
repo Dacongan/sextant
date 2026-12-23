@@ -28,6 +28,7 @@ from sextant import __version__
 from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import pretty_name, short_result
 from sextant.i18n import tr
+from sextant.names import used_names
 from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
@@ -185,7 +186,7 @@ def _unit_call(expr: str, unit: str) -> str:
             float(expr.strip("() "))
             expr = repr(expr.strip("() "))
         except ValueError:
-            if expr.endswith(".HR"):   # la humedad relativa de aire(...) ya va de 0 a 100
+            if expr.endswith((".HR", ".RH")):   # la humedad relativa de aire(...) ya va de 0 a 100
                 expr += "/100"
     return f"unidad({expr}, {unit!r})"
 
@@ -262,8 +263,7 @@ def line_names(code: str) -> tuple[str | None, set[str]]:
     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
         target = node.targets[0].id
         node = node.value
-    used = {n.id for n in ast.walk(node or tree) if isinstance(n, ast.Name)}
-    return target, used
+    return target, set(used_names(node or tree))
 
 
 # --- Ecuaciones ---

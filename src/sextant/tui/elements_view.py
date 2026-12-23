@@ -15,6 +15,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Static
 
 from sextant.i18n import tr
+from sextant.names import shown_name
 from sextant.modules.elements import ORBITALS, all_elements, positions, subshells
 from sextant.modules.elements_format import element_rows, mass_text
 from sextant.tui.orbital_view import OrbitalScreen, draw, orbital_name
@@ -210,7 +211,7 @@ class ElementsScreen(Screen):
         """Escribe en la Hoja la línea que da el elemento."""
         symbol = self.query_one(ElementTable).element.symbol
         sheet = self.app.screen_stack[0].query_one("SheetTab")
-        name = sheet.add_line(f"el_{symbol}", 1, f"elemento('{symbol}')", SHEET_COMMENT)
+        name = sheet.add_line(f"el_{symbol}", 1, f"{shown_name('elemento')}('{symbol}')", SHEET_COMMENT)
         self.notify(SENT.format(name))
 
     def show_element(self) -> None:

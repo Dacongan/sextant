@@ -205,3 +205,16 @@ def test_change_language():
 
     asyncio.run(change())
     assert load_config()["lang"] == "en"
+
+
+MENU = """
+from sextant.menu import catalog, completions
+names = [name for entries in catalog().values() for name, _ in entries]
+print("state" in names, "estado" in names, completions("stat"), completions("esta"))
+"""
+
+
+def test_menu_offers_english_names():
+    result = subprocess.run([sys.executable, "-c", MENU], capture_output=True, text=True,
+                            encoding="utf-8", env={**os.environ, "SEXTANT_LANG": "en"})
+    assert result.stdout.strip() == "True False ['state'] ['estabilidad', 'estado']"

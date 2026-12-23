@@ -23,6 +23,7 @@ from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
 from sextant.modules import (calculus, elements, materials, naval, odes, phasors, plot, psychro, stats, systems, thermo,
                              units)
+from sextant.names import to_spanish
 
 
 def water(**props):
@@ -33,6 +34,9 @@ def water(**props):
 def sat(fluid: str = "Water", ref: str = "ASHRAE", **prop):
     """sat(P=10) o sat("R134a", T=-10): saturación (agua si no se dice el fluido)"""
     return thermo.saturation(fluid, ref, **prop)
+
+
+PSYCHRO = (["psicro"], ["psychro"])     # el tipo de diagrama, como lo escribe el usuario
 
 
 def diagram(*items, file: str = "", join: bool = True, fluid: str = "", ref: str = "ASHRAE",
@@ -46,12 +50,12 @@ def diagram(*items, file: str = "", join: bool = True, fluid: str = "", ref: str
         raise ValueError(tr("Mezclas estados de Termo y de Psicro: van en diagramas distintos"))
     if len(kinds) > 1:
         raise ValueError(tr("Da un solo tipo de diagrama, no {}", ', '.join(kinds)))
-    wants_air = (states and all(air)) or kinds == ["psicro"] or P is not None \
+    wants_air = (states and all(air)) or kinds in PSYCHRO or P is not None \
         or altitude is not None
     if wants_air:
         if states and not all(air):
             raise ValueError(tr("P y altitude son del diagrama psicrométrico, no de Termo"))
-        if fluid or (kinds and kinds != ["psicro"]):
+        if fluid or (kinds and kinds not in PSYCHRO):
             raise ValueError(tr("El diagrama psicrométrico no tiene tipos ni fluido: diagrama(a1, a2)"))
         if states:
             return psychro.diagram(states, join=join, file=file, P=P, altitude=altitude)
@@ -296,6 +300,7 @@ def parse_assignments(texts: list[str]) -> dict[str, str]:
     for text in texts:
         name, equals, value = text.partition("=")
         name, value = name.strip(), value.strip()
+        name = {"RH": "HR", "altitude": "altitud"}.get(name, name)      # en inglés
         if not equals or not name or not value:
             raise ValueError(tr("Escribe propiedad=valor, por ejemplo P=10 bar (no «{}»)", text))
         if name in props:
@@ -469,6 +474,7 @@ def evaluate(expr: str, session: dict) -> object:
             tree = ast.parse(text, mode="exec")
         except SyntaxError:
             raise ValueError(tr("Sintaxis no válida")) from None
+        to_spanish(tree)
         target, value_node = _check(tree)
         code = compile(ast.Expression(body=value_node), "<calc>", "eval")
     if _has_decimal_comma(value_node, text):

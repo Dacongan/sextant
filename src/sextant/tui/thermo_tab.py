@@ -17,6 +17,7 @@ from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
 from sextant.i18n import tr
+from sextant.names import shown_name
 from sextant.modules import thermo
 from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
@@ -45,7 +46,7 @@ def sheet_call(entry: dict) -> str:
     if entry["ref"] != "ASHRAE":
         args.append(f"ref='{entry['ref']}'")
     args += [f"{name}={bracket_units(value)}" for name, value in entry["props"].items()]
-    return f"{function}({', '.join(args)})"
+    return f"{shown_name(function)}({', '.join(args)})"
 
 
 @lru_cache(maxsize=32)
@@ -457,7 +458,7 @@ class ThermoForm(SheetForm):
         if name1 == name2:
             raise ValueError(FORM_SAME_DATUM)
         args.append(f"{name2}={value2}")
-        call = f"estado({', '.join(args)})"
+        call = f"{shown_name('estado')}({', '.join(args)})"
         return f"{call}.{self.output()}" if self.output() else call
 
 
