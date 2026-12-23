@@ -342,12 +342,22 @@ def _rounded(expr):
     return expr.xreplace({f: sp.Float(f, 5) for f in expr.atoms(sp.Float)})
 
 
+def _without_noise(expr, xs, ys):
+    """La curva sin los términos que son solo redondeo: x^2 y no x^2 - 1.2e-15*x + 1.6e-15."""
+    import sympy as sp
+
+    size, limit = max(abs(ys)), float(max(abs(xs)))
+    terms = [t for t in sp.Add.make_args(expr)
+             if not t.is_polynomial() or abs(t.subs({s: limit for s in t.free_symbols})) > 1e-12 * size]
+    return sp.Add(*terms)
+
+
 def _fit(model, expr, xs, ys, params, conf, r2, s, r=None, note="") -> SimpleNamespace:
     """Resultado de un ajuste: expr es la curva en x con los parámetros ya sustituidos."""
     import sympy as sp
 
     return SimpleNamespace(stat="fit", model=model, expr=expr,
-                           equation=f"y = {sp.sstr(_rounded(expr))}".replace("**", "^"),
+                           equation=f"y = {sp.sstr(_rounded(_without_noise(expr, xs, ys)))}".replace("**", "^"),
                            params=params, n=len(xs), r2=r2, r=r, s=s, conf=conf, note=note,
                            x=xs.tolist(), y=ys.tolist())
 

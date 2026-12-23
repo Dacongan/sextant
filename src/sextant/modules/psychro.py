@@ -48,6 +48,8 @@ def _ha():
 def pressure_at(altitude) -> "pint.Quantity":
     """Presión de la atmósfera estándar a una altitud (m), según ASHRAE Fundamentals"""
     z = quantity(altitude, "m").to("m").magnitude
+    if z >= 1 / 2.25577e-5:
+        raise ValueError("Esa altitud está fuera de la atmósfera estándar")
     return Q_(101.325 * (1 - 2.25577e-5 * z) ** 5.2559, "kPa")
 
 

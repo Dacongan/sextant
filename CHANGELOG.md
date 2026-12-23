@@ -16,6 +16,16 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Buscador en el menú de funciones**: con `Ctrl+F` abierto, basta con empezar a escribir. Las casillas de los formularios enseñan un ejemplo.
 - `sextant materials` admite `--direction`, `--temp`, `--wet`, `--basis` y `--curve`.
 
+- `sextant calc` admite unidades entre corchetes, como la Hoja: `sextant calc "3 [m] * 2 [kN]"`.
+- `buscar_material` y `ranking` admiten también una familia: `buscar_material('titanio', where='Sy>900')`.
+
+### Arreglado
+- `sqrt` funciona con unidades: `v = sqrt(2*9.81 [m/s^2]*h)` da m/s. Antes daba un error.
+- `tabla` admite unidades en el paso: `tabla('Water', 'satT', 10 [C], 50 [C], 10 [K])`.
+- Los errores más habituales (unidades que no cuadran, tamaños de matrices, datos que faltan, coma decimal…) se explican en español y, si se puede, con la solución.
+- Un entero enorme (`2^100000`) ya no da error al mostrarse: sale en notación científica.
+- La ecuación de un ajuste ya no lleva términos que son solo redondeo (`- 1.2e-15*x`).
+
 ### Cambiado
 - La paleta de comandos (`Ctrl+P`) empieza por las pestañas y las pantallas; los ajustes van al final.
 - El catálogo de sustancias enseña y reconoce el nombre español de 27 fluidos más.

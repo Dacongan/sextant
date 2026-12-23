@@ -694,3 +694,42 @@ def test_unit_after_the_name_can_reassign():
 def test_unit_after_the_name_that_does_not_fit():
     results, _ = evaluate_sheet("W = 2 [kW]\nV [L] = W")
     assert results[-1].error == "No se puede pasar kW a L"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("P = 10 [bar]\nb = P + 3 [bar]", "(3 [bar])"),
+    ("10 [bar] + 3 [m]", "Las unidades no cuadran: bar frente a m"),
+    ("[1 2; 3 4]*[1; 2; 3]", "no casan: (2, 2) y (3, 1)"),
+    ("P = 1,5 [bar]", "los decimales llevan punto"),
+    ("1,5 + 2", "los decimales llevan punto"),
+    ("sen(30)", "¿quieres decir sin?"),
+    ("3(4)", "Falta un operador"),
+    ("pol()", "faltan datos: z"),
+    ("pol(z=3, w=2)", "«w»"),
+    ("log(0)", "fuera del dominio"),
+    ("exp(1000)", "demasiado grande"),
+    ("[1, 2, 3][7]", "No hay ningún elemento"),
+    ("T1 = 20 [C]\nT1 + T1", "kelvin"),
+    ("estado('Water', P=-1 [bar], T=300 [C])", "mayor que cero"),
+    ("estado('Water', P=1 [bar], T=-20 [C])", "congelado"),
+    ("aire(T=25 [C], HR=50 [%], altitude=100000)", "atmósfera estándar"),
+])
+def test_errors_are_explained_in_spanish(text, expected):
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")      # ni un aviso de Python a la vista
+        result = evaluate_sheet(text)[0][-1]
+    assert expected in result.error
+
+
+def test_square_root_keeps_the_unit():
+    results, _ = evaluate_sheet("h = 10 [m]\nv = sqrt(2*9.81 [m/s^2]*h)\nP = (1, 5)")
+    assert results[1].value.to("m/s").magnitude == pytest.approx(14.007, abs=1e-3)
+    assert results[2].value == (1, 5)       # con paréntesis sí es una pareja
+
+
+def test_table_step_with_unit():
+    for step in ("10", "10 [K]", "10 [C]"):
+        results, _ = evaluate_sheet(f"t = tabla('Water', 'satT', 10 [C], 50 [C], {step})")
+        assert [round(T.magnitude) for T in results[0].value.T] == [10, 20, 30, 40, 50]

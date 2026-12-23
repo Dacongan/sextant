@@ -231,6 +231,13 @@ def _apply_reference(name: str, ref: str) -> str:
         return f"CoolProp por defecto ({ref} no aplicable)"
 
 
+FROZEN = "Ahí el fluido está congelado: CoolProp solo calcula líquido y gas"
+POSITIVE = {"P": "La presión debe ser mayor que cero (es la absoluta)",
+            "T": "La temperatura está por debajo del cero absoluto",
+            "v": "El volumen específico debe ser mayor que cero",
+            "rho": "La densidad debe ser mayor que cero"}
+
+
 def _to_coolprop(name: str, value) -> tuple[str, float]:
     """Una propiedad del usuario → (clave de CoolProp, valor en SI)."""
     if name not in INPUTS:
@@ -242,6 +249,8 @@ def _to_coolprop(name: str, value) -> tuple[str, float]:
             raise ValueError("El título x va de 0 a 1")
         return key, x
     si = quantity(value, default_unit).to(si_unit).magnitude
+    if name in POSITIVE and si <= 0:
+        raise ValueError(POSITIVE[name])
     return key, (1 / si if name == "v" else si)
 
 
@@ -270,6 +279,8 @@ def state(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
     try:
         T, P, h, s, u, rho, x = (get(o) for o in ("T", "P", "H", "S", "U", "D", "Q"))
     except ValueError as error:
+        if "below Tmelt" in str(error):
+            raise ValueError(FROZEN) from None
         raise ValueError(f"CoolProp no puede calcular ese estado ({error})") from None
 
     two_phase = 0 <= x <= 1
@@ -587,7 +598,9 @@ def _range(start, stop, step, unit: str) -> list[float]:
     """Valores de start a stop (incluido) cada step, en la unidad dada."""
     first = quantity(start, unit).to(unit).magnitude
     last = quantity(stop, unit).to(unit).magnitude
-    step = float(step)
+    # El paso es una diferencia: 10, 10 [K] o 10 [C] son lo mismo.
+    step = quantity(step, unit)
+    step = round((step.to(unit) - registry().Quantity(0, step.units).to(unit)).magnitude, 9)
     if step <= 0:
         raise ValueError("El paso debe ser positivo")
     if last < first:

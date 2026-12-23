@@ -8,6 +8,9 @@ from types import SimpleNamespace
 from sextant.format import cell, columns, number
 
 
+NO_VALUE = "No tiene valor: la integral no converge en ese intervalo"
+
+
 def _bound(value) -> str:
     """Extremo de la integral: 0, pi, ∞, -∞..."""
     return str(value).replace("oo", "∞")
@@ -19,6 +22,8 @@ def _definite(r: SimpleNamespace) -> str:
     lines = [f"∫ {r.integrand} d{r.var} de {_bound(r.a)} a {_bound(r.b)}"]
     if r.exact is not None and r.exact.is_infinite:
         lines.append(f"{_bound(r.exact)}  (la integral diverge)")
+    elif r.exact is not None and str(r.exact) == "nan":
+        lines.append(NO_VALUE)
     elif r.exact is not None:
         lines.append(format_result(r.exact))
     else:

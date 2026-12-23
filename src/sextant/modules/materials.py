@@ -216,6 +216,11 @@ def _filter(rows: list[dict], where: str) -> list[dict]:
     return [row for row in rows if _evaluate(node, names, row)]
 
 
+NOTHING = "Ningún material cumple lo que pides"
+NOTHING_MISSING = ("Ningún material cumple lo que pides. A {} no se les puede comprobar: "
+                   "su fuente no da algún dato del filtro")
+
+
 def without_data(where: str) -> int:
     """Cuántos materiales quedan fuera del filtro solo porque la fuente no da algún dato"""
     names = _names(_formula(where))
@@ -265,6 +270,17 @@ def _search(name: str) -> list[dict]:
         return whole
     exact = [row for row in rows if _plain(name).startswith(_plain(row["alloy"]))]
     return exact or rows
+
+
+def _in_family(name: str) -> list[dict]:
+    """Filas de una familia por su nombre o el principio: «titanio», «acero inox»."""
+    return [row for row in _rows() if _plain(name) in _plain(row["family"])]
+
+
+def _nothing(where: str) -> str:
+    """Por qué no sale nada: el filtro no se cumple, o a la fuente le falta el dato."""
+    missing = without_data(where) if where.strip() else 0
+    return NOTHING_MISSING.format(missing) if missing else NOTHING
 
 
 def _groups(rows: list[dict]) -> dict:
@@ -332,9 +348,9 @@ def _at(rows: list[dict], temp) -> list[dict]:
 
 def find(name: str = "", where: str = "") -> SimpleNamespace:
     """Materiales que cumplen un nombre o un filtro (rho<3000 and Sy>300)"""
-    rows = _pool(_search(name) if name.strip() else _rows(), where)
+    rows = _pool(_search(name) or _in_family(name) if name.strip() else _rows(), where)
     if not rows:
-        raise ValueError("Ningún material cumple lo que pides")
+        raise ValueError(_nothing(where))
     found = [SimpleNamespace(
         alloy=group[0]["alloy"], temper=group[0]["temper"], family=group[0]["family"],
         rows=group) for group in _groups(rows).values()]
@@ -396,7 +412,7 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
     names = _names(node)
     if not names or any(n in TEXTS for n in names) or isinstance(node, (ast.Compare, ast.BoolOp)):
         raise ValueError(f"«{index}» no es un índice. Ejemplo: E^0.5/rho")
-    rows = _pool(_search(name) if name.strip() else _rows(), where)
+    rows = _pool(_search(name) or _in_family(name) if name.strip() else _rows(), where)
     best = []
     for group in _groups(rows).values():
         # De cada aleación y tratamiento, su variante más desfavorable.
@@ -637,7 +653,7 @@ def browse(text: str = "") -> list[SimpleNamespace]:
     if re.search("[<>=]", text):
         found = _pool(_rows(), text)
     else:
-        found = [r for r in _rows() if _plain(text) in _plain(r["family"])] or _search(text)
+        found = _in_family(text) or _search(text)
     wanted = _groups(found)
     return [SimpleNamespace(alloy=key[1], temper=key[2], family=rows[0]["family"] or "Otros",
                             rows=rows, usual=_worst(_usual(wanted[key], [])))

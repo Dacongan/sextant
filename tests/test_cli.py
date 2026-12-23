@@ -221,3 +221,8 @@ def test_naval_opens_its_screen(monkeypatch):
     monkeypatch.setattr(tui, "run", lambda **options: calls.append(options))
     assert runner.invoke(app, ["naval"]).exit_code == 0
     assert calls == [{"theme": None, "naval": True}]
+
+
+def test_calc_accepts_units():
+    result = runner.invoke(app, ["calc", "3 [m] * 2 [kN]"])
+    assert result.exit_code == 0 and "6 kN·m" in result.output

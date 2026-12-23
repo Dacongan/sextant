@@ -21,6 +21,7 @@ from textual.widgets import Input, Label, Select, Static
 from textual.worker import get_current_worker
 
 from sextant.format import format_result
+from sextant.evaluator import error_text
 from sextant.menu import call_text, example, label, preview
 from sextant.tui.theme import text_colors
 
@@ -175,7 +176,7 @@ class SheetForm(Vertical):
         try:
             text, role = format_result(preview(call, session)), "data"
         except Exception as error:
-            text, role = PREVIEW_ERROR.format(error), "error"
+            text, role = PREVIEW_ERROR.format(error_text(error)), "error"
         if not get_current_worker().is_cancelled:
             self.app.call_from_thread(self.show_preview, text, role)
 

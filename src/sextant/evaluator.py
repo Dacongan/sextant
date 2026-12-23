@@ -17,8 +17,9 @@ import math
 import io
 import re
 import tokenize
+import warnings
 
-from sextant.format import is_quantity, is_sympy
+from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.modules import (calculus, elements, materials, naval, odes, phasors, plot, psychro, stats, systems, thermo,
                              units)
 
@@ -300,6 +301,76 @@ def parse_assignments(texts: list[str]) -> dict[str, str]:
     return props
 
 
+# --- Mensajes de error ---
+
+DECIMAL_COMMA = "La coma separa datos: los decimales llevan punto (1.5)"
+UNITS_DIFFER = "Las unidades no cuadran: {} frente a {}"
+NO_UNIT = "sin unidad"
+OFFSET = "Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin"
+OUT_OF_DOMAIN = "Ese valor está fuera del dominio de la función (por ejemplo, log(0))"
+TOO_BIG = "El resultado es demasiado grande"
+SIZES = "Los tamaños de las matrices no casan: {}"
+NOT_A_FUNCTION = "Falta un operador antes del paréntesis: 3*(4), no 3(4)"
+NOT_A_LIST = "Ese valor no tiene elementos: los corchetes [0] son para listas y matrices"
+NO_ELEMENT = "No hay ningún elemento en esa posición (la primera es la 0)"
+MISSING = "A la función le faltan datos: {}"
+UNKNOWN_ARGUMENT = "La función no tiene ningún dato llamado «{}»"
+NO_FIELD = "Ese resultado no tiene «{}»"
+UNKNOWN_NAME = "Nombre desconocido: {}"
+DID_YOU_MEAN = "Nombre desconocido: {} (¿quieres decir {}?)"
+SPANISH_FUNCTIONS = {"sen": "sin", "tg": "tan", "raiz": "sqrt", "raíz": "sqrt", "arcsen": "asin",
+                     "arccos": "acos", "arctg": "atan", "senh": "sinh", "tgh": "tanh"}
+
+
+def error_text(error: Exception) -> str:
+    """Un error, explicado en español: los de Python, Pint y SymPy llegan en inglés."""
+    kind, text = type(error).__name__, str(error)
+    if kind == "DimensionalityError":
+        return UNITS_DIFFER.format(*(_error_unit(u) for u in (error.units1, error.units2)))
+    if kind == "OffsetUnitCalculusError":
+        return OFFSET
+    if kind == "ShapeError":
+        return SIZES.format(" y ".join(re.findall(r"\(\d+, \d+\)", text)) or text)
+    if text == "math domain error":
+        return OUT_OF_DOMAIN
+    if isinstance(error, OverflowError):
+        return TOO_BIG
+    if isinstance(error, IndexError) and "out of range" in text:
+        return NO_ELEMENT
+    if isinstance(error, AttributeError) and error.name:
+        return NO_FIELD.format(error.name)
+    if isinstance(error, TypeError):
+        if "not callable" in text:
+            return NOT_A_FUNCTION
+        if "not subscriptable" in text:
+            return NOT_A_LIST
+        if "missing" in text and "argument" in text:
+            return MISSING.format(", ".join(re.findall(r"'(\w+)'", text)))
+        if match := re.search(r"unexpected keyword argument '(\w+)'", text):
+            return UNKNOWN_ARGUMENT.format(match[1])
+    return text or kind
+
+
+def _error_unit(unit) -> str:
+    """Unidad de un DimensionalityError, que a veces llega como texto."""
+    if str(unit) in ("dimensionless", ""):
+        return NO_UNIT
+    return unit if isinstance(unit, str) else unit_label(units.registry().Unit(unit))
+
+
+def _has_decimal_comma(node: ast.expr, text: str) -> bool:
+    """¿Es «1,5» (una tupla sin paréntesis) o «1,5 [bar]»?"""
+    if isinstance(node, ast.Tuple):
+        return not ast.get_source_segment(text, node).startswith("(")
+    return (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "unidad"
+            and len(node.args) > 2)
+
+
+def _sqrt(f):
+    """La raíz, también de una magnitud: sqrt(2 [m^2]) → 1.4142 m."""
+    return lambda value: value ** 0.5 if is_quantity(value) else f(value)
+
+
 def _real_if_possible(f):
     """Envuelve una función de cmath para que devuelva float si no hay parte imaginaria."""
 
@@ -324,6 +395,7 @@ def _fast_namespace() -> dict:
                  "asin", "acos", "atan", "sinh", "cosh", "tanh"]:
         namespace[name] = _real_if_possible(getattr(cmath, name))
     namespace["ln"] = namespace["log"]
+    namespace["sqrt"] = _sqrt(namespace["sqrt"])
     return namespace
 
 
@@ -344,6 +416,7 @@ def _symbolic_namespace() -> dict:
                  "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
                  "Rational", "N"]:
         namespace[name] = getattr(sp, name)
+    namespace["sqrt"] = _sqrt(sp.sqrt)
     namespace["matrix"] = matrix
     namespace["transpose"] = lambda A: A.T   # la de SymPy no admite matrices con unidad
     namespace["degrees"] = lambda a: a * 180 / sp.pi
@@ -387,11 +460,16 @@ def evaluate(expr: str, session: dict) -> object:
         raise ValueError("Expresión no permitida")
     text = raw_strings(matrices(text))
 
-    try:
-        tree = ast.parse(text, mode="exec")
-    except SyntaxError:
-        raise ValueError("Sintaxis no válida") from None
-    target, value_node = _check(tree)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)      # los de Python, en inglés
+        try:
+            tree = ast.parse(text, mode="exec")
+        except SyntaxError:
+            raise ValueError("Sintaxis no válida") from None
+        target, value_node = _check(tree)
+        code = compile(ast.Expression(body=value_node), "<calc>", "eval")
+    if _has_decimal_comma(value_node, text):
+        raise ValueError(DECIMAL_COMMA)
 
     # Elegir camino: simbólico si aparece un nombre simbólico o una variable de SymPy.
     # Un nombre guardado en la sesión (z = 3+4j) ya no cuenta como símbolo.
@@ -404,11 +482,12 @@ def evaluate(expr: str, session: dict) -> object:
     namespace.update(session)
     namespace["__builtins__"] = {}
 
-    code = compile(ast.Expression(body=value_node), "<calc>", "eval")
     try:
         result = eval(code, namespace)
     except NameError as error:
-        raise ValueError(f"Nombre desconocido: {error.name}") from None
+        meant = SPANISH_FUNCTIONS.get(error.name)
+        raise ValueError(DID_YOU_MEAN.format(error.name, meant) if meant
+                         else UNKNOWN_NAME.format(error.name)) from None
     except ZeroDivisionError:
         raise ValueError("División por cero") from None
 

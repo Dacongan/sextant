@@ -44,6 +44,7 @@ app = typer.Typer(
 )
 
 console = Console(soft_wrap=True, highlight=False)
+NOT_FOUND = "no existe ese archivo"
 error_console = Console(stderr=True, highlight=False)
 
 session_theme: str | None = None   # el tema de --theme: vale solo para esta sesión
@@ -118,8 +119,10 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     try:
         text, version = read_sheet(path)
     except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
+        reason = NOT_FOUND if isinstance(error, FileNotFoundError) else \
+            getattr(error, "strerror", None) or str(error)
         error_console.print(f"[red]Error:[/red] no se pudo abrir {escape(path)}: "
-                            f"{escape(getattr(error, 'strerror', None) or str(error))}")
+                            f"{escape(reason)}")
         raise typer.Exit(1)
     warning = newer_format_warning(version)
     if warning:
@@ -170,13 +173,14 @@ app.command("resolver", hidden=True, epilog=SOLVE_EXAMPLES)(solve)
 )
 def calc(expr: str = typer.Argument(..., help="Expresión a evaluar, entre comillas.")) -> None:
     """Evalúa una expresión y muestra el resultado."""
-    from sextant.evaluator import evaluate
+    from sextant.evaluator import error_text, evaluate
     from sextant.format import format_result
+    from sextant.sheet import replace_units
 
     try:
-        value = evaluate(expr, {})
+        value = evaluate(replace_units(expr), {})
     except Exception as error:
-        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(f"[red]Error:[/red] {escape(error_text(error))}")
         raise typer.Exit(1)
     console.print(format_result(value), markup=False)
 
@@ -196,12 +200,12 @@ def calc(expr: str = typer.Argument(..., help="Expresión a evaluar, entre comil
 )
 def plot(args: str = typer.Argument(..., help="Lo que va dentro de plot(...), entre comillas.")) -> None:
     """Abre una gráfica 2D o 3D en el visor; en 3D se gira con el teclado."""
-    from sextant.evaluator import evaluate
+    from sextant.evaluator import error_text, evaluate
 
     try:
         value = evaluate(f"plot({args})", {})
     except Exception as error:
-        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(f"[red]Error:[/red] {escape(error_text(error))}")
         raise typer.Exit(1)
     from sextant.tui.plot_view import PlotApp
 
