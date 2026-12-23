@@ -21,10 +21,12 @@ import re
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
+from sextant.i18n import tr
+
 if TYPE_CHECKING:
     from sympy import Expr
 
-CATEGORY = "EDOs"
+CATEGORY = tr("EDOs")
 CATEGORY_ORDER = 60
 
 # Métodos de dsolve que dan una solución cerrada y no tardan. Los demás
@@ -47,7 +49,7 @@ def _parse(text: str, var, y):
     from sympy.parsing.sympy_parser import parse_expr
 
     if "__" in text or "import" in text:
-        raise ValueError("Expresión no permitida")
+        raise ValueError(tr("Expresión no permitida"))
     names = {"y": y(var), var.name: var}
     for order in (3, 2, 1):   # de más a menos comillas, para que y'' no se lea como y' + '
         name = f"Dy{order}"
@@ -56,7 +58,7 @@ def _parse(text: str, var, y):
     try:
         return parse_expr(text.replace("^", "**"), local_dict=names)
     except (SyntaxError, TypeError, ValueError) as error:
-        raise ValueError(f"No se entiende «{text}»: {error}") from None
+        raise ValueError(tr("No se entiende «{}»: {}", text, error)) from None
 
 
 def _conditions(text: str, var, y) -> dict:
@@ -67,7 +69,8 @@ def _conditions(text: str, var, y) -> dict:
     for item in filter(None, (part.strip() for part in text.split(","))):
         match = re.fullmatch(r"y('*)\s*\((.+)\)\s*=\s*(.+)", item)
         if not match:
-            raise ValueError(f"Condición no válida: «{item}». Escribe, por ejemplo, y(0)=1 o y'(0)=0")
+            raise ValueError(tr("Condición no válida: «{}». Escribe, por ejemplo, y(0)=1 o "
+                                "y'(0)=0", item))
         order, point, value = len(match[1]), sp.sympify(match[2]), sp.sympify(match[3])
         key = y(point) if order == 0 else y(var).diff(var, order).subs(var, point)
         conditions[key] = value
@@ -85,8 +88,8 @@ def solve_ode(eq: str, ics: str = "") -> "Expr":
     try:
         return sp.dsolve(equation, y(var), ics=_conditions(ics, var, y) or None)
     except NotImplementedError:
-        raise ValueError("SymPy no sabe resolver esta EDO de forma exacta: "
-                         "prueba con un método numérico") from None
+        raise ValueError(tr("SymPy no sabe resolver esta EDO de forma exacta: "
+                            "prueba con un método numérico")) from None
 
 
 # --- Métodos numéricos con tabla de pasos ---
@@ -99,7 +102,8 @@ def _variables(f: "Expr"):
     others = f.free_symbols - {y}
     if len(others) > 1:
         names = ", ".join(sorted(str(s) for s in others))
-        raise ValueError(f"f solo puede depender de y y de una variable más (aparecen {names})")
+        raise ValueError(tr("f solo puede depender de y y de una variable más (aparecen {})",
+                            names))
     return (others.pop() if others else sp.Symbol("x")), y
 
 
@@ -126,10 +130,10 @@ def _exact(f: "Expr", x, y, x0: float, y0: float):
 def _steps(x0: float, h: float, xf: float) -> int:
     """Número de pasos de x0 a xf con paso h (tiene que salir entero)."""
     if h <= 0 or xf <= x0:
-        raise ValueError("Hace falta h > 0 y xf > x0")
+        raise ValueError(tr("Hace falta h > 0 y xf > x0"))
     n = round((xf - x0) / h)
     if n < 1 or not math.isclose(x0 + n * h, xf, rel_tol=1e-9, abs_tol=1e-12):
-        raise ValueError(f"El paso h = {h} no divide [{x0}, {xf}] en partes iguales")
+        raise ValueError(tr("El paso h = {} no divide [{}, {}] en partes iguales", h, x0, xf))
     return n
 
 
@@ -178,7 +182,7 @@ def _march(name: str, k_names: list[str], step, f, x0, y0, h, xf) -> SimpleNames
              None if errors is None else errors[i]) for i in range(n + 1)]
     return SimpleNamespace(
         method=name, f=f, x=x, x0=x0, y0=y0, h=h, n=n, k_names=k_names, rows=rows,
-        exact=exact, error_against="exacta" if exact_values else "solve_ivp" if ivp_values else None,
+        exact=exact, error_against=tr("exacta") if exact_values else "solve_ivp" if ivp_values else None,
     )
 
 
@@ -195,7 +199,7 @@ def _implicit_euler_step(f, x, y, h, i):
     solution, _, ier, message = fsolve(lambda Y: Y[0] - y - h * f(x + h, Y[0]), [guess],
                                           full_output=True)
     if ier != 1:
-        raise ValueError(f"Euler implícito no converge en el paso {i + 1}: {message}")
+        raise ValueError(tr("Euler implícito no converge en el paso {}: {}", i + 1, message))
     return float(solution[0]), ()
 
 
@@ -221,12 +225,12 @@ def _rk4_step(f, x, y, h, i):
 
 def explicit_euler(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespace:
     """Euler explícito: yₙ₊₁ = yₙ + h·f(xₙ, yₙ), con su tabla de pasos"""
-    return _march("Euler explícito", ["k₁"], _explicit_euler_step, f, x0, y0, h, xf)
+    return _march(tr("Euler explícito"), ["k₁"], _explicit_euler_step, f, x0, y0, h, xf)
 
 
 def implicit_euler(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespace:
     """Euler implícito: yₙ₊₁ = yₙ + h·f(xₙ₊₁, yₙ₊₁), resuelto en cada paso"""
-    return _march("Euler implícito", [], _implicit_euler_step, f, x0, y0, h, xf)
+    return _march(tr("Euler implícito"), [], _implicit_euler_step, f, x0, y0, h, xf)
 
 
 def heun(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespace:
@@ -236,7 +240,7 @@ def heun(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespac
 
 def midpoint(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespace:
     """Punto medio (RK2): pendiente en la mitad del paso"""
-    return _march("Punto medio", ["k₁", "k₂"], _midpoint_step, f, x0, y0, h, xf)
+    return _march(tr("Punto medio"), ["k₁", "k₂"], _midpoint_step, f, x0, y0, h, xf)
 
 
 def rk4(f: "Expr", x0: float, y0: float, h: float, xf: float) -> SimpleNamespace:
@@ -270,24 +274,24 @@ def _parse_system(eqs: str):
     from sympy.parsing.sympy_parser import parse_expr
 
     if "__" in eqs or "import" in eqs:
-        raise ValueError("Expresión no permitida")
+        raise ValueError(tr("Expresión no permitida"))
     parts = _split(eqs)
     if not parts:
-        raise ValueError("Escribe las ecuaciones: \"y' = z, z' = -4*y\" o \"y'' + 4*y = 0\"")
+        raise ValueError(tr("Escribe las ecuaciones: \"y' = z, z' = -4*y\" o \"y'' + 4*y = 0\""))
     matches = [re.fullmatch(r"([A-Za-z]\w*)'\s*=\s*(.+)", part) for part in parts]
 
     if len(parts) == 1 and not matches[0]:
         return _higher_order(parts[0])
     if not all(matches):
-        raise ValueError("En un sistema, cada ecuación es de primer orden y empieza "
-                         "por la derivada: y' = z, z' = -4*y")
+        raise ValueError(tr("En un sistema, cada ecuación es de primer orden y empieza "
+                            "por la derivada: y' = z, z' = -4*y"))
 
     names = [m[1] for m in matches]
     if len(set(names)) < len(names):
-        raise ValueError("Hay una incógnita repetida a la izquierda")
+        raise ValueError(tr("Hay una incógnita repetida a la izquierda"))
     x = _independent(eqs, tuple(names))
     if x.name in names:
-        raise ValueError(f"{x} es la variable independiente: no puede ser una incógnita")
+        raise ValueError(tr("{} es la variable independiente: no puede ser una incógnita", x))
     unknowns = [sp.Symbol(name) for name in names]
     local = {name: u for name, u in zip(names, unknowns)} | {x.name: x}
     functions = []
@@ -295,11 +299,11 @@ def _parse_system(eqs: str):
         try:
             f = parse_expr(m[2].replace("^", "**"), local_dict=local)
         except (SyntaxError, TypeError, ValueError) as error:
-            raise ValueError(f"No se entiende «{m[2]}»: {error}") from None
+            raise ValueError(tr("No se entiende «{}»: {}", m[2], error)) from None
         extra = f.free_symbols - set(unknowns) - {x}
         if extra:
-            raise ValueError(f"En «{m[0]}» aparece {', '.join(sorted(map(str, extra)))}, "
-                             f"que no es ninguna incógnita ({', '.join(names)}) ni {x}")
+            raise ValueError(tr("En «{}» aparece {}, que no es ninguna incógnita ({}) ni {}",
+                                m[0], ', '.join(sorted(map(str, extra))), ', '.join(names), x))
         functions.append(f)
     return x, names, unknowns, functions, ""
 
@@ -314,18 +318,18 @@ def _higher_order(text: str):
     expr = _parse(left, x, y) - (_parse(right, x, y) if equals else 0)
     order = max((d.derivative_count for d in expr.atoms(sp.Derivative)), default=0)
     if order == 0:
-        raise ValueError("No hay derivadas: escribe la EDO con y', y''…")
+        raise ValueError(tr("No hay derivadas: escribe la EDO con y', y''…"))
     highest = y(x).diff(x, order)
     solutions = sp.solve(expr, highest)
     if len(solutions) != 1:
-        raise ValueError(f"No se puede despejar y{chr(39) * order} de forma única")
+        raise ValueError(tr("No se puede despejar y{} de forma única", chr(39) * order))
 
     names = [f"y{i + 1}" for i in range(order)]
     unknowns = [sp.Symbol(name) for name in names]
     changes = [(y(x).diff(x, k), unknowns[k]) for k in range(order - 1, 0, -1)]
     last = solutions[0].subs(changes + [(y(x), unknowns[0])])
     if last.has(y):
-        raise ValueError("No se puede pasar a sistema: revisa la EDO")
+        raise ValueError(tr("No se puede pasar a sistema: revisa la EDO"))
     change = ", ".join(f"{name} = y{chr(39) * k}" for k, name in enumerate(names))
     return x, names, unknowns, unknowns[1:] + [last], f"{text}  →  {change}"
 
@@ -374,8 +378,8 @@ def _march_system(name: str, k_names: list[str], step, eqs, x0, y0, h, xf) -> Si
     x, names, unknowns, functions, change = _parse_system(eqs)
     y0 = [float(v) for v in (y0 if isinstance(y0, (list, tuple)) else [y0])]
     if len(y0) != len(names):
-        raise ValueError(f"Hay {len(names)} incógnitas ({', '.join(names)}) "
-                         f"y {len(y0)} valores iniciales")
+        raise ValueError(tr("Hay {} incógnitas ({}) y {} valores iniciales",
+                            len(names), ', '.join(names), len(y0)))
     n = _steps(float(x0), float(h), float(xf))
     x0, h = float(x0), float(h)
     lam = sp.lambdify((x, *unknowns), functions, modules=["scipy", "numpy"])
@@ -408,7 +412,7 @@ def _march_system(name: str, k_names: list[str], step, eqs, x0, y0, h, xf) -> Si
     return SimpleNamespace(
         method=name, system=True, names=names, functions=functions, change=change,
         x=x, x0=x0, y0=y0, h=h, n=n, k_names=k_names, rows=rows, exact=exact,
-        error_against="exacta" if exact_values else "solve_ivp" if ivp_values else None,
+        error_against=tr("exacta") if exact_values else "solve_ivp" if ivp_values else None,
     )
 
 
@@ -426,7 +430,7 @@ def _implicit_euler_system_step(f, x, Y, h, i):
         lambda Z: [z - y - h * fz for z, y, fz in zip(Z, Y, f(x + h, Z))], guess,
         full_output=True)
     if ier != 1:
-        raise ValueError(f"Euler implícito no converge en el paso {i + 1}: {message}")
+        raise ValueError(tr("Euler implícito no converge en el paso {}: {}", i + 1, message))
     return [float(v) for v in solution], ()
 
 
@@ -441,13 +445,13 @@ def _rk4_system_step(f, x, Y, h, i):
 
 def explicit_euler_system(eqs: str, x0: float, y0: list, h: float, xf: float) -> SimpleNamespace:
     """Euler explícito para sistemas: "y' = z, z' = -4*y" o "y'' + 4*y = 0", y0 = [1, 0]"""
-    return _march_system("Euler explícito", ["k₁"], _explicit_euler_system_step,
+    return _march_system(tr("Euler explícito"), ["k₁"], _explicit_euler_system_step,
                          eqs, x0, y0, h, xf)
 
 
 def implicit_euler_system(eqs: str, x0: float, y0: list, h: float, xf: float) -> SimpleNamespace:
     """Euler implícito para sistemas, resuelto en cada paso con fsolve"""
-    return _march_system("Euler implícito", [], _implicit_euler_system_step,
+    return _march_system(tr("Euler implícito"), [], _implicit_euler_system_step,
                          eqs, x0, y0, h, xf)
 
 

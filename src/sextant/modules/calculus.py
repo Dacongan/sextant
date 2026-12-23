@@ -14,10 +14,12 @@ import math
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
+from sextant.i18n import tr
+
 if TYPE_CHECKING:
     from sympy import Expr, Symbol
 
-CATEGORY = "Cálculo"
+CATEGORY = tr("Cálculo")
 CATEGORY_ORDER = 50
 
 
@@ -53,7 +55,8 @@ def _numeric(f: "Expr", var: "Symbol"):
     extra = f.free_symbols - {var}
     if extra:
         names = ", ".join(sorted(str(s) for s in extra))
-        raise ValueError(f"Da un valor numérico a {names}: solo puede quedar la variable {var}")
+        raise ValueError(tr("Da un valor numérico a {}: solo puede quedar la variable {}",
+                            names, var))
     function = sp.lambdify(var, f, modules=["scipy", "numpy"])
     return lambda t: float(function(t))
 
@@ -77,8 +80,8 @@ def antiderivative(f: "Expr", var: "Symbol | None" = None) -> "Expr":
     f = _expression(f)
     result = sp.integrate(f, _variable(f, var))
     if result.has(sp.Integral):
-        raise ValueError("SymPy no encuentra una primitiva elemental; "
-                         "para un valor numérico usa la integral definida")
+        raise ValueError(tr("SymPy no encuentra una primitiva elemental; "
+                            "para un valor numérico usa la integral definida"))
     return result
 
 
@@ -100,9 +103,9 @@ def definite(f: "Expr", a: float, b: float, var: "Symbol | None" = None) -> Simp
 
     value, error, unsure = _quad(_numeric(f, var), float(a), float(b))
     result.value, result.quad_error = value, error
-    result.warning = "SymPy no encuentra primitiva: resultado numérico con quad"
+    result.warning = tr("SymPy no encuentra primitiva: resultado numérico con quad")
     if unsure:
-        result.warning += " (quad avisa de que puede no converger)"
+        result.warning += tr(" (quad avisa de que puede no converger)")
     return result
 
 
@@ -111,7 +114,7 @@ def derivative(f: "Expr", var: "Symbol | None" = None, n: int = 1) -> "Expr":
     import sympy as sp
 
     if n != int(n) or n < 1:
-        raise ValueError("El orden de la derivada tiene que ser un entero ≥ 1")
+        raise ValueError(tr("El orden de la derivada tiene que ser un entero ≥ 1"))
     f = _expression(f)
     return sp.diff(f, _variable(f, var), int(n))
 
@@ -121,7 +124,7 @@ def limit_at(f: "Expr", point: float, var: "Symbol | None" = None, side: str = "
     import sympy as sp
 
     if side not in ("+", "-", "+-"):
-        raise ValueError('El lado tiene que ser "+", "-" o "+-" (los dos)')
+        raise ValueError(tr('El lado tiene que ser "+", "-" o "+-" (los dos)'))
     f = _expression(f)
     var = _variable(f, var)
     target = _bound(point)
@@ -134,8 +137,8 @@ def limit_at(f: "Expr", point: float, var: "Symbol | None" = None, side: str = "
     if result is sp.zoo:  # los laterales no coinciden (1/x en 0 da ±∞)
         left, right = sp.limit(f, var, target, "-"), sp.limit(f, var, target, "+")
         left, right = (str(v).replace("oo", "∞") for v in (left, right))
-        raise ValueError(f"Los límites laterales no coinciden: {left} por la izquierda y "
-                         f'{right} por la derecha. Usa side="-" o side="+"')
+        raise ValueError(tr("Los límites laterales no coinciden: {} por la izquierda y {} por "
+                            'la derecha. Usa side="-" o side="+"', left, right))
     return result
 
 
@@ -145,27 +148,27 @@ def _samples(f, a, b, n, h) -> tuple[list[float], list[float], float, object]:
     """Puntos xᵢ, valores f(xᵢ), paso h y la función (None si se dan valores)."""
     if isinstance(f, (list, tuple)):
         if b is not None or n is not None:
-            raise ValueError("Con una lista de valores da solo su paso h (y a, la primera x)")
+            raise ValueError(tr("Con una lista de valores da solo su paso h (y a, la primera x)"))
         if h is None:
-            raise ValueError("Con una lista de valores hace falta su paso h")
+            raise ValueError(tr("Con una lista de valores hace falta su paso h"))
         if len(f) < 2:
-            raise ValueError("Hacen falta al menos dos valores")
+            raise ValueError(tr("Hacen falta al menos dos valores"))
         a, h = float(a), float(h)
         return [a + i * h for i in range(len(f))], [float(y) for y in f], h, None
 
     if b is None:
-        raise ValueError("Falta el extremo b")
+        raise ValueError(tr("Falta el extremo b"))
     a, b = float(a), float(b)
     if not (math.isfinite(a) and math.isfinite(b)) or a == b:
-        raise ValueError("Los extremos tienen que ser finitos y distintos")
+        raise ValueError(tr("Los extremos tienen que ser finitos y distintos"))
     if (n is None) == (h is None):
-        raise ValueError("Da el número de intervalos n o el paso h (uno de los dos)")
+        raise ValueError(tr("Da el número de intervalos n o el paso h (uno de los dos)"))
     if n is None:
         n = round((b - a) / h)
         if n < 1 or not math.isclose(a + n * h, b, rel_tol=1e-9, abs_tol=1e-12):
-            raise ValueError(f"El paso h = {h} no divide [{a}, {b}] en partes iguales")
+            raise ValueError(tr("El paso h = {} no divide [{}, {}] en partes iguales", h, a, b))
     if n != int(n) or n < 1:
-        raise ValueError("El número de intervalos n tiene que ser un entero ≥ 1")
+        raise ValueError(tr("El número de intervalos n tiene que ser un entero ≥ 1"))
     n = int(n)
     h = (b - a) / n
     expression = _expression(f)
@@ -176,7 +179,7 @@ def _samples(f, a, b, n, h) -> tuple[list[float], list[float], float, object]:
 
 def _intervals_text(f, n: int) -> str:
     """«n = 5» o, con una lista, «6 valores = 5 intervalos»."""
-    return f"{len(f)} valores = {n} intervalos" if isinstance(f, (list, tuple)) else f"n = {n}"
+    return tr("{} valores = {} intervalos", len(f), n) if isinstance(f, (list, tuple)) else f"n = {n}"
 
 
 def _rule(name: str, factor: str, fraction: float, weights, f, a, b, n, h) -> SimpleNamespace:
@@ -202,20 +205,21 @@ def _trapezoid_weights(n: int, intervals: str) -> list[int]:
 
 def _simpson_weights(n: int, intervals: str) -> list[int]:
     if n % 2:
-        raise ValueError(f"Simpson 1/3 necesita un número par de intervalos ({intervals})")
+        raise ValueError(tr("Simpson 1/3 necesita un número par de intervalos ({})", intervals))
     return [1] + [4 if i % 2 else 2 for i in range(1, n)] + [1]
 
 
 def _simpson38_weights(n: int, intervals: str) -> list[int]:
     if n % 3:
-        raise ValueError(f"Simpson 3/8 necesita un número de intervalos múltiplo de 3 ({intervals})")
+        raise ValueError(tr("Simpson 3/8 necesita un número de intervalos múltiplo de 3 ({})",
+                            intervals))
     return [1] + [2 if i % 3 == 0 else 3 for i in range(1, n)] + [1]
 
 
 def trapezoid(f: "Expr | list[float]", a: float = 0, b: float | None = None,
               n: int | None = None, h: float | None = None) -> SimpleNamespace:
     """Trapecios con su tabla: f con a, b y n (o h), o una lista de valores con su paso h"""
-    return _rule("Trapecios", "h/2", 1 / 2, _trapezoid_weights, f, a, b, n, h)
+    return _rule(tr("Trapecios"), "h/2", 1 / 2, _trapezoid_weights, f, a, b, n, h)
 
 
 def simpson(f: "Expr | list[float]", a: float = 0, b: float | None = None,

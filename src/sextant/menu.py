@@ -14,12 +14,13 @@ import sys
 import unicodedata
 
 from sextant.evaluator import SHORTCUTS, evaluate
+from sextant.i18n import tr
 from sextant.sheet import replace_units, split_comment
 
 # Atajos de evaluator.py y units.py, que no son módulos del menú: su categoría.
-EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
-                    "diagrama": "Gráficas",
-                    "convert": "Unidades", "converttemp": "Unidades"}
+EXTRA_CATEGORIES = {"conj": tr("Complejos"), "re": tr("Complejos"), "im": tr("Complejos"),
+                    "diagrama": tr("Gráficas"),
+                    "convert": tr("Unidades"), "converttemp": tr("Unidades")}
 
 # Atajos que no salen en el menú: el formulario de Termo ya escribe agua(...) y
 # sat(...) como estado(...), las unidades van entre corchetes y barrido(...) necesita
@@ -27,25 +28,25 @@ EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
 # Ejemplos para las casillas de los formularios: por parámetro o por (función, parámetro).
 # Es opcional: sin ejemplo, la casilla dice el tipo de dato.
 EXAMPLES = {
-    "where": "rho<3000 and Sy>400", "index": "E^0.5/rho", "file": "g.pdf, g.svg o g.png",
-    ("buscar_material", "name"): "7075, titanio…", ("ranking", "name"): "7075",
+    "where": "rho<3000 and Sy>400", "index": "E^0.5/rho", "file": tr("g.pdf, g.svg o g.png"),
+    ("buscar_material", "name"): tr("7075, titanio…"), ("ranking", "name"): "7075",
     ("material", "name"): "7075-T651, AS4/3501-6…", ("material", "form"): "plate, sheet, bar…",
-    ("material", "t"): "espesor: 10 [mm]", ("material", "basis"): "A, B, S o media",
-    ("material", "direction"): "L, LT o ST; 1 o 2 en compuestos",
-    ("material", "temp"): "del ensayo: 82 [C]", ("material", "wet"): "True: probeta con humedad",
-    ("ranking", "top"): "cuántos", ("ashby", "diagram"): "E-rho, Su-rho, KIC-E…",
-    "item": "'7075-T651' o m1", ("elemento", "name"): "Fe, hierro o 26",
-    "bibtex": "True para BibTeX", "f": "x^2*sin(x)", "var": "la variable, si no es x",
-    "point": "0, oo…", "df": "grados de libertad", "p": "probabilidad, de 0 a 1",
-    "conf": "nivel de confianza", "alpha": "nivel de significación", "mu": "media",
-    "sigma": "desviación típica", "h": "paso", "xf": "x final", "x0": "x inicial",
+    ("material", "t"): tr("espesor: 10 [mm]"), ("material", "basis"): tr("A, B, S o media"),
+    ("material", "direction"): tr("L, LT o ST; 1 o 2 en compuestos"),
+    ("material", "temp"): tr("del ensayo: 82 [C]"), ("material", "wet"): tr("True: probeta con humedad"),
+    ("ranking", "top"): tr("cuántos"), ("ashby", "diagram"): "E-rho, Su-rho, KIC-E…",
+    "item": tr("'7075-T651' o m1"), ("elemento", "name"): tr("Fe, hierro o 26"),
+    "bibtex": tr("True para BibTeX"), "f": "x^2*sin(x)", "var": tr("la variable, si no es x"),
+    "point": "0, oo…", "df": tr("grados de libertad"), "p": tr("probabilidad, de 0 a 1"),
+    "conf": tr("nivel de confianza"), "alpha": tr("nivel de significación"), "mu": tr("media"),
+    "sigma": tr("desviación típica"), "h": tr("paso"), "xf": tr("x final"), "x0": tr("x inicial"),
     ("trapecios", "f"): "x^2, o [1, 4, 9]", ("simpson", "f"): "x^2, o [1, 4, 9]",
     ("simpson38", "f"): "x^2, o [1, 4, 9, 16]", ("edo", "eq"): "y'' + 4*y = 0",
     ("edo", "ics"): "y(0)=1, y'(0)=0", "eqs": "y'' + 4*y = 0", "data": "[1.2, 1.4, 1.3]",
     "A": "[2 1; 1 3]", "b": "[1; 2]", ("integral", "b"): "10, oo…",
-    ("trapecios", "b"): "límite superior", ("simpson", "b"): "límite superior",
-    ("simpson38", "b"): "límite superior", "alt": "two-sided, less o greater",
-    "flow": "caudal: 1 [kg/s]", "inlet": "un estado: a1", "outlet": "un estado: a2",
+    ("trapecios", "b"): tr("límite superior"), ("simpson", "b"): tr("límite superior"),
+    ("simpson38", "b"): tr("límite superior"), "alt": tr("two-sided, less o greater"),
+    "flow": tr("caudal: 1 [kg/s]"), "inlet": tr("un estado: a1"), "outlet": tr("un estado: a2"),
     "unit_from": "bar", "unit_to": "psi",
 }
 HIDDEN = {"agua", "sat", "unidad", "barrido"}
@@ -92,7 +93,7 @@ def catalog() -> dict[str, list[tuple[str, object]]]:
 def label(func) -> str:
     """Primera línea del docstring: la etiqueta de la función en el menú."""
     doc = (func.__doc__ or "").strip().splitlines()
-    return doc[0] if doc else ""
+    return tr(doc[0]) if doc else ""
 
 
 def example(name: str, param: str) -> str:
@@ -140,7 +141,7 @@ def call_text(name: str, func, texts: list[str]) -> str:
         text = text.strip()
         if not text:
             if param.default is inspect.Parameter.empty and param.kind is not param.VAR_POSITIONAL:
-                raise ValueError(f"Falta el valor de {param.name}")
+                raise ValueError(tr("Falta el valor de {}", param.name))
             by_name = True
             continue
         if param.annotation is str:

@@ -3,10 +3,11 @@
 from types import SimpleNamespace
 
 from sextant.format import EMPTY, columns, number, quantity_text
+from sextant.i18n import tr
 from sextant.modules.elements import SOURCES
 
-BLOCK_F = "bloque f (sin grupo)"
-NO_MASS = "[{}] (radiactivo, sin masa estándar)"
+BLOCK_F = tr("bloque f (sin grupo)")
+NO_MASS = tr("[{}] (radiactivo, sin masa estándar)")
 
 
 def mass_text(e: SimpleNamespace) -> str:
@@ -25,17 +26,17 @@ def element_rows(e: SimpleNamespace) -> list[tuple[str, str]]:
         return EMPTY if q is None else quantity_text(q)
 
     energy = text(e.IE) + (f"  ({e.IE_kind})" if e.IE_kind not in ("", "medido") else "")
-    group = BLOCK_F if e.group is None else f"{e.group}, bloque {e.block}"
+    group = BLOCK_F if e.group is None else tr("{}, bloque {}", e.group, e.block)
     return [
-        ("Número atómico", str(e.Z)), ("Masa atómica", mass_text(e)),
-        ("Grupo", group), ("Periodo", str(e.period)), ("Tipo", e.category),
-        ("Estado a 25 °C", e.state), ("Configuración", e.config),
-        ("Estados de oxidación", e.oxidation or EMPTY),
-        ("Electronegatividad", EMPTY if e.EN is None else f"{number(e.EN)} (Pauling)"),
-        ("Radio de Van der Waals", text(e.radius)), ("Energía de ionización", energy),
-        ("Afinidad electrónica", text(e.EA)), ("Punto de fusión", _temperature(e.Tm)),
-        ("Punto de ebullición", _temperature(e.Tb)), ("Densidad", text(e.rho)),
-        ("Descubrimiento", e.year or EMPTY),
+        (tr("Número atómico"), str(e.Z)), (tr("Masa atómica"), mass_text(e)),
+        (tr("Grupo"), group), (tr("Periodo"), str(e.period)), (tr("Tipo"), e.category),
+        (tr("Estado a 25 °C"), e.state), (tr("Configuración"), e.config),
+        (tr("Estados de oxidación"), e.oxidation or EMPTY),
+        (tr("Electronegatividad"), EMPTY if e.EN is None else f"{number(e.EN)} (Pauling)"),
+        (tr("Radio de Van der Waals"), text(e.radius)), (tr("Energía de ionización"), energy),
+        (tr("Afinidad electrónica"), text(e.EA)), (tr("Punto de fusión"), _temperature(e.Tm)),
+        (tr("Punto de ebullición"), _temperature(e.Tb)), (tr("Densidad"), text(e.rho)),
+        (tr("Descubrimiento"), e.year or EMPTY),
     ]
 
 
@@ -46,4 +47,4 @@ def format_result(value) -> str | None:
     return "\n".join([
         f"{value.symbol} · {value.name} · Z = {value.Z} · {mass_text(value)}",
         columns([list(row) for row in element_rows(value)]),
-        *[f"Fuente ({what.lower()}): {source}" for what, source in SOURCES]])
+        *[tr("Fuente ({}): {}", what.lower(), source) for what, source in SOURCES]])

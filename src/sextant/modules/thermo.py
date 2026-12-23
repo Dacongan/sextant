@@ -12,17 +12,18 @@ import re
 from functools import cache
 from types import SimpleNamespace
 
+from sextant.i18n import language, tr
 from sextant.modules.units import Q_, quantity, registry
 
 # Pestaña Termo: vista propia en tui/thermo_tab.py.
-TAB_NAME = "Termo"
+TAB_NAME = tr("Termo")
 TAB_ORDER = 30
-CATEGORY = "Termodinámica"
+CATEGORY = tr("Termodinámica")
 CATEGORY_ORDER = 10
 
 DIAGRAMS = ("T-s", "p-h", "P-v", "h-s")
 REFERENCES = ("ASHRAE", "IIR", "NBP")
-MIXTURE_WARNING = "aproximado (reglas de mezcla)"
+MIXTURE_WARNING = tr("aproximado (reglas de mezcla)")
 
 # Nombres en español, que se aceptan al escribir y se enseñan en el catálogo.
 # Los números R (R717, R744, R290...) ya los conoce CoolProp.
@@ -101,15 +102,15 @@ INPUTS = {
 }
 
 PHASES = {
-    "liquid": "líquido comprimido",
-    "gas": "vapor sobrecalentado",
-    "twophase": "mezcla saturada",
-    "supercritical": "fluido supercrítico",
+    "liquid": tr("líquido comprimido"),
+    "gas": tr("vapor sobrecalentado"),
+    "twophase": tr("mezcla saturada"),
+    "supercritical": tr("fluido supercrítico"),
     # Como en Çengel: T > Tc con P < Pc es vapor sobrecalentado, y P > Pc con
     # T < Tc es líquido comprimido. Solo es supercrítico si T y P superan las críticas.
-    "supercritical_gas": "vapor sobrecalentado",
-    "supercritical_liquid": "líquido comprimido",
-    "critical_point": "punto crítico",
+    "supercritical_gas": tr("vapor sobrecalentado"),
+    "supercritical_liquid": tr("líquido comprimido"),
+    "critical_point": tr("punto crítico"),
 }
 
 
@@ -162,8 +163,8 @@ def resolve(fluid: str) -> str:
     if key in _lookup():
         return _lookup()[key]
     if key in BROKEN_MIXTURES:
-        raise ValueError(f"CoolProp no puede calcular la mezcla {fluid}")
-    raise ValueError(f"Fluido desconocido: {fluid}")
+        raise ValueError(tr("CoolProp no puede calcular la mezcla {}", fluid))
+    raise ValueError(tr("Fluido desconocido: {}", fluid))
 
 
 def _elements(fluid: str) -> set[str]:
@@ -184,28 +185,30 @@ def fluids() -> dict[str, list[str]]:
     olefins = [f for f in synthetic if re.match(r"R1\d{3}(?!\d)", f)]  # R1234yf, R1233zd(E)...
     chlorine = [f for f in synthetic if f not in olefins and "Cl" in _elements(f)]
     groups = {
-        "Agua": [f for f in pure if f in ("Water", "HeavyWater")],
-        "Aire y gases": [f for f in pure if f in GASES],
-        "Refrigerantes naturales": [f for f in pure if f in NATURAL_REFRIGERANTS],
-        "Refrigerantes HFO y HCFO (R1xxx)": olefins,
-        "Refrigerantes sin cloro (HFC y PFC)":
+        tr("Agua"): [f for f in pure if f in ("Water", "HeavyWater")],
+        tr("Aire y gases"): [f for f in pure if f in GASES],
+        tr("Refrigerantes naturales"): [f for f in pure if f in NATURAL_REFRIGERANTS],
+        tr("Refrigerantes HFO y HCFO (R1xxx)"): olefins,
+        tr("Refrigerantes sin cloro (HFC y PFC)"):
             [f for f in synthetic if f not in olefins and f not in chlorine],
-        "Refrigerantes con cloro (CFC y HCFC)": chlorine,
-        "Mezclas (modelo propio)": pseudo,
-        "Mezclas aproximadas (reglas de mezcla)": _mixtures(),
+        tr("Refrigerantes con cloro (CFC y HCFC)"): chlorine,
+        tr("Mezclas (modelo propio)"): pseudo,
+        tr("Mezclas aproximadas (reglas de mezcla)"): _mixtures(),
     }
     rest = [f for f in pure if f not in refrigerants
-            and f not in groups["Agua"] and f not in groups["Aire y gases"]]
-    groups["Hidrocarburos"] = [f for f in rest if _elements(f) == {"C", "H"}]
-    groups["Siloxanos"] = [f for f in rest if "Si" in _elements(f)]
-    groups["Otros fluidos"] = [f for f in rest if f not in groups["Hidrocarburos"]
-                               and f not in groups["Siloxanos"]
+            and f not in groups[tr("Agua")] and f not in groups[tr("Aire y gases")]]
+    groups[tr("Hidrocarburos")] = [f for f in rest if _elements(f) == {"C", "H"}]
+    groups[tr("Siloxanos")] = [f for f in rest if "Si" in _elements(f)]
+    groups[tr("Otros fluidos")] = [f for f in rest if f not in groups[tr("Hidrocarburos")]
+                               and f not in groups[tr("Siloxanos")]
                                and f not in NATURAL_REFRIGERANTS]
     return groups
 
 
 def fluid_label(fluid: str) -> str:
     """Nombre para el catálogo: "agua · Water", o el de CoolProp si no hay traducción"""
+    if language() == "en":
+        return fluid   # los nombres de CoolProp ya están en inglés
     spanish = SPANISH_NAMES.get(fluid)
     return f"{spanish} · {fluid}" if spanish else fluid
 
@@ -213,40 +216,40 @@ def fluid_label(fluid: str) -> str:
 def _apply_reference(name: str, ref: str) -> str:
     """Fija en CoolProp el estado de referencia y devuelve cuál se usa."""
     if ref not in REFERENCES:
-        raise ValueError(f"Referencia desconocida: {ref}. Usa ASHRAE, IIR o NBP")
+        raise ValueError(tr("Referencia desconocida: {}. Usa ASHRAE, IIR o NBP", ref))
     if name.endswith(".mix"):
-        return "CoolProp por defecto"
+        return tr("CoolProp por defecto")
     CP = _cp()
     if name == "Water":
         CP.set_reference_state(name, "DEF")
         return "IAPWS"
     if not (name.startswith("R") or name in NATURAL_REFRIGERANTS):
         CP.set_reference_state(name, "DEF")
-        return "CoolProp por defecto"
+        return tr("CoolProp por defecto")
     try:
         CP.set_reference_state(name, ref)
         return ref
     except ValueError:
         CP.set_reference_state(name, "DEF")
-        return f"CoolProp por defecto ({ref} no aplicable)"
+        return tr("CoolProp por defecto ({} no aplicable)", ref)
 
 
-FROZEN = "Ahí el fluido está congelado: CoolProp solo calcula líquido y gas"
-POSITIVE = {"P": "La presión debe ser mayor que cero (es la absoluta)",
-            "T": "La temperatura está por debajo del cero absoluto",
-            "v": "El volumen específico debe ser mayor que cero",
-            "rho": "La densidad debe ser mayor que cero"}
+FROZEN = tr("Ahí el fluido está congelado: CoolProp solo calcula líquido y gas")
+POSITIVE = {"P": tr("La presión debe ser mayor que cero (es la absoluta)"),
+            "T": tr("La temperatura está por debajo del cero absoluto"),
+            "v": tr("El volumen específico debe ser mayor que cero"),
+            "rho": tr("La densidad debe ser mayor que cero")}
 
 
 def _to_coolprop(name: str, value) -> tuple[str, float]:
     """Una propiedad del usuario → (clave de CoolProp, valor en SI)."""
     if name not in INPUTS:
-        raise ValueError(f"Propiedad desconocida: {name}. Usa T, P, h, s, u, v, rho o x")
+        raise ValueError(tr("Propiedad desconocida: {}. Usa T, P, h, s, u, v, rho o x", name))
     key, si_unit, default_unit = INPUTS[name]
     if name == "x":
         x = float(value)
         if not 0 <= x <= 1:
-            raise ValueError("El título x va de 0 a 1")
+            raise ValueError(tr("El título x va de 0 a 1"))
         return key, x
     si = quantity(value, default_unit).to(si_unit).magnitude
     if name in POSITIVE and si <= 0:
@@ -265,11 +268,11 @@ def _optional(CP, output: str, key1: str, value1: float, key2: str, value2: floa
 def state(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
     """Estado de un fluido a partir de dos propiedades: T, P, h, s, u, v, rho o x"""
     if len(props) != 2:
-        raise ValueError("Da exactamente dos propiedades, por ejemplo P=10 y T=300")
+        raise ValueError(tr("Da exactamente dos propiedades, por ejemplo P=10 y T=300"))
     name = resolve(fluid)
     (k1, v1), (k2, v2) = (_to_coolprop(n, v) for n, v in props.items())
     if k1 == k2:
-        raise ValueError("Las dos propiedades deben ser distintas (v y rho son la misma)")
+        raise ValueError(tr("Las dos propiedades deben ser distintas (v y rho son la misma)"))
     CP = _cp()
     reference = _apply_reference(name, ref)
 
@@ -281,20 +284,20 @@ def state(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
     except ValueError as error:
         if "below Tmelt" in str(error):
             raise ValueError(FROZEN) from None
-        raise ValueError(f"CoolProp no puede calcular ese estado ({error})") from None
+        raise ValueError(tr("CoolProp no puede calcular ese estado ({})", error)) from None
 
     two_phase = 0 <= x <= 1
     if x == 0:
-        phase = "líquido saturado"
+        phase = tr("líquido saturado")
     elif x == 1:
-        phase = "vapor saturado"
+        phase = tr("vapor saturado")
     elif two_phase:
         phase = PHASES["twophase"]
     else:
         try:
             phase = PHASES.get(CP.PhaseSI(k1, v1, k2, v2, name), "desconocida")
         except ValueError:
-            phase = "desconocida"
+            phase = tr("desconocida")
 
     def extra(output):
         """cp, cv, c y las de transporte no están definidas dentro de la campana."""
@@ -333,13 +336,13 @@ def state(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
 def saturation(fluid: str, ref: str = "ASHRAE", **prop) -> SimpleNamespace:
     """Saturación a una T o una P: líquido (f), vapor (g), diferencias fg y σ"""
     if len(prop) != 1 or next(iter(prop)) not in ("T", "P"):
-        raise ValueError("Da solo la temperatura o la presión, por ejemplo P=10")
+        raise ValueError(tr("Da solo la temperatura o la presión, por ejemplo P=10"))
     (key, value), = prop.items()
     try:
         liquid = state(fluid, ref, x=0, **{key: value})
         vapor = state(fluid, ref, x=1, **{key: value})
     except ValueError as error:
-        raise ValueError(f"Sin saturación ahí: ¿por encima del punto crítico? ({error})") from None
+        raise ValueError(tr("Sin saturación ahí: ¿por encima del punto crítico? ({})", error)) from None
 
     name = resolve(fluid)
     glide = vapor.T.to("K") - liquid.T.to("K")
@@ -373,7 +376,7 @@ PLOT_UNITS = {
 
 def _check_diagram(diagram: str) -> None:
     if diagram not in DIAGRAMS:
-        raise ValueError(f"Diagrama desconocido: {diagram}. Usa {', '.join(DIAGRAMS)}")
+        raise ValueError(tr("Diagrama desconocido: {}. Usa {}", diagram, ', '.join(DIAGRAMS)))
 
 
 def _point(CP, diagram, key1, value1, key2, value2, name):
@@ -516,18 +519,19 @@ def diagram(states=None, diagram: str = "T-s", file: str = "", fluid: str = "",
     points = _states_list(states if states is not None else [])
     if not points:
         if not fluid:
-            raise ValueError("Da al menos un estado o el fluido: diagram([e1, e2], 'T-s') "
-                             "o diagram(fluid='agua')")
+            raise ValueError(tr("Da al menos un estado o el fluido: diagram([e1, e2], 'T-s') "
+                                "o diagram(fluid='agua')"))
         name = resolve(fluid)
         return _diagram_result(diagram, name.removesuffix(".mix"), _apply_reference(name, ref),
                                ref, [], file)
     fluids = {st.fluid for st in points}
     if len(fluids) > 1:
-        raise ValueError(f"Los estados son de fluidos distintos ({', '.join(sorted(fluids))}): "
-                         "un diagrama es de un solo fluido")
+        raise ValueError(tr("Los estados son de fluidos distintos ({}): un diagrama es de un "
+                            "solo fluido", ', '.join(sorted(fluids))))
     references = {st.reference for st in points}
     if len(references) > 1:
-        raise ValueError(f"Los estados usan referencias distintas ({', '.join(sorted(references))})")
+        raise ValueError(tr("Los estados usan referencias distintas ({})",
+                            ', '.join(sorted(references))))
     fluid, reference = points[0].fluid, points[0].reference
     ref = reference if reference in REFERENCES else "ASHRAE"  # el agua y los demás no la usan
     return _diagram_result(diagram, fluid, reference, ref, points, file)
@@ -566,7 +570,7 @@ def _diagram_result(diagram: str, fluid: str, reference: str, ref: str, points: 
         tex_labels=(AXIS_LABELS[x_key][1], AXIS_LABELS[y_key][1]),
         xscale="log" if diagram == "P-v" else "linear",
         yscale="log" if diagram in ("p-h", "P-v") else "linear",
-        title=f"{fluid} · {diagram} · referencia {reference}",
+        title=tr("{} · {} · referencia {}", fluid, diagram, reference),
         texts=[(str(i), x, y) for i, (x, y) in enumerate(xy, start=1)],
     )
     if file:
@@ -580,14 +584,14 @@ def _diagram_result(diagram: str, fluid: str, reference: str, ref: str, points: 
 
 TABLE_KINDS = {
     "satT": "satT", "satP": "satP",
-    "super": "super", "sobrecalentado": "super",
+    "super": "super", "sobrecalentado": "super", "superheated": "super",
     "liquid": "liquid", "liquido": "liquid", "líquido": "liquid",
 }
 TABLE_TITLES = {
-    "satT": "Saturación por temperatura",
-    "satP": "Saturación por presión",
-    "super": "Vapor sobrecalentado",
-    "liquid": "Líquido comprimido",
+    "satT": tr("Saturación por temperatura"),
+    "satP": tr("Saturación por presión"),
+    "super": tr("Vapor sobrecalentado"),
+    "liquid": tr("Líquido comprimido"),
 }
 SATURATION_COLUMNS = ["vf", "vg", "uf", "ufg", "ug", "hf", "hfg", "hg", "sf", "sfg", "sg"]
 SINGLE_PHASE_COLUMNS = ["T", "v", "u", "h", "s"]
@@ -602,12 +606,12 @@ def _range(start, stop, step, unit: str) -> list[float]:
     step = quantity(step, unit)
     step = round((step.to(unit) - registry().Quantity(0, step.units).to(unit)).magnitude, 9)
     if step <= 0:
-        raise ValueError("El paso debe ser positivo")
+        raise ValueError(tr("El paso debe ser positivo"))
     if last < first:
-        raise ValueError("El final del rango debe ser mayor que el inicio")
+        raise ValueError(tr("El final del rango debe ser mayor que el inicio"))
     count = int((last - first) / step + 1e-9) + 1
     if count > MAX_ROWS:
-        raise ValueError(f"Demasiadas filas ({count}); el máximo es {MAX_ROWS}")
+        raise ValueError(tr("Demasiadas filas ({}); el máximo es {}", count, MAX_ROWS))
     return [round(first + i * step, 10) for i in range(count)]
 
 
@@ -641,14 +645,14 @@ def _has_glide(rows: list[SimpleNamespace]) -> bool:
 def table(fluid: str, kind: str, start, stop, step, ref: str = "ASHRAE", P=None) -> SimpleNamespace:
     """Tabla tipo Çengel: saturación por T (satT) o por P (satP), sobrecalentado o líquido comprimido"""
     if kind not in TABLE_KINDS:
-        raise ValueError("Tipo de tabla desconocido. Usa satT, satP, sobrecalentado o liquido")
+        raise ValueError(tr("Tipo de tabla desconocido. Usa satT, satP, sobrecalentado o liquido"))
     kind = TABLE_KINDS[kind]
     name = resolve(fluid)
     skipped = []
 
     if kind in ("satT", "satP"):
         if P is not None:
-            raise ValueError("Las tablas de saturación no llevan P: el rango ya es de T o de P")
+            raise ValueError(tr("Las tablas de saturación no llevan P: el rango ya es de T o de P"))
         key, unit = ("T", "degC") if kind == "satT" else ("P", "bar")
         rows = []
         for value in _range(start, stop, step, unit):
@@ -657,7 +661,7 @@ def table(fluid: str, kind: str, start, stop, step, ref: str = "ASHRAE", P=None)
             except ValueError:
                 skipped.append(value)   # por encima del punto crítico, por ejemplo
         if not rows:
-            raise ValueError("Ningún valor del rango tiene saturación (¿por encima del punto crítico?)")
+            raise ValueError(tr("Ningún valor del rango tiene saturación (¿por encima del punto crítico?)"))
         other = "P" if key == "T" else "T"
         # En las mezclas zeotrópicas, burbuja (f) y rocío (g) tienen distinta T o P.
         firsts = [key, other + "f", other + "g"] if _has_glide(rows) else [key, other]
@@ -668,7 +672,7 @@ def table(fluid: str, kind: str, start, stop, step, ref: str = "ASHRAE", P=None)
         pressure = None
     else:
         if P is None:
-            raise ValueError("Da la presión de la tabla, por ejemplo P=10")
+            raise ValueError(tr("Da la presión de la tabla, por ejemplo P=10"))
         pressure = quantity(P, "bar")
         try:
             sat = saturation(fluid, ref, P=pressure)
@@ -686,7 +690,7 @@ def table(fluid: str, kind: str, start, stop, step, ref: str = "ASHRAE", P=None)
             except ValueError:
                 skipped.append(t)
         if not states:
-            raise ValueError("Ninguna temperatura del rango cae en esa fase a esa presión")
+            raise ValueError(tr("Ninguna temperatura del rango cae en esa fase a esa presión"))
         # La fila de saturación va donde la pone Çengel: arriba en el vapor, abajo en el líquido.
         saturation_row = None
         if limit is not None:

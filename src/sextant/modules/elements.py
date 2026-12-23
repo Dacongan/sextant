@@ -11,9 +11,10 @@ from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 
+from sextant.i18n import tr
 from sextant.modules.units import Q_
 
-CATEGORY = "Química"
+CATEGORY = tr("Química")
 CATEGORY_ORDER = 87
 
 DATA = Path(__file__).parent.parent / "data" / "elements.csv"
@@ -21,11 +22,11 @@ DATA = Path(__file__).parent.parent / "data" / "elements.csv"
 UNITS = {"mass": "g/mol", "radius": "pm", "IE": "eV", "EA": "eV", "Tm": "K", "Tb": "K",
          "rho": "kg/m^3"}
 SOURCES = [
-    ("Masa atómica", "IUPAC/CIAAW, Abridged Standard Atomic Weights. "
+    (tr("Masa atómica"), "IUPAC/CIAAW, Abridged Standard Atomic Weights. "
                      "https://www.ciaaw.org/abridged-atomic-weights.htm"),
-    ("Ionización", "NIST Atomic Spectra Database, Ionization Energies. "
+    (tr("Ionización"), "NIST Atomic Spectra Database, Ionization Energies. "
                    "https://physics.nist.gov/asd"),
-    ("Lo demás", "PubChem (NIH), Periodic Table of Elements. "
+    (tr("Lo demás"), "PubChem (NIH), Periodic Table of Elements. "
                  "https://pubchem.ncbi.nlm.nih.gov/periodic-table/"),
 ]
 
@@ -59,7 +60,7 @@ def element(name: str) -> SimpleNamespace:
     for e in all_elements():
         if wanted in (str(e.Z), e.symbol.lower(), _plain(e.name)):
             return e
-    raise ValueError(f"No hay ningún elemento «{name}». Ejemplos: Fe, hierro, 26")
+    raise ValueError(tr("No hay ningún elemento «{}». Ejemplos: Fe, hierro, 26", name))
 
 
 def _position(e: SimpleNamespace, wide: bool) -> tuple[int, int]:

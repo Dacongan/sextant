@@ -6,9 +6,10 @@ Las primitivas, derivadas y límites son expresiones de SymPy: las muestra forma
 from types import SimpleNamespace
 
 from sextant.format import cell, columns, number
+from sextant.i18n import tr
 
 
-NO_VALUE = "No tiene valor: la integral no converge en ese intervalo"
+NO_VALUE = tr("No tiene valor: la integral no converge en ese intervalo")
 
 
 def _bound(value) -> str:
@@ -19,26 +20,27 @@ def _bound(value) -> str:
 def _definite(r: SimpleNamespace) -> str:
     from sextant.format import format_result
 
-    lines = [f"∫ {r.integrand} d{r.var} de {_bound(r.a)} a {_bound(r.b)}"]
+    lines = [tr("∫ {} d{} de {} a {}", r.integrand, r.var, _bound(r.a), _bound(r.b))]
     if r.exact is not None and r.exact.is_infinite:
-        lines.append(f"{_bound(r.exact)}  (la integral diverge)")
+        lines.append(tr("{}  (la integral diverge)", _bound(r.exact)))
     elif r.exact is not None and str(r.exact) == "nan":
         lines.append(NO_VALUE)
     elif r.exact is not None:
         lines.append(format_result(r.exact))
     else:
-        lines.append(f"≈ {number(r.value)}  (error estimado de quad: {number(r.quad_error)})")
-        lines.append(f"Aviso: {r.warning}")
+        lines.append(tr("≈ {}  (error estimado de quad: {})",
+                        number(r.value), number(r.quad_error)))
+        lines.append(tr("Aviso: {}", r.warning))
     return "\n".join(lines)
 
 
 def _rule(r: SimpleNamespace) -> str:
-    rows = [["i", "xᵢ", "f(xᵢ)", "mult.", "producto"]]
+    rows = [["i", "xᵢ", "f(xᵢ)", "mult.", tr("producto")]]
     rows += [[str(i), number(x), cell(y), str(m), cell(p)] for i, x, y, m, p in r.rows]
     lines = [f"{r.rule} · n = {r.n} · h = {number(r.h)}", columns(rows, right=True),
-             f"Σ = {number(r.sum)}   resultado = {r.factor} · Σ = {number(r.value)}"]
+             tr("Σ = {}   resultado = {} · Σ = {}", number(r.sum), r.factor, number(r.value))]
     if r.reference is None:
-        lines.append("Sin función: no hay valor de referencia")
+        lines.append(tr("Sin función: no hay valor de referencia"))
     else:
         lines.append(f"quad = {number(r.reference)}   error = {number(r.error)}")
     return "\n".join(lines)

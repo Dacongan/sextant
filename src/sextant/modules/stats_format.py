@@ -7,22 +7,23 @@ Las inversas (zq, tq, chi2q, fq) devuelven un float: lo muestra format.py.
 from types import SimpleNamespace
 
 from sextant.format import columns, number
+from sextant.i18n import tr
 
 
 def _probability(r: SimpleNamespace) -> str:
     x, X = number(r.x), r.symbol
     rows = [[f"P({X} ≤ {x})", number(r.left)],
             [f"P({X} > {x})", number(r.right)],
-            ["dos colas (2·mín)", number(r.both)],
-            [f"densidad f({x})", number(r.density)]]
+            [tr("dos colas (2·mín)"), number(r.both)],
+            [tr("densidad f({})", x), number(r.density)]]
     return f"P({X} ≤ {x}) = {number(r.left)}\n{r.name}\n" + columns(rows)
 
 
 def _describe(r: SimpleNamespace) -> str:
-    rows = [["n", str(r.n)], ["media", number(r.mean)], ["desv. típica s", number(r.s)],
-            ["varianza s²", number(r.var)], ["error típico s/√n", number(r.se)],
-            ["mínimo", number(r.min)], ["Q1", number(r.q1)], ["mediana", number(r.median)],
-            ["Q3", number(r.q3)], ["máximo", number(r.max)]]
+    rows = [["n", str(r.n)], [tr("media"), number(r.mean)], [tr("desv. típica s"), number(r.s)],
+            [tr("varianza s²"), number(r.var)], [tr("error típico s/√n"), number(r.se)],
+            [tr("mínimo"), number(r.min)], ["Q1", number(r.q1)], [tr("mediana"), number(r.median)],
+            ["Q3", number(r.q3)], [tr("máximo"), number(r.max)]]
     return f"x̄ = {number(r.mean)}, s = {number(r.s)} (n = {r.n})\n" + columns(rows)
 
 
@@ -33,10 +34,10 @@ def _percent(conf: float) -> str:
 def _interval(r: SimpleNamespace) -> str:
     symbol = "x̄" if r.what == "μ" else "p̂"
     lines = [f"{r.what} ∈ [{number(r.low)}, {number(r.high)}]  ({_percent(r.conf)})",
-             columns([["estimación", f"{symbol} = {number(r.estimate)}"],
-                      ["margen", f"± {number(r.margin)}"],
-                      ["valor crítico", f"{r.crit_name} = {number(r.crit)}"],
-                      ["error típico", number(r.se)]])]
+             columns([[tr("estimación"), f"{symbol} = {number(r.estimate)}"],
+                      [tr("margen"), f"± {number(r.margin)}"],
+                      [tr("valor crítico"), f"{r.crit_name} = {number(r.crit)}"],
+                      [tr("error típico"), number(r.se)]])]
     if r.note:
         lines.append(f"⚠ {r.note}")
     return "\n".join(lines)
@@ -44,9 +45,9 @@ def _interval(r: SimpleNamespace) -> str:
 
 def _variance_interval(r: SimpleNamespace) -> str:
     alpha = 1 - r.conf
-    rows = [["estimación", f"s² = {number(r.estimate)}"],
+    rows = [[tr("estimación"), f"s² = {number(r.estimate)}"],
             ["σ ∈", f"[{number(r.sigma_low)}, {number(r.sigma_high)}]"],
-            ["valores críticos", f"χ²({number(alpha / 2)}; {r.df}) = {number(r.crit_low)},  "
+            [tr("valores críticos"), f"χ²({number(alpha / 2)}; {r.df}) = {number(r.crit_low)},  "
                                  f"χ²({number(1 - alpha / 2)}; {r.df}) = {number(r.crit_high)}"]]
     return (f"σ² ∈ [{number(r.low)}, {number(r.high)}]  ({_percent(r.conf)})\n"
             + columns(rows))
@@ -61,27 +62,27 @@ def _region(r: SimpleNamespace) -> str:
         return f"{r.symbol} < {number(low)}"
     if abs(low + high) <= 1e-9 * abs(high):
         return f"|{r.symbol}| > {number(high)}"
-    return f"{r.symbol} < {number(low)} o {r.symbol} > {number(high)}"
+    return tr("{} < {} o {} > {}", r.symbol, number(low), r.symbol, number(high))
 
 
 def _test(r: SimpleNamespace) -> str:
-    decision = "se rechaza H₀" if r.reject else "no se rechaza H₀"
+    decision = tr("se rechaza H₀") if r.reject else tr("no se rechaza H₀")
     sign = "<" if r.reject else "≥"
     rows = [["H₀", r.h0], ["H₁", r.h1],
-            ["estadístico", f"{r.symbol} = {number(r.value)}  ({r.dist})"],
-            ["región crítica", _region(r)],
-            ["p-valor", number(r.p)]]
+            [tr("estadístico"), f"{r.symbol} = {number(r.value)}  ({r.dist})"],
+            [tr("región crítica"), _region(r)],
+            [tr("p-valor"), number(r.p)]]
     return (f"{r.symbol} = {number(r.value)}, p = {number(r.p)}: {decision}\n"
             + columns(rows) + f"\n\np = {number(r.p)} {sign} α = {number(r.alpha)}: {decision}")
 
 
 def _fit(r: SimpleNamespace) -> str:
-    rows = [["parámetro", "valor", "± error típico", f"IC {_percent(r.conf)}"]]
+    rows = [[tr("parámetro"), tr("valor"), tr("± error típico"), tr("IC {}", _percent(r.conf))]]
     rows += [[name, number(value), number(se), f"[{number(low)}, {number(high)}]"]
              for name, value, se, low, high in r.params]
     quality = [f"n = {r.n}"] + ([f"r = {number(r.r)}"] if r.r is not None else [])
     quality += [f"r² = {number(r.r2)}", f"s = {number(r.s)}"]
-    lines = [f"{r.equation}   (r² = {number(r.r2)})", f"Ajuste {r.model}", columns(rows),
+    lines = [f"{r.equation}   (r² = {number(r.r2)})", tr("Ajuste {}", r.model), columns(rows),
              "   ".join(quality)]
     if r.note:
         lines.append(f"⚠ {r.note}")
@@ -89,12 +90,12 @@ def _fit(r: SimpleNamespace) -> str:
 
 
 def _columns(r: SimpleNamespace) -> str:
-    rows = [["columna", "también", "cabecera", "datos", "primeros"]]
+    rows = [[tr("columna"), tr("también"), tr("cabecera"), tr("datos"), tr("primeros")]]
     for name, alias, header in r.names:
         values = getattr(r, alias)
         first = ", ".join(number(v) for v in values[:3]) + (", …" if len(values) > 3 else "")
         rows.append([name, alias if alias != name else "", header, str(len(values)), first])
-    return (f"{len(r.names)} columnas, {r.rows} filas · {r.file}\n" + columns(rows))
+    return (tr("{} columnas, {} filas · {}\n", len(r.names), r.rows, r.file) + columns(rows))
 
 
 FORMATS = {"probability": _probability, "describe": _describe, "interval": _interval,

@@ -27,7 +27,9 @@ y Psicro) preparen sus series y usen este mismo exportador:
 import re
 from types import SimpleNamespace
 
-CATEGORY = "Gráficas"     # categoría del menú de funciones (Ctrl+F en la Hoja)
+from sextant.i18n import tr
+
+CATEGORY = tr("Gráficas")     # categoría del menú de funciones (Ctrl+F en la Hoja)
 CATEGORY_ORDER = 90
 
 VIEW = (30.0, -60.0)       # vista 3D clásica de matplotlib: elevación y azimut
@@ -49,10 +51,10 @@ FILE_AND_OPTIONS = re.compile(r"^(.*?\.(?:pdf|svg|png))((?:\s+[\d.,]+\s*(?:[x×:
 SIZE_OPTION = re.compile(r"([\d.,]+)\s*[x×:]\s*([\d.,]+)\s*(cm|in)?", re.IGNORECASE)
 DPI_OPTION = re.compile(r"([\d.,]+)\s*dpi", re.IGNORECASE)
 
-WRONG_FILE = ("No entiendo «{}». Escribe un archivo .pdf, .svg o .png y, si quieres, el tamaño en cm "
+WRONG_FILE = tr("No entiendo «{}». Escribe un archivo .pdf, .svg o .png y, si quieres, el tamaño en cm "
               "y la resolución: grafica.pdf 12x6 600dpi")
-WRONG_SIZE = "El tamaño {} no vale: cada lado, entre 3 y 100 cm"
-WRONG_DPI = "La resolución {} dpi no vale: entre 50 y 1200"
+WRONG_SIZE = tr("El tamaño {} no vale: cada lado, entre 3 y 100 cm")
+WRONG_DPI = tr("La resolución {} dpi no vale: entre 50 y 1200")
 
 # Colores de Okabe e Ito, que distingue también quien no ve bien los colores. Cada curva lleva
 # además su tipo de línea, para que se distingan al imprimir en blanco y negro.
@@ -85,7 +87,8 @@ def _range(item) -> tuple:
     var, a, b = item
     a, b = float(sp.N(a)), float(sp.N(b))
     if not (abs(a) < float("inf") and abs(b) < float("inf")) or a >= b:
-        raise ValueError(f"Rango no válido para {var}: escribe ({var}, a, b) con a < b finitos")
+        raise ValueError(tr("Rango no válido para {}: escribe ({}, a, b) con a < b finitos",
+                            var, var))
     return var, a, b
 
 
@@ -102,8 +105,8 @@ def _expression(item):
     if isinstance(item, sp.Eq):
         constants = sorted(s.name for s in item.rhs.free_symbols if s.name.startswith("C"))
         if constants:
-            raise ValueError(f"La solución tiene constantes libres ({', '.join(constants)}): "
-                             "da condiciones iniciales en edo()")
+            raise ValueError(tr("La solución tiene constantes libres ({}): da condiciones "
+                                "iniciales en edo()", ', '.join(constants)))
         return item.rhs, f"{item.lhs} = {item.rhs}", sp.latex(item)
     expr = sp.sympify(item)
     return expr, str(expr), sp.latex(expr)
@@ -143,7 +146,8 @@ def _ode_series(r: SimpleNamespace, exacts: set) -> tuple:
             exacts.add(f"{name} = {e}")
             tex = f"{sp.latex(sp.Symbol(name))} = {sp.latex(e)}"   # y1 → y₁ en el PDF
             series.append(SimpleNamespace(kind="exact", expr=e, var=r.x,
-                                          label=f"exacta: {name} = {e}", tex=f"exacta: ${tex}$"))
+                                          label=tr("exacta: {} = {}", name, e), tex=tr("exacta: ${}$",
+                                                                                tex)))
     return series, r.x, (xs[0], xs[-1])
 
 
@@ -167,19 +171,19 @@ def plot(*items, file: str = "", view: tuple = VIEW) -> SimpleNamespace:
         else:
             exprs.append(_expression(item))
     if not exprs and not series:
-        raise ValueError("Nada que dibujar: plot(sin(x), (x, 0, 2*pi))")
+        raise ValueError(tr("Nada que dibujar: plot(sin(x), (x, 0, 2*pi))"))
 
     names = {s for e, _, _ in exprs for s in e.free_symbols}
     names |= {r[0] for r in ranges}
     if ode_var is not None:
         names.add(ode_var)
     if len(names) > 2:
-        raise ValueError(f"Demasiadas variables ({', '.join(sorted(map(str, names)))}): "
-                         "una para 2D, dos para 3D")
+        raise ValueError(tr("Demasiadas variables ({}): una para 2D, dos para 3D",
+                            ', '.join(sorted(map(str, names)))))
 
     if len(names) == 2:
         if series:
-            raise ValueError("Las EDOs se dibujan en 2D: no las mezcles con superficies")
+            raise ValueError(tr("Las EDOs se dibujan en 2D: no las mezcles con superficies"))
         return _plot_3d(exprs, ranges, names, file, view)
 
     # --- 2D ---
@@ -298,8 +302,8 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         import matplotlib
         from matplotlib.figure import Figure
     except ImportError:
-        raise ValueError("Para exportar hace falta matplotlib y no está instalado. Reinstala "
-                         "Sextant con: pipx install -e --force ~/Developer/Projects/sextant") from None
+        raise ValueError(tr("Para exportar hace falta matplotlib y no está instalado. Reinstala "
+                            "Sextant con: pipx install -e --force ~/Developer/Projects/sextant")) from None
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with matplotlib.rc_context(PAPER_STYLE):

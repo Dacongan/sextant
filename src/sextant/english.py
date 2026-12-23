@@ -302,6 +302,13 @@ ENGLISH = {
         "  sextant units 25C F                  C and F are degrees if both are temperatures",
 
     # --- evaluator.py ---
+    "agua(P=10, T=300): estado del agua con dos propiedades":
+        "water(P=10, T=300): state of water from two properties",
+    'sat(P=10) o sat("R134a", T=-10): saturación (agua si no se dice el fluido)':
+        'sat(P=10) or sat("R134a", T=-10): saturation (water if no fluid is given)',
+    "diagrama(e1, e2, 'p-h') de Termo o diagrama(a1, a2) psicrométrico; file='d.pdf' lo exporta":
+        "diagram(s1, s2, 'p-h') of Thermo or psychrometric diagram(a1, a2); file='d.pdf' "
+        "exports it",
     "Mezclas estados de Termo y de Psicro: van en diagramas distintos":
         "You are mixing Thermo and Psychro states: they go in different diagrams",
     "Da un solo tipo de diagrama, no {}": "Give a single diagram type, not {}",
@@ -313,6 +320,12 @@ ENGLISH = {
     "vacío":
         "Give states, fluid='water' for the dome alone or 'psychro' for the empty psychrometric "
         "chart",
+    "conj(I): conjugado de un complejo, con su unidad si la tiene":
+        "conj(I): conjugate of a complex number, with its unit if it has one",
+    "re(S): parte real (P de una potencia compleja), con su unidad si la tiene":
+        "re(S): real part (P of a complex power), with its unit if it has one",
+    "im(S): parte imaginaria (Q de una potencia compleja), con su unidad si la tiene":
+        "im(S): imaginary part (Q of a complex power), with its unit if it has one",
     "Tabla paramétrica con Ctrl+R: barrido(P1, 1 [bar], 9 [bar], eta, n=20)":
         "Parametric table with Ctrl+R: sweep(P1, 1 [bar], 9 [bar], eta, n=20)",
     "barrido(...) va sola en una línea de la Hoja y se calcula con Ctrl+R":
@@ -347,6 +360,7 @@ ENGLISH = {
     "Ese resultado no tiene «{}»": 'That result has no "{}"',
     "Nombre desconocido: {}": "Unknown name: {}",
     "Nombre desconocido: {} (¿quieres decir {}?)": "Unknown name: {} (did you mean {}?)",
+    " y ": " and ",
     "Escribe una sola expresión": "Write a single expression",
     "Solo se admite asignar a un nombre: a = ...": "You can only assign to a name: a = ...",
     "Solo se admiten expresiones y asignaciones": "Only expressions and assignments are accepted",
@@ -473,4 +487,893 @@ ENGLISH = {
         "sweep does not accept \"{}\": the options are n=20 and file='table.csv'",
     "«desde» o «hasta»": '"from" or "to"',
     "Ningún punto tiene solución. {}": "No point has a solution. {}",
+
+    # --- menu.py ---
+    "Complejos": "Complex numbers",
+    "Gráficas": "Plots",
+    "Unidades": "Units",
+    "g.pdf, g.svg o g.png": "g.pdf, g.svg or g.png",
+    "7075, titanio…": "7075, titanium…",
+    "espesor: 10 [mm]": "thickness: 10 [mm]",
+    "A, B, S o media": "A, B, S or mean",
+    "L, LT o ST; 1 o 2 en compuestos": "L, LT or ST; 1 or 2 in composites",
+    "del ensayo: 82 [C]": "test temperature: 82 [C]",
+    "True: probeta con humedad": "True: specimen with moisture",
+    "cuántos": "how many",
+    "'7075-T651' o m1": "'7075-T651' or m1",
+    "Fe, hierro o 26": "Fe, iron or 26",
+    "True para BibTeX": "True for BibTeX",
+    "la variable, si no es x": "the variable, if it is not x",
+    "grados de libertad": "degrees of freedom",
+    "probabilidad, de 0 a 1": "probability, from 0 to 1",
+    "nivel de confianza": "confidence level",
+    "nivel de significación": "significance level",
+    "media": "mean",
+    "desviación típica": "standard deviation",
+    "paso": "step",
+    "x final": "final x",
+    "x inicial": "initial x",
+    "límite superior": "upper limit",
+    "two-sided, less o greater": "two-sided, less or greater",
+    "caudal: 1 [kg/s]": "flow rate: 1 [kg/s]",
+    "un estado: a1": "a state: a1",
+    "un estado: a2": "a state: a2",
+    "Falta el valor de {}": "The value of {} is missing",
+
+    # --- modules/calculus.py ---
+    "Cálculo": "Calculus",
+    "Da un valor numérico a {}: solo puede quedar la variable {}":
+        "Give {} a numerical value: only the variable {} can be left",
+    "Primitiva ∫ f dx (sin la constante C)": "Antiderivative ∫ f dx (without the constant C)",
+    "SymPy no encuentra una primitiva elemental; para un valor numérico usa la integral definida":
+        "SymPy finds no elementary antiderivative; for a numerical value use the definite "
+        "integral",
+    "Integral definida o impropia de a a b (numérica con quad si no hay primitiva)":
+        "Definite or improper integral from a to b (numerical with quad if there is no "
+        "antiderivative)",
+    "SymPy no encuentra primitiva: resultado numérico con quad":
+        "SymPy finds no antiderivative: numerical result with quad",
+    " (quad avisa de que puede no converger)": " (quad warns that it may not converge)",
+    "Derivada n-ésima d^n f / dx^n": "nth derivative d^n f / dx^n",
+    "El orden de la derivada tiene que ser un entero ≥ 1":
+        "The order of the derivative must be an integer ≥ 1",
+    'Límite de f cuando x → point (side "+" o "-" para los laterales)':
+        'Limit of f as x → point (side "+" or "-" for one-sided limits)',
+    'El lado tiene que ser "+", "-" o "+-" (los dos)': 'The side must be "+", "-" or "+-" (both)',
+    'Los límites laterales no coinciden: {} por la izquierda y {} por la derecha. Usa side="-" '
+    'o side="+"':
+        "The one-sided limits do not match: {} from the left and {} from the right. Use "
+        'side="-" or side="+"',
+    "Con una lista de valores da solo su paso h (y a, la primera x)":
+        "With a list of values give only its step h (and a, the first x)",
+    "Con una lista de valores hace falta su paso h": "A list of values needs its step h",
+    "Hacen falta al menos dos valores": "At least two values are needed",
+    "Falta el extremo b": "The end point b is missing",
+    "Los extremos tienen que ser finitos y distintos":
+        "The end points must be finite and different",
+    "Da el número de intervalos n o el paso h (uno de los dos)":
+        "Give the number of intervals n or the step h (one of the two)",
+    "El paso h = {} no divide [{}, {}] en partes iguales":
+        "The step h = {} does not divide [{}, {}] into equal parts",
+    "El número de intervalos n tiene que ser un entero ≥ 1":
+        "The number of intervals n must be an integer ≥ 1",
+    "{} valores = {} intervalos": "{} values = {} intervals",
+    "Simpson 1/3 necesita un número par de intervalos ({})":
+        "Simpson 1/3 needs an even number of intervals ({})",
+    "Simpson 3/8 necesita un número de intervalos múltiplo de 3 ({})":
+        "Simpson 3/8 needs a number of intervals that is a multiple of 3 ({})",
+    "Trapecios con su tabla: f con a, b y n (o h), o una lista de valores con su paso h":
+        "Trapezoidal rule with its table: f with a, b and n (or h), or a list of values with "
+        "its step h",
+    "Trapecios": "Trapezoidal rule",
+    "Simpson 1/3 con su tabla (n par): f con a, b y n (o h), o valores con su paso h":
+        "Simpson 1/3 with its table (even n): f with a, b and n (or h), or values with their "
+        "step h",
+    "Simpson 3/8 con su tabla (n múltiplo de 3): f con a, b y n (o h), o valores con h":
+        "Simpson 3/8 with its table (n a multiple of 3): f with a, b and n (or h), or values "
+        "with h",
+
+    # --- modules/calculus_format.py ---
+    "No tiene valor: la integral no converge en ese intervalo":
+        "It has no value: the integral does not converge on that interval",
+    "∫ {} d{} de {} a {}": "∫ {} d{} from {} to {}",
+    "{}  (la integral diverge)": "{}  (the integral diverges)",
+    "≈ {}  (error estimado de quad: {})": "≈ {}  (error estimated by quad: {})",
+    "Aviso: {}": "Warning: {}",
+    "producto": "product",
+    "Σ = {}   resultado = {} · Σ = {}": "Σ = {}   result = {} · Σ = {}",
+    "Sin función: no hay valor de referencia": "Without a function: there is no reference value",
+
+    # --- modules/elements.py ---
+    "Química": "Chemistry",
+    "Masa atómica": "Atomic mass",
+    "Ionización": "Ionization",
+    "Lo demás": "Everything else",
+    "Propiedades de un elemento por su símbolo, nombre o número atómico (Fe, hierro, 26)":
+        "Properties of an element by its symbol, name or atomic number (Fe, iron, 26)",
+    "No hay ningún elemento «{}». Ejemplos: Fe, hierro, 26":
+        'There is no element "{}". Examples: Fe, iron, 26',
+
+    # --- modules/elements_format.py ---
+    "bloque f (sin grupo)": "f-block (no group)",
+    "[{}] (radiactivo, sin masa estándar)": "[{}] (radioactive, no standard mass)",
+    "{}, bloque {}": "{}, {}-block",
+    "Número atómico": "Atomic number",
+    "Grupo": "Group",
+    "Periodo": "Period",
+    "Tipo": "Type",
+    "Estado a 25 °C": "State at 25 °C",
+    "Configuración": "Configuration",
+    "Estados de oxidación": "Oxidation states",
+    "Electronegatividad": "Electronegativity",
+    "Radio de Van der Waals": "Van der Waals radius",
+    "Energía de ionización": "Ionization energy",
+    "Afinidad electrónica": "Electron affinity",
+    "Punto de fusión": "Melting point",
+    "Punto de ebullición": "Boiling point",
+    "Densidad": "Density",
+    "Descubrimiento": "Discovery",
+    "Fuente ({}): {}": "Source ({}): {}",
+
+    # --- modules/materials.py ---
+    "Materiales": "Materials",
+    "M. F. Ashby, Materials Selection in Mechanical Design, 6.ª ed.":
+        "M. F. Ashby, Materials Selection in Mechanical Design, 6th ed.",
+    "Tirante rígido y ligero": "Light, stiff tie",
+    "Viga rígida y ligera": "Light, stiff beam",
+    "Panel rígido y ligero": "Light, stiff panel",
+    "Tirante resistente y ligero": "Light, strong tie",
+    "Viga resistente y ligera": "Light, strong beam",
+    "Panel resistente y ligero": "Light, strong panel",
+    "Muelle de poco volumen": "Low-volume spring",
+    "Muelle ligero": "Light spring",
+    "{}, línea {}: «{}» no es un número (columna {})":
+        '{}, line {}: "{}" is not a number (column {})',
+    "{}, línea {}: falta el nombre (columna alloy)":
+        "{}, line {}: the name is missing (column alloy)",
+    "{}, línea {}: falta la fuente del dato (columna source)":
+        "{}, line {}: the source of the data is missing (column source)",
+    "No entiendo la fórmula «{}». Ejemplos: E^0.5/rho, rho<3000 and Sy>300":
+        'The formula "{}" is not understood. Examples: E^0.5/rho, rho<3000 and Sy>300',
+    "No conozco la propiedad «{}». Hay: {}": 'Unknown property "{}". Available: {}',
+    "En la fórmula solo valen + - * / ^, comparaciones, and y or":
+        "The formula only accepts + - * / ^, comparisons, and and or",
+    "La fórmula mezcla textos y números. Los textos van entre comillas: family=='Titanio'":
+        "The formula mixes text and numbers. Text goes in quotes: family=='Titanium'",
+    "El filtro «{}» no compara nada. Ejemplo: rho<3000":
+        'The filter "{}" compares nothing. Example: rho<3000',
+    "Ningún material cumple lo que pides": "No material meets what you ask for",
+    "Ningún material cumple lo que pides. A {} no se les puede comprobar: su fuente no da algún "
+    "dato del filtro":
+        "No material meets what you ask for. {} cannot be checked: their source is missing some "
+        "value of the filter",
+    "Sin ensayos a esa temperatura. Hay a: {} °C":
+        "No tests at that temperature. There are at: {} °C",
+    "Ese material no tiene ensayos a otras temperaturas":
+        "That material has no tests at other temperatures",
+    "Materiales que cumplen un nombre o un filtro (rho<3000 and Sy>300)":
+        "Materials that match a name or a filter (rho<3000 and Sy>300)",
+    "Ficha de un material: propiedades con unidades y su referencia":
+        "Data sheet of a material: properties with units and their reference",
+    "No encuentro «{}». Con buscar_material('{}') ves los nombres parecidos":
+        "\"{}\" was not found. find_material('{}') shows the similar names",
+    "«{}» no tiene datos con esa forma, espesor, base, dirección o humedad":
+        '"{}" has no data with that form, thickness, basis, direction or moisture',
+    "Ranking de materiales por un índice de Ashby, de mayor a menor (E^0.5/rho)":
+        "Ranking of materials by an Ashby index, from highest to lowest (E^0.5/rho)",
+    "top debe ser al menos 1": "top must be at least 1",
+    "«{}» no es un índice. Ejemplo: E^0.5/rho": '"{}" is not an index. Example: E^0.5/rho',
+    "Ningún material cumple lo que pides y tiene esos datos":
+        "No material meets what you ask for and has those values",
+    "Índices de Ashby habituales para el mínimo peso o volumen":
+        "Usual Ashby indices for minimum weight or volume",
+    "Alargamiento [%]": "Elongation [%]",
+    'Diagrama de Ashby por familias (E-rho), con la recta de un índice; file="g.pdf" lo exporta':
+        'Ashby diagram by families (E-rho), with the line of an index; file="g.pdf" exports it',
+    "No conozco el diagrama «{}». Ejemplos: E-rho, Sy-rho, Sy-E (propiedades: {})":
+        'Unknown diagram "{}". Examples: E-rho, Sy-rho, Sy-E (properties: {})',
+    "Otros": "Others",
+    "{} fuentes": "{} sources",
+    "Fuente: {}": "Source: {}",
+    "El índice «{}» tiene que usar las propiedades del diagrama: {} y {}":
+        'The index "{}" must use the properties of the diagram: {} and {}',
+    "El índice «{}» no es un producto de potencias: no es una recta en el diagrama":
+        'The index "{}" is not a product of powers: it is not a line in the diagram',
+    "Los demás": "The rest",
+    "Cumplen el filtro": "Pass the filter",
+    "W. Ramberg y W. R. Osgood, Description of Stress-Strain Curves by Three Parameters, NACA "
+    "TN-902, 1943":
+        "W. Ramberg and W. R. Osgood, Description of Stress-Strain Curves by Three Parameters, "
+        "NACA TN-902, 1943",
+    'Curva de tensión-deformación aproximada de un material; file="g.pdf" la exporta':
+        'Approximate stress-strain curve of a material; file="g.pdf" exports it',
+    "«{}» no tiene los datos de la curva (E y resistencia)":
+        '"{}" does not have the data for the curve (E and strength)',
+    "lineal hasta la rotura, a flexión": "linear up to fracture, in bending",
+    "lineal hasta la rotura": "linear up to fracture",
+    "solo el tramo elástico": "only the elastic range",
+    ", el de {}": ", el from {}",
+    "aproximada (Ramberg-Osgood{})": "approximate (Ramberg-Osgood{})",
+    "Referencia de los datos de un material, para la bibliografía (o en BibTeX)":
+        "Reference of the data of a material, for the bibliography (or in BibTeX)",
+    "tabla {}": "table {}",
+    "pág. {}": "p. {}",
+
+    # --- modules/materials_format.py ---
+    "Módulo elástico E": "Young's modulus E",
+    "Módulo de cortante G": "Shear modulus G",
+    "Coef. de Poisson ν": "Poisson's ratio ν",
+    "Densidad ρ": "Density ρ",
+    "Límite elástico Sy": "Yield strength Sy",
+    "Rotura Su": "Ultimate strength Su",
+    "Límite el. a compresión Sc": "Compressive yield Sc",
+    "Rotura a cortante Ss": "Ultimate shear strength Ss",
+    "Rotura a compresión Scu": "Ultimate compressive strength Scu",
+    "Cortante interlaminar ILSS": "Interlaminar shear strength ILSS",
+    "Tenacidad a la fractura KIC": "Fracture toughness KIC",
+    "Alargamiento el": "Elongation el",
+    "Resistencia a flexión Su": "Flexural strength Su",
+    "1: la de la fibra (en un tejido, la urdimbre)":
+        "1: the fiber direction (in a fabric, the warp)",
+    "2: transversal a la fibra (en un tejido, la trama)":
+        "2: transverse to the fiber (in a fabric, the weft)",
+    "muy mala": "very poor",
+    "mala": "poor",
+    "regular": "fair",
+    "buena": "good",
+    "excelente": "excellent",
+    "inerte": "inert",
+    "resistencia baja": "low resistance",
+    "resistencia media": "medium resistance",
+    "resistencia alta": "high resistance",
+    "En agua de mar": "In seawater",
+    "En agua dulce": "In fresh water",
+    "Agrietamiento en agua salada": "Cracking in salt water",
+    "La corrosión es una valoración orientativa: depende también del oxígeno, la velocidad y la "
+    "temperatura del agua y de los metales en contacto.":
+        "The corrosion rating is a guideline: it also depends on the oxygen, speed and "
+        "temperature of the water and on the metals in contact.",
+    "A: lo supera el 99 % de la población, con un 95 % de confianza":
+        "A: 99 % of the population exceeds it, with 95 % confidence",
+    "B: lo supera el 90 % de la población, con un 95 % de confianza":
+        "B: 90 % of the population exceeds it, with 95 % confidence",
+    "S: mínimo de la especificación": "S: specification minimum",
+    "media de los ensayos, no un mínimo de diseño": "mean of the tests, not a design minimum",
+    "Son mínimos de diseño, no valores típicos.": "These are design minimums, not typical values.",
+    "El MIL-HDBK-5J ya no está en vigor (lo sustituye el MMPDS): no vale para certificar.":
+        "MIL-HDBK-5J is no longer in force (MMPDS replaces it): it is not valid for "
+        "certification.",
+    "⚠ El ranking mezcla mínimos de diseño con otros tipos de valor: no son comparables.":
+        "⚠ The ranking mixes design minimums with other kinds of value: they are not comparable.",
+    "Es la variante de menor Sy de las {} que hay; acota con form, t, basis o direction.":
+        "This is the variant with the lowest Sy of the {} available; narrow it down with form, "
+        "t, basis or direction.",
+    "Los compuestos son ensayos de una lámina, en la dirección de la fibra, a temperatura "
+    "ambiente y sin humedad si no se pide otra cosa. Un laminado real rinde menos.":
+        "Composites are tests of a lamina, in the fiber direction, at room temperature and "
+        "without moisture unless you ask otherwise. A real laminate performs worse.",
+    "El MIL-HDBK-17-2F es de 2002 y muchos ensayos son de pocas probetas (Screening): no vale "
+    "para certificar. Le sigue el CMH-17.":
+        "MIL-HDBK-17-2F is from 2002 and many tests have few specimens (Screening): it is not "
+        "valid for certification. CMH-17 follows it.",
+    "En las cerámicas, Su es la resistencia a flexión, no a tracción. Son valores típicos, no "
+    "mínimos: cambian con la porosidad, el grano y el proceso.":
+        "In ceramics, Su is the flexural strength, not the tensile one. These are typical "
+        "values, not minimums: they change with porosity, grain and process.",
+    "Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo.":
+        "{} ceramics match that name; write the full name.",
+    "Hay {} ensayos que encajan; acota con direction, temp, wet o basis.":
+        "{} tests match; narrow it down with direction, temp, wet or basis.",
+    "Otros {} materiales no se pueden comprobar: su fuente no da algún dato del filtro.":
+        "Another {} materials cannot be checked: their source is missing some value of the "
+        "filter.",
+    "Ensayos: {}": "Tests: {}",
+    "hasta {} mm": "up to {} mm",
+    "desde {} mm": "from {} mm",
+    "dirección {}": "direction {}",
+    "con humedad": "with moisture",
+    "base {}": "{} basis",
+    "Familia": "Family",
+    "Fibra y matriz": "Fiber and matrix",
+    "Forma": "Form",
+    "Espesor": "Thickness",
+    "Detalle": "Detail",
+    "Especificación": "Specification",
+    "Dirección": "Direction",
+    "Temperatura": "Temperature",
+    "Humedad": "Moisture",
+    "probeta con humedad": "specimen with moisture",
+    "probeta sin acondicionar": "specimen not conditioned",
+    "Base": "Basis",
+    "{}: {}. Fuente: {}": "{}: {}. Source: {}",
+    "según tratamiento y resistencia": "depends on temper and strength",
+    "{}: 1.º {} ({})": "{}: 1st {} ({})",
+    "Material": "Material",
+    "Tabla · página": "Table · page",
+    "{} de {} materiales; de cada uno, su variante más desfavorable. E y G en GPa, resistencias "
+    "en MPa y ρ en kg/m³.":
+        "{} of {} materials; for each one, its least favorable variant. E and G in GPa, "
+        "strengths in MPa and ρ in kg/m³.",
+    "{} materiales": "{} materials",
+    "… y {} más: acota con un nombre o un filtro.":
+        "… and {} more: narrow it down with a name or a filter.",
+    "Índice": "Index",
+    "Para": "For",
+    "{} índices": "{} indices",
+
+    # --- modules/naval.py ---
+    "Naval": "Naval",
+    "Primero calcula H = hidrostaticas(...) y pásale H a estabilidad":
+        "First calculate H = hydrostatics(...) and pass H to stability",
+    "El calado debe coincidir con una flotación de la cartilla: {} m":
+        "The draft must match a waterline of the table of offsets: {} m",
+    "La escora debe estar entre −90° y 90°": "The heel must be between −90° and 90°",
+    "{}: debe ser una fila o una columna, no una matriz":
+        "{}: it must be a row or a column, not a matrix",
+    "{}: deben ser números en metros (sin unidades)":
+        "{}: they must be numbers in meters (without units)",
+    "{}: no puede haber valores negativos": "{}: there cannot be negative values",
+    "La cartilla tiene que ser una matriz de al menos 2 × 2 (filas = cuadernas, columnas = "
+    "flotaciones)":
+        "The table of offsets must be a matrix of at least 2 × 2 (rows = stations, columns = "
+        "waterlines)",
+    "Cuaderna {}": "Station {}",
+    "Regla desconocida «{}». Usa simpson, simpson38 o trapecios":
+        'Unknown rule "{}". Use simpson, simpson38 or trapezoid',
+    "Flotación: área, centro de flotación XF e inercias con las semimangas de cada cuaderna":
+        "Waterplane: area, center of flotation XF and inertias from the half-breadths at each "
+        "station",
+    "Semimangas": "Half-breadths",
+    "Flotación": "Waterplane",
+    "El área de la flotación es cero: revisa las semimangas":
+        "The waterplane area is zero: check the half-breadths",
+    "Volumen de carena y LCB con las áreas de las cuadernas (curva de áreas)":
+        "Displaced volume and LCB from the station areas (sectional area curve)",
+    "Áreas de las cuadernas": "Station areas",
+    "Cuadernas": "Stations",
+    "El volumen es cero: revisa las áreas": "The volume is zero: check the areas",
+    "Volumen de carena y KB con las áreas de las flotaciones desde la quilla":
+        "Displaced volume and KB from the waterplane areas, starting at the keel",
+    "Áreas de las flotaciones": "Waterplane areas",
+    "Flotaciones": "Waterplanes",
+    "Hidrostáticas con la cartilla de semimangas (filas = cuadernas, columnas = flotaciones)":
+        "Hydrostatics from the table of offsets (rows = stations, columns = waterlines)",
+    "Flotación {}": "Waterline {}",
+    "Estabilidad inicial con el KG: GM, brazo GZ y momento adrizante para una escora en grados":
+        "Initial stability from KG: GM, righting arm GZ and righting moment for a heel in "
+        "degrees",
+    "Calado": "Draft",
+
+    # --- modules/naval_format.py ---
+    "XF = Σf(M) / Σf(A) = {} desde popa ({} desde la maestra, + hacia proa)":
+        "XF = Σf(M) / Σf(A) = {} from aft ({} from midship, + towards the bow)",
+    "I_L popa = 2 · {} · Σf(I) = {}": "I_L aft = 2 · {} · Σf(I) = {}",
+    "I_L maestra = {}": "I_L midship = {}",
+    "I_L F = I_L popa − A_F · XF² = {}": "I_L F = I_L aft − A_F · XF² = {}",
+    "LCB = Σx·f(V) / Σf(V) = {} desde popa ({} desde la maestra, + hacia proa)":
+        "LCB = Σx·f(V) / Σf(V) = {} from aft ({} from midship, + towards the bow)",
+    "Calado T": "Draft T",
+    "Volumen de carena ∇": "Displaced volume ∇",
+    "Desplazamiento Δ = ρ·∇ (ρ = {})": "Displacement Δ = ρ·∇ (ρ = {})",
+    "LCB desde popa": "LCB from aft",
+    "{}  ({} maestra)": "{}  ({} midship)",
+    "Área de flotación A_F": "Waterplane area A_F",
+    "XF desde popa": "XF from aft",
+    "I_L respecto a F": "I_L about F",
+    "Áreas de las cuadernas (2·∫y dz)": "Station areas (2·∫y dz)",
+    "Áreas de las flotaciones (2·∫y dx)": "Waterplane areas (2·∫y dx)",
+    "estable": "stable",
+    "inestable": "unstable",
+    "indiferente": "neutral",
+    "Aviso: GZ = GM·sen φ solo vale para escoras pequeñas (hasta {}°)":
+        "Warning: GZ = GM·sin φ only holds for small heel angles (up to {}°)",
+    "Escora φ (+ a estribor)": "Heel φ (+ to starboard)",
+    "GZ = GM_T·sen φ": "GZ = GM_T·sin φ",
+    "Momento adrizante = Δ·GZ": "Righting moment = Δ·GZ",
+
+    # --- modules/odes.py ---
+    "EDOs": "ODEs",
+    "No se entiende «{}»: {}": '"{}" is not understood: {}',
+    "Condición no válida: «{}». Escribe, por ejemplo, y(0)=1 o y'(0)=0":
+        "Invalid condition: \"{}\". Write, for example, y(0)=1 or y'(0)=0",
+    "Solución exacta con dsolve: \"y'' + 4*y = 0\", condiciones \"y(0)=1, y'(0)=0\"":
+        "Exact solution with dsolve: \"y'' + 4*y = 0\", conditions \"y(0)=1, y'(0)=0\"",
+    "SymPy no sabe resolver esta EDO de forma exacta: prueba con un método numérico":
+        "SymPy cannot solve this ODE exactly: try a numerical method",
+    "f solo puede depender de y y de una variable más (aparecen {})":
+        "f can only depend on y and one more variable (found {})",
+    "Hace falta h > 0 y xf > x0": "h > 0 and xf > x0 are needed",
+    "exacta": "exact",
+    "Euler implícito no converge en el paso {}: {}":
+        "Implicit Euler does not converge at step {}: {}",
+    "Euler explícito: yₙ₊₁ = yₙ + h·f(xₙ, yₙ), con su tabla de pasos":
+        "Explicit Euler: yₙ₊₁ = yₙ + h·f(xₙ, yₙ), with its table of steps",
+    "Euler explícito": "Explicit Euler",
+    "Euler implícito: yₙ₊₁ = yₙ + h·f(xₙ₊₁, yₙ₊₁), resuelto en cada paso":
+        "Implicit Euler: yₙ₊₁ = yₙ + h·f(xₙ₊₁, yₙ₊₁), solved at each step",
+    "Euler implícito": "Implicit Euler",
+    "Heun: media de las pendientes al principio y al final del paso":
+        "Heun: average of the slopes at the start and the end of the step",
+    "Punto medio (RK2): pendiente en la mitad del paso":
+        "Midpoint (RK2): slope at the middle of the step",
+    "Punto medio": "Midpoint",
+    "Runge-Kutta de orden 4, con k₁…k₄ en cada paso":
+        "4th-order Runge-Kutta, with k₁…k₄ at each step",
+    "Escribe las ecuaciones: \"y' = z, z' = -4*y\" o \"y'' + 4*y = 0\"":
+        "Write the equations: \"y' = z, z' = -4*y\" or \"y'' + 4*y = 0\"",
+    "En un sistema, cada ecuación es de primer orden y empieza por la derivada: y' = z, z' = "
+    "-4*y":
+        "In a system, every equation is first order and starts with the derivative: y' = z, z' "
+        "= -4*y",
+    "Hay una incógnita repetida a la izquierda": "There is a repeated unknown on the left side",
+    "{} es la variable independiente: no puede ser una incógnita":
+        "{} is the independent variable: it cannot be an unknown",
+    "En «{}» aparece {}, que no es ninguna incógnita ({}) ni {}":
+        'In "{}" there is {}, which is neither an unknown ({}) nor {}',
+    "No hay derivadas: escribe la EDO con y', y''…":
+        "There are no derivatives: write the ODE with y', y''…",
+    "No se puede despejar y{} de forma única": "y{} cannot be solved for uniquely",
+    "No se puede pasar a sistema: revisa la EDO":
+        "It cannot be turned into a system: check the ODE",
+    "Hay {} incógnitas ({}) y {} valores iniciales":
+        "There are {} unknowns ({}) and {} initial values",
+    "Euler explícito para sistemas: \"y' = z, z' = -4*y\" o \"y'' + 4*y = 0\", y0 = [1, 0]":
+        "Explicit Euler for systems: \"y' = z, z' = -4*y\" or \"y'' + 4*y = 0\", y0 = [1, 0]",
+    "Euler implícito para sistemas, resuelto en cada paso con fsolve":
+        "Implicit Euler for systems, solved at each step with fsolve",
+    "RK4 para sistemas, con k₁…k₄ de cada incógnita en cada paso":
+        "RK4 for systems, with k₁…k₄ of each unknown at each step",
+
+    # --- modules/odes_format.py ---
+    "{} · y' = {} · y({}) = {} · h = {} · {} pasos":
+        "{} · y' = {} · y({}) = {} · h = {} · {} steps",
+    "   error frente a {} = {}": "   error against {} = {}",
+    "Solución exacta: y = {}": "Exact solution: y = {}",
+    "Sin solución exacta (dsolve no la encuentra): se compara con solve_ivp":
+        "No exact solution (dsolve does not find it): compared with solve_ivp",
+    "{} · sistema de {} ecuaciones · h = {} · {} pasos":
+        "{} · system of {} equations · h = {} · {} steps",
+    "Paso a sistema: {}": "Turned into a system: {}",
+    "Solución exacta: ": "Exact solution: ",
+    "Sin solución exacta (solo se busca si el sistema es lineal de coeficientes constantes): se "
+    "compara con solve_ivp":
+        "No exact solution (only searched if the system is linear with constant coefficients): "
+        "compared with solve_ivp",
+
+    # --- modules/phasors.py ---
+    "El ángulo va en grados o en radianes: 30, 30 [deg] o 0.52 [rad]":
+        "The angle goes in degrees or radians: 30, 30 [deg] or 0.52 [rad]",
+    "Binómica → polar (módulo, ángulo en grados)":
+        "Rectangular → polar (magnitude, angle in degrees)",
+    "Polar → binómica": "Polar → rectangular",
+    "Impedancias en paralelo: 1 / (1/Z1 + 1/Z2 + ...)":
+        "Impedances in parallel: 1 / (1/Z1 + 1/Z2 + ...)",
+    "Hace falta al menos una impedancia": "At least one impedance is needed",
+    "Resonancia: las admitancias se anulan (impedancia infinita)":
+        "Resonance: the admittances cancel out (infinite impedance)",
+    "Potencia compleja S = V·I* (fasores eficaces): P + jQ":
+        "Complex power S = V·I* (RMS phasors): P + jQ",
+    "Las n raíces n-ésimas de z": "The n nth roots of z",
+    "n debe ser un entero positivo": "n must be a positive integer",
+
+    # --- modules/plot.py ---
+    "No entiendo «{}». Escribe un archivo .pdf, .svg o .png y, si quieres, el tamaño en cm y la "
+    "resolución: grafica.pdf 12x6 600dpi":
+        '"{}" is not understood. Write a .pdf, .svg or .png file and, if you want, the size in '
+        "cm and the resolution: plot.pdf 12x6 600dpi",
+    "El tamaño {} no vale: cada lado, entre 3 y 100 cm":
+        "The size {} is not valid: each side, between 3 and 100 cm",
+    "La resolución {} dpi no vale: entre 50 y 1200":
+        "The resolution {} dpi is not valid: between 50 and 1200",
+    "Rango no válido para {}: escribe ({}, a, b) con a < b finitos":
+        "Invalid range for {}: write ({}, a, b) with finite a < b",
+    "La solución tiene constantes libres ({}): da condiciones iniciales en edo()":
+        "The solution has free constants ({}): give initial conditions in ode()",
+    "exacta: {} = {}": "exact: {} = {}",
+    "exacta: ${}$": "exact: ${}$",
+    'Gráfica 2D de y(x) o 3D de z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" la exporta':
+        '2D plot of y(x) or 3D plot of z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" '
+        "exports it",
+    "Nada que dibujar: plot(sin(x), (x, 0, 2*pi))": "Nothing to draw: plot(sin(x), (x, 0, 2*pi))",
+    "Demasiadas variables ({}): una para 2D, dos para 3D":
+        "Too many variables ({}): one for 2D, two for 3D",
+    "Las EDOs se dibujan en 2D: no las mezcles con superficies":
+        "ODEs are drawn in 2D: do not mix them with surfaces",
+    "Para exportar hace falta matplotlib y no está instalado. Reinstala Sextant con: pipx "
+    "install -e --force ~/Developer/Projects/sextant":
+        "Exporting needs matplotlib and it is not installed. Reinstall Sextant with: pipx "
+        "install -e --force ~/Developer/Projects/sextant",
+
+    # --- modules/plot_format.py ---
+    "\nGuardada en {}": "\nSaved to {}",
+
+    # --- modules/psychro.py ---
+    "Psicro": "Psychro",
+    "Psicrometría": "Psychrometrics",
+    "Presión de la atmósfera estándar a una altitud (m), según ASHRAE Fundamentals":
+        "Pressure of the standard atmosphere at an altitude (m), according to ASHRAE "
+        "Fundamentals",
+    "Esa altitud está fuera de la atmósfera estándar":
+        "That altitude is outside the standard atmosphere",
+    "Da la presión o la altitud, no las dos": "Give the pressure or the altitude, not both",
+    "No entiendo la humedad relativa «{}»: escribe HR=50 o HR=50 [%]":
+        'Relative humidity "{}" is not understood: write RH=50 or RH=50 [%]',
+    "La humedad relativa va de 0 a 100 %": "Relative humidity goes from 0 to 100 %",
+    "Propiedad desconocida: {}. Usa T, Twb, Tdp, HR, W, h o v":
+        "Unknown property: {}. Use T, Twb, Tdp, RH, W, h or v",
+    "Estado del aire húmedo con dos datos: T, Twb, Tdp, HR, W, h o v":
+        "State of moist air from two values: T, Twb, Tdp, RH, W, h or v",
+    "Da exactamente dos datos, por ejemplo T=25 y HR=50":
+        "Give exactly two values, for example T=25 and RH=50",
+    "CoolProp no admite el par {}: usa otro dato":
+        "CoolProp does not accept the pair {}: use another value",
+    "CoolProp no puede calcular ese estado: ¿lleva más agua de la que admite el aire (HR > 100 "
+    "%)? ({})":
+        "CoolProp cannot calculate that state: does it hold more water than the air can take "
+        "(RH > 100 %)? ({})",
+    "Ese estado tiene HR = {:.1f} %: el aire no admite tanta agua":
+        "That state has RH = {:.1f} %: the air cannot take that much water",
+    "El caudal va en kg/s (aire seco) o en m³/h (a la entrada)":
+        "The flow rate goes in kg/s (dry air) or in m³/h (at the inlet)",
+    "Balance entre dos estados: Q sensible, latente y total, agua y SHF":
+        "Balance between two states: sensible, latent and total Q, water and SHF",
+    "Calentamiento o enfriamiento sensible (W constante) hasta la temperatura T":
+        "Sensible heating or cooling (constant W) to the temperature T",
+    "Por debajo del punto de rocío condensa: usa cooling_coil":
+        "Below the dew point it condenses: use coil",
+    "Batería de frío con deshumidificación: punto de rocío del aparato (ADP) y factor de bypass":
+        "Cooling coil with dehumidification: apparatus dew point (ADP) and bypass factor",
+    "El factor de bypass va de 0 a 1": "The bypass factor goes from 0 to 1",
+    "Con esa ADP y ese bypass la salida queda sobresaturada (niebla): sube la ADP o el factor "
+    "de bypass":
+        "With that ADP and that bypass the outlet is supersaturated (fog): raise the ADP or the "
+        "bypass factor",
+    "Humidificación con vapor saturado (a T_steam, 100 °C por defecto) hasta HR o W":
+        "Humidification with saturated steam (at T_steam, 100 °C by default) to RH or W",
+    "Da la humedad de salida: HR o W (solo una)": "Give the outlet humidity: RH or W (only one)",
+    "Da la humedad de salida: HR o W": "Give the outlet humidity: RH or W",
+    "Enfriamiento evaporativo (T húmeda constante) por eficiencia (0-1) o hasta una HR":
+        "Evaporative cooling (constant wet bulb) by efficiency (0-1) or to an RH",
+    "Da la eficiencia o la HR de salida (solo una)":
+        "Give the efficiency or the outlet RH (only one)",
+    "Da la eficiencia o la HR de salida": "Give the efficiency or the outlet RH",
+    "La eficiencia va de 0 a 1": "The efficiency goes from 0 to 1",
+    "Mezcla adiabática de dos corrientes de aire": "Adiabatic mixing of two air streams",
+    "Las dos corrientes deben estar a la misma presión":
+        "The two streams must be at the same pressure",
+    "El factor de calor sensible va de 0 a 1": "The sensible heat factor goes from 0 to 1",
+    "Aire de impulsión a T para vencer las cargas sensible Qs y latente Ql de un local":
+        "Supply air at T to meet the sensible load Qs and the latent load Ql of a space",
+    "La carga sensible debe ser positiva (local que hay que enfriar)":
+        "The sensible load must be positive (a space that needs cooling)",
+    "Con estados, la presión es la suya: no des P ni altitude":
+        "With states, the pressure is theirs: do not give P or altitude",
+    "Los estados están a presiones distintas ({}): el diagrama es de una sola presión":
+        "The states are at different pressures ({}): the chart is for a single pressure",
+    "T seca [°C]": "Dry-bulb T [°C]",
+    "W [g/kg a.s.]": "W [g/kg d.a.]",
+    "$W$ [g/kg aire seco]": "$W$ [g/kg dry air]",
+    "Diagrama psicrométrico · P = {:.4g} kPa": "Psychrometric chart · P = {:.4g} kPa",
+
+    # --- modules/psychro_format.py ---
+    "T húmeda": "wet-bulb T",
+    "T rocío": "dew-point T",
+    "HR": "RH",
+    "kg/kg a.s.": "kg/kg d.a.",
+    "μ (grado sat.)": "μ (degree of sat.)",
+    "kJ/kg a.s.": "kJ/kg d.a.",
+    "m³/kg a.s.": "m³/kg d.a.",
+    "kJ/kg a.s.·K": "kJ/kg d.a.·K",
+    "viscosidad": "viscosity",
+    "añadida": "added",
+    "condensada": "condensed",
+    "sin cambio": "no change",
+    "ṁ aire seco = {}   V entrada = {}": "ṁ dry air = {}   V inlet = {}",
+    "Q sensible = {}   Q latente = {}   Q total = {}":
+        "sensible Q = {}   latent Q = {}   total Q = {}",
+    "agua = {} ({})": "water = {} ({})",
+    "ṁ aire seco = {}   V salida = {}   fracción de la primera corriente = {}":
+        "ṁ dry air = {}   V outlet = {}   fraction of the first stream = {}",
+    "SHF = {}   ṁ aire seco = {}   V impulsión = {}": "SHF = {}   ṁ dry air = {}   V supply = {}",
+    "Aire húmedo\n": "Moist air\n",
+    "entrada": "inlet",
+    "salida": "outlet",
+    "Proceso": "Process",
+    "Impulsión": "Supply air",
+    "Mezcla": "Mixture",
+
+    # --- modules/stats.py ---
+    "Estadística": "Statistics",
+    "Los datos deben ser una fila o una columna, no una matriz":
+        "The data must be a row or a column, not a matrix",
+    "Los datos deben ser números (sin unidades)": "The data must be numbers (without units)",
+    "Hacen falta al menos 2 datos": "At least 2 values are needed",
+    "Da los datos o el resumen de la muestra (mean, s y n)":
+        "Give the data or the summary of the sample (mean, s and n)",
+    "n debe ser al menos 2": "n must be at least 2",
+    "Da los datos o el resumen de la muestra (s y n)":
+        "Give the data or the summary of the sample (s and n)",
+    "{} debe estar entre 0 y 1 (no {})": "{} must be between 0 and 1 (not {})",
+    "Normal: P(Z ≤ x), colas y densidad": "Normal: P(Z ≤ x), tails and density",
+    "Normal estándar": "Standard normal",
+    "Normal inversa: z con P(Z ≤ z) = p": "Inverse normal: z with P(Z ≤ z) = p",
+    "t de Student: P(T ≤ t), colas y densidad": "Student's t: P(T ≤ t), tails and density",
+    "t de Student ({:g} g.l.)": "Student's t ({:g} d.f.)",
+    "t de Student inversa: t con P(T ≤ t) = p": "Inverse Student's t: t with P(T ≤ t) = p",
+    "χ²: P(X ≤ x), colas y densidad": "χ²: P(X ≤ x), tails and density",
+    "χ² ({:g} g.l.)": "χ² ({:g} d.f.)",
+    "χ² inversa: x con P(X ≤ x) = p": "Inverse χ²: x with P(X ≤ x) = p",
+    "F de Snedecor: P(F ≤ x), colas y densidad": "Snedecor's F: P(F ≤ x), tails and density",
+    "F ({:g}, {:g} g.l.)": "F ({:g}, {:g} d.f.)",
+    "F inversa: x con P(F ≤ x) = p": "Inverse F: x with P(F ≤ x) = p",
+    "Media, desviación típica, mediana, cuartiles…":
+        "Mean, standard deviation, median, quartiles…",
+    "Intervalo de la media (z si se da σ; t si no)":
+        "Interval for the mean (z if σ is given; t if not)",
+    "Intervalo de una proporción (aproximación normal)":
+        "Interval for a proportion (normal approximation)",
+    "x debe estar entre 0 y n": "x must be between 0 and n",
+    "n·p̂ o n·(1 − p̂) < 5: la aproximación normal no es fiable":
+        "n·p̂ or n·(1 − p̂) < 5: the normal approximation is not reliable",
+    "Intervalo de la varianza y de σ (χ²)": "Interval for the variance and for σ (χ²)",
+    "alt debe ser 'two-sided' (≠), 'less' (<) o 'greater' (>)":
+        "alt must be 'two-sided' (≠), 'less' (<) or 'greater' (>)",
+    "Contraste de la media (z si se da σ; t si no)":
+        "Test of the mean (z if σ is given; t if not)",
+    "t con {} g.l.": "t with {} d.f.",
+    "Contraste de una proporción (aproximación normal)":
+        "Test of a proportion (normal approximation)",
+    "Contraste de la varianza (χ²)": "Test of the variance (χ²)",
+    "χ² con {} g.l.": "χ² with {} d.f.",
+    "Contraste de dos medias (t; varianzas iguales o Welch)":
+        "Test of two means (t; equal variances or Welch)",
+    "t con {} g.l. (varianzas iguales)": "t with {} d.f. (equal variances)",
+    "t con {:.4g} g.l. (Welch)": "t with {:.4g} d.f. (Welch)",
+    "Contraste de dos varianzas (F = s₁²/s₂²)": "Test of two variances (F = s₁²/s₂²)",
+    "F con ({}, {}) g.l.": "F with ({}, {}) d.f.",
+    "Da x e y, o una matriz de dos columnas [x1 y1; x2 y2; …]":
+        "Give x and y, or a two-column matrix [x1 y1; x2 y2; …]",
+    "x tiene {} datos e y tiene {}: deben ser los mismos":
+        "x has {} values and y has {}: they must have the same number",
+    "Hacen falta al menos {} datos para este ajuste": "At least {} values are needed for this fit",
+    "Recta y = m·x + b con ± error típico de m y b, r y r²":
+        "Line y = m·x + b with ± standard error of m and b, r and r²",
+    "lineal": "linear",
+    "Polinomio de grado n: coeficientes a₀, a₁… ± error típico y r²":
+        "Polynomial of degree n: coefficients a₀, a₁… ± standard error and r²",
+    "El grado debe ser 1 o mayor": "The degree must be 1 or greater",
+    "polinómico de grado {}": "polynomial of degree {}",
+    "El ajuste {} necesita y > 0 (se toma ln y)": "The {} fit needs y > 0 (it takes ln y)",
+    "El ajuste {} necesita x > 0 (se toma ln x)": "The {} fit needs x > 0 (it takes ln x)",
+    "Exponencial y = a·e^(b·x), linealizando ln y = ln a + b·x":
+        "Exponential y = a·e^(b·x), linearizing ln y = ln a + b·x",
+    "exponencial": "exponential",
+    "ajuste linealizado: recta ln y = ln a + b·x (r, r² y s son los de la recta)":
+        "linearized fit: line ln y = ln a + b·x (r, r² and s are those of the line)",
+    "Potencial y = a·x^b, linealizando ln y = ln a + b·ln x":
+        "Power law y = a·x^b, linearizing ln y = ln a + b·ln x",
+    "potencial": "power",
+    "ajuste linealizado: recta ln y = ln a + b·ln x (r, r² y s son los de la recta)":
+        "linearized fit: line ln y = ln a + b·ln x (r, r² and s are those of the line)",
+    "Ajuste no lineal de un modelo en x: 'a*exp(-b*x) + c' (curve_fit)":
+        "Nonlinear fit of a model in x: 'a*exp(-b*x) + c' (curve_fit)",
+    "Modelo no válido": "Invalid model",
+    "No entiendo el modelo «{}»": 'The model "{}" is not understood',
+    "El modelo debe depender de x: 'a*exp(-b*x) + c'":
+        "The model must depend on x: 'a*exp(-b*x) + c'",
+    "El modelo no tiene parámetros que ajustar": "The model has no parameters to fit",
+    "p0 debe tener {} valores ({})": "p0 must have {} values ({})",
+    "curve_fit no converge: prueba otros valores iniciales con p0":
+        "curve_fit does not converge: try other initial values with p0",
+    "No se pueden estimar los errores: faltan datos o sobran parámetros":
+        "The errors cannot be estimated: too little data or too many parameters",
+    "no lineal: {}": "nonlinear: {}",
+    'Gráfica de los datos y la curva ajustada; file="ajuste.pdf" la exporta':
+        'Plot of the data and the fitted curve; file="fit.pdf" exports it',
+    "fit_plot necesita el resultado de un ajuste (fit_linear, fit_poly…)":
+        "fit_plot needs the result of a fit (fit_linear, fit_poly…)",
+    "datos": "data",
+    "Ajuste {} · r² = {:.5g}": "Fit: {} · r² = {:.5g}",
+    "Columnas de un CSV: d.T o d.c0, d.c1… (separador , ; o tabulador)":
+        "Columns of a CSV: d.T or d.c0, d.c1… (separator , ; or tab)",
+    "No existe el archivo «{}»": 'The file "{}" does not exist',
+    "«{}» está vacío": '"{}" is empty',
+    "Fila {}, columna {}: «{}» no es un número": 'Row {}, column {}: "{}" is not a number',
+
+    # --- modules/stats_format.py ---
+    "dos colas (2·mín)": "two tails (2·min)",
+    "densidad f({})": "density f({})",
+    "desv. típica s": "std. deviation s",
+    "varianza s²": "variance s²",
+    "error típico s/√n": "standard error s/√n",
+    "mínimo": "minimum",
+    "mediana": "median",
+    "máximo": "maximum",
+    "estimación": "estimate",
+    "margen": "margin",
+    "valor crítico": "critical value",
+    "error típico": "standard error",
+    "valores críticos": "critical values",
+    "{} < {} o {} > {}": "{} < {} or {} > {}",
+    "se rechaza H₀": "H₀ is rejected",
+    "no se rechaza H₀": "H₀ is not rejected",
+    "estadístico": "statistic",
+    "región crítica": "critical region",
+    "p-valor": "p-value",
+    "parámetro": "parameter",
+    "± error típico": "± standard error",
+    "IC {}": "CI {}",
+    "Ajuste {}": "Fit: {}",
+    "columna": "column",
+    "también": "also",
+    "cabecera": "header",
+    "primeros": "first values",
+    "{} columnas, {} filas · {}\n": "{} columns, {} rows · {}\n",
+
+    # --- modules/systems.py ---
+    "Sistemas": "Systems",
+    "F": "R",
+    "Unos elementos tienen unidad y otros no: ponla en todos":
+        "Some elements have a unit and others do not: give it to all of them",
+    "Todos los elementos deben medir lo mismo: hay {} y {}":
+        "All the elements must measure the same quantity: there are {} and {}",
+    "Una matriz en {} no se puede operar así, porque el resultado dependería del cero de la "
+    "escala: escribe las temperaturas en K":
+        "A matrix in {} cannot be operated on like that, because the result would depend on the "
+        "zero of the scale: write the temperatures in K",
+    "Sistema lineal A·x = b (numérico, admite complejos y unidades)":
+        "Linear system A·x = b (numerical, accepts complex numbers and units)",
+    "Sistema sin solución única (matriz singular)":
+        "The system has no unique solution (singular matrix)",
+    "No converge: prueba con otro punto inicial":
+        "It does not converge: try another starting point",
+    "{}: la matriz debe ser cuadrada (es {}×{})": "{}: the matrix must be square (it is {}×{})",
+    "Gauss-Jordan paso a paso con fracciones exactas (sin b, solo reduce A)":
+        "Gauss-Jordan step by step with exact fractions (without b, it only reduces A)",
+    "b tiene {} elementos y A tiene {} filas": "b has {} elements and A has {} rows",
+    "Determinante (exacto)": "Determinant (exact)",
+    "Matriz inversa (exacta)": "Inverse matrix (exact)",
+    "La matriz es singular (det = 0): no tiene inversa":
+        "The matrix is singular (det = 0): it has no inverse",
+    "Rango de la matriz": "Rank of the matrix",
+    "Autovalores con su multiplicidad y autovectores":
+        "Eigenvalues with their multiplicity and eigenvectors",
+
+    # --- modules/systems_format.py ---
+    "Unidades: A, {}; b, {}; x, {}": "Units: A, {}; b, {}; x, {}",
+    "Forma escalonada reducida (rango {})": "Reduced row echelon form (rank {})",
+    "Compatible indeterminado: 1 parámetro": "Consistent, infinitely many solutions: 1 parameter",
+    "Compatible indeterminado: {} parámetros":
+        "Consistent, infinitely many solutions: {} parameters",
+    "Incompatible: sin solución": "Inconsistent: no solution",
+    "Matriz ampliada [A│b]": "Augmented matrix [A│b]",
+    "Matriz A": "Matrix A",
+    "Ya está en forma escalonada reducida": "It is already in reduced row echelon form",
+    "rango A = {}, rango [A│b] = {}, incógnitas = {}":
+        "rank A = {}, rank [A│b] = {}, unknowns = {}",
+    "Rangos distintos: sistema incompatible": "Different ranks: inconsistent system",
+    "Rango menor que el número de incógnitas: compatible indeterminado":
+        "Rank lower than the number of unknowns: consistent, infinitely many solutions",
+    "Rango igual al número de incógnitas: compatible determinado":
+        "Rank equal to the number of unknowns: consistent, unique solution",
+    "error máximo = {}": "maximum error = {}",
+    "Autovalores (exactos)": "Eigenvalues (exact)",
+    "Autovalores (numéricos, numpy.linalg.eig)": "Eigenvalues (numerical, numpy.linalg.eig)",
+    "autovectores": "eigenvectors",
+
+    # --- modules/thermo.py ---
+    "Termo": "Thermo",
+    "Termodinámica": "Thermodynamics",
+    "aproximado (reglas de mezcla)": "approximate (mixing rules)",
+    "líquido comprimido": "compressed liquid",
+    "vapor sobrecalentado": "superheated vapor",
+    "mezcla saturada": "saturated mixture",
+    "fluido supercrítico": "supercritical fluid",
+    "punto crítico": "critical point",
+    "CoolProp no puede calcular la mezcla {}": "CoolProp cannot calculate the blend {}",
+    "Fluido desconocido: {}": "Unknown fluid: {}",
+    "Agua": "Water",
+    "Aire y gases": "Air and gases",
+    "Refrigerantes naturales": "Natural refrigerants",
+    "Refrigerantes HFO y HCFO (R1xxx)": "HFO and HCFO refrigerants (R1xxx)",
+    "Refrigerantes sin cloro (HFC y PFC)": "Chlorine-free refrigerants (HFC and PFC)",
+    "Refrigerantes con cloro (CFC y HCFC)": "Chlorinated refrigerants (CFC and HCFC)",
+    "Mezclas (modelo propio)": "Blends (own model)",
+    "Mezclas aproximadas (reglas de mezcla)": "Approximate blends (mixing rules)",
+    "Hidrocarburos": "Hydrocarbons",
+    "Siloxanos": "Siloxanes",
+    "Otros fluidos": "Other fluids",
+    "Referencia desconocida: {}. Usa ASHRAE, IIR o NBP":
+        "Unknown reference state: {}. Use ASHRAE, IIR or NBP",
+    "CoolProp por defecto": "CoolProp default",
+    "CoolProp por defecto ({} no aplicable)": "CoolProp default ({} not applicable)",
+    "Ahí el fluido está congelado: CoolProp solo calcula líquido y gas":
+        "The fluid is frozen there: CoolProp only calculates liquid and gas",
+    "La presión debe ser mayor que cero (es la absoluta)":
+        "The pressure must be greater than zero (it is absolute)",
+    "La temperatura está por debajo del cero absoluto": "The temperature is below absolute zero",
+    "El volumen específico debe ser mayor que cero":
+        "The specific volume must be greater than zero",
+    "La densidad debe ser mayor que cero": "The density must be greater than zero",
+    "Propiedad desconocida: {}. Usa T, P, h, s, u, v, rho o x":
+        "Unknown property: {}. Use T, P, h, s, u, v, rho or x",
+    "El título x va de 0 a 1": "The quality x goes from 0 to 1",
+    "Estado de un fluido a partir de dos propiedades: T, P, h, s, u, v, rho o x":
+        "State of a fluid from two properties: T, P, h, s, u, v, rho or x",
+    "Da exactamente dos propiedades, por ejemplo P=10 y T=300":
+        "Give exactly two properties, for example P=10 and T=300",
+    "Las dos propiedades deben ser distintas (v y rho son la misma)":
+        "The two properties must be different (v and rho are the same one)",
+    "CoolProp no puede calcular ese estado ({})": "CoolProp cannot calculate that state ({})",
+    "líquido saturado": "saturated liquid",
+    "vapor saturado": "saturated vapor",
+    "desconocida": "unknown",
+    "Da solo la temperatura o la presión, por ejemplo P=10":
+        "Give only the temperature or the pressure, for example P=10",
+    "Sin saturación ahí: ¿por encima del punto crítico? ({})":
+        "No saturation there: above the critical point? ({})",
+    "Diagrama desconocido: {}. Usa {}": "Unknown diagram: {}. Use {}",
+    "Da al menos un estado o el fluido: diagram([e1, e2], 'T-s') o diagram(fluid='agua')":
+        "Give at least one state or the fluid: diagram([e1, e2], 'T-s') or "
+        "diagram(fluid='water')",
+    "Los estados son de fluidos distintos ({}): un diagrama es de un solo fluido":
+        "The states belong to different fluids ({}): a diagram is for a single fluid",
+    "Los estados usan referencias distintas ({})":
+        "The states use different reference states ({})",
+    "{} · {} · referencia {}": "{} · {} · reference {}",
+    "Saturación por temperatura": "Saturation by temperature",
+    "Saturación por presión": "Saturation by pressure",
+    "Vapor sobrecalentado": "Superheated vapor",
+    "Líquido comprimido": "Compressed liquid",
+    "El paso debe ser positivo": "The step must be positive",
+    "El final del rango debe ser mayor que el inicio":
+        "The end of the range must be greater than the start",
+    "Demasiadas filas ({}); el máximo es {}": "Too many rows ({}); the maximum is {}",
+    "Tabla tipo Çengel: saturación por T (satT) o por P (satP), sobrecalentado o líquido "
+    "comprimido":
+        "Çengel-style table: saturation by T (satT) or by P (satP), superheated or compressed "
+        "liquid",
+    "Tipo de tabla desconocido. Usa satT, satP, sobrecalentado o liquido":
+        "Unknown table type. Use satT, satP, superheated or liquid",
+    "Las tablas de saturación no llevan P: el rango ya es de T o de P":
+        "Saturation tables take no P: the range is already of T or P",
+    "Ningún valor del rango tiene saturación (¿por encima del punto crítico?)":
+        "No value in the range has saturation (above the critical point?)",
+    "Da la presión de la tabla, por ejemplo P=10":
+        "Give the pressure of the table, for example P=10",
+    "Ninguna temperatura del rango cae en esa fase a esa presión":
+        "No temperature in the range falls in that phase at that pressure",
+
+    # --- modules/thermo_format.py ---
+    "saturación": "saturation",
+    "deslizamiento = {}": "glide = {}",
+    "{} · {} a {} · referencia {}": "{} · {} at {} · reference {}",
+    "Sin datos en: {}": "No data at: {}",
+
+    # --- modules/units.py ---
+    "«{}» es presión manométrica: escribe la absoluta en {}, sumando la atmosférica (1 atm)":
+        '"{}" is a gauge pressure: write the absolute one in {}, adding the atmospheric '
+        "pressure (1 atm)",
+    "No entiendo el valor «{}». Ejemplos: 10, 10bar, 300 C":
+        'The value "{}" is not understood. Examples: 10, 10bar, 300 C',
+    "Unidad desconocida: {}": "Unknown unit: {}",
+    "Valor no válido: {!r}": "Invalid value: {!r}",
+    "«{}» no tiene unidades compatibles con {}": 'The units of "{}" are not compatible with {}',
+    "unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte":
+        "unidad(10, 'bar') sets the unit; if the value already has one, it converts it",
+    "No se puede pasar {:~P} a {}": "{:~P} cannot be converted to {}",
+    "Factor de conversión para multiplicar, como en EES: h1*convert('kJ/kg', 'Btu/lb')":
+        "Conversion factor to multiply by, as in EES: h1*convert('kJ/kg', 'Btu/lb')",
+    "Las temperaturas en °C o °F no se convierten multiplicando: usa converttemp('{}', '{}', T)":
+        "Temperatures in °C or °F are not converted by multiplying: use converttemp('{}', '{}', "
+        "T)",
+    "No se puede pasar {} a {}: miden cosas distintas":
+        "{} cannot be converted to {}: they measure different things",
+    "Pasa una temperatura de una escala a otra, como en EES: converttemp('C', 'F', 25)":
+        "Converts a temperature between scales, as in EES: converttemp('C', 'F', 25)",
+    "{:~P} no es una unidad de temperatura": "{:~P} is not a temperature unit",
+    "«{}» no es una escala de temperatura: usa C, F, K o R":
+        '"{}" is not a temperature scale: use C, F, K or R',
+    "No entiendo «{}»: escribe un número y su unidad, como 250 MPa":
+        '"{}" is not understood: write a number and its unit, such as 250 MPa',
 }

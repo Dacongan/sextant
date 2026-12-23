@@ -9,6 +9,8 @@ from functools import cache
 from threading import Lock
 from typing import TYPE_CHECKING
 
+from sextant.i18n import tr
+
 if TYPE_CHECKING:
     import pint
 
@@ -75,7 +77,7 @@ MATRIX_POWERS = {
 # Métodos que solo sacan una parte de la matriz: la unidad no cambia.
 MATRIX_PARTS = ("row", "col")
 
-OFFSET_MATRIX = ("Una matriz en {} no se puede operar así, porque el resultado dependería del "
+OFFSET_MATRIX = tr("Una matriz en {} no se puede operar así, porque el resultado dependería del "
                  "cero de la escala: escribe las temperaturas en K")
 
 # Número al principio del texto (admite coma decimal) y unidad detrás.
@@ -140,8 +142,8 @@ def _unit_text(unit: str, temperature: bool) -> str:
         return TEMPERATURE_UNITS[unit]
     if unit in GAUGE_UNITS:
         plain = GAUGE_UNITS[unit]
-        raise ValueError(f"«{unit}» es presión manométrica: escribe la absoluta en {plain}, "
-                         "sumando la atmosférica (1 atm)")
+        raise ValueError(tr("«{}» es presión manométrica: escribe la absoluta en {}, sumando la "
+                            "atmosférica (1 atm)", unit, plain))
     unit = EES_DASH.sub("*", unit).replace("·", "*").replace("√m", "m^0.5")
     unit = unit.replace("W/mK", "W/m*K")   # mK serían milikelvin
     unit = PLAIN_POWER.sub(r"\1^\2", unit)
@@ -167,19 +169,19 @@ def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Q
     elif isinstance(value, str):
         match = NUMBER_AND_UNIT.match(value)
         if not match:
-            raise ValueError(f"No entiendo el valor «{value}». Ejemplos: 10, 10bar, 300 C")
+            raise ValueError(tr("No entiendo el valor «{}». Ejemplos: 10, 10bar, 300 C", value))
         number = float(match.group(1).replace(",", "."))
         unit = match.group(2) or default_unit
         pint_text = _unit_text(unit, temperature)
         try:
             result = ureg.Quantity(number, pint_text)
         except Exception:
-            raise ValueError(f"Unidad desconocida: {unit}") from None
+            raise ValueError(tr("Unidad desconocida: {}", unit)) from None
     else:
-        raise ValueError(f"Valor no válido: {value!r}")
+        raise ValueError(tr("Valor no válido: {!r}", value))
 
     if result.dimensionality != default.dimensionality:
-        raise ValueError(f"«{value}» no tiene unidades compatibles con {default_unit}")
+        raise ValueError(tr("«{}» no tiene unidades compatibles con {}", value, default_unit))
     return result
 
 
@@ -201,7 +203,7 @@ def parse_unit(text: str) -> "pint.Unit":
     try:
         return registry().Unit(pint_text)
     except Exception:
-        raise ValueError(f"Unidad desconocida: {text}") from None
+        raise ValueError(tr("Unidad desconocida: {}", text)) from None
 
 
 def is_fraction(unit: str) -> bool:
@@ -244,7 +246,7 @@ def with_unit(value, unit: str, written: bool = False) -> "pint.Quantity":
         try:
             return value.to(target)
         except Exception:
-            raise ValueError(f"No se puede pasar {value.units:~P} a {unit}") from None
+            raise ValueError(tr("No se puede pasar {:~P} a {}", value.units, unit)) from None
     return ureg.Quantity(value, target)
 
 
@@ -257,11 +259,12 @@ def convert(unit_from: str, unit_to: str) -> "pint.Quantity":
     ureg = registry()
     scales = [TEMPERATURE_SCALES.get(unit.strip()) for unit in (unit_from, unit_to)]
     if all(scales) and ("degC" in scales or "degF" in scales):
-        raise ValueError("Las temperaturas en °C o °F no se convierten multiplicando: "
-                         f"usa converttemp('{unit_from}', '{unit_to}', T)")
+        raise ValueError(tr("Las temperaturas en °C o °F no se convierten multiplicando: usa "
+                            "converttemp('{}', '{}', T)", unit_from, unit_to))
     source, target = parse_unit(unit_from), parse_unit(unit_to)
     if source.dimensionality != target.dimensionality:
-        raise ValueError(f"No se puede pasar {unit_from} a {unit_to}: miden cosas distintas")
+        raise ValueError(tr("No se puede pasar {} a {}: miden cosas distintas",
+                            unit_from, unit_to))
     return ureg.Quantity(ureg.Quantity(1, source).to(target).magnitude, target / source)
 
 
@@ -271,14 +274,14 @@ def converttemp(unit_from: str, unit_to: str, T: float) -> "pint.Quantity":
     source, target = (ureg.Unit(_temperature_text(unit)) for unit in (unit_from, unit_to))
     value = T if isinstance(T, ureg.Quantity) else ureg.Quantity(float(T), source)
     if value.dimensionality != ureg.kelvin.dimensionality:
-        raise ValueError(f"{value.units:~P} no es una unidad de temperatura")
+        raise ValueError(tr("{:~P} no es una unidad de temperatura", value.units))
     return value.to(target)
 
 
 def _temperature_text(unit: str) -> str:
     """Escala de temperatura que escribe el usuario (C, F, K o R) → la de Pint"""
     if unit.strip() not in TEMPERATURE_SCALES:
-        raise ValueError(f"«{unit}» no es una escala de temperatura: usa C, F, K o R")
+        raise ValueError(tr("«{}» no es una escala de temperatura: usa C, F, K o R", unit))
     return TEMPERATURE_SCALES[unit.strip()]
 
 
@@ -286,7 +289,7 @@ def change_unit(text: str, unit: str) -> "pint.Quantity":
     """Valor con su unidad → la misma magnitud en otra: change_unit("250 MPa", "ksi")"""
     match = NUMBER_AND_UNIT.match(text)
     if not match or not match.group(2):
-        raise ValueError(f"No entiendo «{text}»: escribe un número y su unidad, como 250 MPa")
+        raise ValueError(tr("No entiendo «{}»: escribe un número y su unidad, como 250 MPa", text))
     number, source = float(match.group(1).replace(",", ".")), match.group(2)
     if source in TEMPERATURE_SCALES and unit.strip() in TEMPERATURE_SCALES:
         return converttemp(source, unit, number)
