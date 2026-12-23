@@ -6,13 +6,27 @@ You can change the theme with `Ctrl+P` → *Theme*: text and diagrams take the c
 
 The language is also changed from `Ctrl+P` (see [Language](index.md#language)).
 
+## The Sheet and the tools
+
+When you open Sextant you are in the **Sheet**. The other screens are tools, and `Ctrl+P` opens them: pick one with the arrows, or type the start of its name, and press `Enter`.
+
+| Tool | What for | From the terminal |
+|---|---|---|
+| [Thermodynamics](#thermodynamics) | states and saturation of a fluid, with its diagram | `sextant thermo` |
+| [Psychrometrics](#psychrometrics) | moist air: states, processes and psychrometric chart | `sextant psychro` |
+| [Materials](materials.md) | catalog with data sheet, filters and Ashby diagrams | `sextant materials` |
+| [Periodic table](materials.md#periodic-table) | the 118 elements and their orbitals | `sextant elements` |
+| [Naval engineering](#naval-engineering) | 3D hull, hydrostatics and stability | `sextant naval` |
+
+Each one takes the whole screen. `Esc` goes back to the Sheet, and if you open the tool again, it is as you left it until you close Sextant. All of them can send what you have calculated or chosen to the Sheet.
+
 ## Sheet
 
-<img src="screenshots/sheet.svg" alt="Sheet tab: on the left the lines of a steam turbine (with a solved equation) and of an AC circuit, on the right the result of each line and below the full table of the state on the cursor line" width="100%">
+<img src="screenshots/sheet.svg" alt="The Sheet: on the left the lines of a steam turbine (with a solved equation) and of an AC circuit, on the right the result of each line and below the full table of the state on the cursor line" width="100%">
 
 It is a multi-line editor, as in EES: each line is calculated on its own and its result appears on the right, at the same height. It recalculates when you stop typing, and if you change a variable, the lines that depend on it are updated. Below is the full result of the line with the cursor (a steam table, the steps of RK4…). Sheets are saved in `.sx` files. They are plain UTF-8 text, and the first line (`// sx-format: 1 · Sextant 0.14.0`) gives the version of the format; the editor does not show it. If you open a sheet saved with a newer Sextant, the app warns you. `.sx` files without that line, from earlier versions, open just the same.
 
-<img src="screenshots/systems.svg" alt="Sheet tab solved with Ctrl+R: a turbine written out of order in which the exit pressure is iterated inside state(), and two complex mesh currents; on the right the value of each line and below the solution table, the blocks and the residuals" width="100%">
+<img src="screenshots/systems.svg" alt="The Sheet solved with Ctrl+R: a turbine written out of order in which the exit pressure is iterated inside state(), and two complex mesh currents; on the right the value of each line and below the solution table, the blocks and the residuals" width="100%">
 
 With `Ctrl+R`, the whole Sheet is solved as a system of equations, in any order, as in EES. Below are the solution table, the blocks in the order they were solved and the maximum residual. See [Systems of equations](sheet.md#systems-of-equations-ctrlr).
 
@@ -20,11 +34,11 @@ With `Ctrl+R`, the whole Sheet is solved as a system of equations, in any order,
 
 `Ctrl+F` opens the **function menu**, so you do not have to remember names or arguments. Functions are grouped by category (Thermodynamics, Psychrometrics, Complex numbers, Systems, Calculus, ODEs, Statistics, Naval, Materials, Chemistry, Plots and Units), each with its description. Picking one shows its form, with a box per argument, and below it the **preview** of the result, calculated as in the Sheet and with its variables. `Enter` writes a normal line in the Sheet, below the cursor, which you can edit and save, such as `r1 = pol(Z)`. Thermodynamics and Psychrometrics have a form of their own: substance (with the catalog, `Ctrl+L`), property to calculate, two values with their unit and reference state, which gives for example `h1 = state('Water', P=10 [bar], T=300 [C]).h`.
 
-## Thermo
+## Thermodynamics
 
-<img src="screenshots/thermo-r134a.svg" alt="Thermo tab with saturated R134a at −10 °C on the p-h diagram: dome, isotherm, saturated liquid and vapor in amber and the table with f, g and fg columns" width="100%">
+<img src="screenshots/thermo-r134a.svg" alt="Thermodynamics with saturated R134a at −10 °C on the p-h diagram: dome, isotherm, saturated liquid and vapor in amber and the table with f, g and fg columns" width="100%">
 
-The tab has three areas:
+The screen has three areas:
 
 - **Left:** the fluid, with autocompletion and the **Catalog** button (or `Ctrl+L`), the enthalpy reference and two properties. With only one, you get saturation. Below is the numbered history.
 - **Center:** the **T-s**, **p-h**, **P-v** or **h-s** diagram, with the name and unit of each axis and round tick marks (powers of 10 on p-h and P-v). With no data it already shows the saturation dome of the fluid in the box, and it changes when you pick another. With a state of that fluid, it also draws its isobar or isotherm, the active state in amber and the earlier ones with their number.
@@ -34,9 +48,9 @@ Pressing **Enter on the table** sends the state to the Sheet as a line that repr
 
 The **`e`** key opens the diagram you are looking at in the viewer, with the states of the history of the same fluid (or the dome alone, if there are none), and suggests saving it as `ts.pdf`, `ph.pdf`… (see [Diagrams for LaTeX](plots.md#diagrams-for-latex)).
 
-## Psychro
+## Psychrometrics
 
-<img src="screenshots/psychro.svg" alt="Psychro tab: psychrometric chart with relative humidity and enthalpy curves, four states joined by processes and the balance of the last process" width="100%">
+<img src="screenshots/psychro.svg" alt="Psychrometrics: psychrometric chart with relative humidity and enthalpy curves, four states joined by processes and the balance of the last process" width="100%">
 
 This is the psychrometric chart (T against W), with the relative humidity curves and, if you turn them on, the lines of constant h, wet-bulb T and v. It is there from the start, at 1 atm; to see it at another pressure without calculating any state, write `altitude=1500` or `P=80 kPa` and press Enter with the values empty. Each new state is joined to the previous one, so you see the process: cooling, condensing, mixing or reheating, for example. On the right is the balance of that process per kg of dry air: sensible, latent and total q, ΔW and SHF. **Enter on the table** sends the state to the Sheet: `a1 = air(T=25, RH=50)  "Psychro"`. The **`e`** key opens the chart in the viewer, with the states at the same pressure joined in order, and suggests saving it as `chart.pdf`.
 
@@ -75,7 +89,7 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 
 - **Finding a function**: with the menu open, start typing and those of every category appear.
 - **Function menu**: with fewer than 116 columns, the list only shows the names (the description is in the form). With fewer than 72, you see either the lists or the form: `Enter` goes to the form and `Esc` goes back.
-- **Thermo and Psychro**: with fewer than 116 columns, the table goes below the diagram. If there are also fewer than 36 rows, you see one of the two: calculating shows the table, and `Ctrl+T` switches.
+- **Thermodynamics and Psychrometrics**: with fewer than 116 columns, the table goes below the diagram. If there are also fewer than 36 rows, you see one of the two: calculating shows the table, and `Ctrl+T` switches.
 
 ## Keyboard
 
@@ -89,14 +103,12 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 | `Ctrl+G` (in the Sheet) | opens the plot of the cursor line in the viewer, also that of a parametric table (`sweep`) |
 | `Ctrl+F` (in the Sheet) | function menu: pick one, fill in its form and `Enter` writes it in the Sheet |
 | `Tab` (in the Sheet, after the start of a name) | completes the name of the function and shows its arguments |
-| `Esc` | goes to the tab bar |
-| `←` / `→` or `1`–`3` (on the bar) | changes tab |
-| `Enter` or `↓` (on the bar) | enters the tab |
-| `Enter` on the table (Thermo, Psychro) | sends the state to the Sheet |
-| `e` (Thermo, Psychro) | opens the diagram in the viewer to export it to PDF, SVG or PNG |
-| `Ctrl+T` (Thermo, Psychro, in small terminals) | switches between the diagram and the table |
-| `Ctrl+L` (in the substance box of Thermo or of the function menu) | opens the substance catalog |
-| `Ctrl+P` | command palette; type the name of a tab to jump to it, *Theme* to change the theme or *Language* to change the language |
+| `Enter` on the table (Thermodynamics, Psychrometrics) | sends the state to the Sheet |
+| `e` (Thermodynamics, Psychrometrics) | opens the diagram in the viewer to export it to PDF, SVG or PNG |
+| `Ctrl+T` (Thermodynamics, Psychrometrics, in small terminals) | switches between the diagram and the table |
+| `Ctrl+L` (in the substance box of Thermodynamics or of the function menu) | opens the substance catalog |
+| `Ctrl+P` | tools and settings: type the name of a tool to open it, *Theme* to change the theme or *Language* to change the language |
+| `Esc` (in a tool) | goes back to the Sheet |
 | `Ctrl+Q` | quits the app |
 
 No action needs the function keys or `PgUp`/`PgDn`, which on a Mac require `fn`. If you have them at hand, `F2` is the same as `Ctrl+R`, `F3` as `Ctrl+T` and `F4` as `Ctrl+L`. On a Mac, `Ctrl` is the `control` key, not `cmd`.

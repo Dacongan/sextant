@@ -20,7 +20,7 @@ Los grupos de refrigerantes y de hidrocarburos salen de la fórmula química que
 
 Los nombres se aceptan en mayúsculas o minúsculas, con o sin guion (`r134a`, `R-134a`), en español, con o sin tildes (`agua`, `amoníaco`, `nitrogeno`, `propano`) o por su número R (`R717`). `sextant thermo --lista` los muestra todos.
 
-En la pestaña Termo y en el formulario de estado del menú de funciones (`Ctrl+F`), el botón **Catálogo** o `Ctrl+L` abre la lista por grupos. Se filtra al escribir, por el nombre de CoolProp, en español o por número R (`R744` encuentra el CO₂), y `Enter` pone la sustancia elegida en la casilla.
+En la pantalla de Termodinámica y en el formulario de estado del menú de funciones (`Ctrl+F`), el botón **Catálogo** o `Ctrl+L` abre la lista por grupos. Se filtra al escribir, por el nombre de CoolProp, en español o por número R (`R744` encuentra el CO₂), y `Enter` pone la sustancia elegida en la casilla.
 
 ## Un estado: dos propiedades cualesquiera
 
@@ -124,7 +124,7 @@ h y s no tienen un cero absoluto: cada tabla los mide desde un estado de referen
 | **NBP** | h = 0 y s = 0 en el líquido saturado a 1 atm | |
 | **IAPWS** | la del agua (líquido en el punto triple) | siempre en el agua |
 
-Se cambia con `--ref IIR` en la CLI, con el selector de la pestaña Termo o con `estado('R134a', 'IIR', …)` en la Hoja. Cuando una referencia no se puede aplicar a un fluido (por ejemplo, ASHRAE en R14, cuyo punto crítico está por debajo de −40 °C), se usa la de CoolProp y se indica. Las mezclas sin modelo propio salen marcadas como «aproximado (reglas de mezcla)».
+Se cambia con `--ref IIR` en la CLI, con el selector de la pantalla de Termodinámica o con `estado('R134a', 'IIR', …)` en la Hoja. Cuando una referencia no se puede aplicar a un fluido (por ejemplo, ASHRAE en R14, cuyo punto crítico está por debajo de −40 °C), se usa la de CoolProp y se indica. Las mezclas sin modelo propio salen marcadas como «aproximado (reglas de mezcla)».
 
 ## Termodinámica en la Hoja
 

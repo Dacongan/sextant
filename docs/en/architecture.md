@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
     U(["You"]) --> CLI["<b>cli.py</b><br/>sextant calc · solve · thermo · table · psychro · units · plot"]
-    U --> TUI["<b>tui/</b><br/>Sheet, Thermo and Psychro tabs, Ctrl+F menu and plot viewer"]
+    U --> TUI["<b>tui/</b><br/>the Sheet, Ctrl+F menu, plot viewer<br/>and Ctrl+P tools"]
     TUI --> SH["<b>sheet.py · solver.py</b><br/>line-by-line Sheet and systems of equations"]
     CLI --> SH
     SH --> EV["<b>evaluator.py</b><br/>expressions, with a closed list of functions"]
@@ -44,7 +44,7 @@ The ideas behind the code:
 
 1. **The maths is not programmed by hand.** It is done by libraries tested over many years: SymPy (symbolic), NumPy (numerical), CoolProp (thermodynamic properties) and Pint (units). Sextant is the interface layer, the shortcuts and the format.
 2. **Calculation and presentation are separate.** Each module in `modules/` is a file of pure functions: they receive data and return results. The interface and the command line call those same functions, so each calculation is written only once.
-3. **One module, one category.** Each module declares its category (`CATEGORY`, and `CATEGORY_ORDER` for its position) and its functions are used from the Sheet. The `Ctrl+F` menu generates its forms on its own, from the signature and description of each function. Thermo and Psychro also have a tab of their own (`TAB_NAME`), with the diagram.
+3. **One module, one category.** Each module declares its category (`CATEGORY`, and `CATEGORY_ORDER` for its position) and its functions are used from the Sheet. The `Ctrl+F` menu generates its forms on its own, from the signature and description of each function. The `Ctrl+P` tools (Thermodynamics, Psychrometrics, Materials, Periodic table and Naval engineering) also have a screen of their own, registered in `TOOLS`, in `tui/app.py`.
 4. **Fast start.** SymPy, CoolProp and Pint are imported the first time they are needed, not on opening. The interface preloads them in the background while you start typing. Tests check that a simple calculation does not load SymPy and that importing the modules does not load CoolProp or Pint.
 5. **Only the terminal and only Python.** No browser or windows, and nothing to compile.
 6. **Two languages, one source.** In the code, each text the user sees is written in Spanish inside `tr(...)`, and its English version is in `english.py`. A test fails if one is missing. The data files are translated when they are read, without touching their figures.
@@ -62,7 +62,7 @@ src/sextant/
 ├── i18n.py             language: tr(...) and which language to use
 ├── english.py          the texts in English
 ├── data_english.py     the texts of the data files in English
-├── tui/                interface (Textual): app, theme, Sheet, Thermo, Psychro and plot viewer
+├── tui/                interface (Textual): app, theme, Sheet, plot viewer and tools
 └── modules/
     ├── phasors.py      complex numbers and phasors
     ├── systems.py      systems of equations
@@ -88,7 +88,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-- **Screenshots:** `python docs/capturas.py` opens the real app and saves each tab in `docs/capturas/`; with `--lang en`, in English in `docs/en/screenshots/`.
+- **Screenshots:** `python docs/capturas.py` opens the real app and saves each screen in `docs/capturas/`; with `--lang en`, in English in `docs/en/screenshots/`.
 - **Animated demo:** `vhs docs/en/demo.tape` (it needs [VHS](https://github.com/charmbracelet/vhs) and ttyd: `brew install vhs ttyd`; they are not Sextant dependencies). The Spanish one is `docs/demo.tape`.
 - **This documentation:** `mkdocs serve -f mkdocs.en.yml` opens it locally and `mkdocs build --strict -f mkdocs.en.yml` checks the links; without `-f`, the Spanish one. It is published on GitHub Pages when changes in `docs/` reach `main`.
 - **Adding a module:** see [CONTRIBUTING.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md).

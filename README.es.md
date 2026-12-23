@@ -17,7 +17,7 @@
 <p align="center"><a href="https://github.com/Dacongan/sextant/blob/main/README.md">Read in English</a></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/demo.gif" alt="Demo: un ciclo Rankine ideal escrito en cualquier orden en la pestaña Hoja, resuelto con Ctrl+R; después su diagrama T-s se abre en el visor y se exporta a ts.pdf" width="100%">
+  <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/demo.gif" alt="Demo: un ciclo Rankine ideal escrito en cualquier orden en la Hoja, resuelto con Ctrl+R; después su diagrama T-s se abre en el visor y se exporta a ts.pdf" width="100%">
 </p>
 
 Sextant es una calculadora para el trabajo de ingeniería en la terminal: consultas rápidas (la entalpía del vapor a 10 bar y 300 °C, el agua que condensa en una batería de frío) y cálculos más pesados (un sistema de ecuaciones con propiedades termodinámicas dentro). Las cuentas las hacen librerías probadas (SymPy, NumPy/SciPy, CoolProp, Pint); Sextant pone la interfaz, los atajos y una salida como la de los libros.
@@ -70,10 +70,10 @@ s       7.1246  kJ/kg·K
 
 | Comando | Qué hace |
 |---|---|
-| `sextant` (o `sx`) | abre la interfaz en la pestaña Hoja |
+| `sextant` (o `sx`) | abre la interfaz en la Hoja; con `Ctrl+P`, las herramientas |
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
-| `sextant thermo`, `sextant psychro` | abren la pestaña Termo o Psicro |
+| `sextant thermo`, `sextant psychro` | abren la pantalla de Termodinámica o de Psicrometría |
 | `sextant materials` | catálogo de materiales: aleaciones, compuestos, cerámicas, maderas y polímeros, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |
 | `sextant materials 7075-T6` | los datos de un material |
 | `sextant elements` | tabla periódica, normal o ampliada |
@@ -89,7 +89,7 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
 
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/hoja.svg" alt="Pestaña Hoja: las líneas de una turbina de vapor y de un circuito de alterna, el resultado de cada línea a la derecha y la tabla completa de la línea del cursor debajo"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/hoja.svg" alt="La Hoja: las líneas de una turbina de vapor y de un circuito de alterna, el resultado de cada línea a la derecha y la tabla completa de la línea del cursor debajo"></td>
     <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/sistemas.svg" alt="Hoja resuelta con Ctrl+R: una turbina escrita en desorden y dos corrientes de malla complejas, con la tabla de la solución, los bloques y los residuos"></td>
   </tr>
   <tr>
@@ -97,12 +97,12 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
     <td><b>Resolvedor.</b> Ctrl+R resuelve la hoja entera como un sistema, en cualquier orden y por bloques, con incógnitas complejas y propiedades dentro de las ecuaciones.</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/termo.svg" alt="Pestaña Termo: campana del agua en el diagrama T-s, tres estados numerados y la tabla de propiedades"></td>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/psicro.svg" alt="Pestaña Psicro: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/termo.svg" alt="Termodinámica: campana del agua en el diagrama T-s, tres estados numerados y la tabla de propiedades"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/psicro.svg" alt="Psicrometría: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso"></td>
   </tr>
   <tr>
-    <td><b>Termo.</b> Dos propiedades cualesquiera de cualquier fluido de CoolProp, el estado en los diagramas T-s, p-h, P-v o h-s y tablas de saturación en columnas f, g y fg.</td>
-    <td><b>Psicro.</b> Estados y procesos del aire húmedo en el diagrama psicrométrico, con el calor sensible, latente y total por kg de aire seco.</td>
+    <td><b>Termodinámica.</b> Dos propiedades cualesquiera de cualquier fluido de CoolProp, el estado en los diagramas T-s, p-h, P-v o h-s y tablas de saturación en columnas f, g y fg.</td>
+    <td><b>Psicrometría.</b> Estados y procesos del aire húmedo en el diagrama psicrométrico, con el calor sensible, latente y total por kg de aire seco.</td>
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/materiales.svg" alt="Catálogo de materiales con el aluminio 7075 elegido: lista por familias, ficha con su fuente, diagrama de Ashby y curva de tensión-deformación"></td>

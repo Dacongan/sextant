@@ -17,7 +17,7 @@
 <p align="center"><a href="https://github.com/Dacongan/sextant/blob/main/README.es.md">Leer en español</a></p>
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/demo.gif" alt="Demo: an ideal Rankine cycle written in any order in the Sheet tab, solved with Ctrl+R, then its T-s diagram opened in the viewer and exported to ts.pdf" width="100%">
+  <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/demo.gif" alt="Demo: an ideal Rankine cycle written in any order in the Sheet, solved with Ctrl+R, then its T-s diagram opened in the viewer and exported to ts.pdf" width="100%">
 </p>
 
 Sextant is a calculator for engineering work in the terminal: quick lookups (the enthalpy of steam at 10 bar and 300 °C, the water condensed in a cooling coil) and heavier calculations (a system of equations with thermodynamic properties inside). The maths is done by established libraries (SymPy, NumPy/SciPy, CoolProp, Pint); Sextant provides the interface, the shortcuts and textbook-style output.
@@ -70,10 +70,10 @@ s       7.1246  kJ/kg·K
 
 | Command | What it does |
 |---|---|
-| `sextant` (or `sx`) | opens the interface on the Sheet tab |
+| `sextant` (or `sx`) | opens the interface on the Sheet; `Ctrl+P` opens the tools |
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
-| `sextant thermo`, `sextant psychro` | open the Thermo or Psychro tab |
+| `sextant thermo`, `sextant psychro` | open the Thermodynamics or Psychrometrics screen |
 | `sextant materials` | materials catalog: alloys, composites, ceramics, woods and polymers, with filters, their source, Ashby charts and stress-strain curve |
 | `sextant materials 7075-T6` | the data of one material |
 | `sextant elements` | periodic table, 18 or 32 columns |
@@ -89,7 +89,7 @@ Sextant works in **English and Spanish**. It follows the language of your system
 
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/sheet.svg" alt="Sheet tab: lines of a steam turbine and an AC circuit, each result on the right and the full table of the current line below"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/sheet.svg" alt="The Sheet: lines of a steam turbine and an AC circuit, each result on the right and the full table of the current line below"></td>
     <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/systems.svg" alt="Sheet solved with Ctrl+R: a turbine written out of order and two complex mesh currents, with the solution table, the blocks and the residuals"></td>
   </tr>
   <tr>
@@ -97,12 +97,12 @@ Sextant works in **English and Spanish**. It follows the language of your system
     <td><b>Solver.</b> Ctrl+R solves the whole sheet as a system, in any order and by blocks, with complex unknowns and property calls inside the equations.</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/thermo.svg" alt="Thermo tab: water saturation dome on a T-s diagram, three numbered states and the property table"></td>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/psychro.svg" alt="Psychro tab: psychrometric chart with relative-humidity and enthalpy lines, four states joined by processes and the balance of the last process"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/thermo.svg" alt="Thermodynamics: water saturation dome on a T-s diagram, three numbered states and the property table"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/psychro.svg" alt="Psychrometrics: psychrometric chart with relative-humidity and enthalpy lines, four states joined by processes and the balance of the last process"></td>
   </tr>
   <tr>
-    <td><b>Thermo.</b> Any two properties of any CoolProp fluid, the state on T-s, p-h, P-v or h-s diagrams, and saturation tables in f, g and fg columns.</td>
-    <td><b>Psychro.</b> Moist-air states and processes on the psychrometric chart, with sensible, latent and total heat per kg of dry air.</td>
+    <td><b>Thermodynamics.</b> Any two properties of any CoolProp fluid, the state on T-s, p-h, P-v or h-s diagrams, and saturation tables in f, g and fg columns.</td>
+    <td><b>Psychrometrics.</b> Moist-air states and processes on the psychrometric chart, with sensible, latent and total heat per kg of dry air.</td>
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/materials.svg" alt="Materials catalog with 7075 aluminum selected: list by family, data with their source, Ashby chart and stress-strain curve"></td>
