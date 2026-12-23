@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.10.0] - 2026-12-23
+
 ### Añadido
 - `sextant naval` (o «Ingeniería naval» en `Ctrl+P`): pantalla de ingeniería naval con el casco en 3D, sombreado, a escala y con sus líneas de formas, dibujado desde la cartilla de semimangas. Se gira con las flechas o el ratón, marca K, B, G, M y F, y se escora, se corta por crujía y se cambia el KG con el teclado. Tiene también el plano de formas (longitudinales, líneas de agua y caja de cuadernas, numeradas desde popa), la sección con el brazo GZ y la curva de áreas, y envía el cálculo a la Hoja.
 - `estabilidad(H, kg=4.6 [m], heel=5)`: GM, brazo GZ y momento adrizante con las hidrostáticas `H`.
@@ -26,9 +28,23 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - La paleta de comandos (`Ctrl+P`) está en español.
 
 ### Incompatible
-- Estas unidades significaban otra cosa y ahora son las de ingeniería: `[cfm]` (era centifermi), `[mca]` (microaño), `[PS]` (petasiemens), `[TR]` y `[R]` (constante de los gases), `[fg]` (femtogramo; ahora, frigoría) y `[bbl]` (barril de 119 L; ahora, el de petróleo, de 159 L).
+Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las unidades de la tabla: algunas líneas dan ahora otro número sin ningún aviso.
+
+- Estas unidades significaban otra cosa y ahora son las de ingeniería:
+
+  | Unidad | Antes | Ahora |
+  |---|---|---|
+  | `[cfm]` | centifermi | pie cúbico por minuto |
+  | `[mca]` | microaño | metro de columna de agua |
+  | `[PS]` | petasiemens | caballo de vapor |
+  | `[TR]` | 10¹² veces la constante de los gases | tonelada de refrigeración |
+  | `[R]` | constante de los gases | grado Rankine |
+  | `[fg]` | femtogramo | frigoría |
+  | `[bbl]` | barril de 119 L | barril de petróleo, de 159 L |
+
 - `[kJ/kg/K]` es ahora kJ/(kg·K); antes, la segunda barra multiplicaba. `[W/mK]` es W/(m·K), no vatios por milikelvin.
-- Una cuenta sin unidad con `[%]` (o `[ppm]`) se pasa ahora a esa unidad: `sqrt(0.0625) [%]` da 25 % y `e4.x [%]`, 88.7 %. Antes se le pegaba el símbolo sin convertir (0.25 %). Un número escrito no cambia: `50 [%]` es 50 %. Si en una hoja habías puesto `x*100 [%]` para compensarlo, quita el `*100`.
+- Una cuenta sin unidad con `[%]` (o `[ppm]`) se pasa ahora a esa unidad: `sqrt(0.0625) [%]` da 25 % y `e4.x [%]`, 88.7 %. Antes se le pegaba el símbolo sin convertir (0.25 %). Un número escrito no cambia: `50 [%]` es 50 %. **Si en una hoja habías puesto `x*100 [%]` para compensarlo, quita el `*100`**: `0.25*100 [%]` daba 25 % y ahora da 2500 %.
+- `asin`, `acos`, `atan` y `atan2` con `[deg]` detrás se pasan a grados: `atan(1) [deg]` da 45° (antes, 0.785°). Si lo habías compensado con `atan(1)*180/pi [deg]`, sigue dando 45° y no hay que cambiar nada.
 - `nombre [unidad] = valor` significa ahora lo mismo que `nombre = valor [unidad]`. Cambian tres casos: `phi [deg] = pi/6` da 0.52° al escribir (antes, 30°; para eso, `pi/6 [rad]`), `eta [%] = 0.3` es 0.3 % (antes, 30 %) y `P [bar] = 3` cambia el valor de una `P` que ya existía (antes, un error).
 
 ### Corregido
@@ -143,7 +159,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.9.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dacongan/sextant/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dacongan/sextant/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Dacongan/sextant/compare/v0.7.0...v0.7.1
