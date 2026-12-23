@@ -1,0 +1,318 @@
+"""Materiales: búsqueda, ficha, ranking por índices de Ashby y referencia de cada dato.
+
+Los datos están en data/*.csv, un archivo por fuente, y data/sources.csv describe cada
+fuente. El usuario puede añadir los suyos en ~/.config/sextant/materials/*.csv con las
+mismas columnas; ahí es obligatoria la columna «source», con la referencia.
+
+Propiedades (y nombre en los filtros y en los índices):
+    E, G [GPa] · nu · rho [kg/m³] · Sy límite elástico, Su rotura, Sc límite elástico a
+    compresión, Ss rotura a cortante [MPa] · el alargamiento [%] · t_min, t_max espesor [mm]
+Textos: alloy, family, temper, form, basis (A, B o S) y direction (L, LT, ST o T).
+
+Un dato que falta en la fuente queda vacío (None): nunca se completa.
+"""
+
+import ast
+import csv
+import operator
+import re
+from functools import cache
+from pathlib import Path
+from types import SimpleNamespace
+
+from sextant.modules.units import Q_, quantity
+
+CATEGORY = "Materiales"
+CATEGORY_ORDER = 90
+
+DATA = Path(__file__).parent.parent / "data"
+USER_DATA = Path.home() / ".config" / "sextant" / "materials"
+
+# Propiedad → unidad de Pint en la que está guardada.
+UNITS = {"E": "GPa", "G": "GPa", "nu": "", "rho": "kg/m^3", "Sy": "MPa", "Su": "MPa",
+         "Sc": "MPa", "Ss": "MPa", "el": "percent", "t_min": "mm", "t_max": "mm"}
+TEXTS = ("alloy", "family", "temper", "form", "basis", "direction")
+
+ASHBY = "M. F. Ashby, Materials Selection in Mechanical Design, 6.ª ed."
+# Índices para el mínimo peso: (índice, qué maximiza).
+INDICES = [
+    ("E/rho", "Tirante rígido y ligero"),
+    ("E^(1/2)/rho", "Viga rígida y ligera"),
+    ("E^(1/3)/rho", "Panel rígido y ligero"),
+    ("Sy/rho", "Tirante resistente y ligero"),
+    ("Sy^(2/3)/rho", "Viga resistente y ligera"),
+    ("Sy^(1/2)/rho", "Panel resistente y ligero"),
+    ("Sy^2/E", "Muelle de poco volumen"),
+    ("Sy^2/(E*rho)", "Muelle ligero"),
+]
+
+
+# --- Lectura de los CSV ---
+
+def _read(path: Path) -> list[dict]:
+    with open(path, encoding="utf-8-sig", newline="") as file:
+        return list(csv.DictReader(file))
+
+
+def _row(raw: dict, path: Path, line: int) -> dict:
+    """Fila del CSV con sus números; una celda vacía es None."""
+    row = {name: (raw.get(name) or "").strip() for name in raw if name}
+    for name in TEXTS:
+        row.setdefault(name, "")
+    for name in UNITS:
+        text = row.get(name, "")
+        try:
+            row[name] = float(text) if text else None
+        except ValueError:
+            raise ValueError(f"{path.name}, línea {line}: «{text}» no es un número "
+                             f"(columna {name})") from None
+    return row
+
+
+@cache
+def _load(user_folder: Path) -> tuple[list[dict], dict]:
+    """(filas de todos los CSV, fuentes por su id)."""
+    sources = {s["id"]: s for s in _read(DATA / "sources.csv")}
+    rows = []
+    for name in sources:
+        path = DATA / f"{name}.csv"
+        for line, raw in enumerate(_read(path), start=2):
+            rows.append(_row(raw, path, line) | {"source_id": name})
+    for path in sorted(user_folder.glob("*.csv")):
+        for line, raw in enumerate(_read(path), start=2):
+            row = _row(raw, path, line)
+            if not row["alloy"]:
+                raise ValueError(f"{path.name}, línea {line}: falta el nombre (columna alloy)")
+            if not row.get("source"):
+                raise ValueError(f"{path.name}, línea {line}: falta la fuente del dato "
+                                 "(columna source)")
+            rows.append(row | {"source_id": ""})
+    return rows, sources
+
+
+def _rows() -> list[dict]:
+    return _load(USER_DATA)[0]
+
+
+# --- Fórmulas: un índice (E^0.5/rho) o un filtro (rho<3000 and Sy>300) ---
+
+OPERATIONS = {
+    ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+    ast.Div: operator.truediv, ast.Pow: operator.pow, ast.USub: operator.neg,
+    ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
+    ast.Eq: operator.eq, ast.NotEq: operator.ne,
+}
+
+
+def _formula(text: str) -> ast.expr:
+    try:
+        return ast.parse(text.strip().replace("^", "**"), mode="eval").body
+    except SyntaxError:
+        raise ValueError(f"No entiendo la fórmula «{text}». Ejemplos: E^0.5/rho, "
+                         "rho<3000 and Sy>300") from None
+
+
+def _names(node: ast.expr) -> list[str]:
+    """Propiedades que usa la fórmula, comprobando que existen."""
+    names = sorted({n.id for n in ast.walk(node) if isinstance(n, ast.Name)})
+    for name in names:
+        if name not in UNITS and name not in TEXTS:
+            raise ValueError(f"No conozco la propiedad «{name}». Hay: "
+                             f"{', '.join([*UNITS, *TEXTS])}")
+    return names
+
+
+def _value(node: ast.expr, row: dict):
+    """Valor de la fórmula para una fila. Solo admite cuentas y comparaciones."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
+        return float(node.value)
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.Name):
+        return row[node.id]
+    if isinstance(node, ast.UnaryOp) and type(node.op) in OPERATIONS:
+        return OPERATIONS[type(node.op)](_value(node.operand, row))
+    if isinstance(node, ast.BinOp) and type(node.op) in OPERATIONS:
+        return OPERATIONS[type(node.op)](_value(node.left, row), _value(node.right, row))
+    if isinstance(node, ast.BoolOp):
+        found = (_value(v, row) for v in node.values)
+        return all(found) if isinstance(node.op, ast.And) else any(found)
+    if isinstance(node, ast.Compare) and all(type(op) in OPERATIONS for op in node.ops):
+        values = [_value(v, row) for v in (node.left, *node.comparators)]
+        return all(OPERATIONS[type(op)](a, b)
+                   for op, a, b in zip(node.ops, values, values[1:]))
+    raise ValueError("En la fórmula solo valen + - * / ^, comparaciones, and y or")
+
+
+def _evaluate(node: ast.expr, names: list[str], row: dict):
+    """Valor de la fórmula, o None si a la fila le falta algún dato."""
+    if any(row[name] is None for name in names):
+        return None
+    try:
+        return _value(node, row)
+    except TypeError:
+        raise ValueError("La fórmula mezcla textos y números. Los textos van entre "
+                         "comillas: family=='Titanio'") from None
+    except (ZeroDivisionError, OverflowError):
+        return None
+
+
+def _filter(rows: list[dict], where: str) -> list[dict]:
+    """Filas que cumplen el filtro; sin el dato que se pide, no se cumple."""
+    if not where.strip():
+        return rows
+    node = _formula(where)
+    names = _names(node)
+    if not isinstance(node, (ast.Compare, ast.BoolOp)):
+        raise ValueError(f"El filtro «{where}» no compara nada. Ejemplo: rho<3000")
+    return [row for row in rows if _evaluate(node, names, row)]
+
+
+# --- Búsqueda por nombre ---
+
+def _plain(text: str) -> str:
+    """«AISI 4130» → «aisi4130»: sin espacios, guiones ni mayúsculas."""
+    return re.sub(r"[\s\-_/]", "", text).lower()
+
+
+def _matches(row: dict, name: str) -> bool:
+    """¿La fila es el material «7075», «7075-T6» o «Ti-6Al-4V annealed»?"""
+    alloy, wanted = _plain(row["alloy"]), _plain(name)
+    if wanted in alloy:
+        return True
+    start = wanted.find(alloy)
+    core = alloy.removeprefix("aisi").removeprefix("clad")
+    if start < 0:       # «4130 normalized»: sin «AISI»
+        start, alloy = wanted.find(core), core
+    if start != 0:
+        return False
+    temper = wanted[len(alloy):]
+    marks = [_plain(word) for word in re.split(r"[\s,()]+", row["temper"])]
+    return temper in marks or (len(temper) > 4 and temper in _plain(row["temper"]))
+
+
+def _search(name: str) -> list[dict]:
+    """Filas del material; si alguna se llama justo así, solo esas (7075 y no Clad 7075)."""
+    rows = [row for row in _rows() if _matches(row, name)]
+    exact = [row for row in rows if _plain(name).startswith(_plain(row["alloy"]))]
+    return exact or rows
+
+
+def _groups(rows: list[dict]) -> dict:
+    """Filas agrupadas por fuente, aleación y tratamiento."""
+    groups = {}
+    for row in rows:
+        key = (row["source_id"], row["alloy"], row["temper"])
+        groups.setdefault(key, []).append(row)
+    return groups
+
+
+# --- Funciones públicas ---
+
+def find(name: str = "", where: str = "") -> SimpleNamespace:
+    """Materiales que cumplen un nombre o un filtro (rho<3000 and Sy>300)"""
+    rows = _filter(_search(name) if name.strip() else _rows(), where)
+    if not rows:
+        raise ValueError("Ningún material cumple lo que pides")
+    found = [SimpleNamespace(
+        alloy=group[0]["alloy"], temper=group[0]["temper"], family=group[0]["family"],
+        rows=group) for group in _groups(rows).values()]
+    return SimpleNamespace(materials=found, references=_references(rows))
+
+
+def material(name: str, form: str = "", t: float | None = None, basis: str = "",
+             direction: str = "") -> SimpleNamespace:
+    """Ficha de un material: propiedades con unidades y su referencia"""
+    rows = _search(name)
+    if not rows:
+        raise ValueError(f"No encuentro «{name}». Con buscar_material('{name[:4]}') "
+                         "ves los nombres parecidos")
+    if form:
+        rows = [r for r in rows if _plain(form) in _plain(r["form"])]
+    if t is not None:
+        mm = quantity(t, "mm").to("mm").magnitude
+        rows = [r for r in rows if (r["t_min"] or 0) <= mm <= (r["t_max"] or float("inf"))]
+    if basis:
+        rows = [r for r in rows if r["basis"] == basis.upper()]
+    if direction:
+        rows = [r for r in rows if r["direction"] in ("", direction.upper())]
+    if not rows:
+        raise ValueError(f"«{name}» no tiene datos con esa forma, espesor, base o dirección")
+    # Todos los valores salen de la misma columna de la tabla: la de menor límite elástico.
+    row = min(rows, key=lambda r: (r["Sy"] or float("inf"), r["Su"] or float("inf")))
+    values = {name: None if row[name] is None else Q_(row[name], unit) if unit else row[name]
+              for name, unit in UNITS.items()}
+    texts = {name: row[name] for name in TEXTS}
+    return SimpleNamespace(**values, **texts, detail=row.get("detail", ""), row=row,
+                           spec=row.get("spec", ""), kind=row.get("kind", ""),
+                           variants=len(rows), reference=reference(row))
+
+
+def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNamespace:
+    """Ranking de materiales por un índice de Ashby, de mayor a menor (E^0.5/rho)"""
+    if top < 1:
+        raise ValueError("top debe ser al menos 1")
+    node = _formula(index)
+    names = _names(node)
+    if not names or any(n in TEXTS for n in names) or isinstance(node, (ast.Compare, ast.BoolOp)):
+        raise ValueError(f"«{index}» no es un índice. Ejemplo: E^0.5/rho")
+    rows = _filter(_search(name) if name.strip() else _rows(), where)
+    best = []
+    for group in _groups(rows).values():
+        # De cada aleación y tratamiento, su variante más desfavorable.
+        values = [(v, i) for i, row in enumerate(group)
+                  if isinstance(v := _evaluate(node, names, row), float)]
+        if values:
+            value, i = min(values)
+            best.append((value, group[i]))
+    if not best:
+        raise ValueError("Ningún material cumple lo que pides y tiene esos datos")
+    best.sort(key=lambda item: -item[0])
+    shown = best[:top]
+    kinds = {row.get("kind", "") for _, row in shown}
+    return SimpleNamespace(index=index, where=where, names=names, ranking=shown,
+                           total=len(best), mixed=len(kinds) > 1,
+                           references=_references([row for _, row in shown]))
+
+
+def indices() -> SimpleNamespace:
+    """Índices de Ashby habituales para el mínimo peso o volumen"""
+    return SimpleNamespace(ashby=INDICES, reference=ASHBY)
+
+
+# --- Referencias ---
+
+def reference(item, bibtex: bool = False) -> str:
+    """Referencia de los datos de un material, para la bibliografía (o en BibTeX)"""
+    if isinstance(item, str):
+        item = material(item)
+    row = item if isinstance(item, dict) else item.row
+    source = _load(USER_DATA)[1].get(row["source_id"])
+    if source is None:      # un CSV del usuario: su propia referencia
+        return row["source"]
+    place = f"tabla {row['table']}, pág. {row['page']}"
+    if bibtex:
+        return "\n".join([
+            f"@techreport{{{row['source_id']},",
+            f"  title       = {{{source['title']}}},",
+            f"  institution = {{{source['author']}}},",
+            f"  number      = {{{source['edition']}}},",
+            f"  year        = {{{source['year']}}},",
+            f"  note        = {{{place.capitalize()}}},",
+            f"  url         = {{{source['url']}}}",
+            "}"])
+    return (f"{source['author']}, {source['title']}, {source['edition']}, {source['date']}, "
+            f"{place}. {source['url']}")
+
+
+def _references(rows: list[dict]) -> list[str]:
+    """Una línea por fuente, sin tabla ni página: esas van en cada fila."""
+    sources = _load(USER_DATA)[1]
+    lines = []
+    for row in rows:
+        s = sources.get(row["source_id"])
+        line = (f"{s['author']}, {s['title']}, {s['edition']}, {s['date']}. {s['url']}"
+                if s else row["source"])
+        if line not in lines:
+            lines.append(line)
+    return lines
