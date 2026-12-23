@@ -20,7 +20,7 @@ The refrigerant and hydrocarbon groups come from the chemical formula given by C
 
 Names are accepted in upper or lower case, with or without a hyphen (`r134a`, `R-134a`), in English or Spanish (`water`, `agua`, `ammonia`, `amoníaco`) or by their R number (`R717`). `sextant thermo --list` shows them all.
 
-In the Thermo tab and in the state form of the function menu (`Ctrl+F`), the **Catalog** button or `Ctrl+L` opens the list by groups. It is filtered as you type, by CoolProp name, in Spanish or by R number (`R744` finds CO₂), and `Enter` puts the chosen substance in the box.
+In the Thermodynamics screen and in the state form of the function menu (`Ctrl+F`), the **Catalog** button or `Ctrl+L` opens the list by groups. It is filtered as you type, by CoolProp name, in Spanish or by R number (`R744` finds CO₂), and `Enter` puts the chosen substance in the box.
 
 ## A state: any two properties
 
@@ -124,7 +124,7 @@ h and s have no absolute zero: each table measures them from a reference state, 
 | **NBP** | h = 0 and s = 0 for the saturated liquid at 1 atm | |
 | **IAPWS** | that of water (liquid at the triple point) | always for water |
 
-You change it with `--ref IIR` in the CLI, with the selector of the Thermo tab or with `state('R134a', 'IIR', …)` in the Sheet. When a reference cannot be applied to a fluid (for example, ASHRAE for R14, whose critical point is below −40 °C), CoolProp's own is used and noted. Blends without their own model are marked as "approximate (mixing rules)".
+You change it with `--ref IIR` in the CLI, with the selector of the Thermodynamics screen or with `state('R134a', 'IIR', …)` in the Sheet. When a reference cannot be applied to a fluid (for example, ASHRAE for R14, whose critical point is below −40 °C), CoolProp's own is used and noted. Blends without their own model are marked as "approximate (mixing rules)".
 
 ## Thermodynamics in the Sheet
 

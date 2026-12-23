@@ -1,6 +1,6 @@
 # Sextant
 
-<img src="screenshots/thermo.svg" alt="Thermo tab of Sextant: water dome on the T-s diagram, three marked states and the property table" width="100%">
+<img src="screenshots/thermo.svg" alt="Thermodynamics in Sextant: water dome on the T-s diagram, three marked states and the property table" width="100%">
 
 Sextant is a calculator for engineering work in the terminal: quick lookups (the enthalpy of steam at 10 bar and 300 °C, the water condensed in a cooling coil, operations with impedances) and heavier calculations (a system of equations with thermodynamic properties inside). The maths is done by established libraries (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant provides the interface, the shortcuts and textbook-style output.
 
@@ -47,11 +47,11 @@ And `sextant` on its own opens the full interface.
 `sx` is a short alias of `sextant`.
 
 ```console
-sextant                              # opens the interface on the Sheet tab
+sextant                              # opens the interface on the Sheet
 sextant cycle.sx                     # opens that sheet (or: sextant sheet cycle.sx)
 sextant solve cycle.sx               # solves the sheet as a system, without opening the interface
-sextant thermo                       # opens the interface on the Thermo tab
-sextant psychro                      # opens the interface on the Psychro tab
+sextant thermo                       # opens the interface on Thermodynamics
+sextant psychro                      # opens the interface on Psychrometrics
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # opens a plot in the viewer
 sextant --help                       # help; every command has examples (sextant thermo --help)
 ```

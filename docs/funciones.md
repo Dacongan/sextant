@@ -8,11 +8,11 @@ Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja 
 
 ## Termodinámica
 
-`estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pestaña Termo.
+`estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pantalla de Termodinámica.
 
 ## Psicrometría
 
-`aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](psicrometria.md#procesos). Para verlos en la carta, la pestaña Psicro.
+`aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](psicrometria.md#procesos). Para verlos en la carta, la pantalla de Psicrometría.
 
 ## Complejos
 

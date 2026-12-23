@@ -50,15 +50,15 @@ For LaTeX, PDF is better: it is vector graphics and dpi do not matter. PNG is fo
 
 ## Diagrams for LaTeX
 
-The Thermo and Psychro diagrams use the same exporter, on a white background:
+The Thermodynamics and Psychrometrics diagrams use the same exporter, on a white background:
 
-- **Thermo** (T-s, p-h with logarithmic P, P-v log-log and h-s): the dome in gray, the isobar or isotherm of each state with its label and the numbered states.
-- **Psychro**: relative humidity from 10 to 100 %, lines of constant h, wet-bulb T and v in light gray, the W axis on the right as in ASHRAE charts, and the states numbered and joined by the processes.
+- **Thermodynamics** (T-s, p-h with logarithmic P, P-v log-log and h-s): the dome in gray, the isobar or isotherm of each state with its label and the numbered states.
+- **Psychrometrics**: relative humidity from 10 to 100 %, lines of constant h, wet-bulb T and v in light gray, the W axis on the right as in ASHRAE charts, and the states numbered and joined by the processes.
 
 | From | How |
 |---|---|
 | the Sheet | `diagram(s1, s2, 'p-h')`, `diagram(a1, a2, a3)`; without states, `diagram('p-h', fluid='R134a')` (the dome alone) or `diagram('psychro')`, `diagram(altitude=1500)` (the empty chart); `file='ts.pdf'` saves it and `Ctrl+G` opens it in the viewer |
-| the tabs | the `e` key in Thermo or Psychro |
+| the screens | the `e` key in Thermodynamics or Psychrometrics |
 | the CLI | `sextant thermo water P=10bar T=300C --diagram p-h --file ph.pdf`, `sextant psychro T=30 RH=50 --file chart.pdf` (without `--file`, `--diagram` opens it in the viewer) |
 
-In Thermo, a `sat(...)` counts as two states (saturated liquid and vapor). Mixing different fluids, references or pressures in one diagram gives an error. In Psychro, `join=False` leaves the points unjoined.
+In Thermodynamics, a `sat(...)` counts as two states (saturated liquid and vapor). Mixing different fluids, references or pressures in one diagram gives an error. In Psychrometrics, `join=False` leaves the points unjoined.

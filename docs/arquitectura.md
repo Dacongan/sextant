@@ -3,7 +3,7 @@
 ```mermaid
 flowchart TB
     U(["Tú"]) --> CLI["<b>cli.py</b><br/>sextant calc · solve · thermo · table · psychro · units · plot"]
-    U --> TUI["<b>tui/</b><br/>pestañas Hoja, Termo y Psicro, menú Ctrl+F y visor de gráficas"]
+    U --> TUI["<b>tui/</b><br/>la Hoja, menú Ctrl+F, visor de gráficas<br/>y herramientas de Ctrl+P"]
     TUI --> SH["<b>sheet.py · solver.py</b><br/>Hoja por líneas y sistemas de ecuaciones"]
     CLI --> SH
     SH --> EV["<b>evaluator.py</b><br/>expresiones, con lista cerrada de funciones"]
@@ -44,7 +44,7 @@ Las ideas que guían el código:
 
 1. **Las matemáticas no se programan a mano.** Las hacen librerías probadas durante años: SymPy (simbólico), NumPy (numérico), CoolProp (propiedades termodinámicas) y Pint (unidades). Sextant es la capa de interfaz, los atajos y el formato.
 2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
-3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Termo y Psicro tienen además su propia pestaña (`TAB_NAME`), con el diagrama.
+3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Las herramientas de `Ctrl+P` (Termodinámica, Psicrometría, Materiales, Tabla periódica e Ingeniería naval) tienen además su propia pantalla, dada de alta en `TOOLS`, en `tui/app.py`.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
 5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
 6. **Dos idiomas, un solo original.** En el código, cada texto que ve el usuario se escribe en español dentro de `tr(...)`, y su versión en inglés está en `english.py`. Un test falla si falta alguna. Los archivos de datos se traducen al leerlos, sin tocar sus cifras.
@@ -61,7 +61,7 @@ src/sextant/
 ├── names.py            nombres de las funciones en inglés
 ├── english.py          los textos en inglés
 ├── data_english.py     los textos de los archivos de datos en inglés
-├── tui/                interfaz (Textual): app, tema, Hoja, Termo, Psicro y visor de gráficas
+├── tui/                interfaz (Textual): app, tema, Hoja, visor de gráficas y herramientas
 └── modules/
     ├── phasors.py      complejos y fasores
     ├── systems.py      sistemas de ecuaciones
@@ -87,7 +87,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-- **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pestaña en `docs/capturas/`; con `--lang en`, en inglés en `docs/en/screenshots/`.
+- **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pantalla en `docs/capturas/`; con `--lang en`, en inglés en `docs/en/screenshots/`.
 - **Demo animada del README:** se regenera con `vhs docs/demo.tape` y, en inglés, `vhs docs/en/demo.tape` (hace falta [VHS](https://github.com/charmbracelet/vhs) y ttyd: `brew install vhs ttyd`; no son dependencias de Sextant).
 - **Esta documentación:** `mkdocs serve` la abre en local y `mkdocs build --strict` comprueba los enlaces; con `-f mkdocs.en.yml`, la inglesa. Se publica sola en GitHub Pages al subir cambios en `docs/` a `main`.
 - **Añadir un módulo:** mira [CONTRIBUTING.es.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.es.md).

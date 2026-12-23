@@ -50,15 +50,15 @@ Para LaTeX, mejor PDF: es vectorial y los dpi no cuentan. PNG es para Word o par
 
 ## Diagramas para LaTeX
 
-Los diagramas de Termo y Psicro se exportan con el mismo exportador, sobre fondo blanco:
+Los diagramas de Termodinámica y Psicrometría se exportan con el mismo exportador, sobre fondo blanco:
 
-- **Termo** (T-s, p-h con P logarítmica, P-v log-log y h-s): la campana en gris, la isobara o isoterma de cada estado con su etiqueta y los estados numerados.
-- **Psicro**: humedad relativa del 10 al 100 %, líneas de h, T húmeda y v constantes en gris claro, el eje W a la derecha como en las cartas de ASHRAE y los estados numerados y unidos por los procesos.
+- **Termodinámica** (T-s, p-h con P logarítmica, P-v log-log y h-s): la campana en gris, la isobara o isoterma de cada estado con su etiqueta y los estados numerados.
+- **Psicrometría**: humedad relativa del 10 al 100 %, líneas de h, T húmeda y v constantes en gris claro, el eje W a la derecha como en las cartas de ASHRAE y los estados numerados y unidos por los procesos.
 
 | Desde | Cómo |
 |---|---|
 | la Hoja | `diagrama(e1, e2, 'p-h')`, `diagrama(a1, a2, a3)`; sin estados, `diagrama('p-h', fluid='R134a')` (la campana sola) o `diagrama('psicro')`, `diagrama(altitude=1500)` (la carta vacía); con `file='ts.pdf'` lo guarda y con `Ctrl+G` lo abre en el visor |
-| las pestañas | tecla `e` en Termo o Psicro |
+| las pantallas | tecla `e` en Termodinámica o Psicrometría |
 | la CLI | `sextant thermo agua P=10bar T=300C --diagram p-h --file ph.pdf`, `sextant psychro T=30 HR=50 --file carta.pdf` (sin `--file`, `--diagram` lo abre en el visor) |
 
-En Termo, un `sat(...)` cuenta como dos estados (líquido y vapor saturados). Mezclar fluidos, referencias o presiones distintas en un mismo diagrama da error. En Psicro, `join=False` deja los puntos sin unir.
+En Termodinámica, un `sat(...)` cuenta como dos estados (líquido y vapor saturados). Mezclar fluidos, referencias o presiones distintas en un mismo diagrama da error. En Psicrometría, `join=False` deja los puntos sin unir.

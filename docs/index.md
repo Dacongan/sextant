@@ -1,6 +1,6 @@
 # Sextant
 
-<img src="capturas/termo.svg" alt="Pestaña Termo de Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
+<img src="capturas/termo.svg" alt="Termodinámica en Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
 
 Sextant es una calculadora para el trabajo de ingeniería en la terminal: consultas rápidas (la entalpía del vapor a 10 bar y 300 °C, el agua que condensa en una batería de frío, operar con impedancias) y cálculos más pesados (un sistema de ecuaciones con propiedades termodinámicas dentro). Las cuentas las hacen librerías probadas (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
 
@@ -48,11 +48,11 @@ Y `sextant`, sin nada más, abre la interfaz completa.
 `sx` es un alias corto de `sextant`, y los subcomandos tienen alias en español: `resolver`, `termo`, `tabla` y `psicro`.
 
 ```console
-sextant                              # abre la interfaz en la pestaña Hoja
+sextant                              # abre la interfaz en la Hoja
 sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
 sextant solve ciclo.sx               # resuelve la hoja como sistema, sin abrir la interfaz
-sextant thermo                       # abre la interfaz en la pestaña Termo
-sextant psychro                      # abre la interfaz en la pestaña Psicro
+sextant thermo                       # abre la interfaz en Termodinámica
+sextant psychro                      # abre la interfaz en Psicrometría
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
 sextant --help                       # ayuda; cada comando trae ejemplos (sextant thermo --help)
 ```

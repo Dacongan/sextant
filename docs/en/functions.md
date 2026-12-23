@@ -8,11 +8,11 @@ All Sextant functions are used by writing them on a line of the Sheet (or in `se
 
 ## Thermodynamics
 
-`state`, `water`, `sat`, `table` and `diagram`: states and saturation of any CoolProp fluid, Çengel-style tables and diagrams. Examples in [Thermodynamics in the Sheet](thermodynamics.md#thermodynamics-in-the-sheet). To see them over the dome, use the Thermo tab.
+`state`, `water`, `sat`, `table` and `diagram`: states and saturation of any CoolProp fluid, Çengel-style tables and diagrams. Examples in [Thermodynamics in the Sheet](thermodynamics.md#thermodynamics-in-the-sheet). To see them over the dome, use the Thermodynamics screen.
 
 ## Psychrometrics
 
-`air`, `process`, `mix`, `supply`…: moist air states and balances of their processes. Examples in [Processes](psychrometrics.md#processes). To see them on the chart, use the Psychro tab.
+`air`, `process`, `mix`, `supply`…: moist air states and balances of their processes. Examples in [Processes](psychrometrics.md#processes). To see them on the chart, use the Psychrometrics screen.
 
 ## Complex numbers
 

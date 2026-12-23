@@ -5,8 +5,8 @@ Uso, desde la raíz del repo y con el entorno activado:
     python docs/capturas.py               # en español, en docs/capturas/
     python docs/capturas.py --lang en     # en inglés, en docs/en/screenshots/
 
-Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termo,
-Psicro, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
+Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termodinámica,
+Psicrometría, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores.
 """
 
@@ -32,7 +32,7 @@ SIZE = (150, 42)
 def fill(app, values: dict[str, str]) -> None:
     """Escribe en varias casillas a la vez: {"#prop1": "P=10 bar", ...}."""
     for selector, text in values.items():
-        app.query_one(selector, Input).value = text
+        app.screen.query_one(selector, Input).value = text
 
 
 # Los comentarios y nombres de las hojas de abajo, en inglés.
@@ -114,21 +114,21 @@ async def system(pilot) -> None:
 
 
 async def thermo_water(pilot) -> None:
-    tab = pilot.app.query_one("ThermoTab")
+    tab = pilot.app.screen.query_one("ThermoView")
     for p1, p2 in [("P=2 bar", "x=1"), ("P=10 bar", "T=180 C"), ("P=10 bar", "T=300 C")]:
         fill(pilot.app, {"#prop1": p1, "#prop2": p2})
         tab.calculate()
 
 
 async def thermo_r134a(pilot) -> None:
-    tab = pilot.app.query_one("ThermoTab")
+    tab = pilot.app.screen.query_one("ThermoView")
     fill(pilot.app, {"#fluid": "R134a", "#prop1": "T=-10 C", "#prop2": ""})
     tab.calculate()
-    pilot.app.query(RadioButton)[1].value = True   # diagrama p-h
+    pilot.app.screen.query(RadioButton)[1].value = True   # diagrama p-h
 
 
 async def psychro(pilot) -> None:
-    tab = pilot.app.query_one("PsychroTab")
+    tab = pilot.app.screen.query_one("PsychroView")
     for a, b in [("T=32", "HR=60"), ("T=14", "HR=100"), ("T=19", "W=12 g/kg"), ("T=26", "W=12 g/kg")]:
         fill(pilot.app, {"#air1": a, "#air2": b})
         tab.calculate()
@@ -168,14 +168,14 @@ async def ashby(pilot) -> None:
 
 
 async def materials(pilot) -> None:
-    pilot.app.open_materials()
+    pilot.app.open_tool("materials")
     await pilot.pause()
     await pilot.press(*"7075")
     await pilot.pause()
 
 
 async def filters(pilot) -> None:
-    pilot.app.open_materials()
+    pilot.app.open_tool("materials")
     await pilot.pause()
     await pilot.press("ctrl+f")
     await pilot.pause()
@@ -185,7 +185,7 @@ async def filters(pilot) -> None:
 
 
 async def elements(pilot) -> None:
-    pilot.app.open_elements()
+    pilot.app.open_tool("elements")
     await pilot.pause()
     await pilot.press("f", "e")   # el hierro
 
@@ -199,24 +199,24 @@ async def orbitals(pilot) -> None:
     pilot.app.screen.show_all()
 
 
-# (nombre del archivo en español y en inglés, pestaña, pasos)
+# (nombre del archivo en español y en inglés, herramienta con la que se abre, pasos)
 CAPTURES = [
-    ("hoja", "sheet", "hoja", sheet),
-    ("sistemas", "systems", "hoja", system),
-    ("menu", "menu", "hoja", menu),
+    ("hoja", "sheet", "", sheet),
+    ("sistemas", "systems", "", system),
+    ("menu", "menu", "", menu),
     ("termo", "thermo", "thermo", thermo_water),
     ("termo-r134a", "thermo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", "psychro", psychro),
-    ("ashby", "ashby", "hoja", ashby),
-    ("materiales", "materials", "hoja", materials),
-    ("filtros", "filters", "hoja", filters),
-    ("tabla-periodica", "periodic-table", "hoja", elements),
-    ("orbitales", "orbitals", "hoja", orbitals),
+    ("ashby", "ashby", "", ashby),
+    ("materiales", "materials", "", materials),
+    ("filtros", "filters", "", filters),
+    ("tabla-periodica", "periodic-table", "", elements),
+    ("orbitales", "orbitals", "", orbitals),
 ]
 
 
-async def capture(name: str, tab: str, steps) -> None:
-    app = SextantApp(tab=tab, theme="sextant")   # siempre el de por defecto, no el de tu config
+async def capture(name: str, tool: str, steps) -> None:
+    app = SextantApp(tool, theme="sextant")   # siempre el de por defecto, no el de tu config
     async with app.run_test(size=SIZE) as pilot:
         await pilot.pause()
         await steps(pilot)
@@ -227,8 +227,8 @@ async def capture(name: str, tab: str, steps) -> None:
 
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
-    for spanish, english, tab, steps in CAPTURES:
-        await capture(english if ENGLISH else spanish, tab, steps)
+    for spanish, english, tool, steps in CAPTURES:
+        await capture(english if ENGLISH else spanish, tool, steps)
 
 
 if __name__ == "__main__":
