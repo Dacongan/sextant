@@ -465,7 +465,7 @@ def test_cracking_of_low_alloy_steel_depends_on_its_strength():
 
 def test_corrosion_says_where_it_comes_from():
     text = format_result(material("6061-T6"))
-    for part in ("Resistencia al agua de mar       regular", "la mejor de las aleaciones",
+    for part in ("En agua de mar                regular", "la mejor de las aleaciones",
                  "WHOI-4-72", "tabla I-B, pág. 31", "orientativa"):
         assert part in text, part
     assert "agua" not in format_result(material("TiB2"))

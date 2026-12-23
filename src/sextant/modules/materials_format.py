@@ -24,10 +24,10 @@ DIRECTIONS = {"1": "1: la de la fibra (en un tejido, la urdimbre)",
 HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]",
               "KIC": "KIC [MPa·m½]", "el": "el [%]"}
 WATER = ["muy mala", "mala", "regular", "buena", "excelente", "inerte"]     # de 0 a 5
-CRACKING = ["", "baja", "media", "alta"]
+CRACKING = ["", "resistencia baja", "resistencia media", "resistencia alta"]
 CORROSION = [       # (propiedad, nombre, palabra de cada valor)
-    ("sea", "Resistencia al agua de mar", WATER), ("fresh", "Resistencia al agua dulce", WATER),
-    ("scc", "Al agrietamiento en agua salada", CRACKING),
+    ("sea", "En agua de mar", WATER), ("fresh", "En agua dulce", WATER),
+    ("scc", "Agrietamiento en agua salada", CRACKING),
 ]
 CORROSION_GUIDE = ("La corrosión es una valoración orientativa: depende también del oxígeno, la "
                    "velocidad y la temperatura del agua y de los metales en contacto.")

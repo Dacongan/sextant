@@ -5,6 +5,8 @@ de tensión-deformación. Todo el cálculo está en modules/materials.py.
 El foco se queda siempre en el buscador: ↑↓ mueven la lista sin salir de él.
 """
 
+import re
+
 from rich.console import Group
 from rich.table import Table
 from rich.text import Text
@@ -20,11 +22,14 @@ from sextant.modules.materials_format import (
     about_rows, corrosion_notes, corrosion_rows, test_notes, value_rows, variant_text, warnings,
 )
 from sextant.modules.plot_format import draw
+from sextant.tui.material_filters import MaterialFilters
 from sextant.tui.module_tab import next_page
 from sextant.tui.plot_view import PlotScreen
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
 LIST_TITLE = "Materiales"
+LIST_COUNT = "Materiales · {} de {}"
+LIST_MISSING = "a otros {} les falta algún dato"
 SEARCH = "Busca: 7075, titanio, rho<3000 and Sy>400…"
 NOTHING_FOUND = "Ningún material coincide con «{}»"
 VARIANT = "Variante {} de {}: {}"
@@ -48,7 +53,8 @@ class MaterialsScreen(Screen):
     DEFAULT_CSS = """
     MaterialsScreen { background: $background; }
     MaterialsScreen #mat-left { width: 36%; min-width: 30; max-width: 64;
-                                border: round $secondary; border-title-color: $accent; }
+                                border: round $secondary; border-title-color: $accent;
+                                border-subtitle-color: $secondary; }
     MaterialsScreen #mat-search { margin: 0 1 1 1; }
     MaterialsScreen #mat-tree { height: 1fr; padding: 0 1; background: $background;
                                 scrollbar-size-vertical: 1; scrollbar-size-horizontal: 0; }
@@ -71,6 +77,7 @@ class MaterialsScreen(Screen):
         Binding("tab", "variant(1)", "Variante", key_display="Tab", priority=True),
         Binding("shift+tab", "variant(-1)", show=False, priority=True),
         Binding("enter", "send", "A la Hoja", priority=True),
+        Binding("ctrl+f", "filters", "Filtros", priority=True),
         Binding("ctrl+t", "next_view", "Diagrama"),
         Binding("ctrl+g", "enlarge('ashby')", "Ampliar"),
         Binding("ctrl+y", "enlarge('curve')", "Ampliar σ-ε"),
@@ -83,6 +90,9 @@ class MaterialsScreen(Screen):
         self.group = None       # el material elegido, con todas sus variantes
         self.index = 0          # cuál de sus variantes se ve
         self.view = 0           # posición en views()
+        self.where = ""         # el filtro del buscador; "" si se busca por nombre
+        self.filters = {}       # las casillas del panel de filtros
+        self.total = len(materials.browse())
 
     def compose(self) -> ComposeResult:
         with Horizontal():
@@ -124,6 +134,11 @@ class MaterialsScreen(Screen):
         except ValueError as error:     # un filtro a medio escribir: se queda la lista de antes
             message.update(Text(str(error)))
             return
+        self.where = text if re.search("[<>=]", text) else ""
+        left = self.query_one("#mat-left")
+        left.border_title = LIST_COUNT.format(len(found), self.total) if text else LIST_TITLE
+        missing = materials.without_data(text) if self.where else 0
+        left.border_subtitle = LIST_MISSING.format(missing) if missing else ""
         message.update(Text("" if found else NOTHING_FOUND.format(text)))
         message.display = not found
         tree = self.query_one("#mat-tree", Tree)
@@ -219,7 +234,8 @@ class MaterialsScreen(Screen):
         if which == "curve":
             return materials.stress_strain(self.row)
         view = self.views()[self.view % len(self.views())]
-        return materials.highlight(self.row, view if view in ASHBY else ASHBY[0])
+        return materials.highlight(self.row, view if view in ASHBY else ASHBY[0],
+                                   self.where)
 
     def draw_plot(self, which: str) -> None:
         widget = self.query_one(f"#mat-{which}", PlotextPlot)
@@ -250,6 +266,16 @@ class MaterialsScreen(Screen):
         if self.group is not None:
             self.index = (self.index + step) % len(self.group.rows)
             self.show_material()
+
+    def action_filters(self) -> None:
+        """El panel de filtros; su texto queda en el buscador."""
+        def write(result) -> None:
+            if result is not None:
+                where, self.filters = result
+                self.query_one("#mat-search", Input).value = where
+
+        search = self.query_one("#mat-search", Input).value.strip()
+        self.app.push_screen(MaterialFilters(self.filters if self.where == search else {}), write)
 
     def action_next_view(self) -> None:
         self.view = (self.view + 1) % len(self.views())

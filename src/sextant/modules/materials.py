@@ -463,7 +463,8 @@ def ashby(diagram: str = "E-rho", index: str = "", where: str = "",
         dim=2, view=None, file="", series=series, texts=texts,
         labels=(AXIS_LABELS[x][0], AXIS_LABELS[y][0]),
         tex_labels=(AXIS_LABELS[x][1], AXIS_LABELS[y][1]), xscale="log", yscale="log",
-        title=f"{y}-{x} · Fuente: {', '.join(names)}", references=_references(used))
+        title=f"{y}-{x} · " + (f"{len(names)} fuentes" if len(names) > 2 else
+                               f"Fuente: {', '.join(names)}"), references=_references(used))
     for axis, name in (("xlim", x), ("ylim", y)):
         values = [row[name] for row in used]
         setattr(result, axis, (min(values) / 1.15, max(values) * 1.15))
@@ -518,8 +519,16 @@ def _index_line(index: str, x: str, y: str, rows: list[dict]) -> tuple:
     return line, named
 
 
-def highlight(row: dict, diagram: str = "E-rho") -> SimpleNamespace:
-    """El diagrama de Ashby con un material destacado entre los de su familia"""
+def _passing(diagram: str, where: str) -> list[tuple[float, float]]:
+    """Puntos del diagrama de los materiales que cumplen un filtro."""
+    try:
+        return [point for s in ashby(diagram, where=where).series for point in zip(s.xs, s.ys)]
+    except ValueError:      # ninguno tiene las dos propiedades del diagrama
+        return []
+
+
+def highlight(row: dict, diagram: str = "E-rho", where: str = "") -> SimpleNamespace:
+    """El diagrama de Ashby con un material destacado entre los de su familia o su filtro"""
     p = ashby(diagram)
     y, _, x = diagram.partition("-")
     family = row["family"] or "Otros"
@@ -527,6 +536,13 @@ def highlight(row: dict, diagram: str = "E-rho") -> SimpleNamespace:
     others = SimpleNamespace(kind="points", label="Los demás", tex="Los demás", style="cloud",
                              xs=[v for s in p.series if s.label != family for v in s.xs],
                              ys=[v for s in p.series if s.label != family for v in s.ys])
+    if where:       # en lugar de su familia, los que cumplen el filtro
+        others.xs, others.ys = ([v for s in p.series for v in values(s)]
+                                for values in (lambda s: s.xs, lambda s: s.ys))
+        passing = _passing(diagram, where)
+        own = [SimpleNamespace(kind="points", label="Cumplen el filtro", tex="Cumplen el filtro",
+                               style="cloud", xs=[a for a, _ in passing],
+                               ys=[b for _, b in passing])]
     p.series, p.texts = [others, *own], []
     if row[x] and row[y]:
         p.series.append(SimpleNamespace(kind="points", label="", tex="", style="dots",
