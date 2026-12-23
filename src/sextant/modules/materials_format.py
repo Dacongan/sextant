@@ -51,19 +51,31 @@ def _thickness(row) -> str:
     return f"{number(low)} mm" if low == high else f"{number(low)}–{number(high)} mm"
 
 
-def _warnings(rows) -> list[str]:
+def warnings(rows) -> list[str]:
     out = [MINIMUM] if any(row.get("kind") == "mínimo" for row in rows) else []
     out += [COMPOSITE] if any(is_composite(row) for row in rows) else []
     return out + [text for source, text in (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17))
                   if any(row["source_id"] == source for row in rows)]
 
 
-def _material(m: SimpleNamespace) -> str:
+def variant_text(row) -> str:
+    """Lo que distingue a una variante: «Sheet · 0.5–1.2 mm · base A · L» o «2 · 82 °C · húmeda»."""
+    if is_composite(row):
+        parts = [f"dirección {row['direction']}", f"{row['temp']:.0f} °C",
+                 "con humedad" if row["wet"] == "sí" else "", _basis_text(row)]
+    else:
+        parts = [row["form"], _thickness(row), row.get("detail", ""), _basis_text(row),
+                 row["direction"]]
+    return " · ".join(part for part in parts if part)
+
+
+def _basis_text(row) -> str:
+    return f"base {row['basis']}" if len(row["basis"]) == 1 else row["basis"]
+
+
+def about_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
+    """De qué es la ficha: familia, forma, espesor, condiciones y base."""
     row, composite = m.row, is_composite(m.row)
-    short = [f"{name} = {quantity_text(getattr(m, name))}" for name in ("E", "rho", "Sy", "Su")
-             if getattr(m, name) is not None]
-    hidden = ONLY_METALS if composite else ONLY_COMPOSITES
-    lines = [f"{_title(row)}: {', '.join(short)}"]
     about = [("Familia", m.family), ("Fibra y matriz" if composite else "Forma", m.form),
              ("Espesor", _thickness(row)),
              ("Detalle", m.detail), ("Especificación", m.spec),
@@ -72,16 +84,28 @@ def _material(m: SimpleNamespace) -> str:
              ("Humedad", {"sí": "probeta con humedad", "no": "probeta sin acondicionar"}
               .get(m.wet, m.wet)),
              ("Base", BASES.get(m.basis, m.basis))]
-    values = [(label, EMPTY if getattr(m, name) is None else quantity_text(getattr(m, name))
-               if UNITS[name] else number(getattr(m, name)))
-              for name, label in LABELS if name not in hidden]
-    lines.append(columns([[a, b] for a, b in about if b] + [["", ""]]
-                         + [list(v) for v in values]))
+    return [(label, text) for label, text in about if text]
+
+
+def value_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
+    """Las propiedades con su unidad; «—» si la fuente no da el dato."""
+    hidden = ONLY_METALS if is_composite(m.row) else ONLY_COMPOSITES
+    return [(label, EMPTY if getattr(m, name) is None else quantity_text(getattr(m, name))
+             if UNITS[name] else number(getattr(m, name)))
+            for name, label in LABELS if name not in hidden]
+
+
+def _material(m: SimpleNamespace) -> str:
+    row, composite = m.row, is_composite(m.row)
+    short = [f"{name} = {quantity_text(getattr(m, name))}" for name in ("E", "rho", "Sy", "Su")
+             if getattr(m, name) is not None]
+    lines = [f"{_title(row)}: {', '.join(short)}"]
+    lines.append(columns([list(v) for v in [*about_rows(m), ("", ""), *value_rows(m)]]))
     if m.variants > 1:
         lines.append((CONDITIONS if composite else VARIANTS).format(m.variants))
     if composite and row.get("notes"):
         lines.append(f"Ensayos: {row['notes']}")
-    return "\n".join([*lines, *_warnings([row]), f"Fuente: {m.reference}"])
+    return "\n".join([*lines, *warnings([row]), f"Fuente: {m.reference}"])
 
 
 def _ranking(r: SimpleNamespace) -> str:
@@ -99,7 +123,7 @@ def _ranking(r: SimpleNamespace) -> str:
                  "desfavorable. E y G en GPa, resistencias en MPa y ρ en kg/m³.")
     if r.mixed:
         lines.append(MIXED)
-    return "\n".join([*lines, *_warnings([row for _, row in r.ranking]),
+    return "\n".join([*lines, *warnings([row for _, row in r.ranking]),
                       *[f"Fuente: {text}" for text in r.references]])
 
 
@@ -120,7 +144,7 @@ def _found(r: SimpleNamespace) -> str:
     lines.append(columns(rows))
     if len(r.materials) > MAX_LISTED:
         lines.append(f"… y {len(r.materials) - MAX_LISTED} más: acota con un nombre o un filtro.")
-    return "\n".join([*lines, *_warnings([m.rows[0] for m in r.materials]),
+    return "\n".join([*lines, *warnings([m.rows[0] for m in r.materials]),
                       *[f"Fuente: {text}" for text in r.references]])
 
 

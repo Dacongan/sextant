@@ -209,6 +209,9 @@ def _is_named(row: dict, alloy: str, wanted: str) -> bool:
 def _search(name: str) -> list[dict]:
     """Filas del material; si alguna se llama justo así, solo esas (7075 y no Clad 7075)."""
     rows = [row for row in _rows() if _matches(row, name)]
+    whole = [row for row in rows if _plain(f"{row['alloy']} {row['temper']}") == _plain(name)]
+    if whole:       # el nombre completo, con su tratamiento
+        return whole
     exact = [row for row in rows if _plain(name).startswith(_plain(row["alloy"]))]
     return exact or rows
 
@@ -306,8 +309,16 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
     given = {"basis": basis, "direction": direction, "wet": wet, "temp": temp is not None}
     rows = [row for group in _groups(rows).values()
             for row in _usual(group, [key for key, value in given.items() if value])]
-    # Todos los valores salen de la misma columna de la tabla: la de menor límite elástico.
-    row = min(rows, key=lambda r: (r["Sy"] or float("inf"), r["Su"] or float("inf")))
+    return card(_worst(rows), variants)
+
+
+def _worst(rows: list[dict]) -> dict:
+    """La fila más desfavorable. Todos los valores de una ficha salen de la misma fila."""
+    return min(rows, key=lambda r: (r["Sy"] or float("inf"), r["Su"] or float("inf")))
+
+
+def card(row: dict, variants: int = 1) -> SimpleNamespace:
+    """Ficha de una fila de datos: cada propiedad con su unidad, y la referencia"""
     values = {name: None if row[name] is None else Q_(row[name], unit) if unit else row[name]
               for name, unit in UNITS.items()}
     texts = {name: row[name] for name in TEXTS}
@@ -443,6 +454,140 @@ def _index_line(index: str, x: str, y: str, rows: list[dict]) -> tuple:
         if not near and len(named) < 3:
             named.append((row["alloy"], row[x], row[y]))
     return line, named
+
+
+def highlight(row: dict, diagram: str = "E-rho") -> SimpleNamespace:
+    """El diagrama de Ashby con un material destacado entre los de su familia"""
+    p = ashby(diagram)
+    y, _, x = diagram.partition("-")
+    family = row["family"] or "Otros"
+    own = [s for s in p.series if s.label == family]
+    others = SimpleNamespace(kind="points", label="Los demás", tex="Los demás", style="cloud",
+                             xs=[v for s in p.series if s.label != family for v in s.xs],
+                             ys=[v for s in p.series if s.label != family for v in s.ys])
+    p.series, p.texts = [others, *own], []
+    if row[x] and row[y]:
+        p.series.append(SimpleNamespace(kind="points", label="", tex="", style="dots",
+                                        xs=[row[x]], ys=[row[y]]))
+        p.texts = [(row["alloy"], row[x], row[y])]
+    return p
+
+
+# --- Curva de tensión-deformación ---
+
+RAMBERG_OSGOOD = ("W. Ramberg y W. R. Osgood, Description of Stress-Strain Curves by Three "
+                  "Parameters, NACA TN-902, 1943")
+OFFSET = 0.002      # deformación plástica en el límite elástico (0.2 %)
+CURVE_POINTS = 200
+
+
+def stress_strain(item, file: str = "") -> SimpleNamespace:
+    """Curva de tensión-deformación aproximada de un material; file="g.pdf" la exporta"""
+    row = (item if isinstance(item, dict) else
+           material(item).row if isinstance(item, str) else item.row)
+    name = " · ".join(text for text in (row["alloy"], row["temper"]) if text)
+    if not row["E"] or not (row["Su"] if is_composite(row) else row["Sy"]):
+        raise ValueError(f"«{name}» no tiene los datos de la curva (E y resistencia)")
+    strains, stresses, marks, shape = _curve(row)
+    series = [
+        SimpleNamespace(kind="line", label="", tex="", style="main", xs=strains, ys=stresses),
+        SimpleNamespace(kind="points", label="", tex="", style="dots",
+                        xs=[x for _, x, _ in marks], ys=[y for _, _, y in marks])]
+    source = _load(USER_DATA)[1].get(row["source_id"])
+    result = SimpleNamespace(
+        dim=2, view=None, file="", series=series, texts=marks, shape=shape,
+        labels=("ε [%]", "σ [MPa]"), tex_labels=(r"$\varepsilon$ [%]", r"$\sigma$ [MPa]"),
+        xlim=(0.0, max(strains) * 1.15), ylim=(0.0, max(stresses) * 1.15),
+        title=f"{row['alloy']} · {shape} · {source['edition'] if source else row['source']}",
+        references=[reference(row), *([RAMBERG_OSGOOD] if "Ramberg" in shape else [])])
+    if file:
+        from sextant.modules.plot import export
+
+        result.file = export(result, file)
+    return result
+
+
+def _curve(row: dict) -> tuple[list, list, list, str]:
+    """(deformaciones [%], tensiones [MPa], puntos con nombre, cómo se ha calculado)."""
+    young = row["E"] * 1000
+    if is_composite(row):       # la fibra es casi lineal hasta que se rompe
+        end = 100 * row["Su"] / young
+        return [0.0, end], [0.0, row["Su"]], [("Su", end, row["Su"])], "lineal hasta la rotura"
+    sy, su, (percent, where) = row["Sy"], row["Su"], _elongation(row)
+    plastic = (percent or 0) / 100
+    if not su or su <= sy or plastic <= OFFSET:
+        end = 100 * sy / young
+        return [0.0, end], [0.0, sy], [("Sy", end, sy)], "solo el tramo elástico"
+    # ε = σ/E + 0.002·(σ/Sy)^n, con n para que en la rotura quede el alargamiento.
+    n = math.log(plastic / OFFSET) / math.log(su / sy)
+
+    def strain(stress):
+        return 100 * (stress / young + OFFSET * (stress / sy) ** n)
+
+    stresses = [su * i / CURVE_POINTS for i in range(CURVE_POINTS + 1)]
+    marks = [("Sy", strain(sy), sy), ("Su", strain(su), su)]
+    borrowed = f", el de {where}" if where else ""
+    return ([strain(s) for s in stresses], stresses, marks,
+            f"aproximada (Ramberg-Osgood{borrowed})")
+
+
+def _elongation(row: dict) -> tuple[float | None, str]:
+    """(alargamiento de la fila, dirección de la que sale si no es la suya).
+
+    El manual lo da una sola vez por columna doble: vale el de la misma pieza en la otra
+    base y, si tampoco está, el de otra dirección.
+    """
+    if row["el"]:
+        return row["el"], ""
+    same = ("source_id", "alloy", "temper", "form", "t_min", "t_max", "detail", "table")
+    piece = [r for r in _rows() if r["el"] and all(r.get(n) == row.get(n) for n in same)]
+    own = [r["el"] for r in piece if r["direction"] == row["direction"]]
+    if own:
+        return min(own), ""
+    other = min(piece, key=lambda r: r["el"], default=None)
+    return (other["el"], other["direction"]) if other else (None, "")
+
+
+# --- Catálogo: buscar, ver las variantes y escribir la llamada de una ---
+
+def browse(text: str = "") -> list[SimpleNamespace]:
+    """Materiales con todas sus variantes, por nombre, por familia o con un filtro (rho<3000)"""
+    text = text.strip()
+    if re.search("[<>=]", text):
+        found = _pool(_rows(), text)
+    else:
+        found = [r for r in _rows() if _plain(text) in _plain(r["family"])] or _search(text)
+    wanted = _groups(found)
+    return [SimpleNamespace(alloy=key[1], temper=key[2], family=rows[0]["family"] or "Otros",
+                            rows=rows, usual=_worst(_usual(wanted[key], [])))
+            for key, rows in _groups(_rows()).items() if key in wanted]
+
+
+def call(row: dict) -> tuple[str, bool]:
+    """(la llamada a material(...) que da esa fila, si da justo esa y no otra parecida)"""
+    name = f"{row['alloy']} {row['temper']}".strip()
+    low, high = row["t_min"], row["t_max"]
+    options = {"form": row["form"] if not is_composite(row) else "", "basis": row["basis"],
+               "direction": row["direction"], "wet": row["wet"] == "sí",
+               "temp": None if row["temp"] is None else round(row["temp"]),
+               "t": None if low is None and high is None else
+               float(f"{((low or 0) + high) / 2 if high else low * 1.1:.3g}")}
+    options = {key: value for key, value in options.items() if value not in ("", None, False)}
+
+    def gives(chosen: dict) -> bool:
+        try:
+            return material(name, **chosen).row is row
+        except ValueError:
+            return False
+
+    exact = gives(options)
+    for key in list(options):       # fuera lo que no hace falta
+        fewer = {k: v for k, v in options.items() if k != key}
+        if exact and gives(fewer):
+            options = fewer
+    units = {"t": " [mm]", "temp": " [C]"}
+    written = [f"{key}={value!r}{units.get(key, '')}" for key, value in options.items()]
+    return f"material({', '.join([repr(name), *written])})", exact
 
 
 # --- Referencias ---
