@@ -332,7 +332,7 @@ def is_brittle(row: dict) -> bool:
 USUAL = {       # lo habitual de un compuesto, si no se pide otra cosa
     "direction": lambda row: row["direction"] == "1",
     "temp": lambda row: ROOM[0] <= row["temp"] <= ROOM[1],
-    "wet": lambda row: row["wet"] != "sí",
+    "wet": lambda row: row["wet"] != YES,
     "basis": lambda row: row["basis"] == MEAN,
 }
 
