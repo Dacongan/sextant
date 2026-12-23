@@ -493,9 +493,11 @@ def stress_strain(item, file: str = "") -> SimpleNamespace:
         SimpleNamespace(kind="line", label="", tex="", style="main", xs=strains, ys=stresses),
         SimpleNamespace(kind="points", label="", tex="", style="dots",
                         xs=[x for _, x, _ in marks], ys=[y for _, _, y in marks])]
+    # El nombre, a la derecha de su punto y no encima.
+    texts = [(name, x + 0.03 * max(strains), y) for name, x, y in marks]
     source = _load(USER_DATA)[1].get(row["source_id"])
     result = SimpleNamespace(
-        dim=2, view=None, file="", series=series, texts=marks, shape=shape,
+        dim=2, view=None, file="", series=series, texts=texts, shape=shape,
         labels=("ε [%]", "σ [MPa]"), tex_labels=(r"$\varepsilon$ [%]", r"$\sigma$ [MPa]"),
         xlim=(0.0, max(strains) * 1.15), ylim=(0.0, max(stresses) * 1.15),
         title=f"{row['alloy']} · {shape} · {source['edition'] if source else row['source']}",

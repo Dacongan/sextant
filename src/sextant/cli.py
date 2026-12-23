@@ -440,6 +440,11 @@ def materials(
     where: str = typer.Option("", "--where", help="Filtro: \"rho<3000 and Sy>300\"."),
     top: int = typer.Option(10, "--top", help="Cuántos materiales salen en el ranking."),
     t: str = typer.Option(None, "--t", help="Espesor de la pieza: 10mm, 0.5in."),
+    basis: str = typer.Option("", "--basis", help="Base del dato: A, B, S o media."),
+    direction: str = typer.Option("", "--direction", help="Metales: L, LT o ST. Compuestos: 1 (fibra) o 2."),
+    temp: float = typer.Option(None, "--temp", help="Compuestos: temperatura del ensayo, en °C."),
+    wet: bool = typer.Option(False, "--wet", help="Compuestos: ensayos con humedad."),
+    curve: bool = typer.Option(False, "--curve", help="Abre su curva de tensión-deformación."),
     bibtex: bool = typer.Option(False, "--bibtex", help="Referencia del material en BibTeX."),
     diagram: str = typer.Option("", "--diagram", help="Abre un diagrama de Ashby: E-rho, Sy-rho, Sy-E."),
     file: str = typer.Option("", "--file", help="Exporta el diagrama a PDF, SVG o PNG."),
@@ -448,6 +453,18 @@ def materials(
     from sextant.format import format_result
     from sextant.modules import materials as mat
 
+    if not any((name, index, where, diagram, file)):
+        from sextant.tui.app import run
+
+        run(theme=session_theme, materials=True)
+        return
+
+    def card():
+        return mat.material(name, t=t, basis=basis, direction=direction, temp=temp, wet=wet)
+
+    if curve:
+        _show_diagram(lambda: mat.stress_strain(card(), file))
+        return
     if diagram or file:
         _show_diagram(lambda: mat.ashby(diagram or "E-rho", index, where, file))
         return
@@ -457,8 +474,7 @@ def materials(
         elif not name or where:
             result = mat.find(name, where)
         else:
-            card = mat.material(name, t=t)
-            result = mat.reference(card, bibtex=True) if bibtex else card
+            result = mat.reference(card(), bibtex=True) if bibtex else card()
     except Exception as error:
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
@@ -467,7 +483,10 @@ def materials(
 
 MATERIALS_EXAMPLES = (
     "Ejemplos:\n\n"
+    "  sextant materials                                 abre el catálogo\n\n"
     "  sextant materials 7075-T651 --t 10mm              ficha del material\n\n"
+    "  sextant materials AS4/3501-6 --temp 93 --wet      un compuesto, en caliente y con humedad\n\n"
+    "  sextant materials 7075-T651 --curve               su curva de tensión-deformación\n\n"
     "  sextant materials Ti-6Al-4V --bibtex              su referencia, para la bibliografía\n\n"
     '  sextant materials --where "rho<3000 and Sy>400"   los que cumplen un filtro\n\n'
     '  sextant materials --index "E^0.5/rho" --top 5     ranking: viga rígida y ligera\n\n'
