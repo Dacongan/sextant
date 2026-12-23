@@ -7,14 +7,17 @@ resultado se pone al final.
 
 from types import SimpleNamespace
 
+from sextant.i18n import tr
 from sextant.modules.units import registry
 
-CATEGORY = "Sistemas"
+CATEGORY = tr("Sistemas")
 CATEGORY_ORDER = 40
 
-MISSING_UNIT = "Unos elementos tienen unidad y otros no: ponla en todos"
-MIXED_UNITS = "Todos los elementos deben medir lo mismo: hay {} y {}"
-OFFSET_UNIT = ("Una matriz en {} no se puede operar así, porque el resultado dependería del "
+ROW = tr("F")   # F1, F2: las filas, en los pasos de Gauss
+
+MISSING_UNIT = tr("Unos elementos tienen unidad y otros no: ponla en todos")
+MIXED_UNITS = tr("Todos los elementos deben medir lo mismo: hay {} y {}")
+OFFSET_UNIT = tr("Una matriz en {} no se puede operar así, porque el resultado dependería del "
                "cero de la escala: escribe las temperaturas en K")
 
 
@@ -97,7 +100,7 @@ def linear(A: list[list[complex]], b: list[complex]) -> list[complex]:
     try:
         solution = np.linalg.solve(_array(A), _array(b).ravel()) * factor
     except np.linalg.LinAlgError:
-        raise ValueError("Sistema sin solución única (matriz singular)") from None
+        raise ValueError(tr("Sistema sin solución única (matriz singular)")) from None
     return [_join(x, unit) for x in solution.tolist()]
 
 
@@ -117,7 +120,7 @@ def numeric(eqs: list, unknowns: list, guess: list[float]) -> list[complex]:
     try:
         solution = sp.nsolve(eqs, _as_list(unknowns), _as_list(guess))
     except (ValueError, ZeroDivisionError):
-        raise ValueError("No converge: prueba con otro punto inicial") from None
+        raise ValueError(tr("No converge: prueba con otro punto inicial")) from None
     return [float(v) if v.is_real else complex(v) for v in solution]
 
 
@@ -141,7 +144,7 @@ def _square(A, what: str):
     """Matriz exacta; error si no es cuadrada."""
     M = _exact(A)
     if not M.is_square:
-        raise ValueError(f"{what}: la matriz debe ser cuadrada (es {M.rows}×{M.cols})")
+        raise ValueError(tr("{}: la matriz debe ser cuadrada (es {}×{})", what, M.rows, M.cols))
     return M
 
 
@@ -158,14 +161,14 @@ def _combine(target: int, factor, source: int) -> str:
     else:
         sign = "−"
     coef = "" if factor == 1 else f"{_coef(factor)}·"
-    return f"F{target} ← F{target} {sign} {coef}F{source}"
+    return f"{ROW}{target} ← {ROW}{target} {sign} {coef}{ROW}{source}"
 
 
 def _scale(row: int, pivot) -> str:
     """Texto de Fi ← Fi / pivote (o multiplicada por su inverso si el pivote es una fracción)."""
     if pivot.is_Integer:
-        return f"F{row} ← F{row} / {pivot}" if pivot > 0 else f"F{row} ← F{row} / ({pivot})"
-    return f"F{row} ← {_coef(_tidy(1 / pivot))}·F{row}"
+        return f"{ROW}{row} ← {ROW}{row} / {pivot}" if pivot > 0 else f"{ROW}{row} ← {ROW}{row} / ({pivot})"
+    return f"{ROW}{row} ← {_coef(_tidy(1 / pivot))}·{ROW}{row}"
 
 
 def _reference(A, b, solution) -> tuple:
@@ -201,7 +204,7 @@ def gauss(A: list[list[float]], b: list[float] | None = None) -> SimpleNamespace
         right = _exact(b)
         right = right.reshape(len(right), 1)
         if right.rows != left.rows:
-            raise ValueError(f"b tiene {right.rows} elementos y A tiene {left.rows} filas")
+            raise ValueError(tr("b tiene {} elementos y A tiene {} filas", right.rows, left.rows))
         M = left.row_join(right)
 
     start, steps, pivots, row = M, [], [], 0
@@ -211,7 +214,7 @@ def gauss(A: list[list[float]], b: list[float] | None = None) -> SimpleNamespace
             continue
         if pick != row:
             M = M.elementary_row_op("n<->m", row1=row, row2=pick)
-            steps.append(([f"F{row + 1} ↔ F{pick + 1}"], M))
+            steps.append(([f"{ROW}{row + 1} ↔ {ROW}{pick + 1}"], M))
         pivot = M[row, col]
         if pivot != 1:
             M = M.elementary_row_op("n->kn", row=row, k=1 / pivot).applyfunc(_tidy)
@@ -274,7 +277,7 @@ def inv(A: list[list[float]]):
     A, unit = _split(A)
     M = _square(A, "inv")
     if M.det() == 0:
-        raise ValueError("La matriz es singular (det = 0): no tiene inversa")
+        raise ValueError(tr("La matriz es singular (det = 0): no tiene inversa"))
     return _join(M.inv().applyfunc(_tidy), unit and unit**-1)
 
 

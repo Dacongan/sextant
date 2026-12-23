@@ -15,10 +15,11 @@ Convenios:
 from math import cos, radians, sin
 from types import SimpleNamespace
 
+from sextant.i18n import tr
 from sextant.modules import calculus
 from sextant.modules.units import Q_, quantity
 
-CATEGORY = "Naval"
+CATEGORY = tr("Naval")
 CATEGORY_ORDER = 80
 
 RULES = {
@@ -28,9 +29,9 @@ RULES = {
 }
 
 SMALL_HEEL = 10   # grados: hasta aquí vale la estabilidad inicial, GZ = GM·sen φ
-NEED_HYDROSTATICS = "Primero calcula H = hidrostaticas(...) y pásale H a estabilidad"
-DRAFT_NOT_FOUND = "El calado debe coincidir con una flotación de la cartilla: {} m"
-BAD_HEEL = "La escora debe estar entre −90° y 90°"
+NEED_HYDROSTATICS = tr("Primero calcula H = hidrostaticas(...) y pásale H a estabilidad")
+DRAFT_NOT_FOUND = tr("El calado debe coincidir con una flotación de la cartilla: {} m")
+BAD_HEEL = tr("La escora debe estar entre −90° y 90°")
 
 
 # --- Datos de entrada ---
@@ -47,7 +48,7 @@ def _values(data, name: str) -> list[float]:
     """Lista, tupla o fila/columna de la Hoja → lista de floats ≥ 0."""
     shape = getattr(data, "shape", None)
     if shape is not None and len(shape) == 2 and min(shape) > 1:
-        raise ValueError(f"{name}: debe ser una fila o una columna, no una matriz")
+        raise ValueError(tr("{}: debe ser una fila o una columna, no una matriz", name))
     if hasattr(data, "tolist"):
         data = data.tolist()
     flat = []
@@ -56,9 +57,9 @@ def _values(data, name: str) -> list[float]:
     try:
         values = [float(v) for v in flat]
     except TypeError:
-        raise ValueError(f"{name}: deben ser números en metros (sin unidades)") from None
+        raise ValueError(tr("{}: deben ser números en metros (sin unidades)", name)) from None
     if any(v < 0 for v in values):
-        raise ValueError(f"{name}: no puede haber valores negativos")
+        raise ValueError(tr("{}: no puede haber valores negativos", name))
     return values
 
 
@@ -66,9 +67,9 @@ def _offsets(data) -> list[list[float]]:
     """Cartilla de semimangas (filas = cuadernas, columnas = flotaciones) → lista de filas."""
     rows = data.tolist() if hasattr(data, "tolist") else [list(r) for r in data]
     if len(rows) < 2 or any(len(r) != len(rows[0]) for r in rows) or len(rows[0]) < 2:
-        raise ValueError("La cartilla tiene que ser una matriz de al menos 2 × 2 "
-                         "(filas = cuadernas, columnas = flotaciones)")
-    return [_values(r, f"Cuaderna {i}") for i, r in enumerate(rows)]
+        raise ValueError(tr("La cartilla tiene que ser una matriz de al menos 2 × 2 "
+                            "(filas = cuadernas, columnas = flotaciones)"))
+    return [_values(r, tr("Cuaderna {}", i)) for i, r in enumerate(rows)]
 
 
 def _clean(value: float, scale: float) -> float:
@@ -80,7 +81,7 @@ def _rule_function(rule: str):
     """Nombre de la regla → función de calculus.py."""
     key = rule.lower().replace(" ", "").replace("'", "").replace('"', "")
     if key not in RULES:
-        raise ValueError(f"Regla desconocida «{rule}». Usa simpson, simpson38 o trapecios")
+        raise ValueError(tr("Regla desconocida «{}». Usa simpson, simpson38 o trapecios", rule))
     return RULES[key]
 
 
@@ -105,17 +106,17 @@ def _with_moment(values: list[float], h: float, start: float, rule: str, what: s
 
 def waterplane(y: "list[float]", h: float, x0: float = 0, rule: str = "simpson") -> SimpleNamespace:
     """Flotación: área, centro de flotación XF e inercias con las semimangas de cada cuaderna"""
-    y = _values(y, "Semimangas")
+    y = _values(y, tr("Semimangas"))
     h, x0 = _metres(h, "h"), _metres(x0, "x0")
-    area = _integral(y, h, x0, rule, "Flotación")
+    area = _integral(y, h, x0, rule, tr("Flotación"))
     xs = [x for _, x, *_ in area.rows]
-    moment = _integral([x * v for x, v in zip(xs, y)], h, x0, rule, "Flotación")
-    inertia = _integral([x * x * v for x, v in zip(xs, y)], h, x0, rule, "Flotación")
-    cubes = _integral([v ** 3 for v in y], h, x0, rule, "Flotación")
+    moment = _integral([x * v for x, v in zip(xs, y)], h, x0, rule, tr("Flotación"))
+    inertia = _integral([x * x * v for x, v in zip(xs, y)], h, x0, rule, tr("Flotación"))
+    cubes = _integral([v ** 3 for v in y], h, x0, rule, tr("Flotación"))
 
     a = 2 * area.value
     if a == 0:
-        raise ValueError("El área de la flotación es cero: revisa las semimangas")
+        raise ValueError(tr("El área de la flotación es cero: revisa las semimangas"))
     xf = 2 * moment.value / a
     midship = (xs[0] + xs[-1]) / 2
     il_ap = 2 * inertia.value                # respecto a la perpendicular de popa
@@ -137,11 +138,11 @@ def waterplane(y: "list[float]", h: float, x0: float = 0, rule: str = "simpson")
 def sections_volume(areas: "list[float]", h: float, x0: float = 0,
                     rule: str = "simpson") -> SimpleNamespace:
     """Volumen de carena y LCB con las áreas de las cuadernas (curva de áreas)"""
-    areas = _values(areas, "Áreas de las cuadernas")
+    areas = _values(areas, tr("Áreas de las cuadernas"))
     h, x0 = _metres(h, "h"), _metres(x0, "x0")
-    volume, moment, rows = _with_moment(areas, h, x0, rule, "Cuadernas")
+    volume, moment, rows = _with_moment(areas, h, x0, rule, tr("Cuadernas"))
     if volume.value == 0:
-        raise ValueError("El volumen es cero: revisa las áreas")
+        raise ValueError(tr("El volumen es cero: revisa las áreas"))
     lcb = moment.value / volume.value
     midship = (rows[0][1] + rows[-1][1]) / 2
     return SimpleNamespace(
@@ -155,11 +156,11 @@ def sections_volume(areas: "list[float]", h: float, x0: float = 0,
 def waterlines_volume(areas: "list[float]", h: float, z0: float = 0,
                       rule: str = "simpson") -> SimpleNamespace:
     """Volumen de carena y KB con las áreas de las flotaciones desde la quilla"""
-    areas = _values(areas, "Áreas de las flotaciones")
+    areas = _values(areas, tr("Áreas de las flotaciones"))
     h, z0 = _metres(h, "h"), _metres(z0, "z0")
-    volume, moment, rows = _with_moment(areas, h, z0, rule, "Flotaciones")
+    volume, moment, rows = _with_moment(areas, h, z0, rule, tr("Flotaciones"))
     if volume.value == 0:
-        raise ValueError("El volumen es cero: revisa las áreas")
+        raise ValueError(tr("El volumen es cero: revisa las áreas"))
     return SimpleNamespace(
         naval="flotaciones", rule_name=volume.rule, factor=volume.factor, n=volume.n,
         h=Q_(h, "m"), rows=rows, sums=(volume.sum, moment.sum), draft=Q_(rows[-1][1], "m"),
@@ -176,10 +177,10 @@ def hydrostatics(offsets: "list[list[float]]", hx: float, hz: float, x0: float =
     density = quantity(rho, "t/m^3").to("t/m^3")
 
     # Área de cada cuaderna (integrando en z) y de cada flotación (integrando en x).
-    section_areas = [2 * _integral(r, hz_m, z0_m, rule, f"Cuaderna {i}").value
+    section_areas = [2 * _integral(r, hz_m, z0_m, rule, tr("Cuaderna {}", i)).value
                      for i, r in enumerate(rows)]
     columns = list(zip(*rows))
-    waterline_areas = [2 * _integral(list(c), hx_m, x0_m, rule, f"Flotación {j}").value
+    waterline_areas = [2 * _integral(list(c), hx_m, x0_m, rule, tr("Flotación {}", j)).value
                        for j, c in enumerate(columns)]
 
     sections = sections_volume(section_areas, hx_m, x0_m, rule)
@@ -234,7 +235,7 @@ def heeled(point: tuple, draft: float, heel: float) -> tuple:
 def below_draft(offsets: "list[list[float]]", hz: float, draft: float) -> list[list[float]]:
     """La cartilla hasta la flotación del calado: es la parte que entra en las hidrostáticas."""
     rows = _offsets(offsets)
-    hz, draft = _metres(hz, "hz"), _metres(draft, "Calado")
+    hz, draft = _metres(hz, "hz"), _metres(draft, tr("Calado"))
     last = round(draft / hz) if hz > 0 else 0
     if not 1 <= last < len(rows[0]) or abs(last * hz - draft) > 1e-6 * hz:
         heights = ", ".join(f"{j * hz:g}" for j in range(1, len(rows[0])))
@@ -251,7 +252,7 @@ def hull(offsets: "list[list[float]]", hx: float, hz: float, draft: float) -> Si
     hx, hz = _metres(hx, "hx"), _metres(hz, "hz")
     xs = [i * hx for i in range(len(rows))]
     zs = [j * hz for j in range(len(rows[0]))]
-    return SimpleNamespace(xs=xs, zs=zs, offsets=rows, draft=_metres(draft, "Calado"), top=zs[-1],
+    return SimpleNamespace(xs=xs, zs=zs, offsets=rows, draft=_metres(draft, tr("Calado")), top=zs[-1],
                            length=xs[-1], beam=2 * max(max(row) for row in rows))
 
 

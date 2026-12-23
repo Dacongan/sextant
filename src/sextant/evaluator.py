@@ -333,7 +333,7 @@ def error_text(error: Exception) -> str:
     if kind == "OffsetUnitCalculusError":
         return OFFSET
     if kind == "ShapeError":
-        return SIZES.format(" y ".join(re.findall(r"\(\d+, \d+\)", text)) or text)
+        return SIZES.format(tr(" y ").join(re.findall(r"\(\d+, \d+\)", text)) or text)
     if text == "math domain error":
         return OUT_OF_DOMAIN
     if isinstance(error, OverflowError):

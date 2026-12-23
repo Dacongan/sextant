@@ -11,8 +11,11 @@ import pytest
 
 import sextant
 from sextant import i18n
+from sextant.cli import app
 from sextant.config import load_config, save_config
 from sextant.english import ENGLISH
+from sextant.evaluator import SHORTCUTS
+from sextant.menu import label
 
 SOURCE = Path(sextant.__file__).parent
 
@@ -48,6 +51,16 @@ def english(*args: str, **env: str) -> str:
 def test_every_text_has_a_translation():
     missing = [f"{where}: {text}" for where, text in translated_texts() if text not in ENGLISH]
     assert not missing
+
+
+def test_every_function_label_has_a_translation():
+    assert not [name for name, func in SHORTCUTS.items() if label(func) not in ENGLISH]
+
+
+def test_nothing_left_over():
+    used = {text for _, text in translated_texts()} | {label(func) for func in SHORTCUTS.values()}
+    used |= {command.callback.__doc__ for command in app.registered_commands}
+    assert not set(ENGLISH) - used
 
 
 def test_translations_keep_the_gaps():
@@ -108,3 +121,11 @@ def test_solve_in_english(tmp_path):
     assert "block" in text.lower() and "numerical" in text
     path.write_text("x + y = 5\n", encoding="utf-8")
     assert "1 equation and 2 unknowns: missing equations for" in english("solve", str(path))
+
+
+def test_results_in_english():
+    assert "superheated vapor" in english("calc", "agua(P=10, T=300)")
+    assert "wet-bulb T" in english("calc", "aire(T=25, HR=50)")
+    assert "R1 ← R1 / 2" in english("calc", "gauss([2 1; 1 3], [1; 2])")
+    assert "H₀ is rejected" in english("calc", "contraste_media([1.2, 1.4, 1.3], 1)")
+    assert "Eigenvalues" in english("calc", "autovalores([2 1; 1 3])")

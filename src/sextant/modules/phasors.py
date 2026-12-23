@@ -8,10 +8,12 @@ grados; el que recibe `rect` puede llevar unidad (`30 [deg]`, `0.52 [rad]`).
 from cmath import phase
 from math import cos, degrees, radians, sin
 
-CATEGORY = "Complejos"   # categoría del menú de funciones (Ctrl+F en la Hoja)
+from sextant.i18n import tr
+
+CATEGORY = tr("Complejos")   # categoría del menú de funciones (Ctrl+F en la Hoja)
 CATEGORY_ORDER = 30      # su posición en el menú
 
-BAD_ANGLE = "El ángulo va en grados o en radianes: 30, 30 [deg] o 0.52 [rad]"
+BAD_ANGLE = tr("El ángulo va en grados o en radianes: 30, 30 [deg] o 0.52 [rad]")
 
 
 def _number(z) -> complex:
@@ -47,12 +49,12 @@ def rect(r: float, ang_deg: float) -> complex:
 def par(*z: complex) -> complex:
     """Impedancias en paralelo: 1 / (1/Z1 + 1/Z2 + ...)"""
     if not z:
-        raise ValueError("Hace falta al menos una impedancia")
+        raise ValueError(tr("Hace falta al menos una impedancia"))
     if any(zi == 0 for zi in z):
         return 0j  # una rama en cortocircuito anula el paralelo
     total = sum(1 / zi for zi in z)
     if total == 0:
-        raise ValueError("Resonancia: las admitancias se anulan (impedancia infinita)")
+        raise ValueError(tr("Resonancia: las admitancias se anulan (impedancia infinita)"))
     return 1 / total
 
 
@@ -65,6 +67,6 @@ def power(v: complex, i: complex) -> complex:
 def roots(z: complex, n: int) -> list[complex]:
     """Las n raíces n-ésimas de z"""
     if n < 1:
-        raise ValueError("n debe ser un entero positivo")
+        raise ValueError(tr("n debe ser un entero positivo"))
     r, ang = polar(z)
     return [rect(r ** (1 / n), (ang + 360 * k) / n) for k in range(n)]

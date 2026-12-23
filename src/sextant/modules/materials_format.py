@@ -5,52 +5,53 @@ sale en la columna de la Hoja; al pie va siempre la referencia de los datos.
 from types import SimpleNamespace
 
 from sextant.format import EMPTY, cell, columns, number, quantity_text
+from sextant.i18n import tr
 from sextant.modules.materials import UNITS, is_ceramic, is_composite, reference
 
 LABELS = [
-    ("E", "Módulo elástico E"), ("G", "Módulo de cortante G"), ("nu", "Coef. de Poisson ν"),
-    ("rho", "Densidad ρ"), ("Sy", "Límite elástico Sy"), ("Su", "Rotura Su"),
-    ("Sc", "Límite el. a compresión Sc"), ("Ss", "Rotura a cortante Ss"),
-    ("Scu", "Rotura a compresión Scu"), ("ILSS", "Cortante interlaminar ILSS"),
-    ("KIC", "Tenacidad a la fractura KIC"), ("el", "Alargamiento el"),
+    ("E", tr("Módulo elástico E")), ("G", tr("Módulo de cortante G")), ("nu", tr("Coef. de Poisson ν")),
+    ("rho", tr("Densidad ρ")), ("Sy", tr("Límite elástico Sy")), ("Su", tr("Rotura Su")),
+    ("Sc", tr("Límite el. a compresión Sc")), ("Ss", tr("Rotura a cortante Ss")),
+    ("Scu", tr("Rotura a compresión Scu")), ("ILSS", tr("Cortante interlaminar ILSS")),
+    ("KIC", tr("Tenacidad a la fractura KIC")), ("el", tr("Alargamiento el")),
 ]
-FLEXURE = "Resistencia a flexión Su"        # en las cerámicas
+FLEXURE = tr("Resistencia a flexión Su")        # en las cerámicas
 # Propiedades que una clase de material no tiene: solo salen si la fuente da el dato.
 NOT_IN_METALS = ("Scu", "ILSS", "KIC")
 NOT_IN_COMPOSITES = ("Sy", "Sc", "KIC")
 NOT_IN_CERAMICS = ("Sy", "Sc", "Ss", "ILSS", "el")
-DIRECTIONS = {"1": "1: la de la fibra (en un tejido, la urdimbre)",
-              "2": "2: transversal a la fibra (en un tejido, la trama)"}
+DIRECTIONS = {"1": tr("1: la de la fibra (en un tejido, la urdimbre)"),
+              "2": tr("2: transversal a la fibra (en un tejido, la trama)")}
 HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]",
               "KIC": "KIC [MPa·m½]", "el": "el [%]"}
-WATER = ["muy mala", "mala", "regular", "buena", "excelente", "inerte"]     # de 0 a 5
-CRACKING = ["", "resistencia baja", "resistencia media", "resistencia alta"]
+WATER = [tr("muy mala"), tr("mala"), tr("regular"), tr("buena"), tr("excelente"), tr("inerte")]     # de 0 a 5
+CRACKING = ["", tr("resistencia baja"), tr("resistencia media"), tr("resistencia alta")]
 CORROSION = [       # (propiedad, nombre, palabra de cada valor)
-    ("sea", "En agua de mar", WATER), ("fresh", "En agua dulce", WATER),
-    ("scc", "Agrietamiento en agua salada", CRACKING),
+    ("sea", tr("En agua de mar"), WATER), ("fresh", tr("En agua dulce"), WATER),
+    ("scc", tr("Agrietamiento en agua salada"), CRACKING),
 ]
-CORROSION_GUIDE = ("La corrosión es una valoración orientativa: depende también del oxígeno, la "
+CORROSION_GUIDE = tr("La corrosión es una valoración orientativa: depende también del oxígeno, la "
                    "velocidad y la temperatura del agua y de los metales en contacto.")
 BASES = {
-    "A": "A: lo supera el 99 % de la población, con un 95 % de confianza",
-    "B": "B: lo supera el 90 % de la población, con un 95 % de confianza",
-    "S": "S: mínimo de la especificación",
-    "media": "media de los ensayos, no un mínimo de diseño",
+    "A": tr("A: lo supera el 99 % de la población, con un 95 % de confianza"),
+    "B": tr("B: lo supera el 90 % de la población, con un 95 % de confianza"),
+    "S": tr("S: mínimo de la especificación"),
+    "media": tr("media de los ensayos, no un mínimo de diseño"),
 }
-MINIMUM = "Son mínimos de diseño, no valores típicos."
-OLD = "El MIL-HDBK-5J ya no está en vigor (lo sustituye el MMPDS): no vale para certificar."
-MIXED = "⚠ El ranking mezcla mínimos de diseño con otros tipos de valor: no son comparables."
-VARIANTS = "Es la variante de menor Sy de las {} que hay; acota con form, t, basis o direction."
-COMPOSITE = ("Los compuestos son ensayos de una lámina, en la dirección de la fibra, a temperatura "
+MINIMUM = tr("Son mínimos de diseño, no valores típicos.")
+OLD = tr("El MIL-HDBK-5J ya no está en vigor (lo sustituye el MMPDS): no vale para certificar.")
+MIXED = tr("⚠ El ranking mezcla mínimos de diseño con otros tipos de valor: no son comparables.")
+VARIANTS = tr("Es la variante de menor Sy de las {} que hay; acota con form, t, basis o direction.")
+COMPOSITE = tr("Los compuestos son ensayos de una lámina, en la dirección de la fibra, a temperatura "
              "ambiente y sin humedad si no se pide otra cosa. Un laminado real rinde menos.")
-OLD_17 = ("El MIL-HDBK-17-2F es de 2002 y muchos ensayos son de pocas probetas (Screening): "
+OLD_17 = tr("El MIL-HDBK-17-2F es de 2002 y muchos ensayos son de pocas probetas (Screening): "
           "no vale para certificar. Le sigue el CMH-17.")
-CERAMIC = ("En las cerámicas, Su es la resistencia a flexión, no a tracción. Son valores típicos, "
+CERAMIC = tr("En las cerámicas, Su es la resistencia a flexión, no a tracción. Son valores típicos, "
            "no mínimos: cambian con la porosidad, el grano y el proceso.")
-SIMILAR = "Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo."
-CONDITIONS = "Hay {} ensayos que encajan; acota con direction, temp, wet o basis."
-WITHOUT_DATA = "Otros {} materiales no se pueden comprobar: su fuente no da algún dato del filtro."
-TESTS = "Ensayos: {}"
+SIMILAR = tr("Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo.")
+CONDITIONS = tr("Hay {} ensayos que encajan; acota con direction, temp, wet o basis.")
+WITHOUT_DATA = tr("Otros {} materiales no se pueden comprobar: su fuente no da algún dato del filtro.")
+TESTS = tr("Ensayos: {}")
 MAX_LISTED = 40
 
 
@@ -63,9 +64,9 @@ def _thickness(row) -> str:
     if low is None and high is None:
         return ""
     if low is None:
-        return f"hasta {number(high)} mm"
+        return tr("hasta {} mm", number(high))
     if high is None:
-        return f"desde {number(low)} mm"
+        return tr("desde {} mm", number(low))
     return f"{number(low)} mm" if low == high else f"{number(low)}–{number(high)} mm"
 
 
@@ -86,8 +87,8 @@ def test_notes(row) -> str:
 def variant_text(row) -> str:
     """Lo que distingue a una variante: «Sheet · 0.5–1.2 mm · base A · L» o «2 · 82 °C · húmeda»."""
     if is_composite(row):
-        parts = [f"dirección {row['direction']}", f"{row['temp']:.0f} °C",
-                 "con humedad" if row["wet"] == "sí" else "", _basis_text(row)]
+        parts = [tr("dirección {}", row['direction']), f"{row['temp']:.0f} °C",
+                 tr("con humedad") if row["wet"] == "sí" else "", _basis_text(row)]
     else:
         parts = [row["form"], _thickness(row), row.get("detail", ""), _basis_text(row),
                  row["direction"]]
@@ -95,20 +96,20 @@ def variant_text(row) -> str:
 
 
 def _basis_text(row) -> str:
-    return f"base {row['basis']}" if len(row["basis"]) == 1 else row["basis"]
+    return tr("base {}", row['basis']) if len(row["basis"]) == 1 else row["basis"]
 
 
 def about_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
     """De qué es la ficha: familia, forma, espesor, condiciones y base."""
     row, composite = m.row, is_composite(m.row)
-    about = [("Familia", m.family), ("Fibra y matriz" if composite else "Forma", m.form),
-             ("Espesor", _thickness(row)),
-             ("Detalle", m.detail), ("Especificación", m.spec),
-             ("Dirección", DIRECTIONS.get(m.direction, m.direction)),
-             ("Temperatura", f"{number(row['temp'])} °C" if composite else ""),
-             ("Humedad", {"sí": "probeta con humedad", "no": "probeta sin acondicionar"}
+    about = [(tr("Familia"), m.family), (tr("Fibra y matriz") if composite else tr("Forma"), m.form),
+             (tr("Espesor"), _thickness(row)),
+             (tr("Detalle"), m.detail), (tr("Especificación"), m.spec),
+             (tr("Dirección"), DIRECTIONS.get(m.direction, m.direction)),
+             (tr("Temperatura"), f"{number(row['temp'])} °C" if composite else ""),
+             (tr("Humedad"), {"sí": tr("probeta con humedad"), "no": tr("probeta sin acondicionar")}
               .get(m.wet, m.wet)),
-             ("Base", BASES.get(m.basis, m.basis))]
+             (tr("Base"), BASES.get(m.basis, m.basis))]
     return [(label, text) for label, text in about if text]
 
 
@@ -134,8 +135,8 @@ def corrosion_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
 def corrosion_notes(row) -> list[str]:
     """De dónde sale cada valoración, con lo que explica la fuente."""
     names = {key: name for key, name, _ in CORROSION}
-    lines = [f"{names[rule['property']]}: {rule['note'] or 'según tratamiento y resistencia'}. "
-             f"Fuente: {reference(rule)}" for rule in row["corrosion"]]
+    lines = [tr("{}: {}. Fuente: {}",
+                names[rule['property']], rule['note'] or tr('según tratamiento y resistencia'), reference(rule)) for rule in row["corrosion"]]
     return [*lines, CORROSION_GUIDE] if lines else []
 
 
@@ -151,26 +152,26 @@ def _material(m: SimpleNamespace) -> str:
         lines.append(text.format(m.variants))
     if test_notes(row):
         lines.append(test_notes(row))
-    return "\n".join([*lines, *warnings([row]), f"Fuente: {m.reference}", *corrosion_notes(row)])
+    return "\n".join([*lines, *warnings([row]), tr("Fuente: {}", m.reference), *corrosion_notes(row)])
 
 
 def _ranking(r: SimpleNamespace) -> str:
     first = r.ranking[0]
-    lines = [f"{r.index}: 1.º {_title(first[1])} ({number(first[0])})"]
+    lines = [tr("{}: 1.º {} ({})", r.index, _title(first[1]), number(first[0]))]
     head = ["", r.index, *[HEAD_UNITS.get(n, f"{n} [{UNITS[n]}]")
-                           for n in r.names], "Material", "Forma", "Base", "Tabla · página"]
+                           for n in r.names], tr("Material"), tr("Forma"), tr("Base"), tr("Tabla · página")]
     rows = [head]
     for i, (value, row) in enumerate(r.ranking, start=1):
         rows.append([str(i), number(value), *[cell(row[n]) for n in r.names], _title(row),
                      row["form"], " ".join(t for t in (row["basis"], row["direction"]) if t),
                      " · ".join(t for t in (row.get("table"), row.get("page")) if t) or EMPTY])
     lines.append(columns(rows))
-    lines.append(f"{len(r.ranking)} de {r.total} materiales; de cada uno, su variante más "
-                 "desfavorable. E y G en GPa, resistencias en MPa y ρ en kg/m³.")
+    lines.append(tr("{} de {} materiales; de cada uno, su variante más desfavorable. E y G en "
+                    "GPa, resistencias en MPa y ρ en kg/m³.", len(r.ranking), r.total))
     if r.mixed:
         lines.append(MIXED)
     return "\n".join([*lines, *warnings([row for _, row in r.ranking]),
-                      *[f"Fuente: {text}" for text in r.references]])
+                      *[tr("Fuente: {}", text) for text in r.references]])
 
 
 def _range(rows, name: str) -> str:
@@ -182,18 +183,19 @@ def _range(rows, name: str) -> str:
 
 
 def _found(r: SimpleNamespace) -> str:
-    lines = [f"{len(r.materials)} materiales"]
-    rows = [["Material", "Familia", "E [GPa]", "ρ [kg/m³]", "Sy [MPa]", "Su [MPa]"]]
+    lines = [tr("{} materiales", len(r.materials))]
+    rows = [[tr("Material"), tr("Familia"), "E [GPa]", "ρ [kg/m³]", "Sy [MPa]", "Su [MPa]"]]
     for m in r.materials[:MAX_LISTED]:
         rows.append([_title(m.rows[0]), m.family,
                      *[_range(m.rows, name) for name in ("E", "rho", "Sy", "Su")]])
     lines.append(columns(rows))
     if len(r.materials) > MAX_LISTED:
-        lines.append(f"… y {len(r.materials) - MAX_LISTED} más: acota con un nombre o un filtro.")
+        lines.append(tr("… y {} más: acota con un nombre o un filtro.",
+                        len(r.materials) - MAX_LISTED))
     if r.without_data:
         lines.append(WITHOUT_DATA.format(r.without_data))
     return "\n".join([*lines, *warnings([m.rows[0] for m in r.materials]),
-                      *[f"Fuente: {text}" for text in r.references]])
+                      *[tr("Fuente: {}", text) for text in r.references]])
 
 
 def format_result(value) -> str | None:
@@ -203,9 +205,9 @@ def format_result(value) -> str | None:
     if hasattr(value, "materials"):
         return _found(value)
     if hasattr(value, "ashby"):
-        rows = [["Índice", "Para"], *[list(item) for item in value.ashby]]
-        return "\n".join([f"{len(value.ashby)} índices", columns(rows),
-                          f"Fuente: {value.reference}"])
+        rows = [[tr("Índice"), tr("Para")], *[list(item) for item in value.ashby]]
+        return "\n".join([tr("{} índices", len(value.ashby)), columns(rows),
+                          tr("Fuente: {}", value.reference)])
     if hasattr(value, "variants") and hasattr(value, "row"):
         return _material(value)
     return None

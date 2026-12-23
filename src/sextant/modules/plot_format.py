@@ -9,6 +9,7 @@ import math
 from types import SimpleNamespace
 
 from sextant.format import number
+from sextant.i18n import tr
 
 WIDTH, HEIGHT = 72, 22                  # tamaño del dibujo de texto, en caracteres
 # Puntos de cada serie: todos distintos, porque los colores se repiten (o no hay).
@@ -221,5 +222,6 @@ def format_result(value) -> str | None:
     text = plt.uncolorize(plt.build())
     plt.clear_figure()
     if value.file:
-        text += f"\nGuardada en {value.file}"
+        text += tr("\n"
+                   "Guardada en {}", value.file)
     return text

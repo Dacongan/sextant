@@ -11,15 +11,16 @@ volumétricos ("3000 m^3/h"), medidos a la entrada.
 from types import SimpleNamespace
 from typing import TYPE_CHECKING
 
+from sextant.i18n import tr
 from sextant.modules.units import Q_, quantity
 
 if TYPE_CHECKING:
     import pint
 
 # Pestaña Psicro: vista propia en tui/psychro_tab.py.
-TAB_NAME = "Psicro"
+TAB_NAME = tr("Psicro")
 TAB_ORDER = 40
-CATEGORY = "Psicrometría"
+CATEGORY = tr("Psicrometría")
 CATEGORY_ORDER = 20
 
 # Lo que puede dar el usuario: nombre → (clave de HAPropsSI, unidad SI, unidad por defecto).
@@ -49,14 +50,14 @@ def pressure_at(altitude) -> "pint.Quantity":
     """Presión de la atmósfera estándar a una altitud (m), según ASHRAE Fundamentals"""
     z = quantity(altitude, "m").to("m").magnitude
     if z >= 1 / 2.25577e-5:
-        raise ValueError("Esa altitud está fuera de la atmósfera estándar")
+        raise ValueError(tr("Esa altitud está fuera de la atmósfera estándar"))
     return Q_(101.325 * (1 - 2.25577e-5 * z) ** 5.2559, "kPa")
 
 
 def _pressure(P, altitude) -> float:
     """Presión en Pa a partir de P o de la altitud (1 atm si no se da ninguna)."""
     if P is not None and altitude is not None:
-        raise ValueError("Da la presión o la altitud, no las dos")
+        raise ValueError(tr("Da la presión o la altitud, no las dos"))
     if altitude is not None:
         return pressure_at(altitude).to("Pa").magnitude
     return quantity(ATMOSPHERE if P is None else P, "kPa").to("Pa").magnitude
@@ -70,9 +71,10 @@ def _percent(HR) -> float:
         try:
             hr = float(str(HR).strip().rstrip("%"))
         except ValueError:
-            raise ValueError(f"No entiendo la humedad relativa «{HR}»: escribe HR=50 o HR=50 [%]") from None
+            raise ValueError(tr("No entiendo la humedad relativa «{}»: escribe HR=50 o HR=50 [%]",
+                                HR)) from None
     if not 0 <= hr <= 100:
-        raise ValueError("La humedad relativa va de 0 a 100 %")
+        raise ValueError(tr("La humedad relativa va de 0 a 100 %"))
     return hr
 
 
@@ -84,7 +86,7 @@ def _fraction(value) -> float:
 def _to_coolprop(name: str, value) -> tuple[str, float]:
     """Una propiedad del usuario → (clave de HAPropsSI, valor en SI)."""
     if name not in INPUTS:
-        raise ValueError(f"Propiedad desconocida: {name}. Usa T, Twb, Tdp, HR, W, h o v")
+        raise ValueError(tr("Propiedad desconocida: {}. Usa T, Twb, Tdp, HR, W, h o v", name))
     key, si_unit, default_unit = INPUTS[name]
     if name == "HR":
         return key, _percent(value) / 100
@@ -94,9 +96,9 @@ def _to_coolprop(name: str, value) -> tuple[str, float]:
 def air(P=None, altitude=None, **props) -> SimpleNamespace:
     """Estado del aire húmedo con dos datos: T, Twb, Tdp, HR, W, h o v"""
     if len(props) != 2:
-        raise ValueError("Da exactamente dos datos, por ejemplo T=25 y HR=50")
+        raise ValueError(tr("Da exactamente dos datos, por ejemplo T=25 y HR=50"))
     if set(props) in UNSUPPORTED:
-        raise ValueError(f"CoolProp no admite el par {' y '.join(props)}: usa otro dato")
+        raise ValueError(tr("CoolProp no admite el par {}: usa otro dato", tr(" y ").join(props)))
     p = _pressure(P, altitude)
     (k1, v1), (k2, v2) = (_to_coolprop(n, v) for n, v in props.items())
     HA = _ha()
@@ -110,10 +112,11 @@ def air(P=None, altitude=None, **props) -> SimpleNamespace:
         Ws = HA("W", "P", p, "T", T, "R", 1)
         cp, mu, k, pw = (get(o) for o in ("cp", "mu", "k", "P_w"))
     except ValueError as error:
-        raise ValueError("CoolProp no puede calcular ese estado: ¿lleva más agua de la que "
-                         f"admite el aire (HR > 100 %)? ({error})") from None
+        raise ValueError(tr("CoolProp no puede calcular ese estado: ¿lleva más agua de la que "
+                            "admite el aire (HR > 100 %)? ({})", error)) from None
     if R > 1 + 1e-6:
-        raise ValueError(f"Ese estado tiene HR = {100 * R:.1f} %: el aire no admite tanta agua")
+        raise ValueError(tr("Ese estado tiene HR = {:.1f} %: el aire no admite tanta agua",
+                            100 * R))
 
     return SimpleNamespace(
         P=Q_(p, "Pa").to("kPa"),
@@ -150,7 +153,7 @@ def _dry_air_flow(flow, inlet: SimpleNamespace) -> float:
     try:
         return (quantity(flow, "m^3/s") / inlet.v).to("kg/s").magnitude
     except ValueError:
-        raise ValueError("El caudal va en kg/s (aire seco) o en m³/h (a la entrada)") from None
+        raise ValueError(tr("El caudal va en kg/s (aire seco) o en m³/h (a la entrada)")) from None
 
 
 def _liquid_water_h(T) -> float:
@@ -191,7 +194,7 @@ def process(inlet: SimpleNamespace, outlet: SimpleNamespace, flow, water_h=None)
 def sensible(inlet: SimpleNamespace, flow, T) -> SimpleNamespace:
     """Calentamiento o enfriamiento sensible (W constante) hasta la temperatura T"""
     if quantity(T, "degC").to("K") < inlet.Tdp.to("K"):
-        raise ValueError("Por debajo del punto de rocío condensa: usa cooling_coil")
+        raise ValueError(tr("Por debajo del punto de rocío condensa: usa cooling_coil"))
     return process(inlet, _same(inlet, T=T, W=inlet.W), flow)
 
 
@@ -199,7 +202,7 @@ def cooling_coil(inlet: SimpleNamespace, flow, adp, bypass: float) -> SimpleName
     """Batería de frío con deshumidificación: punto de rocío del aparato (ADP) y factor de bypass"""
     bypass = _fraction(bypass)
     if not 0 <= bypass < 1:
-        raise ValueError("El factor de bypass va de 0 a 1")
+        raise ValueError(tr("El factor de bypass va de 0 a 1"))
     surface = _same(inlet, T=adp, HR=100)
     # La salida está en la recta entre la superficie (ADP) y la entrada.
     W = surface.W + bypass * (inlet.W - surface.W)
@@ -208,8 +211,8 @@ def cooling_coil(inlet: SimpleNamespace, flow, adp, bypass: float) -> SimpleName
         outlet = _same(inlet, W=W, h=h)
     except ValueError:
         # Con aire de entrada muy húmedo, esa recta corta la curva de saturación.
-        raise ValueError("Con esa ADP y ese bypass la salida queda sobresaturada (niebla): "
-                         "sube la ADP o el factor de bypass") from None
+        raise ValueError(tr("Con esa ADP y ese bypass la salida queda sobresaturada (niebla): "
+                            "sube la ADP o el factor de bypass")) from None
     result = process(inlet, outlet, flow)
     result.adp = surface
     return result
@@ -218,7 +221,7 @@ def cooling_coil(inlet: SimpleNamespace, flow, adp, bypass: float) -> SimpleName
 def steam(inlet: SimpleNamespace, flow, HR=None, W=None, T_steam=100) -> SimpleNamespace:
     """Humidificación con vapor saturado (a T_steam, 100 °C por defecto) hasta HR o W"""
     if HR is not None and W is not None:
-        raise ValueError("Da la humedad de salida: HR o W (solo una)")
+        raise ValueError(tr("Da la humedad de salida: HR o W (solo una)"))
     from CoolProp.CoolProp import PropsSI
 
     hg = PropsSI("H", "T", quantity(T_steam, "degC").to("K").magnitude, "Q", 1, "Water")
@@ -230,7 +233,7 @@ def steam(inlet: SimpleNamespace, flow, HR=None, W=None, T_steam=100) -> SimpleN
     elif HR is not None:
         outlet = _steam_outlet(inlet, _percent(HR), hg)
     else:
-        raise ValueError("Da la humedad de salida: HR o W")
+        raise ValueError(tr("Da la humedad de salida: HR o W"))
     return process(inlet, outlet, flow, water_h=hg)
 
 
@@ -255,15 +258,15 @@ def _steam_outlet(inlet: SimpleNamespace, HR: float, hg: float) -> SimpleNamespa
 def evaporative(inlet: SimpleNamespace, flow, efficiency=None, HR=None) -> SimpleNamespace:
     """Enfriamiento evaporativo (T húmeda constante) por eficiencia (0-1) o hasta una HR"""
     if efficiency is not None and HR is not None:
-        raise ValueError("Da la eficiencia o la HR de salida (solo una)")
+        raise ValueError(tr("Da la eficiencia o la HR de salida (solo una)"))
     if HR is not None:
         outlet = _same(inlet, Twb=inlet.Twb, HR=HR)
     elif efficiency is None:
-        raise ValueError("Da la eficiencia o la HR de salida")
+        raise ValueError(tr("Da la eficiencia o la HR de salida"))
     else:
         efficiency = _fraction(efficiency)
         if not 0 <= efficiency <= 1:
-            raise ValueError("La eficiencia va de 0 a 1")
+            raise ValueError(tr("La eficiencia va de 0 a 1"))
         T1, Twb = inlet.T.to("K").magnitude, inlet.Twb.to("K").magnitude
         outlet = _same(inlet, Twb=inlet.Twb, T=Q_(T1 - efficiency * (T1 - Twb), "K"))
     return process(inlet, outlet, flow)
@@ -272,7 +275,7 @@ def evaporative(inlet: SimpleNamespace, flow, efficiency=None, HR=None) -> Simpl
 def mix(a: SimpleNamespace, flow_a, b: SimpleNamespace, flow_b) -> SimpleNamespace:
     """Mezcla adiabática de dos corrientes de aire"""
     if abs((a.P - b.P).to("kPa").magnitude) > 1e-6:
-        raise ValueError("Las dos corrientes deben estar a la misma presión")
+        raise ValueError(tr("Las dos corrientes deben estar a la misma presión"))
     ma, mb = _dry_air_flow(flow_a, a), _dry_air_flow(flow_b, b)
     m = ma + mb
     W = (ma * a.W + mb * b.W) / m
@@ -289,7 +292,7 @@ def mix(a: SimpleNamespace, flow_a, b: SimpleNamespace, flow_b) -> SimpleNamespa
 def shf_line(room: SimpleNamespace, shf: float, T) -> SimpleNamespace:
     """Estado de la recta de factor de calor sensible del local a la temperatura T"""
     if not 0 < shf <= 1:
-        raise ValueError("El factor de calor sensible va de 0 a 1")
+        raise ValueError(tr("El factor de calor sensible va de 0 a 1"))
     # Desde el local: primero solo sensible hasta T (W fijo) y luego latente a T,
     # de modo que (sensible) / (total) = SHF.
     sensible_only = _same(room, T=T, W=room.W)
@@ -301,7 +304,7 @@ def supply(room: SimpleNamespace, Qs, Ql, T) -> SimpleNamespace:
     """Aire de impulsión a T para vencer las cargas sensible Qs y latente Ql de un local"""
     qs, ql = quantity(Qs, "kW").to("W").magnitude, quantity(Ql, "kW").to("W").magnitude
     if qs <= 0:
-        raise ValueError("La carga sensible debe ser positiva (local que hay que enfriar)")
+        raise ValueError(tr("La carga sensible debe ser positiva (local que hay que enfriar)"))
     shf = qs / (qs + ql)
     state = shf_line(room, shf, T)
     m = (qs + ql) / (room.h - state.h).to("J/kg").magnitude
@@ -360,12 +363,11 @@ def diagram(states=None, join: bool = True, file: str = "", P=None,
     if not points:   # sin estados: el diagrama vacío a la presión o altitud dada (1 atm si no)
         pressure = Q_(_pressure(P, altitude), "Pa").to("kPa")
     elif P is not None or altitude is not None:
-        raise ValueError("Con estados, la presión es la suya: no des P ni altitude")
+        raise ValueError(tr("Con estados, la presión es la suya: no des P ni altitude"))
     pressures = [st.P.to("kPa").magnitude for st in points] or [pressure.magnitude]
     if max(pressures) - min(pressures) > 1e-3:
-        raise ValueError("Los estados están a presiones distintas ("
-                         + ", ".join(f"{p:.4g} kPa" for p in pressures)
-                         + "): el diagrama es de una sola presión")
+        raise ValueError(tr("Los estados están a presiones distintas ({}): el diagrama es "
+                            "de una sola presión", ", ".join(f"{p:.4g} kPa" for p in pressures)))
 
     xy = [chart_point(st) for st in points]
     T_min = min([-10] + [math.floor(t) - 5 for t, _ in xy])
@@ -398,10 +400,10 @@ def diagram(states=None, join: bool = True, file: str = "", P=None,
 
     result = SimpleNamespace(
         dim=2, view=None, file="", series=series, texts=texts,
-        labels=("T seca [°C]", "W [g/kg a.s.]"),
-        tex_labels=("$T$ [°C]", "$W$ [g/kg aire seco]"),
+        labels=(tr("T seca [°C]"), tr("W [g/kg a.s.]")),
+        tex_labels=("$T$ [°C]", tr("$W$ [g/kg aire seco]")),
         xlim=(T_min, T_max), ylim=(0, W_max), yaxis="right",
-        title=f"Diagrama psicrométrico · P = {pressures[0]:.4g} kPa",
+        title=tr("Diagrama psicrométrico · P = {:.4g} kPa", pressures[0]),
     )
     if file:
         from sextant.modules.plot import export

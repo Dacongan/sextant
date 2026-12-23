@@ -29,9 +29,10 @@ from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 
+from sextant.i18n import tr
 from sextant.modules.units import Q_, quantity
 
-CATEGORY = "Materiales"
+CATEGORY = tr("Materiales")
 CATEGORY_ORDER = 85
 
 DATA = Path(__file__).parent.parent / "data"
@@ -47,17 +48,17 @@ CORROSION = ("whoi_4_72", "msfc_std_3029", "remr_em_cr_1_5")   # fuentes de sea,
 TEXTS = ("alloy", "family", "temper", "form", "basis", "direction", "wet")
 ROOM = (20, 26)     # temperatura ambiente [°C]: los ensayos la dan entre 70 y 75 °F
 
-ASHBY = "M. F. Ashby, Materials Selection in Mechanical Design, 6.ª ed."
+ASHBY = tr("M. F. Ashby, Materials Selection in Mechanical Design, 6.ª ed.")
 # Índices para el mínimo peso: (índice, qué maximiza).
 INDICES = [
-    ("E/rho", "Tirante rígido y ligero"),
-    ("E^(1/2)/rho", "Viga rígida y ligera"),
-    ("E^(1/3)/rho", "Panel rígido y ligero"),
-    ("Sy/rho", "Tirante resistente y ligero"),
-    ("Sy^(2/3)/rho", "Viga resistente y ligera"),
-    ("Sy^(1/2)/rho", "Panel resistente y ligero"),
-    ("Sy^2/E", "Muelle de poco volumen"),
-    ("Sy^2/(E*rho)", "Muelle ligero"),
+    ("E/rho", tr("Tirante rígido y ligero")),
+    ("E^(1/2)/rho", tr("Viga rígida y ligera")),
+    ("E^(1/3)/rho", tr("Panel rígido y ligero")),
+    ("Sy/rho", tr("Tirante resistente y ligero")),
+    ("Sy^(2/3)/rho", tr("Viga resistente y ligera")),
+    ("Sy^(1/2)/rho", tr("Panel resistente y ligero")),
+    ("Sy^2/E", tr("Muelle de poco volumen")),
+    ("Sy^2/(E*rho)", tr("Muelle ligero")),
 ]
 
 
@@ -78,8 +79,8 @@ def _row(raw: dict, path: Path, line: int) -> dict:
         try:
             row[name] = float(text) if text else None
         except ValueError:
-            raise ValueError(f"{path.name}, línea {line}: «{text}» no es un número "
-                             f"(columna {name})") from None
+            raise ValueError(tr("{}, línea {}: «{}» no es un número (columna {})",
+                                path.name, line, text, name)) from None
     return row
 
 
@@ -124,10 +125,11 @@ def _load(user_folder: Path) -> tuple[list[dict], dict]:
         for line, raw in enumerate(_read(path), start=2):
             row = _row(raw, path, line)
             if not row["alloy"]:
-                raise ValueError(f"{path.name}, línea {line}: falta el nombre (columna alloy)")
+                raise ValueError(tr("{}, línea {}: falta el nombre (columna alloy)",
+                                    path.name, line))
             if not row.get("source"):
-                raise ValueError(f"{path.name}, línea {line}: falta la fuente del dato "
-                                 "(columna source)")
+                raise ValueError(tr("{}, línea {}: falta la fuente del dato (columna source)",
+                                    path.name, line))
             row["St"] = row["St"] or row["Sy"]
             rows.append(row | {"source_id": "", "corrosion": []})
     return rows, sources
@@ -156,8 +158,8 @@ def _formula(text: str) -> ast.expr:
     try:
         return ast.parse(_shown(text).replace("^", "**"), mode="eval").body
     except SyntaxError:
-        raise ValueError(f"No entiendo la fórmula «{text}». Ejemplos: E^0.5/rho, "
-                         "rho<3000 and Sy>300") from None
+        raise ValueError(tr("No entiendo la fórmula «{}». Ejemplos: E^0.5/rho, rho<3000 and "
+                            "Sy>300", text)) from None
 
 
 def _names(node: ast.expr) -> list[str]:
@@ -165,8 +167,8 @@ def _names(node: ast.expr) -> list[str]:
     names = sorted({n.id for n in ast.walk(node) if isinstance(n, ast.Name)})
     for name in names:
         if name not in UNITS and name not in TEXTS:
-            raise ValueError(f"No conozco la propiedad «{name}». Hay: "
-                             f"{', '.join([*UNITS, *TEXTS])}")
+            raise ValueError(tr("No conozco la propiedad «{}». Hay: {}",
+                                name, ', '.join([*UNITS, *TEXTS])))
     return names
 
 
@@ -189,7 +191,7 @@ def _value(node: ast.expr, row: dict):
         values = [_value(v, row) for v in (node.left, *node.comparators)]
         return all(OPERATIONS[type(op)](a, b)
                    for op, a, b in zip(node.ops, values, values[1:]))
-    raise ValueError("En la fórmula solo valen + - * / ^, comparaciones, and y or")
+    raise ValueError(tr("En la fórmula solo valen + - * / ^, comparaciones, and y or"))
 
 
 def _evaluate(node: ast.expr, names: list[str], row: dict):
@@ -199,8 +201,8 @@ def _evaluate(node: ast.expr, names: list[str], row: dict):
     try:
         return _value(node, row)
     except TypeError:
-        raise ValueError("La fórmula mezcla textos y números. Los textos van entre "
-                         "comillas: family=='Titanio'") from None
+        raise ValueError(tr("La fórmula mezcla textos y números. Los textos van entre "
+                            "comillas: family=='Titanio'")) from None
     except (ZeroDivisionError, OverflowError):
         return None
 
@@ -212,12 +214,12 @@ def _filter(rows: list[dict], where: str) -> list[dict]:
     node = _formula(where)
     names = _names(node)
     if not isinstance(node, (ast.Compare, ast.BoolOp)):
-        raise ValueError(f"El filtro «{where}» no compara nada. Ejemplo: rho<3000")
+        raise ValueError(tr("El filtro «{}» no compara nada. Ejemplo: rho<3000", where))
     return [row for row in rows if _evaluate(node, names, row)]
 
 
-NOTHING = "Ningún material cumple lo que pides"
-NOTHING_MISSING = ("Ningún material cumple lo que pides. A {} no se les puede comprobar: "
+NOTHING = tr("Ningún material cumple lo que pides")
+NOTHING_MISSING = tr("Ningún material cumple lo que pides. A {} no se les puede comprobar: "
                    "su fuente no da algún dato del filtro")
 
 
@@ -339,8 +341,9 @@ def _at(rows: list[dict], temp) -> list[dict]:
     found = [r for r in rows if is_composite(r) and abs(r["temp"] - celsius) <= 3]
     if not found:
         there = sorted({round(r["temp"]) for r in rows if is_composite(r)})
-        raise ValueError(f"Sin ensayos a esa temperatura. Hay a: {', '.join(map(str, there))} °C"
-                         if there else "Ese material no tiene ensayos a otras temperaturas")
+        raise ValueError(tr("Sin ensayos a esa temperatura. Hay a: {} °C",
+                            ', '.join(map(str, there)))
+                         if there else tr("Ese material no tiene ensayos a otras temperaturas"))
     return found
 
 
@@ -364,8 +367,8 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
     """Ficha de un material: propiedades con unidades y su referencia"""
     rows = _search(name)
     if not rows:
-        raise ValueError(f"No encuentro «{name}». Con buscar_material('{name[:4]}') "
-                         "ves los nombres parecidos")
+        raise ValueError(tr("No encuentro «{}». Con buscar_material('{}') ves los nombres "
+                            "parecidos", name, name[:4]))
     if form:
         rows = [r for r in rows if _plain(form) in _plain(r["form"])]
     if t is not None:
@@ -378,8 +381,8 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
     if wet:
         rows = [r for r in rows if r["wet"] == "sí"]
     if not rows:
-        raise ValueError(f"«{name}» no tiene datos con esa forma, espesor, base, dirección "
-                         "o humedad")
+        raise ValueError(tr("«{}» no tiene datos con esa forma, espesor, base, dirección o "
+                            "humedad", name))
     if temp is not None:
         rows = _at(rows, temp)
     variants = len(rows)
@@ -407,11 +410,11 @@ def card(row: dict, variants: int = 1) -> SimpleNamespace:
 def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNamespace:
     """Ranking de materiales por un índice de Ashby, de mayor a menor (E^0.5/rho)"""
     if top < 1:
-        raise ValueError("top debe ser al menos 1")
+        raise ValueError(tr("top debe ser al menos 1"))
     node = _formula(index)
     names = _names(node)
     if not names or any(n in TEXTS for n in names) or isinstance(node, (ast.Compare, ast.BoolOp)):
-        raise ValueError(f"«{index}» no es un índice. Ejemplo: E^0.5/rho")
+        raise ValueError(tr("«{}» no es un índice. Ejemplo: E^0.5/rho", index))
     rows = _pool(_search(name) or _in_family(name) if name.strip() else _rows(), where)
     best = []
     for group in _groups(rows).values():
@@ -422,7 +425,7 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
             value, i = min(values)
             best.append((value, group[i]))
     if not best:
-        raise ValueError("Ningún material cumple lo que pides y tiene esos datos")
+        raise ValueError(tr("Ningún material cumple lo que pides y tiene esos datos"))
     best.sort(key=lambda item: -item[0])
     shown = best[:top]
     kinds = {row.get("kind", "") for _, row in shown}
@@ -443,7 +446,7 @@ AXIS_LABELS = {
     "rho": ("ρ [kg/m³]", r"$\rho$ [kg/m³]"), "Sy": ("Sy [MPa]", "$S_y$ [MPa]"),
     "Su": ("Su [MPa]", "$S_u$ [MPa]"), "Sc": ("Sc [MPa]", "$S_c$ [MPa]"),
     "Ss": ("Ss [MPa]", "$S_s$ [MPa]"), "Scu": ("Scu [MPa]", "$S_{cu}$ [MPa]"),
-    "ILSS": ("ILSS [MPa]", "ILSS [MPa]"), "el": ("el [%]", "Alargamiento [%]"),
+    "ILSS": ("ILSS [MPa]", "ILSS [MPa]"), "el": ("el [%]", tr("Alargamiento [%]")),
     "KIC": ("KIC [MPa·m½]", r"$K_{IC}$ [MPa·m$^{1/2}$]"),
 }
 BEST = 5        # la recta del índice deja por encima a los mejores
@@ -454,17 +457,17 @@ def ashby(diagram: str = "E-rho", index: str = "", where: str = "",
     """Diagrama de Ashby por familias (E-rho), con la recta de un índice; file="g.pdf" lo exporta"""
     y, _, x = diagram.replace(" ", "").partition("-")
     if x not in AXIS_LABELS or y not in AXIS_LABELS or x == y:
-        raise ValueError(f"No conozco el diagrama «{diagram}». Ejemplos: E-rho, Sy-rho, Sy-E "
-                         f"(propiedades: {', '.join(AXIS_LABELS)})")
+        raise ValueError(tr("No conozco el diagrama «{}». Ejemplos: E-rho, Sy-rho, Sy-E "
+                            "(propiedades: {})", diagram, ', '.join(AXIS_LABELS)))
     families, used = {}, []
     for group in _groups(_pool(_rows(), where)).values():
         rows = [row for row in group if row[x] and row[y]]
         if rows:        # de cada material, su variante más desfavorable en vertical
             row = min(rows, key=lambda r: r[y])
-            families.setdefault(row["family"] or "Otros", []).append(row)
+            families.setdefault(row["family"] or tr("Otros"), []).append(row)
             used.append(row)
     if not used:
-        raise ValueError("Ningún material cumple lo que pides y tiene esos datos")
+        raise ValueError(tr("Ningún material cumple lo que pides y tiene esos datos"))
     series = [SimpleNamespace(kind="points", label=family, tex=family, style="cloud",
                               xs=[row[x] for row in rows], ys=[row[y] for row in rows])
               for family, rows in families.items()]
@@ -479,8 +482,8 @@ def ashby(diagram: str = "E-rho", index: str = "", where: str = "",
         dim=2, view=None, file="", series=series, texts=texts,
         labels=(AXIS_LABELS[x][0], AXIS_LABELS[y][0]),
         tex_labels=(AXIS_LABELS[x][1], AXIS_LABELS[y][1]), xscale="log", yscale="log",
-        title=f"{y}-{x} · " + (f"{len(names)} fuentes" if len(names) > 2 else
-                               f"Fuente: {', '.join(names)}"), references=_references(used))
+        title=f"{y}-{x} · " + (tr("{} fuentes", len(names)) if len(names) > 2 else
+                               tr("Fuente: {}", ', '.join(names))), references=_references(used))
     for axis, name in (("xlim", x), ("ylim", y)):
         values = [row[name] for row in used]
         setattr(result, axis, (min(values) / 1.15, max(values) * 1.15))
@@ -498,8 +501,8 @@ def _index_line(index: str, x: str, y: str, rows: list[dict]) -> tuple:
     node = _formula(index)
     names = _names(node)
     if not set(names) <= {x, y} or y not in names:
-        raise ValueError(f"El índice «{_shown(index)}» tiene que usar las propiedades del "
-                         f"diagrama: {y} y {x}")
+        raise ValueError(tr("El índice «{}» tiene que usar las propiedades del diagrama: {} y {}",
+                            _shown(index), y, x))
 
     def value(a, b):
         return _evaluate(node, names, {x: a, y: b})
@@ -514,8 +517,8 @@ def _index_line(index: str, x: str, y: str, rows: list[dict]) -> tuple:
     except (TypeError, ValueError, ZeroDivisionError):
         straight = False
     if not straight:
-        raise ValueError(f"El índice «{_shown(index)}» no es un producto de potencias: "
-                         "no es una recta en el diagrama")
+        raise ValueError(tr("El índice «{}» no es un producto de potencias: no es una recta en "
+                            "el diagrama", _shown(index)))
     best = sorted(rows, key=lambda r: -value(r[x], r[y]))
     level = value(best[min(BEST, len(best)) - 1][x], best[min(BEST, len(best)) - 1][y])
     low, high = min(r[x] for r in rows), max(r[x] for r in rows)
@@ -547,16 +550,16 @@ def highlight(row: dict, diagram: str = "E-rho", where: str = "") -> SimpleNames
     """El diagrama de Ashby con un material destacado entre los de su familia o su filtro"""
     p = ashby(diagram)
     y, _, x = diagram.partition("-")
-    family = row["family"] or "Otros"
+    family = row["family"] or tr("Otros")
     own = [s for s in p.series if s.label == family]
-    others = SimpleNamespace(kind="points", label="Los demás", tex="Los demás", style="cloud",
+    others = SimpleNamespace(kind="points", label=tr("Los demás"), tex=tr("Los demás"), style="cloud",
                              xs=[v for s in p.series if s.label != family for v in s.xs],
                              ys=[v for s in p.series if s.label != family for v in s.ys])
     if where:       # en lugar de su familia, los que cumplen el filtro
         others.xs, others.ys = ([v for s in p.series for v in values(s)]
                                 for values in (lambda s: s.xs, lambda s: s.ys))
         passing = _passing(diagram, where)
-        own = [SimpleNamespace(kind="points", label="Cumplen el filtro", tex="Cumplen el filtro",
+        own = [SimpleNamespace(kind="points", label=tr("Cumplen el filtro"), tex=tr("Cumplen el filtro"),
                                style="cloud", xs=[a for a, _ in passing],
                                ys=[b for _, b in passing])]
     p.series, p.texts = [others, *own], []
@@ -569,7 +572,7 @@ def highlight(row: dict, diagram: str = "E-rho", where: str = "") -> SimpleNames
 
 # --- Curva de tensión-deformación ---
 
-RAMBERG_OSGOOD = ("W. Ramberg y W. R. Osgood, Description of Stress-Strain Curves by Three "
+RAMBERG_OSGOOD = tr("W. Ramberg y W. R. Osgood, Description of Stress-Strain Curves by Three "
                   "Parameters, NACA TN-902, 1943")
 OFFSET = 0.002      # deformación plástica en el límite elástico (0.2 %)
 CURVE_POINTS = 200
@@ -581,7 +584,7 @@ def stress_strain(item, file: str = "") -> SimpleNamespace:
            material(item).row if isinstance(item, str) else item.row)
     name = " · ".join(text for text in (row["alloy"], row["temper"]) if text)
     if not row["E"] or not (row["Su"] if is_brittle(row) else row["Sy"]):
-        raise ValueError(f"«{name}» no tiene los datos de la curva (E y resistencia)")
+        raise ValueError(tr("«{}» no tiene los datos de la curva (E y resistencia)", name))
     strains, stresses, marks, shape = _curve(row)
     series = [
         SimpleNamespace(kind="line", label="", tex="", style="main", xs=strains, ys=stresses),
@@ -609,12 +612,13 @@ def _curve(row: dict) -> tuple[list, list, list, str]:
     if is_brittle(row):
         end = 100 * row["Su"] / young
         return [0.0, end], [0.0, row["Su"]], [("Su", end, row["Su"])], (
-            f"lineal hasta la rotura{', a flexión' if is_ceramic(row) else ''}")
+            tr("lineal hasta la rotura, a flexión") if is_ceramic(row) else
+            tr("lineal hasta la rotura"))
     sy, su, (percent, where) = row["Sy"], row["Su"], _elongation(row)
     plastic = (percent or 0) / 100
     if not su or su <= sy or plastic <= OFFSET:
         end = 100 * sy / young
-        return [0.0, end], [0.0, sy], [("Sy", end, sy)], "solo el tramo elástico"
+        return [0.0, end], [0.0, sy], [("Sy", end, sy)], tr("solo el tramo elástico")
     # ε = σ/E + 0.002·(σ/Sy)^n, con n para que en la rotura quede el alargamiento.
     n = math.log(plastic / OFFSET) / math.log(su / sy)
 
@@ -623,9 +627,9 @@ def _curve(row: dict) -> tuple[list, list, list, str]:
 
     stresses = [su * i / CURVE_POINTS for i in range(CURVE_POINTS + 1)]
     marks = [("Sy", strain(sy), sy), ("Su", strain(su), su)]
-    borrowed = f", el de {where}" if where else ""
+    borrowed = tr(", el de {}", where) if where else ""
     return ([strain(s) for s in stresses], stresses, marks,
-            f"aproximada (Ramberg-Osgood{borrowed})")
+            tr("aproximada (Ramberg-Osgood{})", borrowed))
 
 
 def _elongation(row: dict) -> tuple[float | None, str]:
@@ -655,7 +659,7 @@ def browse(text: str = "") -> list[SimpleNamespace]:
     else:
         found = _in_family(text) or _search(text)
     wanted = _groups(found)
-    return [SimpleNamespace(alloy=key[1], temper=key[2], family=rows[0]["family"] or "Otros",
+    return [SimpleNamespace(alloy=key[1], temper=key[2], family=rows[0]["family"] or tr("Otros"),
                             rows=rows, usual=_worst(_usual(wanted[key], [])))
             for key, rows in _groups(_rows()).items() if key in wanted]
 
@@ -716,8 +720,8 @@ def _place(row: dict) -> str:
     """«tabla 3.7.6.0(b1), pág. 3-371», «sección 9.1, pág. 28» o solo la página."""
     table = row.get("table", "")
     if table[:1].isdigit():
-        table = f"tabla {table}"
-    return ", ".join(text for text in (table, f"pág. {row['page']}") if text)
+        table = tr("tabla {}", table)
+    return ", ".join(text for text in (table, tr("pág. {}", row['page'])) if text)
 
 
 def _references(rows: list[dict], where: str = "") -> list[str]:

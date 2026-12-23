@@ -7,6 +7,7 @@ CLI (tablas Rich) y la pestaña Termo.
 from types import SimpleNamespace
 
 from sextant.format import cell, columns, number, quantity_text, unit_label, unit_of
+from sextant.i18n import tr
 
 # Filas de la tabla de un estado: (atributo, etiqueta).
 STATE_ROWS = [
@@ -40,8 +41,8 @@ def saturation_rows(sat: SimpleNamespace) -> list[tuple[str, str, str, str, str,
 
 def thermo_title(result: SimpleNamespace) -> str:
     """Encabezado: fluido · fase · referencia (y el aviso de mezcla si lo hay)."""
-    phase = result.phase if hasattr(result, "phase") else "saturación"
-    title = f"{result.fluid} · {phase} · referencia {result.reference}"
+    phase = result.phase if hasattr(result, "phase") else tr("saturación")
+    title = tr("{} · {} · referencia {}", result.fluid, phase, result.reference)
     return title + (f" · {result.warning}" if result.warning else "")
 
 
@@ -49,7 +50,7 @@ def saturation_notes(sat: SimpleNamespace) -> list[str]:
     """Datos sueltos de una saturación: deslizamiento y tensión superficial."""
     notes = []
     if sat.glide is not None:
-        notes.append(f"deslizamiento = {quantity_text(sat.glide)}")
+        notes.append(tr("deslizamiento = {}", quantity_text(sat.glide)))
     if sat.sigma is not None:
         notes.append(f"σ = {quantity_text(sat.sigma)}")
     return notes
@@ -62,10 +63,11 @@ def is_table(value) -> bool:
 
 def table_title(tab: SimpleNamespace) -> str:
     """Encabezado: fluido · tipo de tabla (y presión) · referencia (y aviso de mezcla)."""
-    title = f"{tab.fluid} · {tab.title}"
-    if tab.pressure is not None:
-        title += f" a {quantity_text(tab.pressure)}"
-    title += f" · referencia {tab.reference}"
+    if tab.pressure is None:
+        title = tr("{} · {} · referencia {}", tab.fluid, tab.title, tab.reference)
+    else:
+        title = tr("{} · {} a {} · referencia {}", tab.fluid, tab.title,
+                   quantity_text(tab.pressure), tab.reference)
     return title + (f" · {tab.warning}" if tab.warning else "")
 
 
@@ -86,7 +88,7 @@ def table_notes(tab: SimpleNamespace) -> list[str]:
     """Filas que no se pudieron calcular (por encima del punto crítico, por ejemplo)."""
     if not tab.skipped:
         return []
-    return ["Sin datos en: " + ", ".join(number(v) for v in tab.skipped)]
+    return [tr("Sin datos en: {}", ", ".join(number(v) for v in tab.skipped))]
 
 
 def is_thermo(value) -> bool:
@@ -105,6 +107,6 @@ def format_result(value) -> str | None:
     if hasattr(value, "phase"):
         rows = [row[1:] for row in state_rows(value)]
         return thermo_title(value) + "\n" + columns(rows)
-    rows = [("", "líquido (f)", "vapor (g)", "fg", "")]
+    rows = [("", tr("líquido (f)"), tr("vapor (g)"), "fg", "")]
     rows += [row[1:] for row in saturation_rows(value)]
     return "\n".join([thermo_title(value), columns(rows), *saturation_notes(value)])
