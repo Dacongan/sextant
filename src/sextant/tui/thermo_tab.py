@@ -16,6 +16,7 @@ from textual.widgets import (
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
+from sextant.i18n import tr
 from sextant.modules import thermo
 from sextant.modules.thermo_format import (
     saturation_notes, saturation_rows, state_rows, thermo_title,
@@ -104,8 +105,8 @@ class ThermoTab(Horizontal):
     SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
 
     BINDINGS = [
-        Binding("e", "export", "Exportar diagrama"),
-        Binding("ctrl+t", "swap", "Diagrama/tabla"),
+        Binding("e", "export", tr("Exportar diagrama")),
+        Binding("ctrl+t", "swap", tr("Diagrama/tabla")),
         Binding("f3", "swap", show=False),
     ]
 
@@ -114,22 +115,22 @@ class ThermoTab(Horizontal):
         self.history: list[dict] = []   # {"n", "fluid", "ref", "label", "result"}
         self.current: dict | None = None
         self.diagram = "T-s"
-        self.fluid = "agua"   # el fluido del diagrama: el último válido de la casilla
+        self.fluid = tr("agua")   # el fluido del diagrama: el último válido de la casilla
         self.fluid_timer = None
         self.ready = False    # CoolProp cargado: hasta entonces no se dibuja (no se bloquea)
 
     def compose(self) -> ComposeResult:
         with Vertical(id="thermo-inputs"):
-            yield Label("Fluido")
-            yield FluidField(Input(value="agua", id="fluid", compact=True))
-            yield Label("Referencia (refrigerantes)")
+            yield Label(tr("Fluido"))
+            yield FluidField(Input(value=tr("agua"), id="fluid", compact=True))
+            yield Label(tr("Referencia (refrigerantes)"))
             yield Select([(r, r) for r in thermo.REFERENCES], value="ASHRAE",
                          allow_blank=False, id="ref", compact=True)
-            yield Label("Propiedades")
+            yield Label(tr("Propiedades"))
             yield Input(placeholder="P=10 bar", id="prop1", compact=True)
-            yield Input(placeholder="T=300 C (vacía: sat.)", id="prop2", compact=True)
-            yield Button("Calcular", id="calculate")
-            yield Label("Historial")
+            yield Input(placeholder=tr("T=300 C (vacía: sat.)"), id="prop2", compact=True)
+            yield Button(tr("Calcular"), id="calculate")
+            yield Label(tr("Historial"))
             yield OptionList(id="history")
         with Vertical(id="thermo-diagram"):
             with RadioSet(id="diagrams"):
@@ -137,10 +138,10 @@ class ThermoTab(Horizontal):
                     yield RadioButton(name, value=name == self.diagram)
             yield PlotextPlot()
         with Vertical(id="thermo-table"):
-            yield Static("Escribe dos propiedades y pulsa Enter", id="title")
+            yield Static(tr("Escribe dos propiedades y pulsa Enter"), id="title")
             yield Static("", id="message")
             yield DataTable(cursor_type="cell", zebra_stripes=False)
-            yield Static("Enter en la tabla: enviar el estado a la Hoja", id="hint")
+            yield Static(tr("Enter en la tabla: enviar el estado a la Hoja"), id="hint")
 
     def on_mount(self) -> None:
         # La lista de fluidos necesita CoolProp (~1 s): se carga sin bloquear la interfaz.
@@ -282,11 +283,11 @@ class ThermoTab(Horizontal):
         table = self.query_one(DataTable)
         table.clear(columns=True)
         if hasattr(result, "phase"):
-            table.add_columns("", "valor", "unidad")
+            table.add_columns("", tr("valor"), tr("unidad"))
             for attr, label, value, unit in state_rows(result):
                 table.add_row(label, value, unit, key=attr)
         else:
-            table.add_columns("", "líquido (f)", "vapor (g)", "fg", "unidad")
+            table.add_columns("", tr("líquido (f)"), tr("vapor (g)"), "fg", tr("unidad"))
             for attr, label, f, g, fg, unit in saturation_rows(result):
                 table.add_row(label, f, g, fg, unit, key=attr)
 
@@ -295,8 +296,8 @@ class ThermoTab(Horizontal):
         if self.current is None:
             return
         sheet = self.app.query_one("SheetTab")
-        name = sheet.add_line("e", self.current["n"], sheet_call(self.current), "Termo")
-        self.show_message(f"{name} → Hoja (usa {name}.h, {name}.s...)", "active")
+        name = sheet.add_line("e", self.current["n"], sheet_call(self.current), tr("Termo"))
+        self.show_message(tr("{} → Hoja (usa {}.h, {}.s...)", name, name, name), "active")
 
     def action_export(self) -> None:
         """e: abre el diagrama en el visor, con los estados del mismo fluido, para exportarlo."""
@@ -335,7 +336,7 @@ class ThermoTab(Horizontal):
             line = thermo.isoline(fluid, states_of(entry["result"])[0], diagram, ref) \
                 if entry else []
         except ValueError as error:
-            self.show_message(f"Error al dibujar: {error}", "error")
+            self.show_message(tr("Error al dibujar: {}", error), "error")
             plot.refresh()
             return
 
@@ -383,21 +384,21 @@ FORM_UNITS = {"P": "bar", "T": "C", "h": "kJ/kg", "s": "kJ/kg·K", "u": "kJ/kg",
               "v": "m^3/kg", "rho": "kg/m^3", "x": ""}
 # Lo que se puede pedir del estado; "" inserta el estado entero.
 FORM_OUTPUTS = [
-    ("estado entero (e1.h, e1.s...)", ""), ("h  entalpía", "h"), ("s  entropía", "s"),
-    ("T  temperatura", "T"), ("P  presión", "P"), ("v  volumen específico", "v"),
-    ("u  energía interna", "u"), ("x  título", "x"), ("rho  densidad", "rho"),
-    ("cp  calor específico", "cp"), ("cv  calor específico a v cte.", "cv"),
-    ("mu  viscosidad", "mu"), ("k  conductividad", "k"),
+    (tr("estado entero (e1.h, e1.s...)"), ""), (tr("h  entalpía"), "h"), (tr("s  entropía"), "s"),
+    (tr("T  temperatura"), "T"), (tr("P  presión"), "P"), (tr("v  volumen específico"), "v"),
+    (tr("u  energía interna"), "u"), (tr("x  título"), "x"), (tr("rho  densidad"), "rho"),
+    (tr("cp  calor específico"), "cp"), (tr("cv  calor específico a v cte."), "cv"),
+    (tr("mu  viscosidad"), "mu"), (tr("k  conductividad"), "k"),
 ]
-FORM_TITLE = "estado: propiedades de un fluido con CoolProp"
-FORM_FLUID = "Sustancia (agua, R134a…) · Ctrl+L: lista"
-FORM_OUTPUT = "Propiedad que se calcula"
-FORM_DATA = "Datos · con uno solo, saturación"
-FORM_REF = "Referencia (refrigerantes)"
-FORM_NEED_FLUID = "Escribe la sustancia"
-FORM_NEED_DATUM = "Escribe el valor del primer dato"
-FORM_SAT_WHOLE = "En saturación se inserta la tabla entera: elige «estado entero»"
-FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
+FORM_TITLE = tr("estado: propiedades de un fluido con CoolProp")
+FORM_FLUID = tr("Sustancia (agua, R134a…) · Ctrl+L: lista")
+FORM_OUTPUT = tr("Propiedad que se calcula")
+FORM_DATA = tr("Datos · con uno solo, saturación")
+FORM_REF = tr("Referencia (refrigerantes)")
+FORM_NEED_FLUID = tr("Escribe la sustancia")
+FORM_NEED_DATUM = tr("Escribe el valor del primer dato")
+FORM_SAT_WHOLE = tr("En saturación se inserta la tabla entera: elige «estado entero»")
+FORM_SAME_DATUM = tr("Los dos datos deben ser propiedades distintas")
 
 
 class ThermoForm(SheetForm):

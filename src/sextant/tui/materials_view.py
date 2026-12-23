@@ -17,6 +17,7 @@ from textual.screen import Screen
 from textual.widgets import Footer, Input, Static, Tree
 from textual_plotext import PlotextPlot
 
+from sextant.i18n import tr
 from sextant.modules import materials
 from sextant.modules.materials_format import (
     about_rows, corrosion_notes, corrosion_rows, test_notes, value_rows, variant_text, warnings,
@@ -27,16 +28,16 @@ from sextant.tui.module_tab import next_page
 from sextant.tui.plot_view import PlotScreen
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
-LIST_TITLE = "Materiales"
-LIST_COUNT = "Materiales · {} de {}"
-LIST_MISSING = "a otros {} les falta algún dato"
-SEARCH = "Busca: 7075, titanio, rho<3000 and Sy>400…"
-NOTHING_FOUND = "Ningún material coincide con «{}»"
-VARIANT = "Variante {} de {}: {}"
-SOURCE = "Fuente: {}"
-SHEET_COMMENT = "Materiales"
-SENT = "Añadido a la Hoja como {}"
-SENT_SIMILAR = ("Añadido a la Hoja como {}, pero hay varias variantes con esos mismos datos: "
+LIST_TITLE = tr("Materiales")
+LIST_COUNT = tr("Materiales · {} de {}")
+LIST_MISSING = tr("a otros {} les falta algún dato")
+SEARCH = tr("Busca: 7075, titanio, rho<3000 and Sy>400…")
+NOTHING_FOUND = tr("Ningún material coincide con «{}»")
+VARIANT = tr("Variante {} de {}: {}")
+SOURCE = tr("Fuente: {}")
+SHEET_COMMENT = tr("Materiales")
+SENT = tr("Añadido a la Hoja como {}")
+SENT_SIMILAR = tr("Añadido a la Hoja como {}, pero hay varias variantes con esos mismos datos: "
                 "la Hoja usa la más desfavorable")
 CURVE = "σ-ε"
 CARD = "ficha"
@@ -72,17 +73,17 @@ class MaterialsScreen(Screen):
     MaterialsScreen #mat-tree:ansi > .tree--cursor { color: ansi_black; background: $accent; }
     """
     BINDINGS = [
-        Binding("down", "move('down')", "Elegir", key_display="↑↓", priority=True),
+        Binding("down", "move('down')", tr("Elegir"), key_display="↑↓", priority=True),
         Binding("up", "move('up')", show=False, priority=True),
-        Binding("tab", "variant(1)", "Variante", key_display="Tab", priority=True),
+        Binding("tab", "variant(1)", tr("Variante"), key_display="Tab", priority=True),
         Binding("shift+tab", "variant(-1)", show=False, priority=True),
-        Binding("enter", "send", "A la Hoja", priority=True),
-        Binding("ctrl+f", "filters", "Filtros", priority=True),
-        Binding("ctrl+t", "next_view", "Diagrama"),
-        Binding("ctrl+g", "enlarge('ashby')", "Ampliar"),
-        Binding("ctrl+y", "enlarge('curve')", "Ampliar σ-ε"),
-        Binding("ctrl+n", "more_data", "Más datos"),
-        Binding("escape", "close", "Volver"),
+        Binding("enter", "send", tr("A la Hoja"), priority=True),
+        Binding("ctrl+f", "filters", tr("Filtros"), priority=True),
+        Binding("ctrl+t", "next_view", tr("Diagrama")),
+        Binding("ctrl+g", "enlarge('ashby')", tr("Ampliar")),
+        Binding("ctrl+y", "enlarge('curve')", tr("Ampliar σ-ε")),
+        Binding("ctrl+n", "more_data", tr("Más datos")),
+        Binding("escape", "close", tr("Volver")),
     ]
 
     def __init__(self) -> None:

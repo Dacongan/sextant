@@ -15,6 +15,7 @@ from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
 from textual.widgets import Footer, Static
 
+from sextant.i18n import tr
 from sextant.modules.elements import (
     LETTERS, ORBITALS, effective_charge, orbital_cloud, subshells,
 )
@@ -24,7 +25,7 @@ DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]]     # puntos bra
 TILT = 20               # grados: se mira un poco desde arriba
 STEP, FRAME = 4, 0.1    # grados por imagen y segundos entre imágenes
 SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-NOTE = ("Más puntos = más probable encontrar ahí el electrón. Los dos colores son el signo "
+NOTE = tr("Más puntos = más probable encontrar ahí el electrón. Los dos colores son el signo "
         "de ψ. Es un orbital hidrogenoide con la carga efectiva de Slater: la forma y los "
         "nodos son exactos para un solo electrón; el tamaño aquí es aproximado.")
 
@@ -90,12 +91,12 @@ class OrbitalScreen(Screen):
     OrbitalScreen #shells-box { width: 40; height: 100%; border: round $secondary; padding: 0 1; }
     """
     BINDINGS = [
-        Binding("up", "shell(-1)", "Subcapa", key_display="↑↓"),
+        Binding("up", "shell(-1)", tr("Subcapa"), key_display="↑↓"),
         Binding("down", "shell(1)", show=False),
-        Binding("left", "orbital(-1)", "Orbital", key_display="←→"),
+        Binding("left", "orbital(-1)", tr("Orbital"), key_display="←→"),
         Binding("right", "orbital(1)", show=False),
-        Binding("space", "spin", "Girar/parar"),
-        Binding("escape", "dismiss", "Volver"),
+        Binding("space", "spin", tr("Girar/parar")),
+        Binding("escape", "dismiss", tr("Volver")),
         Binding("tab", "dismiss", show=False),
     ]
 
@@ -156,8 +157,9 @@ class OrbitalScreen(Screen):
                 out.append(f"[{text}]", Style(color=active if here else dim, reverse=here))
             out.append("\n")
         n, l, _ = self.shells[self.chosen]
-        out.append(f"\nCarga efectiva: {effective_charge(self.element, n, l):.2f}\n", data)
-        out.append(f"Nodos: {n - l - 1} radiales y {l} angulares\n\n", data)
+        out.append(tr("\n"
+                      "Carga efectiva: {:.2f}\n", effective_charge(self.element, n, l)), data)
+        out.append(tr("Nodos: {} radiales y {} angulares\n\n", n - l - 1, l), data)
         out.append(NOTE, dim)
         self.query_one("#shells", Static).update(out)
 

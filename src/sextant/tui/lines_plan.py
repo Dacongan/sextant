@@ -9,6 +9,7 @@ la pantalla. En cada una salen como curvas las líneas que en las otras dos son 
 
 from types import SimpleNamespace
 
+from sextant.i18n import tr
 from sextant.modules.naval import buttock
 
 GRID, CURVE, MAIN = 0, 1, 2   # niveles: cuadrícula, curvas y contorno (ver ship_render.paint)
@@ -34,7 +35,7 @@ def view(name: str, width: tuple, height: tuple) -> SimpleNamespace:
 
 def profile(ship, form) -> SimpleNamespace:
     """Longitudinal: las longitudinales (L) vistas de costado, con el contorno de crujía."""
-    v = view("Longitudinal", (0, ship.length), (0, ship.top))
+    v = view(tr("Longitudinal"), (0, ship.length), (0, ship.top))
     for i, x in enumerate(ship.xs):
         v.strokes.append(("station", i, [(x, 0), (x, ship.top)], GRID))
         v.labels.append((str(i), (x, 0), "below", "station", (i,)))
@@ -59,7 +60,7 @@ def profile(ship, form) -> SimpleNamespace:
 
 def plan(ship, form) -> SimpleNamespace:
     """Horizontal: las líneas de agua (LA) de la banda de babor, desde arriba."""
-    v = view("Horizontal", (0, ship.length), (0, ship.beam / 2))
+    v = view(tr("Horizontal"), (0, ship.length), (0, ship.beam / 2))
     for i, x in enumerate(ship.xs):
         v.strokes.append(("station", i, [(x, 0), (x, ship.beam / 2)], GRID))
         v.labels.append((str(i), (x, 0), "below", "station", (i,)))
@@ -83,7 +84,7 @@ def plan(ship, form) -> SimpleNamespace:
 def body(ship, form) -> SimpleNamespace:
     """Transversal: caja de cuadernas, con popa a la izquierda y proa a la derecha."""
     half = ship.beam / 2
-    v = view("Transversal", (-half, half), (0, ship.top))
+    v = view(tr("Transversal"), (-half, half), (0, ship.top))
     for j, z in enumerate(ship.zs):
         v.strokes.append(("waterline", j, [(-half, z), (half, z)], GRID))
         v.labels.append((f"{z:g}", (-half, z), "left", "waterline", (j,)))
@@ -108,7 +109,7 @@ def body(ship, form) -> SimpleNamespace:
 
 def halves(v: SimpleNamespace, x: float) -> list:
     """Parte una vista en dos por la posición x: popa y proa."""
-    return [piece_of(v, "popa", v.width[0], x), piece_of(v, "proa", x, v.width[1])]
+    return [piece_of(v, tr("popa"), v.width[0], x), piece_of(v, tr("proa"), x, v.width[1])]
 
 
 def piece_of(v: SimpleNamespace, end: str, start: float, stop: float) -> SimpleNamespace:

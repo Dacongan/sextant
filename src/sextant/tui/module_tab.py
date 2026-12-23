@@ -22,27 +22,28 @@ from textual.worker import get_current_worker
 
 from sextant.format import format_result
 from sextant.evaluator import error_text
+from sextant.i18n import tr
 from sextant.menu import call_text, example, label, preview
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de calcular la vista previa
 
-PREVIEW_HINT = "Escribe los datos; Enter inserta la línea en la Hoja"
+PREVIEW_HINT = tr("Escribe los datos; Enter inserta la línea en la Hoja")
 PREVIEW_ERROR = "Error: {}"
-PREVIEW_TITLE = "Vista previa"
-OPTIONAL = "{}, opcional"
-DEFAULT = "{1} por defecto · {0}"
-SEVERAL = "uno o varios, separados por comas"
+PREVIEW_TITLE = tr("Vista previa")
+OPTIONAL = tr("{}, opcional")
+DEFAULT = tr("{1} por defecto · {0}")
+SEVERAL = tr("uno o varios, separados por comas")
 # Cómo se le dice al usuario el tipo de cada parámetro.
 TYPE_NAMES = {
-    "str": "texto", "int": "entero", "float": "número", "complex": "número o complejo",
-    "bool": "True o False", "tuple": "(a, b)", "list": "lista",
-    "list[float]": "lista de números", "list[complex]": "lista de números",
-    "list[list[float]]": "matriz", "list[list[complex]]": "matriz",
-    "Expr": "expresión", "Symbol": "variable", "SimpleNamespace": "resultado de otra línea",
+    "str": tr("texto"), "int": tr("entero"), "float": tr("número"), "complex": tr("número o complejo"),
+    "bool": tr("True o False"), "tuple": "(a, b)", "list": tr("lista"),
+    "list[float]": tr("lista de números"), "list[complex]": tr("lista de números"),
+    "list[list[float]]": tr("matriz"), "list[list[complex]]": tr("matriz"),
+    "Expr": tr("expresión"), "Symbol": tr("variable"), "SimpleNamespace": tr("resultado de otra línea"),
 }
-VALUE_HINT = "valor"
-UNIT_HINT = "unidad"
+VALUE_HINT = tr("valor")
+UNIT_HINT = tr("unidad")
 
 
 def public_functions(module) -> list:
@@ -59,7 +60,7 @@ def type_name(hint) -> str:
         text = hint
     else:
         text = str(hint) if get_args(hint) else getattr(hint, "__name__", str(hint))
-    return " o ".join(TYPE_NAMES.get(name, name) for name in text.split(" | ") if name != "None")
+    return tr(" o ").join(TYPE_NAMES.get(name, name) for name in text.split(" | ") if name != "None")
 
 
 def param_hint(param: inspect.Parameter, sample: str = "") -> str:

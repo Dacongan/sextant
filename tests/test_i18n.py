@@ -1,6 +1,7 @@
 """Idioma: qué idioma se elige y que ningún texto se quede sin traducir."""
 
 import ast
+import asyncio
 import os
 import re
 import subprocess
@@ -51,6 +52,39 @@ def english(*args: str, **env: str) -> str:
 def test_every_text_has_a_translation():
     missing = [f"{where}: {text}" for where, text in translated_texts() if text not in ENGLISH]
     assert not missing
+
+
+# Palabras que delatan un texto en español, y los que no hace falta traducir.
+SPANISH = re.compile(r"[áéíóúñ¿«»]|\b(de|la|el|los|las|con|sin|por|para|que|una|del|hay|más|es|"
+                     r"no|solo|se)\b", re.IGNORECASE)
+NOT_FOR_USERS = {"sin", "x^2*sin(x)", "es", "Español", "Idioma · Language: Español", "el", "el [%]",
+                 "David Conesa Pagán", "Cerámica", "mínimo", "sí"}
+
+
+def test_no_text_without_tr():
+    """Un texto en español fuera de tr(...) sale en español también en inglés."""
+    found = []
+    for path in sorted(SOURCE.rglob("*.py")):
+        if path.name == "english.py":
+            continue
+        tree, known = ast.parse(path.read_text(encoding="utf-8")), set()
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "tr":
+                known |= {id(part) for part in ast.walk(node.args[0])}
+            elif isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+                known.add(id(node.value))                       # docstrings
+            elif isinstance(node, ast.Dict):
+                known |= {id(key) for key in node.keys}
+            elif isinstance(node, (ast.Assign, ast.AnnAssign)):
+                targets = node.targets if isinstance(node, ast.Assign) else [node.target]
+                names = {getattr(target, "id", "") for target in targets}
+                if names & {"CSS", "DEFAULT_CSS", "SPANISH_NAMES", "NEW_UNITS"}:
+                    known |= {id(part) for part in ast.walk(node.value)}
+        found += [f"{path.name}:{node.lineno}: {node.value}" for node in ast.walk(tree)
+                  if isinstance(node, ast.Constant) and isinstance(node.value, str)
+                  and id(node) not in known and node.value not in NOT_FOR_USERS
+                  and SPANISH.search(node.value)]
+    assert not found
 
 
 def test_every_function_label_has_a_translation():
@@ -129,3 +163,45 @@ def test_results_in_english():
     assert "R1 ← R1 / 2" in english("calc", "gauss([2 1; 1 3], [1; 2])")
     assert "H₀ is rejected" in english("calc", "contraste_media([1.2, 1.4, 1.3], 1)")
     assert "Eigenvalues" in english("calc", "autovalores([2 1; 1 3])")
+
+
+INTERFACE = """
+import asyncio
+from sextant.tui.app import SextantApp
+
+async def main():
+    app = SextantApp()
+    async with app.run_test(size=(150, 42)) as pilot:
+        await pilot.pause(0.3)
+        for opened in (lambda: None, lambda: app.open_tab("thermo"), app.open_naval, app.open_elements,
+                       app.open_materials):
+            opened()
+            for _ in range(5):          # la pestaña o la pantalla tarda algún refresco
+                await pilot.pause(0.2)
+            for strip in app.screen._compositor.render_strips():
+                print("".join(segment.text for segment in strip))
+
+asyncio.run(main())
+"""
+
+
+def test_interface_in_english():
+    result = subprocess.run([sys.executable, "-c", INTERFACE], capture_output=True, text=True,
+                            encoding="utf-8", timeout=120,
+                            env={**os.environ, "SEXTANT_LANG": "en", "PYTHONIOENCODING": "utf-8"})
+    assert not result.stderr
+    for text in ("P1 = 10 [bar]", "Sheet", "Reference state", "3D hull", "Oxidation states", "To the Sheet"):
+        assert text in result.stdout
+    assert "Hoja" not in result.stdout
+
+
+def test_change_language():
+    from sextant.tui.app import SextantApp
+
+    async def change():
+        app = SextantApp()
+        async with app.run_test():
+            app.change_language("en")
+
+    asyncio.run(change())
+    assert load_config()["lang"] == "en"
