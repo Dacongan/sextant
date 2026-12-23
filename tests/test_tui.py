@@ -1408,3 +1408,39 @@ def test_fluid_catalog_order_and_spanish_names():
     assert sorted(["HeavyWater", "Water"], key=sort_key) == ["Water", "HeavyWater"]
     assert set(thermo.SPANISH_NAMES) <= {f for names in thermo.fluids().values() for f in names}
     assert thermo.resolve("óxido de etileno") == "EthyleneOxide"
+
+
+def test_function_menu_keeps_what_is_written_when_resized():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Termodinámica", "estado")
+            form.query(".value").first(Input).value = "10"
+            for size in ((100, 30), (130, 40)):     # la lista cambia de formato
+                await pilot.resize_terminal(*size)
+                await wait_until(pilot, lambda: app.screen.size.width == size[0])
+                await pilot.pause(0.2)
+                assert app.screen.query(".value").first(Input).value == "10"
+                assert list(app.screen.query_one("#menu-form").children) == [form]
+
+    run(test)
+
+
+def test_function_menu_survives_fast_changes():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.press("ctrl+f")
+            await wait_until(pilot, lambda: app.focused is not None
+                             and app.focused.id == "menu-categories")
+            menu = app.screen
+            functions = menu.query_one("#menu-functions", OptionList)
+            search = menu.query_one("#menu-search", Input)
+            for text in ("estado", "aire", "nadaquever", "media", "", "estado", "mezcla"):
+                search.value = text                 # sin esperar a que se monte cada formulario
+            await wait_until(pilot, lambda: functions.highlighted_option is not None
+                             and functions.highlighted_option.id == "mezcla"
+                             and [getattr(f, "name_in_sheet", None) for f in
+                                  menu.query_one("#menu-form").children] == ["mezcla"])
+
+    run(test)

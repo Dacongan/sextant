@@ -77,6 +77,7 @@ class FunctionMenu(ModalScreen):
         self.menu = catalog()
         self.categories = list(self.menu)
         self.found: list | None = None      # lo encontrado; None si no se está buscando
+        self.shown: str | None = None       # función del formulario que se ve
 
     def compose(self) -> ComposeResult:
         with Vertical(id="menu") as box:
@@ -126,9 +127,9 @@ class FunctionMenu(ModalScreen):
     def on_resize(self, event: Resize) -> None:
         self.call_after_refresh(self.fill_functions)
 
-    def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
+    async def on_option_list_option_highlighted(self, event: OptionList.OptionHighlighted) -> None:
         if event.option_list.id == "menu-functions":
-            self.show_form(self.entries[event.option_index])
+            await self.show_form()
         elif event.option_list.has_focus or self.found is None:     # se elige otra categoría
             self.query_one("#menu-search", Input).value = ""
             self.found = None
@@ -149,7 +150,7 @@ class FunctionMenu(ModalScreen):
         functions.clear_options()
         if not names:
             functions.add_option(Option(NOTHING_FOUND, disabled=True))
-            self.query_one("#menu-form", Vertical).remove_children()
+            self.call_later(self.show_form)
             return
         short = self.has_class("-medium")
         functions.add_options(
@@ -158,12 +159,22 @@ class FunctionMenu(ModalScreen):
             for name, func in self.entries)
         functions.highlighted = names.index(chosen) if chosen in names else 0
 
-    def show_form(self, entry: tuple) -> None:
-        """Pone a la derecha el formulario de la función (el a medida, si lo tiene)."""
-        name, func = entry
+    async def show_form(self) -> None:
+        """Pone a la derecha el formulario de la función marcada (el a medida, si lo tiene).
+
+        Si ya está puesto, no se toca: al cambiar el tamaño de la ventana la lista se rehace
+        y se perdería lo escrito. Se espera a que se vaya uno y se monte el otro, porque quitar
+        un formulario a medio montar da error.
+        """
+        option = self.query_one("#menu-functions", OptionList).highlighted_option
+        name = option.id if option else None
+        if name == self.shown:
+            return
+        self.shown = name
         box = self.query_one("#menu-form", Vertical)
-        box.remove_children()
-        box.mount(custom_form(name) or FunctionForm(name, func))
+        await box.remove_children()
+        if name is not None:
+            await box.mount(custom_form(name) or FunctionForm(name, dict(self.entries)[name]))
 
     def focus_form(self) -> None:
         """Pasa al formulario. En estrecho antes hay que mostrarlo: el foco va después."""
