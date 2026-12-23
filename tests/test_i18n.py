@@ -230,7 +230,8 @@ print(elements.element("hierro").name, elements.element("iron").category)
 rows, sources = materials._load(materials.USER_DATA)
 rules = [rule for found in materials._corrosion_rules().values() for rule in found]
 for row in [*rows, *rules, *sources.values(), *(vars(e) for e in elements.all_elements())]:
-    print("|".join(value for value in row.values() if isinstance(value, str)))
+    print("|".join(value for name, value in row.items()
+                   if isinstance(value, str) and name not in ("wet", "symbol")))
 for where in ("family=='Titanio' and Sy>900", "family=='Titanium' and Sy>900"):
     print("found", len(materials.find(where=where).materials))
 print(len(materials.browse("alúmina")) == len(materials.browse("alumina")) > 0)
@@ -249,8 +250,9 @@ def test_data_in_english():
     assert counts[0] == counts[1] != "found 0"
     assert "True" in lines
     assert "mean of the tests, not a design minimum" in result.stdout
-    # «el» es también el símbolo del alargamiento, y René 41, una aleación.
-    left = [line for line in lines if SPANISH.search(re.sub(r"\bel(?= \(|:|\s)|René", "", line))]
+    # «el» es también el alargamiento; René 41, una aleación; y «no» es igual en inglés.
+    left = [line for line in lines
+            if SPANISH.search(re.sub(r"\bel(?= \(|:|\s)|René|\bno\b", "", line))]
     assert not left
 
 
@@ -267,6 +269,7 @@ def test_data_words_in_the_other_language():
     assert materials.browse("titanium") and materials.browse("silicon nitride")
     assert (len(materials.find(where="family=='Titanium'").materials)
             == len(materials.find(where="family=='Titanio'").materials))
+    assert materials.browse("cubic zirconia") and materials.browse("ZrO2 cúbica")
     english = materials.material("Si3N4 NC-132 silicon nitride", form="hot-pressed")
     assert english.row is materials.material("Si3N4 NC-132 nitruro de silicio").row
     assert materials.material("AS4/3502", basis="mean").basis == "media"

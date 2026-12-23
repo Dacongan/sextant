@@ -26,6 +26,7 @@ import operator
 import re
 import unicodedata
 from functools import cache
+from itertools import product
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -63,7 +64,7 @@ INDICES = [
 
 
 # Columnas que se traducen al leer un CSV, y las palabras que mira el código.
-TRANSLATED = ("family", "temper", "form", "detail", "basis", "wet", "kind", "notes", "table",
+TRANSLATED = ("family", "alloy", "temper", "form", "detail", "basis", "wet", "kind", "notes", "table",
               "page")
 CERAMIC, MINIMUM = data_text("Cerámica"), data_text("mínimo")
 MEAN, YES = data_text("media"), data_text("sí")
@@ -255,7 +256,8 @@ def _matches(row: dict, name: str) -> bool:
     """¿La fila es el material «7075», «7075-T6» o «AS4/3502» (sin el 12k de la mecha)?"""
     if is_ceramic(row):     # «alúmina», «Al2O3 AD-999» o «nitruro de silicio AS800»
         words = [_plain(word) for word in name.split()]
-        names = [_plain(text) for text in (*row["alloy"].split(), *both(row["temper"]))]
+        names = [_plain(word) for alloy in both(row["alloy"]) for word in alloy.split()]
+        names += [_plain(temper) for temper in both(row["temper"])]
         return (any(text.startswith(words[0]) for text in names)
                 and all(word in "".join(names) for word in words))
     no_tow = re.sub(r" [\d.]+k(?=[ /])", "", row["alloy"])
@@ -281,10 +283,12 @@ def _search(name: str) -> list[dict]:
     """Filas del material; si alguna se llama justo así, solo esas (7075 y no Clad 7075)."""
     rows = [row for row in _rows() if _matches(row, name)]
     whole = [row for row in rows if _plain(name) in
-             [_plain(f"{row['alloy']} {temper}") for temper in both(row["temper"])]]
+             [_plain(f"{alloy} {temper}") for alloy, temper in
+              product(both(row["alloy"]), both(row["temper"]))]]
     if whole:       # el nombre completo, con su tratamiento
         return whole
-    exact = [row for row in rows if _plain(name).startswith(_plain(row["alloy"]))]
+    exact = [row for row in rows 
+             if any(_plain(name).startswith(_plain(alloy)) for alloy in both(row["alloy"]))]
     return exact or rows
 
 
