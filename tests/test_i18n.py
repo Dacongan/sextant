@@ -174,10 +174,10 @@ async def main():
     app = SextantApp()
     async with app.run_test(size=(150, 42)) as pilot:
         await pilot.pause(0.3)
-        for opened in (lambda: None, lambda: app.open_tab("thermo"), app.open_naval, app.open_elements,
-                       app.open_materials):
+        for opened in (lambda: None, lambda: app.open_tool("thermo"), lambda: app.open_tool("naval"),
+                       lambda: app.open_tool("elements"), lambda: app.open_tool("materials")):
             opened()
-            for _ in range(5):          # la pestaña o la pantalla tarda algún refresco
+            for _ in range(5):          # la pantalla tarda algún refresco
                 await pilot.pause(0.2)
             for strip in app.screen._compositor.render_strips():
                 print("".join(segment.text for segment in strip))

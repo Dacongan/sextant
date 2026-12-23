@@ -81,7 +81,7 @@ def test_cli():
 
 def run_table(steps, size=(120, 44), theme="sextant"):
     async def test():
-        app = SextantApp(elements=True, theme=theme)
+        app = SextantApp("elements", theme=theme)
         async with app.run_test(size=size) as pilot:
             await pilot.pause()
             assert isinstance(app.screen, ElementsScreen)

@@ -1,7 +1,7 @@
 """Catálogo de sustancias de Termo: buscador arriba y fluidos por grupos debajo.
 
 Lo abren el botón «Catálogo» o Ctrl+L en la casilla de la sustancia, tanto en la
-pestaña Termo como en el formulario de estado del menú de funciones (Ctrl+F).
+pantalla de Termodinámica como en el formulario de estado del menú de funciones (Ctrl+F).
 Qué fluidos hay y en qué grupo va cada uno lo decide modules/thermo.py.
 """
 

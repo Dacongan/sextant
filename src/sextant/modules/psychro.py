@@ -1,6 +1,6 @@
 """Psicrometría: aire húmedo con HAPropsSI de CoolProp, procesos y diagrama.
 
-Funciones puras: la pestaña Psicro solo dibuja lo que devuelven.
+Funciones puras: la pantalla de Psicrometría solo dibuja lo que devuelven.
 
 Unidades sin indicar: T en °C, HR en %, W en kg de agua por kg de aire seco,
 h en kJ/kg de aire seco, v en m³/kg de aire seco y P en kPa (1 atm si no se da).
@@ -17,9 +17,6 @@ from sextant.modules.units import Q_, quantity
 if TYPE_CHECKING:
     import pint
 
-# Pestaña Psicro: vista propia en tui/psychro_tab.py.
-TAB_NAME = tr("Psicro")
-TAB_ORDER = 40
 CATEGORY = tr("Psicrometría")
 CATEGORY_ORDER = 20
 

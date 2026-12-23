@@ -1,6 +1,6 @@
 """Propiedades termodinámicas con CoolProp: estados, saturación y campana.
 
-Funciones puras: no dibujan nada. La pestaña Termo usa dome(), isoline() y
+Funciones puras: no dibujan nada. La pantalla de Termodinámica usa dome(), isoline() y
 coords() para pintar los diagramas; diagram() junta todo en una gráfica que
 dibuja y exporta plot.py.
 
@@ -15,9 +15,6 @@ from types import SimpleNamespace
 from sextant.i18n import language, tr
 from sextant.modules.units import Q_, quantity, registry
 
-# Pestaña Termo: vista propia en tui/thermo_tab.py.
-TAB_NAME = tr("Termo")
-TAB_ORDER = 30
 CATEGORY = tr("Termodinámica")
 CATEGORY_ORDER = 10
 

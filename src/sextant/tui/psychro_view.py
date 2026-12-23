@@ -1,4 +1,4 @@
-"""Pestaña Psicro: entradas a la izquierda, diagrama psicrométrico en el centro y tabla a la derecha.
+"""Pantalla de psicrometría (Ctrl+P): entradas a la izquierda, diagrama psicrométrico en el centro y tabla a la derecha.
 
 Todo el cálculo está en modules/psychro.py; aquí solo se dibuja.
 """
@@ -9,8 +9,9 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
+from textual.screen import Screen
 from textual.widgets import (
-    Button, Checkbox, DataTable, Input, Label, OptionList, Select, Static,
+    Button, Checkbox, DataTable, Footer, Input, Label, OptionList, Select, Static,
 )
 from textual_plotext import PlotextPlot
 
@@ -44,46 +45,46 @@ def sheet_call(entry: dict) -> str:
     return f"{shown_name('aire')}({', '.join(args)})"
 
 
-class PsychroTab(Horizontal):
+class PsychroView(Horizontal):
     """Vista dividida de psicrometría."""
 
     DEFAULT_CSS = """
-    PsychroTab #psychro-inputs { width: 32; border: round $secondary; padding: 0 1; }
-    PsychroTab #psychro-diagram { width: 1fr; border: round $secondary; }
-    PsychroTab #psychro-table { width: 52; border: round $secondary; }
-    PsychroTab Label { color: $secondary; margin-top: 1; }
-    PsychroTab Button { width: 100%; margin-top: 1; }
-    PsychroTab #psychro-history { height: 1fr; border: none; background: $background; }
-    PsychroTab #lines { height: 1; }
-    PsychroTab Checkbox { border: none; padding: 0 1 0 0; background: $background; }
-    PsychroTab PlotextPlot { height: 1fr; }
-    PsychroTab #psychro-title { padding: 0 1; color: $accent; }
-    PsychroTab #psychro-message { padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
-    PsychroTab DataTable { height: 1fr; background: $background; }
-    PsychroTab #psychro-process { padding: 0 1; height: auto; }
-    PsychroTab #psychro-inputs Label { width: 100%; }
-    PsychroTab #psychro-inputs Label:first-child { margin-top: 0; }
-    PsychroTab #air1 { margin-bottom: 1; }
+    PsychroView #psychro-inputs { width: 32; border: round $secondary; padding: 0 1; }
+    PsychroView #psychro-diagram { width: 1fr; border: round $secondary; }
+    PsychroView #psychro-table { width: 52; border: round $secondary; }
+    PsychroView Label { color: $secondary; margin-top: 1; }
+    PsychroView Button { width: 100%; margin-top: 1; }
+    PsychroView #psychro-history { height: 1fr; border: none; background: $background; }
+    PsychroView #lines { height: 1; }
+    PsychroView Checkbox { border: none; padding: 0 1 0 0; background: $background; }
+    PsychroView PlotextPlot { height: 1fr; }
+    PsychroView #psychro-title { padding: 0 1; color: $accent; }
+    PsychroView #psychro-message { padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    PsychroView DataTable { height: 1fr; background: $background; }
+    PsychroView #psychro-process { padding: 0 1; height: auto; }
+    PsychroView #psychro-inputs Label { width: 100%; }
+    PsychroView #psychro-inputs Label:first-child { margin-top: 0; }
+    PsychroView #air1 { margin-bottom: 1; }
 
     /* Terminal estrecha: datos a la izquierda; diagrama y tabla, uno encima del otro. */
-    .-narrow PsychroTab, .-medium PsychroTab { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
+    .-narrow PsychroView, .-medium PsychroView { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
                                        grid-columns: 32 1fr; }
-    .-narrow PsychroTab { grid-columns: 26 1fr; }
-    .-narrow PsychroTab #psychro-inputs, .-medium PsychroTab #psychro-inputs { row-span: 2; width: 100%; }
-    .-narrow PsychroTab #psychro-diagram, .-medium PsychroTab #psychro-diagram { width: 100%; }
-    .-narrow PsychroTab #psychro-table, .-medium PsychroTab #psychro-table { width: 100%; }
+    .-narrow PsychroView { grid-columns: 26 1fr; }
+    .-narrow PsychroView #psychro-inputs, .-medium PsychroView #psychro-inputs { row-span: 2; width: 100%; }
+    .-narrow PsychroView #psychro-diagram, .-medium PsychroView #psychro-diagram { width: 100%; }
+    .-narrow PsychroView #psychro-table, .-medium PsychroView #psychro-table { width: 100%; }
     /* Y si además es baja, solo uno de los dos: el diagrama o, con Ctrl+T o al calcular, la tabla. */
-    .-short.-narrow PsychroTab, .-short.-medium PsychroTab {
+    .-short.-narrow PsychroView, .-short.-medium PsychroView {
         grid-size: 2 1; grid-rows: 1fr; }
-    .-short.-narrow PsychroTab #psychro-inputs, .-short.-medium PsychroTab #psychro-inputs {
+    .-short.-narrow PsychroView #psychro-inputs, .-short.-medium PsychroView #psychro-inputs {
         row-span: 1; }
-    .-short.-narrow PsychroTab #psychro-table, .-short.-medium PsychroTab #psychro-table {
+    .-short.-narrow PsychroView #psychro-table, .-short.-medium PsychroView #psychro-table {
         display: none; }
-    .-short.-narrow PsychroTab.-table #psychro-table, .-short.-medium PsychroTab.-table #psychro-table {
+    .-short.-narrow PsychroView.-table #psychro-table, .-short.-medium PsychroView.-table #psychro-table {
         display: block; }
-    .-short.-narrow PsychroTab.-table #psychro-diagram, .-short.-medium PsychroTab.-table #psychro-diagram {
+    .-short.-narrow PsychroView.-table #psychro-diagram, .-short.-medium PsychroView.-table #psychro-diagram {
         display: none; }
-    .-wide PsychroTab #psychro-table { width: 46; }
+    .-wide PsychroView #psychro-table { width: 46; }
     """
 
     SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
@@ -102,7 +103,8 @@ class PsychroTab(Horizontal):
         self.ready = False    # CoolProp cargado: hasta entonces no se dibuja (no se bloquea)
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="psychro-inputs"):
+        with Vertical(id="psychro-inputs") as inputs:
+            inputs.border_title = tr("Psicrometría")
             yield Label(tr("Datos: T Twb Tdp HR W h v"))
             yield Input(placeholder="T=25 C", id="air1", compact=True)
             yield Input(placeholder=tr("HR") + "=50", id="air2", compact=True)
@@ -326,6 +328,24 @@ class PsychroTab(Horizontal):
         plot.refresh()
 
 
+class PsychroScreen(Screen):
+    """Psicrometría a pantalla completa, encima de la Hoja."""
+
+    BINDINGS = [Binding("escape", "close", tr("Volver"))]
+
+    def compose(self) -> ComposeResult:
+        yield PsychroView()
+        yield Footer()
+
+    def on_mount(self) -> None:
+        for box in self.query(Input):
+            box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
+        self.query(Input).first().focus()
+
+    def action_close(self) -> None:
+        self.dismiss()
+
+
 # --- Formulario del menú de funciones (Ctrl+F en la Hoja) ---
 
 # Unidad habitual de cada dato, como se escribe en la Hoja (HR va en %, sin unidad).
@@ -380,8 +400,3 @@ class PsychroForm(SheetForm):
             args.append(f"{where}={value3}")
         call = f"{shown_name('aire')}({', '.join(args)})"
         return f"{call}.{shown_name(self.output())}" if self.output() else call
-
-
-def build_tab() -> PsychroTab:
-    """La pestaña Psicro (app.py la busca aquí por el nombre del módulo)."""
-    return PsychroTab()

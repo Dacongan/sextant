@@ -1,4 +1,4 @@
-"""Pestaña Hoja: el editor a la izquierda y el resultado de cada línea a la derecha.
+"""La Hoja: el editor a la izquierda y el resultado de cada línea a la derecha.
 
 Debajo, el resultado completo de la línea del cursor. Al escribir, las líneas se
 evalúan de arriba abajo; Ctrl+R (o F2) resuelve la hoja entera como un sistema de
@@ -48,6 +48,7 @@ GUESS_HELP = tr("Solo se usa al resolver: es el punto de partida del método num
 SWEEP_PLOT = tr("Ctrl+G dibuja {}")
 
 HELP = tr(
+    "Ctrl+P herramientas: termodinámica, psicrometría, materiales y más\n"
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
@@ -438,14 +439,12 @@ class SheetTab(Vertical):
         self.show_status(SAVE_AS if mode == "save" else OPEN_FILE, "active")
 
     def action_cancel(self) -> None:
-        """Esc: cierra la casilla del archivo o, si no está abierta, va a las pestañas."""
+        """Esc: cierra la casilla del archivo si está abierta."""
         box = self.query_one("#sheet-file", Input)
         if box.has_class("visible"):
             box.remove_class("visible")
             self.editor.focus()
             self.show_status()
-        else:
-            self.app.action_focus_tabs()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
