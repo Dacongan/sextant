@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.12.0] - 2026-12-23
+
 ### Añadido
 - **Compuestos**: 39 materiales del MIL-HDBK-17-2F, casi todos de fibra de carbono, en la dirección de la fibra o la transversal, a varias temperaturas y con humedad: `material('AS4/3501-6', direction=2)`, `material('T650-35/976', temp=121 [C], wet=True)`. Entran en los rankings y en los diagramas de Ashby, con un aviso.
 - **Catálogo de materiales**: `sextant materials`, o «Materiales» en `Ctrl+P`, con buscador, lista por familias, ficha con su fuente, diagrama de Ashby y curva de tensión-deformación. `Enter` envía el material a la Hoja.
@@ -15,7 +17,6 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Corrosión**: `sea` (agua de mar), `scc` (agrietamiento en agua salada) y `fresh` (agua dulce) en la ficha y en los filtros, cada una con su fuente.
 - **Buscador en el menú de funciones**: con `Ctrl+F` abierto, basta con empezar a escribir. Las casillas de los formularios enseñan un ejemplo.
 - `sextant materials` admite `--direction`, `--temp`, `--wet`, `--basis` y `--curve`.
-
 - `sextant calc` admite unidades entre corchetes, como la Hoja: `sextant calc "3 [m] * 2 [kN]"`.
 - `buscar_material` y `ranking` admiten también una familia: `buscar_material('titanio', where='Sy>900')`.
 
@@ -193,7 +194,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.11.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.12.0...HEAD
+[0.12.0]: https://github.com/Dacongan/sextant/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Dacongan/sextant/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dacongan/sextant/compare/v0.8.0...v0.9.0
