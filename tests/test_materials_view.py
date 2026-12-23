@@ -4,10 +4,11 @@ import asyncio
 
 import pytest
 from conftest import wait_until
-from textual.widgets import TextArea, Tree
+from textual.widgets import Button, Input, Select, TextArea, Tree
 
 from sextant.modules import materials
 from sextant.tui.app import SextantApp
+from sextant.tui.material_filters import MaterialFilters, where_text
 from sextant.tui.materials_view import ASHBY, CARD, CURVE, MaterialsScreen
 from sextant.tui.plot_view import PlotScreen
 
@@ -145,3 +146,67 @@ def test_more_data_and_enlarge_what_is_shown():
         await pilot.pause()
         assert app.screen.plot.labels == ("ε [%]", "σ [MPa]")
     run_screen(steps, (80, 24))
+
+
+# --- Panel de filtros (Ctrl+F) ---
+
+def test_the_filter_text():
+    assert where_text({}) == ""
+    assert where_text({"load": "200", "safety": "1,5", "sea": "sea>=3", "rho-max": "8500",
+                       "family": "family=='Titanio'"}) == (
+        "family=='Titanio' and sea>=3 and St>=300 and rho<=8500")
+    with pytest.raises(ValueError, match="no es un número"):
+        where_text({"E-min": "mucho"})
+
+
+@pytest.mark.parametrize("size", [(160, 48), (80, 24)])
+def test_filter_panel_writes_the_search(size):
+    async def steps(app, screen, pilot):
+        await pilot.press("ctrl+f")
+        await wait_until(pilot, lambda: isinstance(app.screen, MaterialFilters)
+                         and app.focused is not None and app.focused.id == "f-load")
+        panel = app.screen
+        await pilot.press(*"200", "tab", *"1.5")
+        panel.query_one("#f-sea", Select).value = "sea>=3"
+        button = panel.query_one("#filters-show", Button)
+        expected = len(materials.browse("sea>=3 and St>=300"))
+        await wait_until(pilot, lambda: str(button.label).startswith(f"Ver {expected} de"))
+        await pilot.press("enter")
+        await wait_until(pilot, lambda: app.screen is screen and screen.where)
+        assert screen.query_one("#mat-search", Input).value == "sea>=3 and St>=300"
+        assert f"{expected} de" in screen.query_one("#mat-left").border_title
+        assert all(row["St"] >= 300 for row in [screen.group.usual])
+        # Al volver a abrirlo sigue lo escrito; Ctrl+L lo borra.
+        await pilot.press("ctrl+f")
+        await wait_until(pilot, lambda: isinstance(app.screen, MaterialFilters)
+                         and len(app.screen.query("#f-load")) == 1)
+        assert app.screen.query_one("#f-load", Input).value == "200"
+        await pilot.press("ctrl+l")
+        await wait_until(pilot, lambda: app.screen.read() == {})
+    run_screen(steps, size)
+
+
+def test_filter_panel_without_results_or_with_a_typo():
+    async def steps(app, screen, pilot):
+        await pilot.press("ctrl+f")
+        await wait_until(pilot, lambda: isinstance(app.screen, MaterialFilters)
+                         and app.focused is not None and app.focused.id == "f-load")
+        button = app.screen.query_one("#filters-show", Button)
+        for text in ("99999", "abc"):
+            app.screen.query_one("#f-load", Input).value = text
+            await wait_until(pilot, lambda: button.disabled)
+            await pilot.press("enter")
+            assert isinstance(app.screen, MaterialFilters)      # no hay nada que enseñar
+            app.screen.query_one("#f-load", Input).value = ""
+            await wait_until(pilot, lambda: not button.disabled)
+        await pilot.press("escape")
+        await wait_until(pilot, lambda: app.screen is screen)
+        assert screen.query_one("#mat-search", Input).value == ""
+    run_screen(steps)
+
+
+def test_filtered_materials_stand_out_in_the_chart():
+    plot = materials.highlight(materials.material("Ti-6Al-4V Annealed").row, "E-rho", "sea>=5")
+    others, passing, chosen = plot.series
+    assert passing.label == "Cumplen el filtro" and len(passing.xs) == len(materials.browse("sea>=5"))
+    assert len(others.xs) > 300 and len(chosen.xs) == 1
