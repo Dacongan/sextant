@@ -12,7 +12,7 @@ Es un editor de varias líneas, como en EES: cada línea se calcula sola y su re
 
 <img src="capturas/sistemas.svg" alt="Pestaña Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
 
-Con `Ctrl+R` (o `F2`), la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](hoja.md#sistemas-de-ecuaciones-ctrlr).
+Con `Ctrl+R`, la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](hoja.md#sistemas-de-ecuaciones-ctrlr).
 
 <img src="capturas/menu.svg" alt="Menú de funciones abierto con Ctrl+F sobre la Hoja: a la izquierda las categorías, en el centro las funciones de Termodinámica y a la derecha el formulario de estado, con la sustancia, la propiedad que se calcula, dos datos con su unidad y la vista previa de la entalpía" width="100%">
 
@@ -26,7 +26,7 @@ Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abaj
 
 La pestaña tiene tres zonas:
 
-- **Izquierda:** el fluido, con autocompletado y el botón **Catálogo** (o `F4`), la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
+- **Izquierda:** el fluido, con autocompletado y el botón **Catálogo** (o `Ctrl+L`), la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
 - **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**, con el nombre y la unidad de cada eje y marcas redondas (en p-h y P-v, potencias de 10). Sin datos ya sale la campana de saturación del fluido de la casilla, y cambia al elegir otro. Con un estado de ese fluido, dibuja además su isobara o isoterma, el estado activo en ámbar y los anteriores con su número.
 - **Derecha:** todas las propiedades. En saturación, en columnas f, g y fg, como en las tablas de vapor.
 
@@ -74,7 +74,7 @@ Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentr
 Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; con 120×36 o más se ve todo a la vez.
 
 - **Menú de funciones**: con menos de 116 columnas, la lista solo enseña los nombres (la descripción sale en el formulario). Con menos de 72, se ven las listas o el formulario: `Enter` pasa al formulario y `Esc` vuelve.
-- **Termo y Psicro**: con menos de 116 columnas, la tabla va debajo del diagrama. Si además hay menos de 36 filas, se ve uno de los dos: al calcular sale la tabla, y `F3` cambia.
+- **Termo y Psicro**: con menos de 116 columnas, la tabla va debajo del diagrama. Si además hay menos de 36 filas, se ve uno de los dos: al calcular sale la tabla, y `Ctrl+T` cambia.
 
 ## Teclado
 
@@ -83,7 +83,7 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `Enter` | calcula (en la Hoja, nueva línea: se calcula sola) |
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
 | `Ctrl+S` (en la Hoja) | guarda la hoja en un `.sx` |
-| `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
+| `Ctrl+R` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor, también la de una tabla paramétrica (`barrido`) |
 | `Ctrl+F` (en la Hoja) | menú de funciones: elige una, rellena su formulario y `Enter` la escribe en la Hoja |
@@ -93,7 +93,9 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `Enter` o `↓` (en la barra) | entra en la pestaña |
 | `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
 | `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
-| `F3` (Termo, Psicro, en terminales pequeñas) | cambia entre el diagrama y la tabla |
-| `F4` (en la casilla de la sustancia de Termo o del menú de funciones) | abre el catálogo de sustancias |
+| `Ctrl+T` (Termo, Psicro, en terminales pequeñas) | cambia entre el diagrama y la tabla |
+| `Ctrl+L` (en la casilla de la sustancia de Termo o del menú de funciones) | abre el catálogo de sustancias |
 | `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Tema* para cambiar de tema |
 | `Ctrl+Q` | sale de la app |
+
+Ninguna acción necesita las teclas de función ni `RePág`/`AvPág`, que en un Mac van con `fn`. Si las tienes a mano, `F2` equivale a `Ctrl+R`, `F3` a `Ctrl+T` y `F4` a `Ctrl+L`. En un Mac, `Ctrl` es la tecla `control`, no `cmd`.

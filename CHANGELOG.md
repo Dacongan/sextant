@@ -6,6 +6,16 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- **Compuestos**: 39 materiales del MIL-HDBK-17-2F, casi todos de fibra de carbono, en la dirección de la fibra o la transversal, a varias temperaturas y con humedad: `material('AS4/3501-6', direction=2)`, `material('T650-35/976', temp=121 [C], wet=True)`. Entran en los rankings y en los diagramas de Ashby, con un aviso.
+- **Catálogo de materiales**: `sextant materials`, o «Materiales» en `Ctrl+P`, con buscador, lista por familias, ficha con su fuente, diagrama de Ashby y curva de tensión-deformación. `Enter` envía el material a la Hoja.
+- **Curva de tensión-deformación** aproximada: `tension_deformacion('7075-T651')` o `sextant materials 7075-T651 --curve`. En los metales se calcula con Ramberg-Osgood; no es un ensayo.
+- `sextant materials` admite `--direction`, `--temp`, `--wet`, `--basis` y `--curve`.
+
+### Cambiado
+- `sextant materials` sin nada detrás abre el catálogo; antes escribía la lista entera.
+- **Teclas para Mac**: ninguna acción depende ya de las teclas de función ni de `RePág`/`AvPág`. `Ctrl+T` cambia entre el diagrama y la tabla (antes, `F3`), `Ctrl+L` abre el catálogo de sustancias (antes, `F4`) y `Ctrl+N` enseña más datos en la tabla periódica. Las teclas antiguas siguen valiendo.
+
 ## [0.11.0] - 2026-12-23
 
 ### Añadido

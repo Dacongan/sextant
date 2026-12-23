@@ -20,7 +20,7 @@ Los grupos de refrigerantes y de hidrocarburos salen de la fórmula química que
 
 Los nombres se aceptan en mayúsculas o minúsculas, con o sin guion (`r134a`, `R-134a`), en español, con o sin tildes (`agua`, `amoníaco`, `nitrogeno`, `propano`) o por su número R (`R717`). `sextant thermo --lista` los muestra todos.
 
-En la pestaña Termo y en el formulario de estado del menú de funciones (`Ctrl+F`), el botón **Catálogo** o `F4` abre la lista por grupos. Se filtra al escribir, por el nombre de CoolProp, en español o por número R (`R744` encuentra el CO₂), y `Enter` pone la sustancia elegida en la casilla.
+En la pestaña Termo y en el formulario de estado del menú de funciones (`Ctrl+F`), el botón **Catálogo** o `Ctrl+L` abre la lista por grupos. Se filtra al escribir, por el nombre de CoolProp, en español o por número R (`R744` encuentra el CO₂), y `Enter` pone la sustancia elegida en la casilla.
 
 ## Un estado: dos propiedades cualesquiera
 

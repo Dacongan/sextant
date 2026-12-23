@@ -16,7 +16,7 @@ Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#
 | `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |
 | `ans` | el resultado de la línea anterior |
 | `P_1 * V_1 [m^3] = W_12` | despeja la única incógnita (ver abajo) |
-| `Ctrl+R` o `F2` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
+| `Ctrl+R` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
 | `T2 ~ 300 [C]` | valor inicial de T2 para resolver el sistema |
 | `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
 | `barrido(P1, 1 [bar], 9 [bar], eta)` | [tabla paramétrica](#tablas-paramétricas-barrido): resuelve la hoja para varios valores de P1 |

@@ -74,7 +74,8 @@ s       7.1246  kJ/kg·K
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
 | `sextant thermo`, `sextant psychro` | abren la pestaña Termo o Psicro |
-| `sextant materials 7075-T6` | propiedades de aleaciones, índices y diagramas de Ashby, siempre con su fuente |
+| `sextant materials` | catálogo de materiales: aleaciones y compuestos, con su fuente, diagramas de Ashby y curva de tensión-deformación |
+| `sextant materials 7075-T6` | los datos de un material |
 | `sextant elements` | tabla periódica, normal o ampliada |
 | `sextant naval` | pantalla de ingeniería naval: casco en 3D sombreado con K, B, G y M, hidrostáticas y estabilidad |
 | `sextant units "250 MPa" ksi` | cambia de unidad |
@@ -102,11 +103,11 @@ En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funcion
     <td><b>Psicro.</b> Estados y procesos del aire húmedo en el diagrama psicrométrico, con el calor sensible, latente y total por kg de aire seco.</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad de los metales, por familias, con la recta del índice"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/materiales.svg" alt="Catálogo de materiales con el aluminio 7075 elegido: lista por familias, ficha con su fuente, diagrama de Ashby y curva de tensión-deformación"></td>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Tabla periódica con el hierro elegido, sus propiedades y su último orbital"></td>
   </tr>
   <tr>
-    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas con su fuente, índices de Ashby, rankings y diagramas (Ctrl+G).</td>
+    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas y 39 compuestos, cada dato con su fuente, con diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
     <td><b>Tabla periódica.</b> Los 118 elementos, en 18 o 32 columnas, con sus propiedades y sus orbitales en 3D.</td>
   </tr>
 </table>
