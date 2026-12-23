@@ -189,3 +189,15 @@ def test_matrix_in_the_sheet_does_not_break_the_system():
 def test_split_equation_ignores_equals_inside_double_quoted_text():
     code = 'r = edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")'
     assert split_equation(code) == ("r", 'edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")')
+
+
+# --- Residuos ---
+
+def test_wrong_solution_has_a_large_residual(monkeypatch):
+    """Si un bloque saliera mal resuelto, el residuo lo delata."""
+    monkeypatch.setattr("sextant.solver._solve_block",
+                        lambda *args: ({"x": 5.0, "y": 1.0}, "prueba"))
+    r = solve("x + y = 3\nx - y = 1\nphi [deg] = x")
+    residuals = dict(r.residuals)
+    assert residuals[1] == pytest.approx(0.5) and residuals[2] == pytest.approx(0.75)
+    assert residuals[3] < 1e-9

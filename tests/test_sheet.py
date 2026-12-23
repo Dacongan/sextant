@@ -659,8 +659,21 @@ def test_unit_after_the_name(text, name, magnitude, unit):
         assert session[name].magnitude == pytest.approx(magnitude, rel=1e-5)
 
 
-def test_unit_after_the_name_has_no_false_residual():
-    _, _, report = solve_sheet("phi [deg] = 30")
+@pytest.mark.parametrize("text", [
+    "phi [deg] = 30",
+    "a = 30\nphi [deg] = a",
+    "a = 30\nphi = a [deg]",
+    "a = 30\na = phi [deg]",
+    "a = 30\nP [bar] = a",
+    "a = 25\nT [C] = a",
+    "a = 0.3\neta [%] = 2*a",
+    "Q = 1\nP = 1\nphi [deg] = atan(Q/P)",
+    "P = 2 [bar]\nP2 [kPa] = 3*P",
+])
+def test_unit_after_the_name_has_no_false_residual(text):
+    """Todas las líneas se comprueban, con la misma unidad que se usó al resolver."""
+    _, _, report = solve_sheet(text)
+    assert [line for line, _ in report.residuals] == list(range(1, len(text.splitlines()) + 1))
     assert all(residual < 1e-9 for _, residual in report.residuals)
 
 
