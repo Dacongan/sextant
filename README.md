@@ -76,7 +76,8 @@ s       7.1246  kJ/kg·K
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
 | `sextant thermo`, `sextant psychro` | open the Termo or Psicro tab |
-| `sextant materials 7075-T6` | alloy properties, Ashby indices and charts, always with their source |
+| `sextant materials` | materials catalogue: alloys and composites, with their source, Ashby charts and stress-strain curve |
+| `sextant materials 7075-T6` | the data of one material |
 | `sextant elements` | periodic table, 18 or 32 columns |
 | `sextant naval` | naval architecture screen: shaded 3D hull with K, B, G and M, hydrostatics and stability |
 | `sextant units "250 MPa" ksi` | converts units |
@@ -104,11 +105,11 @@ In the interface, **Ctrl+R** solves the sheet, **Ctrl+F** opens the function men
     <td><b>Psicro.</b> Moist-air states and processes on the psychrometric chart, with sensible, latent and total heat per kg of dry air.</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/ashby.svg" alt="Ashby chart of Young's modulus against density for the metals, by family, with the index line"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/materiales.svg" alt="Materials catalogue with 7075 aluminium selected: list by family, data with their source, Ashby chart and stress-strain curve"></td>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Periodic table with iron selected, its properties and its last orbital"></td>
   </tr>
   <tr>
-    <td><b>Materials.</b> About a hundred aerospace alloys with their source, Ashby indices, rankings and charts (Ctrl+G).</td>
+    <td><b>Materials.</b> About a hundred aerospace alloys and 39 composites, each value with its source, with Ashby charts, rankings and an approximate stress-strain curve.</td>
     <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
   </tr>
 </table>

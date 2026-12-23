@@ -138,6 +138,13 @@ async def ashby(pilot) -> None:
     await pilot.app.workers.wait_for_complete()
 
 
+async def materials(pilot) -> None:
+    pilot.app.open_materials()
+    await pilot.pause()
+    await pilot.press(*"7075")
+    await pilot.pause()
+
+
 async def elements(pilot) -> None:
     pilot.app.open_elements()
     await pilot.pause()
@@ -161,6 +168,7 @@ CAPTURES = [
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),
     ("ashby", "hoja", ashby),
+    ("materiales", "hoja", materials),
     ("tabla-periodica", "hoja", elements),
     ("orbitales", "hoja", orbitals),
 ]

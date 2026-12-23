@@ -12,6 +12,8 @@ Datos:
 
 - **Metales:** U.S. Department of Defense, *Metallic Materials and Elements for Aerospace Vehicle Structures*, MIL-HDBK-5J, 2003 (difusión pública sin límite).
 - **Elementos:** masas atómicas de la [CIAAW](https://www.ciaaw.org) (IUPAC), energías de ionización de la [NIST Atomic Spectra Database](https://physics.nist.gov/asd) y lo demás de [PubChem](https://pubchem.ncbi.nlm.nih.gov/periodic-table/) (NIH).
+- **Compuestos:** U.S. Department of Defense, *Composite Materials Handbook, Volume 2. Polymer Matrix Composites Materials Properties*, MIL-HDBK-17-2F, 2002 (difusión pública sin límite).
+- **Curva de tensión-deformación:** Ramberg, W. y Osgood, W. R., *Description of Stress-Strain Curves by Three Parameters*, NACA TN-902, 1943.
 - **Índices de selección:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6.ª ed.
 
 Los valores de comprobación salen de Çengel, Y. A. y Boles, M. A., *Termodinámica*.
