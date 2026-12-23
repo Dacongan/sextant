@@ -1,0 +1,25 @@
+family,alloy,temper,form,detail,kind,E,G,nu,rho,Su,Scu,KIC,notes,table,page,pdf_page
+Cerámica,AlN,nitruro de aluminio,policristalino,a 23 °C,típico,323,,,3260,,,2.79,KIC por grieta superficial a flexión (SCF),,12,16
+Cerámica,Al2O3 AD-999,alúmina,policristalino,a 23 °C,típico,386,,0.21,3960,,,3.39,KIC por grieta superficial a flexión (SCF),,29,33
+Cerámica,B4C,carburo de boro,policristalino,a 23 °C,típico,455,,,2480,,,3.08,KIC por grieta superficial a flexión (SCF),,52,56
+Cerámica,Pyroceram 9606,vitrocerámica,policristalino,a 23 °C,típico,132,,,2590,,,2.25,KIC por grieta superficial a flexión (SCF),,79,83
+Cerámica,SiC Hexoloy SA,carburo de silicio,sinterizado,a 23 °C,típico,,,,,,,3.01,KIC por grieta superficial a flexión (SCF),,91,95
+Cerámica,SiC NC-203,carburo de silicio,policristalino,a 23 °C,típico,460,,0.17,3360,,,4.37,KIC por grieta superficial a flexión (SCF),,94,98
+Cerámica,SiC NC-435,carburo de silicio,policristalino,a 23 °C,típico,350,,0.18,2990,,,3.7,KIC por grieta superficial a flexión (SCF),,96,100
+Cerámica,Si3N4 EC-141,nitruro de silicio,policristalino,a 23 °C,típico,310,,0.26,3220,,,5.22,KIC por grieta superficial a flexión (SCF),,107,111
+Cerámica,Si3N4 EKasin,nitruro de silicio,policristalino,a 23 °C,típico,315,,0.27,3180,,,5.22,KIC por grieta superficial a flexión (SCF),,108,112
+Cerámica,Si3N4 NBD-200,nitruro de silicio,policristalino,a 23 °C,típico,320,,0.26,3160,,,5.4,KIC por grieta superficial a flexión (SCF),,115,119
+Cerámica,Si3N4 NC-350,nitruro de silicio,policristalino,a 23 °C,típico,180,,0.22,2530,,,1.65,KIC por grieta superficial a flexión (SCF),,118,122
+Cerámica,Si3N4 NCX-34,nitruro de silicio,policristalino,a 23 °C,típico,310,,0.27,3370,,,6.35,KIC por grieta superficial a flexión (SCF),,119,123
+Cerámica,Si3N4 NCX-5102,nitruro de silicio,policristalino,a 23 °C,típico,,,,3230,,,5.36,KIC por grieta superficial a flexión (SCF),,120,124
+Cerámica,Si3N4 NT-154,nitruro de silicio,policristalino,a 23 °C,típico,320,,0.27,3230,,,3.7,KIC por grieta superficial a flexión (SCF),,121,125
+Cerámica,Si3N4 NT-164,nitruro de silicio,policristalino,a 23 °C,típico,306,,,3100,,,4.0,KIC por indentación (ICS),,122,126
+Cerámica,Si3N4 SNW-1000,nitruro de silicio,policristalino,a 23 °C,típico,281,,,3290,,,6.4,KIC por grieta superficial a flexión (SCF),,123,127
+Cerámica,TiC,carburo de titanio,policristalino,a 23 °C,típico,400,,,,,,3.8,KIC por viga con entalla (SENB),,131,135
+Cerámica,TiN,nitruro de titanio,policristalino,a 23 °C,típico,465,,,,,,5.0,KIC por viga con entalla (SENB),,132,136
+Cerámica,TiO2 densa,titania,policristalino,a 23 °C,típico,270,,,4210,,,2.8,KIC por indentación (ICS),,133,137
+Cerámica,"WC, 0.5 % Co",carburo de wolframio,policristalino,a 23 °C,típico,680,,,,,,8.9,KIC por viga con entalla (SENB),,136,140
+Cerámica,"ZrO2 cúbica, 20 % Y2O3",circona,policristalino,a 23 °C,típico,233,,,5910,,,1.6,KIC por indentación (ICS),,145,149
+Cerámica,"ZrO2 cúbica, 9 % CaO",circona,policristalino,a 23 °C,típico,210,,,5680,,,2.5,KIC por indentación (ICS),,145,149
+Cerámica,"ZrO2 PSZ, 2.8 % MgO",circona,policristalino,a 23 °C,típico,200,,,5790,,,4.8,KIC por indentación (ICS),,146,150
+Cerámica,"ZrO2 PSZ, 4 % CaO",circona,policristalino,a 23 °C,típico,210,,,5850,,,4.0,KIC por indentación (ICS),,146,150

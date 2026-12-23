@@ -8,6 +8,7 @@ Propiedades (y nombre en los filtros y en los índices):
     E, G [GPa] · nu · rho [kg/m³] · Sy límite elástico, Su rotura, Sc límite elástico a
     compresión, Ss rotura a cortante [MPa] · el alargamiento [%] · t_min, t_max espesor [mm]
     Solo compuestos: Scu rotura a compresión, ILSS cortante interlaminar [MPa] · temp [°C]
+    Solo cerámicas: KIC tenacidad a la fractura [MPa·m^½]; ahí Su es la resistencia a flexión
 Textos: alloy, family, temper, form, basis (A, B, S o media), direction (L, LT, ST o T; en un
 compuesto, 1 en la fibra y 2 transversal) y wet (sí o no: probeta con humedad).
 
@@ -19,6 +20,7 @@ import csv
 import math
 import operator
 import re
+import unicodedata
 from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
@@ -33,7 +35,8 @@ USER_DATA = Path.home() / ".config" / "sextant" / "materials"
 
 # Propiedad → unidad de Pint en la que está guardada.
 UNITS = {"E": "GPa", "G": "GPa", "nu": "", "rho": "kg/m^3", "Sy": "MPa", "Su": "MPa",
-         "Sc": "MPa", "Ss": "MPa", "Scu": "MPa", "ILSS": "MPa", "el": "percent",
+         "Sc": "MPa", "Ss": "MPa", "Scu": "MPa", "ILSS": "MPa", "KIC": "MPa*m^0.5",
+         "el": "percent",
          "t_min": "mm", "t_max": "mm", "temp": "degC"}
 TEXTS = ("alloy", "family", "temper", "form", "basis", "direction", "wet")
 ROOM = (20, 26)     # temperatura ambiente [°C]: los ensayos la dan entre 70 y 75 °F
@@ -181,12 +184,18 @@ def _filter(rows: list[dict], where: str) -> list[dict]:
 # --- Búsqueda por nombre ---
 
 def _plain(text: str) -> str:
-    """«AISI 4130» → «aisi4130»: sin espacios, guiones ni mayúsculas."""
-    return re.sub(r"[\s\-_/]", "", text).lower()
+    """«AISI 4130» → «aisi4130»: sin espacios, guiones, tildes ni mayúsculas."""
+    letters = unicodedata.normalize("NFD", re.sub(r"[\s\-_/]", "", text).lower())
+    return "".join(c for c in letters if not unicodedata.combining(c))
 
 
 def _matches(row: dict, name: str) -> bool:
     """¿La fila es el material «7075», «7075-T6» o «AS4/3502» (sin el 12k de la mecha)?"""
+    if is_ceramic(row):     # «alúmina», «Al2O3 AD-999» o «nitruro de silicio AS800»
+        words = [_plain(word) for word in name.split()]
+        names = [_plain(text) for text in (*row["alloy"].split(), row["temper"])]
+        return (any(text.startswith(words[0]) for text in names)
+                and all(word in "".join(names) for word in words))
     no_tow = re.sub(r" [\d.]+k(?=[ /])", "", row["alloy"])
     return any(_is_named(row, alloy, _plain(name)) for alloy in {row["alloy"], no_tow})
 
@@ -225,11 +234,20 @@ def _groups(rows: list[dict]) -> dict:
     return groups
 
 
-# --- Compuestos: dirección, temperatura y humedad ---
+# --- Cerámicas y compuestos ---
+
+def is_ceramic(row: dict) -> bool:
+    return row["family"] == "Cerámica"
+
 
 def is_composite(row: dict) -> bool:
     """Los compuestos dan la temperatura del ensayo; los metales, no."""
     return row["temp"] is not None
+
+
+def is_brittle(row: dict) -> bool:
+    """Las cerámicas y la fibra son casi lineales hasta que se rompen, sin límite elástico."""
+    return is_ceramic(row) or is_composite(row)
 
 
 USUAL = {       # lo habitual de un compuesto, si no se pide otra cosa
@@ -367,6 +385,7 @@ AXIS_LABELS = {
     "Su": ("Su [MPa]", "$S_u$ [MPa]"), "Sc": ("Sc [MPa]", "$S_c$ [MPa]"),
     "Ss": ("Ss [MPa]", "$S_s$ [MPa]"), "Scu": ("Scu [MPa]", "$S_{cu}$ [MPa]"),
     "ILSS": ("ILSS [MPa]", "ILSS [MPa]"), "el": ("el [%]", "Alargamiento [%]"),
+    "KIC": ("KIC [MPa·m½]", r"$K_{IC}$ [MPa·m$^{1/2}$]"),
 }
 BEST = 5        # la recta del índice deja por encima a los mejores
 
@@ -486,7 +505,7 @@ def stress_strain(item, file: str = "") -> SimpleNamespace:
     row = (item if isinstance(item, dict) else
            material(item).row if isinstance(item, str) else item.row)
     name = " · ".join(text for text in (row["alloy"], row["temper"]) if text)
-    if not row["E"] or not (row["Su"] if is_composite(row) else row["Sy"]):
+    if not row["E"] or not (row["Su"] if is_brittle(row) else row["Sy"]):
         raise ValueError(f"«{name}» no tiene los datos de la curva (E y resistencia)")
     strains, stresses, marks, shape = _curve(row)
     series = [
@@ -512,9 +531,10 @@ def stress_strain(item, file: str = "") -> SimpleNamespace:
 def _curve(row: dict) -> tuple[list, list, list, str]:
     """(deformaciones [%], tensiones [MPa], puntos con nombre, cómo se ha calculado)."""
     young = row["E"] * 1000
-    if is_composite(row):       # la fibra es casi lineal hasta que se rompe
+    if is_brittle(row):
         end = 100 * row["Su"] / young
-        return [0.0, end], [0.0, row["Su"]], [("Su", end, row["Su"])], "lineal hasta la rotura"
+        return [0.0, end], [0.0, row["Su"]], [("Su", end, row["Su"])], (
+            f"lineal hasta la rotura{', a flexión' if is_ceramic(row) else ''}")
     sy, su, (percent, where) = row["Sy"], row["Su"], _elongation(row)
     plastic = (percent or 0) / 100
     if not su or su <= sy or plastic <= OFFSET:
@@ -602,7 +622,7 @@ def reference(item, bibtex: bool = False) -> str:
     source = _load(USER_DATA)[1].get(row["source_id"])
     if source is None:      # un CSV del usuario: su propia referencia
         return row["source"]
-    place = f"tabla {row['table']}, pág. {row['page']}"
+    place = _place(row)
     if bibtex:
         return "\n".join([
             f"@techreport{{{row['source_id']},",
@@ -615,6 +635,14 @@ def reference(item, bibtex: bool = False) -> str:
             "}"])
     return (f"{source['author']}, {source['title']}, {source['edition']}, {source['date']}, "
             f"{place}. {source['url']}")
+
+
+def _place(row: dict) -> str:
+    """«tabla 3.7.6.0(b1), pág. 3-371», «sección 9.1, pág. 28» o solo la página."""
+    table = row.get("table", "")
+    if table[:1].isdigit():
+        table = f"tabla {table}"
+    return ", ".join(text for text in (table, f"pág. {row['page']}") if text)
 
 
 def _references(rows: list[dict]) -> list[str]:

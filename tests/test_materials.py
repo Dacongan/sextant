@@ -1,5 +1,5 @@
 """Materiales. Los valores esperados se han copiado de las tablas del MIL-HDBK-5J y del
-MIL-HDBK-17-2F (página en cada test) y se convierten aquí con Pint: 1 ksi = 6.894757 MPa.
+MIL-HDBK-17-2F (página en cada test), y de los informes del NIST y de la NASA, y se convierten aquí con Pint: 1 ksi = 6.894757 MPa.
 """
 
 import csv
@@ -358,7 +358,7 @@ def test_curve_without_data_and_export(only_built_in_data):
 # --- Catálogo ---
 
 def test_browse_by_name_family_and_filter():
-    assert len(browse()) == 335
+    assert len(browse()) == 387
     assert {m.family for m in browse("titanio")} == {"Titanio"}
     assert all("AS4" in m.alloy for m in browse("as4"))
     assert all(m.usual["rho"] < 3000 for m in browse("rho<3000 and Sy>500"))
@@ -394,7 +394,68 @@ def test_every_variant_can_be_told_apart_by_its_text():
     assert "base" in variant_text(material("7075-T651").row)
 
 
+# --- Cerámicas ---
+
+def test_oxide_from_the_nist_fit():     # NISTIR 6853, sección 9.1, pág. 28
+    m = material("alúmina")
+    close(m.E, 393 * (1 - 1.33e-4 * 23), "GPa")
+    close(m.rho, 3.984, "g/cm^3")
+    # E, G y ν de un material isótropo: E = 2·G·(1 + ν)
+    assert m.E.magnitude == pytest.approx(2 * m.G.magnitude * (1 + m.nu), rel=2e-3)
+    assert (m.Sy, m.Su, m.KIC) == (None, None, None)       # el informe no los da: no se completan
+
+
+def test_ceramic_strength_and_toughness():     # J. Res. NIST 105, 709 (2000), tabla 1, pág. 717
+    m = material("TiB2")
+    close(m.E, 565, "GPa")
+    close(m.Su, 400, "MPa")
+    close(m.Scu, 1.8, "GPa")
+    close(m.KIC, 6.2, "MPa*m^0.5")
+    text = format_result(m)
+    assert "Resistencia a flexión Su" in text and "no a tracción" in text
+    assert "Límite elástico" not in text and "KIC" not in format_result(material("7075-T6"))
+
+
+@pytest.mark.parametrize("name, alloy", [
+    ("alumina AD-999", "Al2O3 AD-999"), ("NC-132", "Si3N4 NC-132"), ("Al2O3", "Al2O3"),
+    ("nitruro de silicio AS800", "Si3N4 AS800"), ("MULLITA", "3Al2O3·2SiO2")])
+def test_ceramics_by_formula_spanish_name_or_grade(name, alloy):
+    assert material(name).alloy == alloy
+
+
+def test_ceramics_are_not_found_by_the_metal():
+    with pytest.raises(ValueError, match="No encuentro"):
+        material("aluminio")        # y no el nitruro de aluminio
+
+
+def test_ceramic_curve_rank_and_chart():
+    curve = stress_strain("TiB2")
+    assert curve.series[0].xs[-1] == pytest.approx(100 * 400 / 565e3)
+    assert "a flexión" in curve.title
+    assert rank("KIC/rho").ranking[0][1]["alloy"] == "Si3N4 AS800"
+    assert ashby("KIC-E").series[0].label == "Cerámica"
+    assert "sección 9.26, pág. 121" in reference("MgO")
+
+
 # --- Coherencia de los datos ---
+
+CERAMICS = {"nistir_6853": 24, "nistir_6153": 24, "jres_105_709": 1, "nasa_tm_2002_211821": 2,
+            "nasa_tm_2000_210026": 1}
+
+
+@pytest.mark.parametrize("source", CERAMICS)
+def test_every_ceramic_row_has_origin_and_makes_sense(source):
+    with open(DATA / f"{source}.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == CERAMICS[source]
+    limits = {"E": (100, 750), "G": (40, 300), "nu": (0.1, 0.35), "rho": (2400, 11000),
+              "Su": (300, 900), "Scu": (1500, 2000), "KIC": (1, 10)}
+    for row in rows:
+        assert row["family"] == "Cerámica" and row["alloy"] and row["temper"]
+        assert row["notes"] and row["page"] and row["pdf_page"], row
+        for name, (low, high) in limits.items():
+            assert not row[name] or low <= float(row[name]) <= high, (name, row)
+
 
 def test_every_composite_row_has_origin_and_makes_sense():
     with open(DATA / "mil_hdbk_17_2f.csv", encoding="utf-8", newline="") as file:

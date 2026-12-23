@@ -466,7 +466,8 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
             app.query_one("#prop1", Input).value = "T=0"
             app.query_one("#prop2", Input).value = ""
             tab.calculate()   # otro fluido: no entra en el diagrama del agua
-            await pilot.pause()   # el cambio de la casilla se procesa antes de elegir el estado
+            # El cambio de la casilla se procesa antes de elegir el estado.
+            await wait_until(pilot, lambda: tab.fluid_timer is not None)
             tab.show(tab.history[0])
             app.query_one("ThermoTab DataTable", DataTable).focus()
             await pilot.pause()   # el foco se aplica en diferido: sin esto, la «e» puede llegar antes
