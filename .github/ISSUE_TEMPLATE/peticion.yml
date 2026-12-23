@@ -1,11 +1,11 @@
 name: Petición
-description: Una función, unidad o fluido que te falta. (Request a feature.)
+description: Una función, unidad o fluido que te falta.
 labels: ["petición"]
 body:
   - type: markdown
     attributes:
       value: |
-        Sextant solo añade lo que alguien necesita de verdad en una asignatura o en su trabajo. Cuéntanos para qué lo usarías. You can write in English.
+        Sextant solo añade lo que alguien necesita de verdad en una asignatura o en su trabajo. Cuéntanos para qué lo usarías.
   - type: textarea
     id: que
     attributes:

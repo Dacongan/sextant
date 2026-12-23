@@ -1,22 +1,27 @@
-# Cómo contribuir
+# Contributing
 
-## Idea general
+[Leer en español](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.es.md)
 
-- Las funciones de `src/sextant/modules/` son **funciones puras**: reciben datos y devuelven resultados. No usan `print` ni Textual.
-- La interfaz (`tui/`) y la línea de comandos (`cli.py`) llaman a esas funciones. Cada cálculo se escribe una sola vez.
-- Las matemáticas no se programan a mano: se usan SymPy, NumPy, SciPy, CoolProp y Pint.
-- El código debe poder leerlo cualquiera que sepa Python básico. No uses clases si basta una función, ni abstracciones "por si acaso".
+## General idea
 
-## Añadir un módulo
+- The functions in `src/sextant/modules/` are **pure functions**: they receive data and return results. They use neither `print` nor Textual.
+- The interface (`tui/`) and the command line (`cli.py`) call those functions. Each calculation is written only once.
+- The maths is not programmed by hand: SymPy, NumPy, SciPy, CoolProp and Pint do it.
+- Anyone who knows basic Python should be able to read the code. Do not use classes where a function is enough, or abstractions "just in case".
+- The code is written in Spanish (comments, commits and the texts the user sees) with English names for functions and variables. If you do not speak Spanish, open the pull request in English and we will sort out the texts together.
 
-1. Crea una rama: `git checkout -b mod/<módulo>`.
-2. Crea `src/sextant/modules/<módulo>.py`. Usa `modules/phasors.py` como ejemplo:
+## Adding a module
+
+1. Create a branch: `git checkout -b mod/<module>`.
+2. Create `src/sextant/modules/<module>.py`. Use `modules/phasors.py` as an example:
 
    ```python
    """Qué hace el módulo, en una línea."""
 
-   TAB_NAME = "Nombre de la pestaña"
-   TAB_ORDER = 70
+   from sextant.i18n import tr
+
+   CATEGORY = "Complejos"
+   CATEGORY_ORDER = 30
 
 
    def polar(z: complex) -> tuple[float, float]:
@@ -24,51 +29,43 @@
        ...
    ```
 
-   - Con `TAB_NAME` y `TAB_ORDER`, el módulo tiene su propia pestaña en la interfaz. No hay que tocar `tui/`.
-   - `TAB_ORDER` solo decide el orden de las pestañas. Calc va siempre primera y las demás se ordenan de menor a mayor. Los números van espaciados de 10 en 10 para poder meter una pestaña entre dos sin renumerar: Complejos 10, Sistemas 20, Termo 30, Psicro 40, Cálculo 50, EDOs 60. Mira los que ya están ocupados (`grep -n TAB_ORDER src/sextant/modules/*.py`) y elige uno libre: un test comprueba que no se repiten.
-   - Las teclas `1`–`9` (en la barra de pestañas) abren las nueve primeras pestañas en ese orden. A cualquier pestaña se puede saltar también con la paleta de comandos (`Ctrl+P`), escribiendo su nombre.
-   - Si el módulo necesita una vista propia (como Termo o Psicro, con diagrama), créala en `src/sextant/tui/<módulo>_tab.py` con una función `build_tab()` que devuelva el widget. La interfaz la usa en lugar de los formularios. Eso ya es un cambio de la interfaz y va en una rama `core/`.
-   - Cada función pública (las que no empiezan por `_`) aparece en la pestaña como un formulario:
-     - el **docstring de una línea**, en español, es su título;
-     - los **type hints** se muestran como ayuda en cada casilla;
-     - un parámetro `*args` se pide en una sola casilla, con valores separados por comas.
-   - Los nombres de funciones y variables van en inglés; el texto que ve el usuario, en español.
-   - Los ángulos se dan en grados hacia el usuario y en radianes solo por dentro.
-   - Los errores se lanzan como `ValueError("mensaje en español")`.
-3. **Cómo se muestran los resultados.** `src/sextant/format.py` ya sabe mostrar números, complejos, expresiones de SymPy, listas, tuplas, diccionarios y cantidades de Pint. Si tu módulo solo devuelve eso, no tienes que hacer nada más.
+   - `CATEGORY` is its category in the function menu (`Ctrl+F` in the Sheet) and `CATEGORY_ORDER` its position. The numbers go in tens, so that a category can be placed between two others. See which ones are taken with `grep -n CATEGORY_ORDER src/sextant/modules/*.py`.
+   - The menu generates the form of each function on its own: the **one-line docstring** is its description and each parameter is a box. There is no need to touch `tui/`.
+   - Angles are in degrees for the user and in radians only inside.
+   - Errors are raised as `ValueError(tr("mensaje en español"))`.
+3. **How results are shown.** `src/sextant/format.py` already knows how to show numbers, complex numbers, SymPy expressions, lists, tuples, dictionaries and Pint quantities. If your module only returns those, there is nothing else to do.
 
-   Si devuelve resultados propios (por ejemplo, un `SimpleNamespace` con un estado o una tabla), su formato va en un archivo aparte, `src/sextant/modules/<módulo>_format.py`. Ese archivo tiene una función `format_result(value) -> str | None`: devuelve el texto si el valor es de tu módulo y `None` si no lo es. Usa `modules/thermo_format.py` como ejemplo:
+   If it returns results of its own (for example, a `SimpleNamespace` with a state or a table), their format goes in a separate file, `src/sextant/modules/<module>_format.py`, with a function `format_result(value) -> str | None`: it returns the text if the value belongs to your module and `None` if it does not. Use `modules/thermo_format.py` as an example.
 
-   ```python
-   """Cómo se muestran los resultados de stats.py."""
+   - `format.py` finds the `*_format.py` files on its own. There is no need to touch the core.
+   - Recognize your results by attributes that no other module has. A test checks that each result is claimed by a single `*_format.py`.
+   - So that everything looks the same, use the helpers in `format.py`: `number` (5 significant figures), `cell` (table value, or — if missing), `unit_of` and `quantity_text` (units) and `columns` (aligned text table).
+4. **Fast start**: SymPy, NumPy, SciPy and CoolProp are imported *inside* the function, not at the top of the file. Do not import them in the `*_format.py` either.
+5. Write `tests/test_<module>.py` with cases of known values (for example, from tables or textbooks).
+6. For a function to be used in the Sheet, it has to be in `SHORTCUTS`, in `evaluator.py`. That is a change to the core and goes in a separate `core/` branch.
 
-   from types import SimpleNamespace
+## Both languages
 
-   from sextant.format import cell, columns, quantity_text
+Sextant works in English and Spanish. In the code, each text the user sees is written in Spanish inside `tr(...)`:
 
+```python
+raise ValueError(tr("El paso h debe ser positivo, no {}.").format(h))
+```
 
-   def format_result(value) -> str | None:
-       """Texto de un intervalo de confianza; None si el valor no es de stats.py."""
-       if not (isinstance(value, SimpleNamespace) and hasattr(value, "confidence")):
-           return None
-       ...
-   ```
+- The English version goes in `src/sextant/english.py`, with the same `{}`. The text has to be a whole sentence, not one built from pieces.
+- Docstrings of functions in the menu and of commands also have their translation there.
+- If a shortcut has a Spanish name, add the English one to `ENGLISH_NAMES`, in `src/sextant/names.py`. Both always work.
+- The words in `data/*.csv` are translated in `src/sextant/data_english.py`.
+- `pytest tests/test_i18n.py` says which texts are missing.
+- The documentation is in `docs/` (Spanish) and `docs/en/` (English). A change in one goes in the other too.
 
-   - `format.py` busca solo los archivos `*_format.py` (en orden alfabético) y les pasa lo que no es un tipo genérico. No hay que tocar el núcleo.
-   - Reconoce tus resultados por atributos que no tenga ningún otro módulo. Un test comprueba que cada resultado lo reclama un solo `*_format.py`.
-   - Para que todo se vea igual, usa los ayudantes de `format.py`: `number` (5 cifras significativas), `cell` (valor de tabla, o — si falta), `unit_of` y `quantity_text` (unidades en notación de clase) y `columns` (tabla de texto alineada).
-   - El formato va aparte, y no dentro del módulo, porque cada función pública del módulo sale como formulario en su pestaña.
-4. **Arranque rápido**: SymPy, NumPy, SciPy y CoolProp se importan *dentro* de la función, no al principio del archivo. Tampoco los importes en el `*_format.py`.
-5. Escribe `tests/test_<módulo>.py` con casos de valores conocidos (por ejemplo, de tablas o de libros de texto).
-6. Si quieres un atajo en la caja Calc (como `pol` o `par`), pide que se añada a `SHORTCUTS` en `evaluator.py`. Eso es un cambio del núcleo y va en una rama `core/` aparte.
+## Before merging
 
-## Antes de fusionar
+- `pytest -q` passes.
+- One branch touches a single module.
+- Small commits, in Spanish and in the imperative: "Añade módulo de estadística".
+- No new dependencies without discussing it first. All of them must install with `pip` without compiling anything.
 
-- `pytest -q` en verde.
-- Una rama toca un solo módulo.
-- Commits pequeños, en español y en imperativo: "Añade módulo de estadística".
-- Sin dependencias nuevas sin hablarlo antes. Todas deben instalarse con `pip` sin compilar nada.
+## Data
 
-## Datos
-
-Cada valor de `data/*.csv` sale de una fuente citada en la columna `source`. Si falta un dato, la celda se deja vacía: no se completa de memoria.
+Every value in `data/*.csv` comes from a source cited in its row. If a value is missing, the cell is left empty: it is not filled in from memory.
