@@ -6,6 +6,36 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.13.0] - 2026-12-23
+
+### Añadido
+- **Sextant en español y en inglés**: la interfaz, la línea de comandos, los resultados, los errores, los elementos y los datos de materiales. Usa el español si el sistema está en español y el inglés en los demás casos. Se cambia con `Ctrl+P` → *Idioma*, con `--lang es` o `--lang en`, o con la variable `SEXTANT_LANG`.
+- **Nombres de función en inglés**: `state` es lo mismo que `estado`, `sweep` que `barrido`, `RH` que `HR`… Los dos valen siempre, así que una hoja `.sx` funciona en cualquier idioma. Las hojas que usan `air` o `state` como variable siguen funcionando.
+- Los filtros y las búsquedas de materiales y elementos admiten los dos idiomas: `family=='Titanium'` o `family=='Titanio'`, `element('iron')` o `elemento('hierro')`.
+- **Documentación en inglés** en <https://dacongan.github.io/sextant/en/>, con selector de idioma, y hojas de ejemplo en `examples/en/`.
+- `sextant thermo --list` es lo mismo que `--lista`.
+
+### Cambiado
+- Si tu sistema no está en español, Sextant se abre ahora en inglés. Para dejarlo en español, `Ctrl+P` → *Idioma*.
+
+### Arreglado
+- El texto de ayuda de la Hoja vacía ya enseña las unidades entre corchetes; antes `[bar]` no se veía.
+
+### In English
+
+**Added**
+- **Sextant in English and Spanish**: the interface, the command line, results, errors, elements and materials data. It uses Spanish if the system is in Spanish and English otherwise. Change it with `Ctrl+P` → *Language*, with `--lang en` or `--lang es`, or with the `SEXTANT_LANG` variable.
+- **English function names**: `state` is the same as `estado`, `sweep` as `barrido`, `RH` as `HR`… Both always work, so an `.sx` sheet works in any language. Sheets that use `air` or `state` as a variable still work.
+- Filters and searches of materials and elements accept both languages: `family=='Titanium'` or `family=='Titanio'`, `element('iron')` or `elemento('hierro')`.
+- **Documentation in English** at <https://dacongan.github.io/sextant/en/>, with a language selector, and example sheets in `examples/en/`.
+- `sextant thermo --list` is the same as `--lista`.
+
+**Changed**
+- If your system is not in Spanish, Sextant now opens in English. To keep it in Spanish, `Ctrl+P` → *Language*.
+
+**Fixed**
+- The help text of the empty Sheet now shows the units in brackets; before, `[bar]` was not visible.
+
 ## [0.12.0] - 2026-12-23
 
 ### Añadido
@@ -194,7 +224,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.12.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Dacongan/sextant/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Dacongan/sextant/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Dacongan/sextant/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.10.0
