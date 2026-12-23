@@ -1,6 +1,7 @@
 import asyncio
 
 import pytest
+from conftest import wait_until
 
 from textual.app import App
 from textual.widgets import Input, Select, Static, TabbedContent, Tabs, TextArea
@@ -1240,12 +1241,15 @@ def test_viewer_log_diagram_can_be_redrawn():
 SIZES = [(60, 20), (80, 24), (120, 35), (200, 55)]
 
 
-def assert_inside(app, *selectors: str) -> None:
+async def assert_inside(pilot, *selectors: str) -> None:
     """Cada zona se ve entera: tiene tamaño y no se sale de la pantalla."""
-    for selector in selectors:
-        region = app.screen.query_one(selector).region
-        assert region.width > 10 and region.height > 2, (selector, region, app.size)
-        assert app.screen.region.contains_region(region), (selector, region, app.size)
+    def fits() -> bool:
+        screen = pilot.app.screen
+        regions = [screen.query_one(selector).region for selector in selectors]
+        return all(region.width > 10 and region.height > 2
+                   and screen.region.contains_region(region) for region in regions)
+
+    await wait_until(pilot, fits)
 
 
 @pytest.mark.parametrize("size", SIZES)
@@ -1255,12 +1259,12 @@ def test_function_menu_fits_the_terminal(size):
         async with app.run_test(size=size) as pilot:
             await open_menu(pilot, app, "Estadística", "contraste_medias")   # la de más casillas
             menu = app.screen
-            assert_inside(app, "#menu", "#menu-categories", "#menu-functions")
+            await assert_inside(pilot, "#menu", "#menu-categories", "#menu-functions")
             menu.query_one("#menu-functions").focus()
             await pilot.press("enter")
             await pilot.pause()
             assert isinstance(app.focused, Input)
-            assert_inside(app, "#menu", "#menu-form", ".preview-box")   # la vista previa, siempre
+            await assert_inside(pilot, "#menu", "#menu-form", ".preview-box")   # la vista previa, siempre
             lists_visible = menu.query_one("#menu-functions").region.width > 0
             assert lists_visible == (size[0] >= 72)
             await pilot.press("escape")
@@ -1282,7 +1286,7 @@ def test_fluid_catalog_fits_the_terminal(size):
             await started(pilot, app)
             app.query_one("#fluid", Input).focus()
             await open_catalog(pilot, app)
-            assert_inside(app, "#catalog", "#catalog-list")
+            await assert_inside(pilot, "#catalog", "#catalog-list")
 
     run(test)
 
@@ -1298,19 +1302,19 @@ def test_thermo_and_psychro_fit_the_terminal(size, tab, name, boxes, values):
         async with app.run_test(size=size) as pilot:
             await ready(pilot, app, name)
             table, diagram = f"#{tab}-table", f"#{tab}-diagram"
-            assert_inside(app, f"#{tab}-inputs", diagram)
+            await assert_inside(pilot, f"#{tab}-inputs", diagram)
             for box, value in zip(boxes, values):
                 app.query_one(box, Input).value = value
             app.query_one(name).calculate()
             await pilot.pause()
-            assert_inside(app, f"#{tab}-inputs", table)
+            await assert_inside(pilot, f"#{tab}-inputs", table)
             if size[0] >= 116:   # caben los dos
-                assert_inside(app, diagram)
+                await assert_inside(pilot, diagram)
             else:                # solo uno: al calcular sale la tabla y Ctrl+T vuelve al diagrama
                 assert app.query_one(diagram).region.width == 0
                 await pilot.press("ctrl+t")
                 await pilot.pause()
-                assert_inside(app, diagram)
+                await assert_inside(pilot, diagram)
                 assert app.query_one(table).region.width == 0
 
     run(test)
