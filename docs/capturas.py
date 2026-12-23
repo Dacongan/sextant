@@ -4,7 +4,8 @@ Uso, desde la raíz del repo y con el entorno activado:
 
     python docs/capturas.py
 
-Guarda los SVG en docs/capturas/ (la Hoja, el menú Ctrl+F, Termo y Psicro). Textual dibuja la interfaz tal
+Guarda los SVG en docs/capturas/ (la Hoja, el menú Ctrl+F, Termo,
+Psicro, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores.
 """
 
@@ -128,6 +129,30 @@ m = 2.5 [kg/s]
 """
 
 
+async def ashby(pilot) -> None:
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text("ashby('E-rho', 'E^0.5/rho')")
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    await pilot.press("ctrl+g")   # la gráfica, en grande
+    await pilot.app.workers.wait_for_complete()
+
+
+async def elements(pilot) -> None:
+    pilot.app.open_elements()
+    await pilot.pause()
+    await pilot.press("f", "e")   # el hierro
+
+
+async def orbitals(pilot) -> None:
+    await elements(pilot)
+    await pilot.press("tab")
+    await pilot.pause()
+    await pilot.press("space")    # parado, para que la captura salga siempre igual
+    pilot.app.screen.angle = 30
+    pilot.app.screen.show_all()
+
+
 CAPTURES = [
     ("hoja", "hoja", sheet),
     ("sistemas", "hoja", system),
@@ -135,6 +160,9 @@ CAPTURES = [
     ("termo", "thermo", thermo_water),
     ("termo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", psychro),
+    ("ashby", "hoja", ashby),
+    ("tabla-periodica", "hoja", elements),
+    ("orbitales", "hoja", orbitals),
 ]
 
 

@@ -24,6 +24,8 @@ A = (F / m.Sy) [mm^2]
 
 **Propiedades:** `E` y `G` en GPa; `Sy` (límite elástico), `Su` (rotura), `Sc` (límite elástico a compresión) y `Ss` (rotura a cortante) en MPa; `rho` en kg/m³; `nu`; `el` (alargamiento) en %; `t_min` y `t_max` (espesor) en mm. En los filtros valen también los textos, entre comillas: `family=='Titanio'`, `basis=='A'`, `direction=='L'`.
 
+<img src="capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad de los metales, por familias, con la recta del índice" width="100%">
+
 ### Qué valores son
 
 Salen del **MIL-HDBK-5J** (*Metallic Materials and Elements for Aerospace Vehicle Structures*, U.S. Department of Defense, 31 de enero de 2003), de difusión pública sin límite. Antes de usarlos, ten en cuenta:
@@ -54,6 +56,8 @@ Si un ranking mezcla mínimos de diseño con otros tipos de valor (`kind`), avis
 
 `sextant elements`, o «Tabla periódica» en `Ctrl+P`, abre los 118 elementos con sus propiedades: masa, grupo, configuración electrónica, estados de oxidación, electronegatividad, radio, ionización, afinidad, fusión, ebullición y densidad.
 
+<img src="capturas/tabla-periodica.svg" alt="Tabla periódica con el hierro elegido, sus propiedades y su último orbital" width="100%">
+
 | Tecla | Qué hace |
 |---|---|
 | flechas o ratón | elegir un elemento |
@@ -69,6 +73,8 @@ Si un ranking mezcla mínimos de diseño con otros tipos de valor (`kind`), avis
 ### Orbitales
 
 `Tab` abre los orbitales del elemento elegido, girando en 3D. A la derecha salen las subcapas en orden de llenado, con sus electrones (↑↓).
+
+<img src="capturas/orbitales.svg" alt="Orbital 3d z² del hierro en 3D y, a la derecha, sus subcapas con los electrones" width="100%">
 
 | Tecla | Qué hace |
 |---|---|

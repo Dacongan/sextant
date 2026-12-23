@@ -323,6 +323,8 @@ def _subscripts(text: str) -> str:
 
 
 def _export_2d(figure, p: SimpleNamespace) -> None:
+    from sextant.modules.plot_format import near_right
+
     ax = figure.add_subplot()
     drawn = 0   # curvas con color propio: las guías no cuentan
     for s in p.series:
@@ -346,7 +348,9 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
                 ax.plot(s.xs, s.ys, color=color, linestyle=LINES[drawn % len(LINES)], label=_subscripts(s.tex) or None)
             drawn += 1
     for text, x, y in getattr(p, "texts", []):
-        ax.annotate(_subscripts(text), (x, y), xytext=(3, 3), textcoords="offset points", fontsize=7)
+        left = near_right(p, x)
+        ax.annotate(_subscripts(text), (x, y), xytext=(-3 if left else 3, 3),
+                    textcoords="offset points", fontsize=7, ha="right" if left else "left")
 
     tex_labels = getattr(p, "tex_labels", None) or [f"${name}$" for name in p.labels]
     ax.set_xlabel(_subscripts(tex_labels[0]))

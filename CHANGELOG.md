@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.11.0] - 2026-12-23
+
 ### Añadido
 - **Materiales**: `sextant materials` (alias `materiales`) y, en la Hoja, `material`, `buscar_material`, `ranking`, `indices` y `referencia`. Propiedades de unas cien aleaciones del MIL-HDBK-5J, con filtros, índices de Ashby y la referencia de cada dato, también en BibTeX. Admite materiales propios en CSV.
 - **Diagramas de Ashby**: `ashby('E-rho', 'E^0.5/rho')` o `sextant materials --diagram E-rho`, por familias y con la recta del índice, en la terminal o en PDF, SVG o PNG.
@@ -165,7 +167,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.10.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.11.0...HEAD
+[0.11.0]: https://github.com/Dacongan/sextant/compare/v0.10.0...v0.11.0
 [0.10.0]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dacongan/sextant/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dacongan/sextant/compare/v0.7.1...v0.8.0
