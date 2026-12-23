@@ -358,7 +358,7 @@ def test_curve_without_data_and_export(only_built_in_data):
 # --- Catálogo ---
 
 def test_browse_by_name_family_and_filter():
-    assert len(browse()) == 581
+    assert len(browse()) == 595
     assert {m.family for m in browse("titanio")} == {"Titanio"}
     assert all("AS4" in m.alloy for m in browse("as4"))
     assert all(m.usual["rho"] < 3000 for m in browse("rho<3000 and Sy>500"))
@@ -506,6 +506,33 @@ def test_every_ceramic_row_has_origin_and_makes_sense(source):
             assert not row[name] or low <= float(row[name]) <= high, (name, row)
 
 
+# --- Polímeros (NASA TM-89104, tabla IV) ---
+
+@pytest.mark.parametrize("name, ksi, msi", [
+    ("PEEK", 14.5, 0.45), ("PEI", 15.2, 0.43), ("polisulfona", 10.2, 0.36), ("Xydar", 20, 2.4)])
+def test_polymer_values(name, ksi, msi):
+    row = material(name).row
+    assert row["Sy"] == pytest.approx(ksi * 6.894757, rel=5e-3)
+    assert row["E"] == pytest.approx(msi * 6.894757, rel=5e-3)
+
+
+def test_polymers_without_density_stay_out_of_light_rankings():
+    assert material("PEEK").row["St"] == material("PEEK").row["Sy"]
+    assert not any(row["family"] == "Polímero" for _, row in rank("E/rho", top=900).ranking)
+    assert any(row["family"] == "Polímero" for _, row in rank("Sy/E", top=20).ranking)
+
+
+def test_every_polymer_row_has_origin_and_makes_sense():
+    with open(DATA / "nasa_tm_89104.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == len({row["alloy"] for row in rows}) == 14
+    for row in rows:
+        assert row["family"] == "Polímero" and row["temper"] and row["notes"], row
+        assert row["table"] == "tabla IV" and row["page"] == "10" and "rho" not in row
+        assert 2 < float(row["E"]) < 17 and 60 < float(row["Sy"]) < 140, row
+        assert 1 < float(row["el"]) <= 60, row
+
+
 # --- Maderas (Wood Handbook, tablas 5–3a, 5–4a y 5–5a) ---
 
 @pytest.mark.parametrize("name, options, expected", [
@@ -606,7 +633,7 @@ def test_ashby_in_the_terminal_tells_families_apart():
 
     text = format_result(ashby("E-rho", "E^0.5/rho", "family!='Compuesto'"))
     families = ["Acero", "Aluminio", "Magnesio", "Titanio", "Superaleación", "Berilio", "Cobre",
-                "Cerámica", "Madera"]
+                "Cerámica", "Madera"]        # los polímeros no tienen densidad
     markers = [line.split(name)[0].strip(" │┤")[-1] for name in families
                for line in [next(l for l in text.splitlines() if f" {name} " in l)]]
     assert len(set(markers)) == len(families)       # una forma para cada una

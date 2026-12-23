@@ -162,6 +162,22 @@ WORDS = {
     "Canadá": "Canada",
     "África": "Africa",
     "América": "America",
+    # Polímeros
+    "Polímero": "Polymer",
+    "polieteretercetona": "polyetheretherketone",
+    "poliarilencetona": "polyarylene ketone",
+    "polisulfuro de fenileno": "polyphenylene sulfide",
+    "polisulfuro de arileno": "polyarylene sulfide",
+    "poliamida-imida (PAI)": "polyamideimide (PAI)",
+    "polieterimida (PEI)": "polyetherimide (PEI)",
+    "poliimida (PI)": "polyimide (PI)",
+    "poliimidasulfona": "polyimidesulfone",
+    "polisulfona (PSU)": "polysulfone (PSU)",
+    "poliarilsulfona": "polyarylsulfone",
+    "polietersulfona (PES)": "polyethersulfone (PES)",
+    "poliéster": "polyester",
+    "resina sin refuerzo": "neat resin",
+    "a 25 °C": "at 25 °C",
     # Cerámicas: nombre y proceso
     "HfO2 cúbica": "Cubic HfO2",
     "HfO2 cúbica con Pr2O3": "Cubic HfO2 with Pr2O3",
@@ -227,6 +243,13 @@ WORDS = {
 
 # Trozos de las notas, que se cambian en este orden.
 PIECES = [
+    ("a tracción", "in tension"),
+    ("E aproximado", "approximate E"),
+    ("E a flexión", "E in flexure"),
+    ("se alarga más de lo que se indica", "it stretches more than stated"),
+    ("en la tabla III figura como", "listed in table III as"),
+    (" y Tm =", " and Tm ="),
+    ("(tabla III)", "(table III)"),
     ("ρ calculada con", "ρ calculated with"),
     (" al 12 % (pág.", " at 12 % (p."),
     (" en verde (pág.", " green (p."),

@@ -781,8 +781,14 @@ ENGLISH = {
     "no da ese tramo":
         "There is no curve for woods: in flexure they stop being linear before breaking and the "
         "handbook does not give that part",
-    "Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo.":
-        "{} ceramics match that name; write the full name.",
+    "Hay {} materiales que encajan con ese nombre; escribe el nombre completo.":
+        "{} materials match that name; write the full name.",
+    "Los datos de los plásticos son típicos y salen casi todos de catálogos de fabricantes: "
+    "cambian con el grado, el proceso, la temperatura y la velocidad de carga. Bajo carga "
+    "mantenida, el plástico cede con el tiempo.":
+        "The data of plastics are typical and come mostly from product literature: they change with "
+        "the grade, the process, the temperature and the loading rate. Under sustained load, "
+        "plastic creeps with time.",
     "Hay {} ensayos que encajan; acota con direction, temp, wet o basis.":
         "{} tests match; narrow it down with direction, temp, wet or basis.",
     "Otros {} materiales no se pueden comprobar: su fuente no da algún dato del filtro.":
@@ -1490,10 +1496,10 @@ ENGLISH = {
     "Ningún material cumple todo": "No material meets everything",
     "A otros {} les falta algún dato de los que pides: no se pueden comprobar.":
         "Another {} lack some of the values you ask for: they cannot be checked.",
-    "La tracción se compara con Sy en los metales y con Su en los compuestos. Las cerámicas y "
-    "las maderas no entran: solo hay datos a flexión.":
-        "Tension is compared with Sy in metals and with Su in composites. Ceramics and woods are "
-        "left out: there is only flexural data.",
+    "La tracción se compara con Sy en los metales y los plásticos, y con Su en los compuestos. Las "
+    "cerámicas y las maderas no entran: solo hay datos a flexión.":
+        "Tension is compared with Sy in metals and plastics, and with Su in composites. Ceramics "
+        "and woods are left out: there is only flexural data.",
     "Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
     "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.":
         "Water: only the alloys rated by the sources cited in the data sheet. Price, "
