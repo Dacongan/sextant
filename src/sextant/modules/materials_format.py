@@ -5,24 +5,34 @@ sale en la columna de la Hoja; al pie va siempre la referencia de los datos.
 from types import SimpleNamespace
 
 from sextant.format import EMPTY, cell, columns, number, quantity_text
-from sextant.modules.materials import UNITS
+from sextant.modules.materials import UNITS, is_composite
 
 LABELS = [
     ("E", "Módulo elástico E"), ("G", "Módulo de cortante G"), ("nu", "Coef. de Poisson ν"),
     ("rho", "Densidad ρ"), ("Sy", "Límite elástico Sy"), ("Su", "Rotura Su"),
     ("Sc", "Límite el. a compresión Sc"), ("Ss", "Rotura a cortante Ss"),
+    ("Scu", "Rotura a compresión Scu"), ("ILSS", "Cortante interlaminar ILSS"),
     ("el", "Alargamiento el"),
 ]
-HEAD_UNITS = {"E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]"}
+ONLY_METALS, ONLY_COMPOSITES = ("Sy", "Sc"), ("Scu", "ILSS")
+DIRECTIONS = {"1": "1: la de la fibra (en un tejido, la urdimbre)",
+              "2": "2: transversal a la fibra (en un tejido, la trama)"}
+HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]"}
 BASES = {
     "A": "A: lo supera el 99 % de la población, con un 95 % de confianza",
     "B": "B: lo supera el 90 % de la población, con un 95 % de confianza",
     "S": "S: mínimo de la especificación",
+    "media": "media de los ensayos, no un mínimo de diseño",
 }
 MINIMUM = "Son mínimos de diseño, no valores típicos."
 OLD = "El MIL-HDBK-5J ya no está en vigor (lo sustituye el MMPDS): no vale para certificar."
 MIXED = "⚠ El ranking mezcla mínimos de diseño con otros tipos de valor: no son comparables."
 VARIANTS = "Es la variante de menor Sy de las {} que hay; acota con form, t, basis o direction."
+COMPOSITE = ("Los compuestos son ensayos de una lámina, en la dirección de la fibra, a temperatura "
+             "ambiente y sin humedad si no se pide otra cosa. Un laminado real rinde menos.")
+OLD_17 = ("El MIL-HDBK-17-2F es de 2002 y muchos ensayos son de pocas probetas (Screening): "
+          "no vale para certificar. Le sigue el CMH-17.")
+CONDITIONS = "Hay {} ensayos que encajan; acota con direction, temp, wet o basis."
 MAX_LISTED = 40
 
 
@@ -43,23 +53,34 @@ def _thickness(row) -> str:
 
 def _warnings(rows) -> list[str]:
     out = [MINIMUM] if any(row.get("kind") == "mínimo" for row in rows) else []
-    return out + ([OLD] if any(row["source_id"] == "mil_hdbk_5j" for row in rows) else [])
+    out += [COMPOSITE] if any(is_composite(row) for row in rows) else []
+    return out + [text for source, text in (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17))
+                  if any(row["source_id"] == source for row in rows)]
 
 
 def _material(m: SimpleNamespace) -> str:
-    row = m.row
+    row, composite = m.row, is_composite(m.row)
     short = [f"{name} = {quantity_text(getattr(m, name))}" for name in ("E", "rho", "Sy", "Su")
              if getattr(m, name) is not None]
+    hidden = ONLY_METALS if composite else ONLY_COMPOSITES
     lines = [f"{_title(row)}: {', '.join(short)}"]
-    about = [("Familia", m.family), ("Forma", m.form), ("Espesor", _thickness(row)),
-             ("Detalle", m.detail), ("Especificación", m.spec), ("Dirección", m.direction),
+    about = [("Familia", m.family), ("Fibra y matriz" if composite else "Forma", m.form),
+             ("Espesor", _thickness(row)),
+             ("Detalle", m.detail), ("Especificación", m.spec),
+             ("Dirección", DIRECTIONS.get(m.direction, m.direction)),
+             ("Temperatura", f"{number(row['temp'])} °C" if composite else ""),
+             ("Humedad", {"sí": "probeta con humedad", "no": "probeta sin acondicionar"}
+              .get(m.wet, m.wet)),
              ("Base", BASES.get(m.basis, m.basis))]
     values = [(label, EMPTY if getattr(m, name) is None else quantity_text(getattr(m, name))
-               if UNITS[name] else number(getattr(m, name))) for name, label in LABELS]
+               if UNITS[name] else number(getattr(m, name)))
+              for name, label in LABELS if name not in hidden]
     lines.append(columns([[a, b] for a, b in about if b] + [["", ""]]
                          + [list(v) for v in values]))
     if m.variants > 1:
-        lines.append(VARIANTS.format(m.variants))
+        lines.append((CONDITIONS if composite else VARIANTS).format(m.variants))
+    if composite and row.get("notes"):
+        lines.append(f"Ensayos: {row['notes']}")
     return "\n".join([*lines, *_warnings([row]), f"Fuente: {m.reference}"])
 
 

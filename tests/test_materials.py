@@ -1,5 +1,5 @@
-"""Materiales. Los valores esperados se han copiado de las tablas del MIL-HDBK-5J
-(página en cada test) y se convierten aquí con Pint: 1 ksi = 6.894757 MPa.
+"""Materiales. Los valores esperados se han copiado de las tablas del MIL-HDBK-5J y del
+MIL-HDBK-17-2F (página en cada test) y se convierten aquí con Pint: 1 ksi = 6.894757 MPa.
 """
 
 import csv
@@ -89,7 +89,7 @@ def test_rank_takes_the_worst_variant_of_each_material():
 
 
 def test_rank_light_stiff_beam():
-    best = rank("E^0.5/rho", top=1).ranking[0][1]
+    best = rank("E^0.5/rho", "family!='Compuesto'", top=1).ranking[0][1]
     assert best["family"] == "Berilio"
 
 
@@ -160,7 +160,7 @@ def test_ashby_chart_by_families():
 
 
 def test_ashby_index_line_has_constant_index():
-    p = ashby("E-rho", index="E^0.5/rho")
+    p = ashby("E-rho", index="E^0.5/rho", where="family!='Compuesto'")
     line = p.series[-1]
     values = [y ** 0.5 / x for x, y in zip(line.xs, line.ys)]
     assert values == pytest.approx([values[0]] * len(values))
@@ -208,7 +208,112 @@ def test_cli():
     assert run("adamantium").exit_code == 1
 
 
+# --- Compuestos (MIL-HDBK-17-2F) ---
+
+def test_composite_in_the_fibre_direction():     # tabla 4.2.2(a), pág. 4-9: 75 °F, normalizado
+    m = material("HITEX 33/E7K8 unidirectional tape")
+    close(m.Su, 313, "ksi")
+    close(m.E, 18.2e3, "ksi")
+    assert m.nu == 0.310 and m.el.magnitude == pytest.approx(1.59)
+    assert (m.direction, m.wet, m.basis, m.kind) == ("1", "no", "media", "media")
+    close(m.rho, 1590, "kg/m^3")        # pág. 4-8
+    assert m.Sy is None                 # el manual no da límite elástico
+    assert "4.2.2(a" in m.reference and "MIL-HDBK-17-2F" in m.reference
+
+
+def test_composite_across_the_fibre():     # tabla 4.2.2(c), pág. 4-11
+    m = material("HITEX 33/E7K8 unidirectional tape", direction="2")
+    close(m.Su, 6.90, "ksi")
+    close(m.E, 1.25e3, "ksi")
+
+
+def test_composite_hot_and_wet():     # tabla 4.2.2(e), pág. 4-13: 180 °F y 1.5 % de humedad
+    m = material("HITEX 33/E7K8 unidirectional tape", temp=Q_(180, "degF"), wet=True)
+    close(m.Scu, 136, "ksi")
+    assert m.wet == "sí" and "1.5 % de humedad" in m.row["notes"]
+
+
+def test_composite_wet_tests_go_together():     # cada ensayo describe su humedad a su manera
+    m = material("T650-35/976 plain weave fabric", wet=True, temp=Q_(250, "degF"))
+    assert None not in (m.E, m.Su, m.Scu, m.G, m.Ss)
+    assert "1.09-1.20 % de humedad" in m.row["notes"]
+
+
+def test_composite_shear_and_basis_values():     # tabla 4.2.16(e), pág. 4-151
+    mean, b = material("AS4 6k/3502"), material("AS4 6k/3502", basis="b")
+    close(mean.Ss, 12.6, "ksi")
+    close(mean.G, 0.514e3, "ksi")
+    close(b.Ss, 10.1, "ksi")
+    assert b.kind == "mínimo"
+    a = material("M55J 6k/954-3", basis="A")     # tabla 4.10.1(a), pág. 4-317
+    close(a.Su, 250, "ksi")
+    close(material("M55J 6k/954-3", basis="B").Su, 286, "ksi")
+
+
+def test_composite_name_without_the_tow():
+    names = {m.alloy for m in find("AS4/3502").materials}
+    assert names == {"AS4 12k/3502", "AS4 6k/3502"}
+    assert material("T300/934").alloy == "T-300 3k/934"
+
+
+def test_composite_errors():
+    with pytest.raises(ValueError, match="Hay a: -54, 24, 82 °C"):
+        material("HITEX 33/E7K8 unidirectional tape", temp=500)
+    with pytest.raises(ValueError, match="no tiene ensayos a otras temperaturas"):
+        material("7075-T6", temp=50)
+
+
+def test_rank_uses_the_fibre_direction_and_warns():
+    r = rank("E^0.5/rho", top=5)
+    assert r.ranking[0][1]["alloy"] == "M55J 6k/954-3" and r.mixed
+    composites = [row for _, row in r.ranking if row["family"] == "Compuesto"]
+    assert all(row["direction"] == "1" and row["wet"] == "no" for row in composites)
+    text = format_result(r)
+    assert "Un laminado real rinde menos" in text and "mezcla mínimos de diseño" in text
+    across = rank("E/rho", "family=='Compuesto' and direction=='2'", top=3)
+    assert all(row["direction"] == "2" for _, row in across.ranking)
+
+
+def test_composite_card_says_what_was_tested():
+    text = format_result(material("HITEX 33/E7K8 unidirectional tape"))
+    for part in ("Carbon - epoxy", "normalizados al 60 %", "Screening", "tabla 4.2.2(d)",
+                 "Rotura a compresión Scu", "no un mínimo de diseño", "Fuente:"):
+        assert part in text
+    assert "Límite elástico Sy" not in text
+    assert "ILSS" not in format_result(material("7075-T6"))
+
+
+def test_ashby_names_do_not_overlap():
+    names = [name for name, _, _ in ashby("E-rho", "E^0.5/rho").texts]
+    assert names[0] == "M55J 6k/954-3" and "Beryllium" not in names     # están pegados
+
+
 # --- Coherencia de los datos ---
+
+def test_every_composite_row_has_origin_and_makes_sense():
+    with open(DATA / "mil_hdbk_17_2f.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == 289 and len({(r["alloy"], r["temper"]) for r in rows}) == 39
+    limits = {"E": (5, 350), "G": (0.5, 10), "nu": (0.01, 0.5), "rho": (1400, 2000),
+              "Su": (10, 2700), "Scu": (10, 2000), "Ss": (15, 200), "ILSS": (25, 170),
+              "el": (0.2, 4), "temp": (-60, 320)}
+    means = {}
+    for row in rows:
+        assert row["alloy"] and row["temper"] and row["form"] and row["temp"], row
+        assert row["table"] and row["page"] and "probetas" in row["notes"], row
+        assert row["basis"] in ("media", "A", "B") and row["direction"] in ("1", "2")
+        for name, (low, high) in limits.items():
+            assert not row[name] or low <= float(row[name]) <= high, (name, row)
+        if row["basis"] == "media" and row["E"] and row["Su"] and row["el"]:    # σ ≈ E·ε, o menos
+            ratio = float(row["Su"]) / (10 * float(row["E"]) * float(row["el"]))
+            assert 0.5 < ratio < 1.25, row
+        key = (row["alloy"], row["temper"], row["direction"], row["temp"], row["wet"])
+        if row["basis"] == "media":
+            means.setdefault(key, []).append(row)
+        else:       # un valor A o B siempre queda por debajo de su media
+            for name in ("Su", "Scu", "Ss", "ILSS"):
+                assert not row[name] or any(float(row[name]) < float(mean[name])
+                                            for mean in means[key] if mean[name]), row
 
 def test_every_row_has_origin_and_makes_sense():
     with open(DATA / "mil_hdbk_5j.csv", encoding="utf-8", newline="") as file:
@@ -229,7 +334,7 @@ def test_every_row_has_origin_and_makes_sense():
 def test_ashby_in_the_terminal_tells_families_apart():
     from sextant.format import format_result
 
-    text = format_result(ashby("E-rho", "E^0.5/rho"))
+    text = format_result(ashby("E-rho", "E^0.5/rho", "family!='Compuesto'"))
     families = ["Acero", "Aluminio", "Magnesio", "Titanio", "Superaleación", "Berilio", "Cobre"]
     markers = [line.split(name)[0].strip(" │┤")[-1] for name in families
                for line in [next(l for l in text.splitlines() if f" {name} " in l)]]
