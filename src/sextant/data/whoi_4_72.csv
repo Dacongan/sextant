@@ -1,0 +1,15 @@
+property,alloy,temper,form,su_min,su_max,rating,note,table,page
+sea,CP-1|CP-2|CP-3|CP-4|CP-70|CP|Ti-6Al-4V,,,,,5,muy resistente a todo tipo de ataque,,11
+sea,Inconel 625,,,,,4,picaduras leves en condiciones extremas,,11
+sea,Inconel 718,,,,,3,picaduras; sin ataque si el agua se mueve a más de 0.9 m/s,,11
+sea,Inconel X-750|Inconel 600,,,,,3,picaduras moderadas,,11
+sea,AISI 301 and Related,,,,,2,"picaduras graves, sobre todo bajo incrustaciones",,11
+sea,17-4PH,,,,,2,picaduras y ataque en las soldaduras,,11
+sea,C17200 Copper Beryllium,,,,,2,corrosión uniforme,,11
+sea,6061,,,,,2,picaduras; la mejor de las aleaciones de aluminio,,12
+sea,5456|5086|5083,,,,,2,picaduras,,12
+sea,5052,,,,,1,picaduras,,12
+sea,AISI 1025,,,,,1,0.25–0.38 mm/año al principio; menos de 0.13 tras 5 años,,12
+sea,AISI 4130|AISI 4135|AISI 4340|AISI 8630|AISI 8740|4330V|4335V|D6AC|Hy-Tuf|0.40C 300M|0.42C 300M,Quenched and tempered,,,,1,"menos de 0.08 mm/año, y agrietamiento",,12
+sea,250 Maraging|280 Maraging,,,,,1,"menos de 0.08 mm/año, y agrietamiento",,12
+sea,7075,,,,,0,picaduras graves: no se usa sin protección,,12

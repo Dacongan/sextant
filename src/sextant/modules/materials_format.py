@@ -5,7 +5,7 @@ sale en la columna de la Hoja; al pie va siempre la referencia de los datos.
 from types import SimpleNamespace
 
 from sextant.format import EMPTY, cell, columns, number, quantity_text
-from sextant.modules.materials import UNITS, is_ceramic, is_composite
+from sextant.modules.materials import UNITS, is_ceramic, is_composite, reference
 
 LABELS = [
     ("E", "Módulo elástico E"), ("G", "Módulo de cortante G"), ("nu", "Coef. de Poisson ν"),
@@ -23,6 +23,14 @@ DIRECTIONS = {"1": "1: la de la fibra (en un tejido, la urdimbre)",
               "2": "2: transversal a la fibra (en un tejido, la trama)"}
 HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]",
               "KIC": "KIC [MPa·m½]", "el": "el [%]"}
+WATER = ["muy mala", "mala", "regular", "buena", "excelente", "inerte"]     # de 0 a 5
+CRACKING = ["", "baja", "media", "alta"]
+CORROSION = [       # (propiedad, nombre, palabra de cada valor)
+    ("sea", "Resistencia al agua de mar", WATER), ("fresh", "Resistencia al agua dulce", WATER),
+    ("scc", "Al agrietamiento en agua salada", CRACKING),
+]
+CORROSION_GUIDE = ("La corrosión es una valoración orientativa: depende también del oxígeno, la "
+                   "velocidad y la temperatura del agua y de los metales en contacto.")
 BASES = {
     "A": "A: lo supera el 99 % de la población, con un 95 % de confianza",
     "B": "B: lo supera el 90 % de la población, con un 95 % de confianza",
@@ -41,6 +49,7 @@ CERAMIC = ("En las cerámicas, Su es la resistencia a flexión, no a tracción. 
            "no mínimos: cambian con la porosidad, el grano y el proceso.")
 SIMILAR = "Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo."
 CONDITIONS = "Hay {} ensayos que encajan; acota con direction, temp, wet o basis."
+WITHOUT_DATA = "Otros {} materiales no se pueden comprobar: su fuente no da algún dato del filtro."
 TESTS = "Ensayos: {}"
 MAX_LISTED = 40
 
@@ -114,18 +123,35 @@ def value_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
             if name not in hidden or getattr(m, name) is not None]
 
 
+def corrosion_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
+    """Cómo resiste al agua, en palabras; las fuentes solo valoran metales."""
+    if is_ceramic(m.row) or is_composite(m.row):
+        return []
+    return [(name, EMPTY if getattr(m, key) is None else words[int(getattr(m, key))])
+            for key, name, words in CORROSION]
+
+
+def corrosion_notes(row) -> list[str]:
+    """De dónde sale cada valoración, con lo que explica la fuente."""
+    names = {key: name for key, name, _ in CORROSION}
+    lines = [f"{names[rule['property']]}: {rule['note'] or 'según tratamiento y resistencia'}. "
+             f"Fuente: {reference(rule)}" for rule in row["corrosion"]]
+    return [*lines, CORROSION_GUIDE] if lines else []
+
+
 def _material(m: SimpleNamespace) -> str:
     row, composite = m.row, is_composite(m.row)
     short = [f"{name} = {quantity_text(getattr(m, name))}" for name in ("E", "rho", "Sy", "Su", "KIC")
              if getattr(m, name) is not None]
     lines = [f"{_title(row)}: {', '.join(short)}"]
-    lines.append(columns([list(v) for v in [*about_rows(m), ("", ""), *value_rows(m)]]))
+    lines.append(columns([list(v) for v in [*about_rows(m), ("", ""), *value_rows(m),
+                                          *corrosion_rows(m)]]))
     if m.variants > 1:
         text = SIMILAR if is_ceramic(row) else CONDITIONS if composite else VARIANTS
         lines.append(text.format(m.variants))
     if test_notes(row):
         lines.append(test_notes(row))
-    return "\n".join([*lines, *warnings([row]), f"Fuente: {m.reference}"])
+    return "\n".join([*lines, *warnings([row]), f"Fuente: {m.reference}", *corrosion_notes(row)])
 
 
 def _ranking(r: SimpleNamespace) -> str:
@@ -164,6 +190,8 @@ def _found(r: SimpleNamespace) -> str:
     lines.append(columns(rows))
     if len(r.materials) > MAX_LISTED:
         lines.append(f"… y {len(r.materials) - MAX_LISTED} más: acota con un nombre o un filtro.")
+    if r.without_data:
+        lines.append(WITHOUT_DATA.format(r.without_data))
     return "\n".join([*lines, *warnings([m.rows[0] for m in r.materials]),
                       *[f"Fuente: {text}" for text in r.references]])
 

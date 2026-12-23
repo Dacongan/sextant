@@ -9,6 +9,10 @@ Propiedades (y nombre en los filtros y en los índices):
     compresión, Ss rotura a cortante [MPa] · el alargamiento [%] · t_min, t_max espesor [mm]
     Solo compuestos: Scu rotura a compresión, ILSS cortante interlaminar [MPa] · temp [°C]
     Solo cerámicas: KIC tenacidad a la fractura [MPa·m^½]; ahí Su es la resistencia a flexión
+    St lo que aguanta a tracción [MPa]: Sy en los metales y Su en los compuestos (en las
+    cerámicas no hay dato: solo se ensayan a flexión)
+    sea corrosión general en agua de mar, de 0 (muy mala) a 5 (inerte) · fresh lo mismo en agua
+    dulce · scc resistencia al agrietamiento en agua salada: 1 baja, 2 media, 3 alta
 Textos: alloy, family, temper, form, basis (A, B, S o media), direction (L, LT, ST o T; en un
 compuesto, 1 en la fibra y 2 transversal) y wet (sí o no: probeta con humedad).
 
@@ -37,7 +41,9 @@ USER_DATA = Path.home() / ".config" / "sextant" / "materials"
 UNITS = {"E": "GPa", "G": "GPa", "nu": "", "rho": "kg/m^3", "Sy": "MPa", "Su": "MPa",
          "Sc": "MPa", "Ss": "MPa", "Scu": "MPa", "ILSS": "MPa", "KIC": "MPa*m^0.5",
          "el": "percent",
-         "t_min": "mm", "t_max": "mm", "temp": "degC"}
+         "t_min": "mm", "t_max": "mm", "temp": "degC", "St": "MPa", "sea": "", "scc": "",
+         "fresh": ""}
+CORROSION = ("whoi_4_72", "msfc_std_3029", "remr_em_cr_1_5")   # fuentes de sea, scc y fresh
 TEXTS = ("alloy", "family", "temper", "form", "basis", "direction", "wet")
 ROOM = (20, 26)     # temperatura ambiente [°C]: los ensayos la dan entre 70 y 75 °F
 
@@ -78,14 +84,42 @@ def _row(raw: dict, path: Path, line: int) -> dict:
 
 
 @cache
+def _corrosion_rules() -> dict[str, list[dict]]:
+    """{aleación: [reglas]}: la valoración que da cada documento de corrosión."""
+    rules = {}
+    for name in CORROSION:
+        for rule in _read(DATA / f"{name}.csv"):
+            rule["source_id"] = name
+            for alloy in rule["alloy"].split("|"):
+                rules.setdefault(alloy, []).append(rule)
+    return rules
+
+
+def _with_corrosion(row: dict) -> dict:
+    """La fila con su valoración en agua de mar, salada y dulce; sin regla, sin dato."""
+    row["corrosion"] = []
+    for rule in _corrosion_rules().get(row["alloy"], []):
+        low, high = float(rule["su_min"] or 0), float(rule["su_max"] or "inf")
+        if (row[rule["property"]] is None and re.match(rule["temper"], row["temper"])
+                and re.search(rule["form"], row["form"]) and low <= (row["Su"] or 0) < high):
+            row[rule["property"]] = float(rule["rating"])
+            row["corrosion"].append(rule)
+    return row
+
+
+@cache
 def _load(user_folder: Path) -> tuple[list[dict], dict]:
     """(filas de todos los CSV, fuentes por su id)."""
     sources = {s["id"]: s for s in _read(DATA / "sources.csv")}
     rows = []
     for name in sources:
+        if name in CORROSION:
+            continue
         path = DATA / f"{name}.csv"
         for line, raw in enumerate(_read(path), start=2):
-            rows.append(_row(raw, path, line) | {"source_id": name})
+            row = _row(raw, path, line) | {"source_id": name}
+            row["St"] = None if is_ceramic(row) else row["Su"] if is_composite(row) else row["Sy"]
+            rows.append(_with_corrosion(row))
     for path in sorted(user_folder.glob("*.csv")):
         for line, raw in enumerate(_read(path), start=2):
             row = _row(raw, path, line)
@@ -94,7 +128,8 @@ def _load(user_folder: Path) -> tuple[list[dict], dict]:
             if not row.get("source"):
                 raise ValueError(f"{path.name}, línea {line}: falta la fuente del dato "
                                  "(columna source)")
-            rows.append(row | {"source_id": ""})
+            row["St"] = row["St"] or row["Sy"]
+            rows.append(row | {"source_id": "", "corrosion": []})
     return rows, sources
 
 
@@ -179,6 +214,13 @@ def _filter(rows: list[dict], where: str) -> list[dict]:
     if not isinstance(node, (ast.Compare, ast.BoolOp)):
         raise ValueError(f"El filtro «{where}» no compara nada. Ejemplo: rho<3000")
     return [row for row in rows if _evaluate(node, names, row)]
+
+
+def without_data(where: str) -> int:
+    """Cuántos materiales quedan fuera del filtro solo porque la fuente no da algún dato"""
+    names = _names(_formula(where))
+    return sum(all(any(row[name] is None for name in names) for row in rows)
+               for rows in _groups(_rows()).values())
 
 
 # --- Búsqueda por nombre ---
@@ -296,7 +338,8 @@ def find(name: str = "", where: str = "") -> SimpleNamespace:
     found = [SimpleNamespace(
         alloy=group[0]["alloy"], temper=group[0]["temper"], family=group[0]["family"],
         rows=group) for group in _groups(rows).values()]
-    return SimpleNamespace(materials=found, references=_references(rows))
+    return SimpleNamespace(materials=found, references=_references(rows, where),
+                           without_data=without_data(where) if where.strip() else 0)
 
 
 def material(name: str, form: str = "", t: float | None = None, basis: str = "",
@@ -369,7 +412,7 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
     kinds = {row.get("kind", "") for _, row in shown}
     return SimpleNamespace(index=_shown(index), where=where, names=names, ranking=shown,
                            total=len(best), mixed=len(kinds) > 1,
-                           references=_references([row for _, row in shown]))
+                           references=_references([row for _, row in shown], where))
 
 
 def indices() -> SimpleNamespace:
@@ -645,11 +688,16 @@ def _place(row: dict) -> str:
     return ", ".join(text for text in (table, f"pág. {row['page']}") if text)
 
 
-def _references(rows: list[dict]) -> list[str]:
-    """Una línea por fuente, sin tabla ni página: esas van en cada fila."""
+def _references(rows: list[dict], where: str = "") -> list[str]:
+    """Una línea por fuente, sin tabla ni página: esas van en cada fila.
+
+    Si el filtro usa sea, scc o fresh, también las de la corrosión.
+    """
     sources = _load(USER_DATA)[1]
+    asked = _names(_formula(where)) if where.strip() else []
+    rules = [rule for row in rows for rule in row["corrosion"] if rule["property"] in asked]
     lines = []
-    for row in rows:
+    for row in [*rows, *rules]:
         s = sources.get(row["source_id"])
         line = (f"{s['author']}, {s['title']}, {s['edition']}, {s['date']}. {s['url']}"
                 if s else row["source"])
