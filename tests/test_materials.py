@@ -506,6 +506,17 @@ def test_every_ceramic_row_has_origin_and_makes_sense(source):
             assert not row[name] or low <= float(row[name]) <= high, (name, row)
 
 
+def test_own_wood_does_not_get_the_warnings_of_the_handbook(monkeypatch, tmp_path):
+    from sextant.modules.materials_format import format_result, variant_text
+
+    (tmp_path / "mio.csv").write_text("alloy,family,E,rho,Su,source\n"
+                                      "Viga mía,Madera,11,500,40,Ensayo 2025\n", encoding="utf-8")
+    monkeypatch.setattr(materials, "USER_DATA", tmp_path)
+    mine = material("Viga mía")
+    text = format_result(mine)
+    assert "Ensayo 2025" in text and "probetas" not in text and variant_text(mine.row) == ""
+
+
 # --- Polímeros (NASA TM-89104, tabla IV) ---
 
 @pytest.mark.parametrize("name, ksi, msi", [
