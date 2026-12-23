@@ -328,9 +328,11 @@ def ashby(diagram: str = "E-rho", index: str = "", where: str = "",
         labels=(AXIS_LABELS[x][0], AXIS_LABELS[y][0]),
         tex_labels=(AXIS_LABELS[x][1], AXIS_LABELS[y][1]), xscale="log", yscale="log",
         title=f"{y}-{x} · Fuente: {', '.join(names)}", references=_references(used))
-    for axis, name, margin in (("xlim", x, 1.6), ("ylim", y, 1.15)):   # hueco para la leyenda
+    for axis, name in (("xlim", x), ("ylim", y)):
         values = [row[name] for row in used]
-        setattr(result, axis, (min(values) / margin, max(values) * 1.15))
+        setattr(result, axis, (min(values) / 1.15, max(values) * 1.15))
+    left, right = result.xlim       # un tercio del ancho, a la izquierda, para la leyenda
+    result.xlim = (left / (right / left) ** 0.5, right)
     if file:
         from sextant.modules.plot import export
 

@@ -224,3 +224,22 @@ def test_every_row_has_origin_and_makes_sense():
             assert not row[name] or low <= float(row[name]) <= high, (name, row)
         if row["Sy"] and row["Su"]:
             assert float(row["Sy"]) <= float(row["Su"]), row
+
+
+def test_ashby_in_the_terminal_tells_families_apart():
+    from sextant.format import format_result
+
+    text = format_result(ashby("E-rho", "E^0.5/rho"))
+    families = ["Acero", "Aluminio", "Magnesio", "Titanio", "Superaleación", "Berilio", "Cobre"]
+    markers = [line.split(name)[0].strip(" │┤")[-1] for name in families
+               for line in [next(l for l in text.splitlines() if f" {name} " in l)]]
+    assert len(set(markers)) == len(families)       # una forma para cada una
+    beryllium = next(line for line in text.splitlines() if "Beryllium" in line)
+    assert markers[5] in beryllium.split("Beryllium")[0][-4:]    # su punto se ve, al lado
+
+
+def test_ashby_names_do_not_leave_the_chart():
+    from sextant.format import format_result
+
+    text = format_result(ashby("Sy-rho", "Sy/rho"))     # el mejor está en el borde derecho
+    assert "280 Maraging" in text
