@@ -140,7 +140,7 @@ def test_both_tables_fit(size, theme):
 def test_scroll_the_data_in_a_short_terminal():
     async def steps(app, table, pilot):
         box = app.screen.query_one("#element-box")
-        await pilot.press("pagedown")
+        await pilot.press("ctrl+n")
         assert box.scroll_y > 0 and app.focused is table
         await pilot.press("pageup")
         assert box.scroll_y == 0

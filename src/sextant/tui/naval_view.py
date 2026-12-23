@@ -259,7 +259,7 @@ class NavalScreen(Screen):
     NavalScreen.-short TextArea { height: 6; }
     NavalScreen.-short .field { margin-top: 0; }
 
-    /* Estrecha: el barco y los resultados, uno encima del otro; si además es baja, F3 cambia. */
+    /* Estrecha: el barco y los resultados, uno encima del otro; si además es baja, Ctrl+T cambia. */
     NavalScreen.-narrow #naval-body, NavalScreen.-medium #naval-body {
         layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr; grid-columns: 36 1fr; }
     NavalScreen.-narrow #naval-body { grid-columns: 30 1fr; }
@@ -277,7 +277,8 @@ class NavalScreen(Screen):
     """
 
     BINDINGS = [
-        Binding("f3", "swap", "Casco/resultados"),
+        Binding("ctrl+t", "swap", "Casco/resultados"),
+        Binding("f3", "swap", show=False),
         Binding("escape", "close", "Volver"),
     ]
 
