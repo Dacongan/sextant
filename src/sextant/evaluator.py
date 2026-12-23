@@ -19,7 +19,7 @@ import re
 import tokenize
 
 from sextant.format import is_quantity, is_sympy
-from sextant.modules import (calculus, naval, odes, phasors, plot, psychro, stats, systems, thermo,
+from sextant.modules import (calculus, materials, naval, odes, phasors, plot, psychro, stats, systems, thermo,
                              units)
 
 
@@ -127,6 +127,9 @@ SHORTCUTS = {
     "flotacion": naval.waterplane, "carena_cuadernas": naval.sections_volume,
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
     "estabilidad": naval.stability,
+    "material": materials.material, "buscar_material": materials.find,
+    "ranking": materials.rank, "indices": materials.indices, "ashby": materials.ashby,
+    "referencia": materials.reference,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
     "convert": units.convert, "converttemp": units.converttemp,

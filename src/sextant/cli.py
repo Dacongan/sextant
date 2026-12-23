@@ -32,6 +32,7 @@ app = typer.Typer(
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
         "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
+        "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
         '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
         '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
         "  sextant --theme ansi-dark       otro tema solo esta vez (el de Ctrl+P se guarda)\n\n"
@@ -397,6 +398,51 @@ def naval() -> None:
     from sextant.tui.app import run
 
     run(theme=session_theme, naval=True)
+
+
+def materials(
+    name: str = typer.Argument("", help="Material: 7075-T651, 4130, Ti-6Al-4V… (o parte del nombre)."),
+    index: str = typer.Option("", "--index", help="Ordena por un índice de Ashby: E^0.5/rho."),
+    where: str = typer.Option("", "--where", help="Filtro: \"rho<3000 and Sy>300\"."),
+    top: int = typer.Option(10, "--top", help="Cuántos materiales salen en el ranking."),
+    t: str = typer.Option(None, "--t", help="Espesor de la pieza: 10mm, 0.5in."),
+    bibtex: bool = typer.Option(False, "--bibtex", help="Referencia del material en BibTeX."),
+    diagram: str = typer.Option("", "--diagram", help="Abre un diagrama de Ashby: E-rho, Sy-rho, Sy-E."),
+    file: str = typer.Option("", "--file", help="Exporta el diagrama a PDF, SVG o PNG."),
+) -> None:
+    """Materiales: propiedades, filtros e índices de Ashby, siempre con su fuente."""
+    from sextant.format import format_result
+    from sextant.modules import materials as mat
+
+    if diagram or file:
+        _show_diagram(lambda: mat.ashby(diagram or "E-rho", index, where, file))
+        return
+    try:
+        if index:
+            result = mat.rank(index, where, top, name)
+        elif not name or where:
+            result = mat.find(name, where)
+        else:
+            card = mat.material(name, t=t)
+            result = mat.reference(card, bibtex=True) if bibtex else card
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(result), markup=False)
+
+
+MATERIALS_EXAMPLES = (
+    "Ejemplos:\n\n"
+    "  sextant materials 7075-T651 --t 10mm              ficha del material\n\n"
+    "  sextant materials Ti-6Al-4V --bibtex              su referencia, para la bibliografía\n\n"
+    '  sextant materials --where "rho<3000 and Sy>400"   los que cumplen un filtro\n\n'
+    '  sextant materials --index "E^0.5/rho" --top 5     ranking: viga rígida y ligera\n\n'
+    '  sextant materials --diagram E-rho --index "E^0.5/rho"   diagrama de Ashby\n\n'
+    "  sextant materials --diagram Sy-rho --file sy.pdf  el diagrama, a PDF\n\n"
+    "Tus datos: archivos CSV en ~/.config/sextant/materials/"
+)
+app.command("materials", epilog=MATERIALS_EXAMPLES)(materials)
+app.command("materiales", hidden=True, epilog=MATERIALS_EXAMPLES)(materials)
 
 
 def units(
