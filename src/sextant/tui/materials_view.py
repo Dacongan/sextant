@@ -16,7 +16,9 @@ from textual.widgets import Footer, Input, Static, Tree
 from textual_plotext import PlotextPlot
 
 from sextant.modules import materials
-from sextant.modules.materials_format import about_rows, value_rows, variant_text, warnings
+from sextant.modules.materials_format import (
+    about_rows, test_notes, value_rows, variant_text, warnings,
+)
 from sextant.modules.plot_format import draw
 from sextant.tui.module_tab import next_page
 from sextant.tui.plot_view import PlotScreen
@@ -26,7 +28,6 @@ LIST_TITLE = "Materiales"
 SEARCH = "Busca: 7075, titanio, rho<3000 and Sy>400…"
 NOTHING_FOUND = "Ningún material coincide con «{}»"
 VARIANT = "Variante {} de {}: {}"
-TESTS = "Ensayos: {}"
 SOURCE = "Fuente: {}"
 SHEET_COMMENT = "Materiales"
 SENT = "Añadido a la Hoja como {}"
@@ -209,9 +210,7 @@ class MaterialsScreen(Screen):
         below.append(VARIANT.format(self.index + 1, len(self.group.rows), variant_text(row)) + "\n",
                      colors["active"])
         below.append(SOURCE.format(m.reference), colors["dim"])
-        if materials.is_composite(row) and row.get("notes"):
-            below.append("\n" + TESTS.format(row["notes"]), colors["dim"])
-        for text in warnings([row]):
+        for text in filter(None, [test_notes(row), *warnings([row])]):
             below.append("\n" + text, colors["dim"])
         self.query_one("#mat-data", Static).update(Group(table, below))
 

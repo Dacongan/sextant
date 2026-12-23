@@ -5,19 +5,24 @@ sale en la columna de la Hoja; al pie va siempre la referencia de los datos.
 from types import SimpleNamespace
 
 from sextant.format import EMPTY, cell, columns, number, quantity_text
-from sextant.modules.materials import UNITS, is_composite
+from sextant.modules.materials import UNITS, is_ceramic, is_composite
 
 LABELS = [
     ("E", "Módulo elástico E"), ("G", "Módulo de cortante G"), ("nu", "Coef. de Poisson ν"),
     ("rho", "Densidad ρ"), ("Sy", "Límite elástico Sy"), ("Su", "Rotura Su"),
     ("Sc", "Límite el. a compresión Sc"), ("Ss", "Rotura a cortante Ss"),
     ("Scu", "Rotura a compresión Scu"), ("ILSS", "Cortante interlaminar ILSS"),
-    ("el", "Alargamiento el"),
+    ("KIC", "Tenacidad a la fractura KIC"), ("el", "Alargamiento el"),
 ]
-ONLY_METALS, ONLY_COMPOSITES = ("Sy", "Sc"), ("Scu", "ILSS")
+FLEXURE = "Resistencia a flexión Su"        # en las cerámicas
+# Propiedades que una clase de material no tiene: solo salen si la fuente da el dato.
+NOT_IN_METALS = ("Scu", "ILSS", "KIC")
+NOT_IN_COMPOSITES = ("Sy", "Sc", "KIC")
+NOT_IN_CERAMICS = ("Sy", "Sc", "Ss", "ILSS", "el")
 DIRECTIONS = {"1": "1: la de la fibra (en un tejido, la urdimbre)",
               "2": "2: transversal a la fibra (en un tejido, la trama)"}
-HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]"}
+HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]",
+              "KIC": "KIC [MPa·m½]", "el": "el [%]"}
 BASES = {
     "A": "A: lo supera el 99 % de la población, con un 95 % de confianza",
     "B": "B: lo supera el 90 % de la población, con un 95 % de confianza",
@@ -32,7 +37,11 @@ COMPOSITE = ("Los compuestos son ensayos de una lámina, en la dirección de la 
              "ambiente y sin humedad si no se pide otra cosa. Un laminado real rinde menos.")
 OLD_17 = ("El MIL-HDBK-17-2F es de 2002 y muchos ensayos son de pocas probetas (Screening): "
           "no vale para certificar. Le sigue el CMH-17.")
+CERAMIC = ("En las cerámicas, Su es la resistencia a flexión, no a tracción. Son valores típicos, "
+           "no mínimos: cambian con la porosidad, el grano y el proceso.")
+SIMILAR = "Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo."
 CONDITIONS = "Hay {} ensayos que encajan; acota con direction, temp, wet o basis."
+TESTS = "Ensayos: {}"
 MAX_LISTED = 40
 
 
@@ -54,8 +63,15 @@ def _thickness(row) -> str:
 def warnings(rows) -> list[str]:
     out = [MINIMUM] if any(row.get("kind") == "mínimo" for row in rows) else []
     out += [COMPOSITE] if any(is_composite(row) for row in rows) else []
+    out += [CERAMIC] if any(is_ceramic(row) for row in rows) else []
     return out + [text for source, text in (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17))
                   if any(row["source_id"] == source for row in rows)]
+
+
+def test_notes(row) -> str:
+    """Cómo se han obtenido los valores; en los metales lo dice ya la base (A, B o S)."""
+    notes = row.get("notes") if is_composite(row) or is_ceramic(row) else ""
+    return TESTS.format(notes) if notes else ""
 
 
 def variant_text(row) -> str:
@@ -89,35 +105,39 @@ def about_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
 
 def value_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
     """Las propiedades con su unidad; «—» si la fuente no da el dato."""
-    hidden = ONLY_METALS if is_composite(m.row) else ONLY_COMPOSITES
+    hidden = (NOT_IN_CERAMICS if is_ceramic(m.row) else
+              NOT_IN_COMPOSITES if is_composite(m.row) else NOT_IN_METALS)
+    labels = dict(LABELS) | ({"Su": FLEXURE} if is_ceramic(m.row) else {})
     return [(label, EMPTY if getattr(m, name) is None else quantity_text(getattr(m, name))
              if UNITS[name] else number(getattr(m, name)))
-            for name, label in LABELS if name not in hidden]
+            for name, label in labels.items()
+            if name not in hidden or getattr(m, name) is not None]
 
 
 def _material(m: SimpleNamespace) -> str:
     row, composite = m.row, is_composite(m.row)
-    short = [f"{name} = {quantity_text(getattr(m, name))}" for name in ("E", "rho", "Sy", "Su")
+    short = [f"{name} = {quantity_text(getattr(m, name))}" for name in ("E", "rho", "Sy", "Su", "KIC")
              if getattr(m, name) is not None]
     lines = [f"{_title(row)}: {', '.join(short)}"]
     lines.append(columns([list(v) for v in [*about_rows(m), ("", ""), *value_rows(m)]]))
     if m.variants > 1:
-        lines.append((CONDITIONS if composite else VARIANTS).format(m.variants))
-    if composite and row.get("notes"):
-        lines.append(f"Ensayos: {row['notes']}")
+        text = SIMILAR if is_ceramic(row) else CONDITIONS if composite else VARIANTS
+        lines.append(text.format(m.variants))
+    if test_notes(row):
+        lines.append(test_notes(row))
     return "\n".join([*lines, *warnings([row]), f"Fuente: {m.reference}"])
 
 
 def _ranking(r: SimpleNamespace) -> str:
     first = r.ranking[0]
     lines = [f"{r.index}: 1.º {_title(first[1])} ({number(first[0])})"]
-    head = ["", r.index, *[HEAD_UNITS.get(n, f"{n} [{'%' if n == 'el' else UNITS[n]}]")
-                           for n in r.names], "Material", "Forma", "Base", "Tabla, pág."]
+    head = ["", r.index, *[HEAD_UNITS.get(n, f"{n} [{UNITS[n]}]")
+                           for n in r.names], "Material", "Forma", "Base", "Tabla · página"]
     rows = [head]
     for i, (value, row) in enumerate(r.ranking, start=1):
         rows.append([str(i), number(value), *[cell(row[n]) for n in r.names], _title(row),
                      row["form"], " ".join(t for t in (row["basis"], row["direction"]) if t),
-                     f"{row['table']}, {row['page']}" if row.get("table") else EMPTY])
+                     " · ".join(t for t in (row.get("table"), row.get("page")) if t) or EMPTY])
     lines.append(columns(rows))
     lines.append(f"{len(r.ranking)} de {r.total} materiales; de cada uno, su variante más "
                  "desfavorable. E y G en GPa, resistencias en MPa y ρ en kg/m³.")
