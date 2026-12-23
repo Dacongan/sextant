@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.14.0] - 2026-12-23
+
 ### Añadido
 - **194 maderas** del *Wood Handbook* (USDA, 2010), secas y en verde, en la dirección de la fibra y en la perpendicular, con nombre en español en las más conocidas: `material('White oak')`, `material('roble blanco americano')`.
 - **14 polímeros de altas prestaciones** (PEEK, PEI, PPS, PSU, poliimidas…) de un informe de la NASA. Sin densidad, porque el informe no la da.
@@ -248,7 +250,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.13.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Dacongan/sextant/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Dacongan/sextant/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Dacongan/sextant/compare/v0.11.0...v0.12.0
 [0.11.0]: https://github.com/Dacongan/sextant/compare/v0.10.0...v0.11.0
