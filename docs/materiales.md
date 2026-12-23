@@ -80,7 +80,7 @@ A = (F / m.Sy) [mm^2]
 
 **Propiedades:** `E` y `G` en GPa; `Sy` (límite elástico), `Su` (rotura), `Sc` (límite elástico a compresión) y `Ss` (rotura a cortante) en MPa; `rho` en kg/m³; `nu`; `el` (alargamiento) en %; en los compuestos, también `Scu` (rotura a compresión) e `ILSS` (cortante interlaminar) en MPa, y `temp` (temperatura del ensayo) en °C; en las cerámicas, `KIC` (tenacidad a la fractura) en MPa·m½; `St` (lo que aguanta a tracción) en MPa; `sea`, `scc` y `fresh` (corrosión); `t_min` y `t_max` (espesor) en mm. En los filtros valen también los textos, entre comillas: `family=='Titanio'`, `basis=='A'`, `direction=='L'`.
 
-<img src="capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad de los metales, por familias, con la recta del índice" width="100%">
+<img src="capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad, por familias, con la recta del índice" width="100%">
 
 ### Curva de tensión-deformación
 
