@@ -71,7 +71,7 @@ src/sextant/
     ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
     ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
     ├── stats.py        distribuciones, intervalos, contrastes y ajustes (SciPy)
-    ├── materials.py    metales y compuestos, filtros, índices y diagramas de Ashby
+    ├── materials.py    metales, compuestos, cerámicas, maderas y polímeros, filtros, índices y diagramas de Ashby
     ├── elements.py     tabla periódica
     ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios) y estabilidad inicial
     └── units.py        unidades (Pint)

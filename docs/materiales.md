@@ -2,7 +2,7 @@
 
 ## Materiales
 
-Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables, aluminio, magnesio, titanio, superaleaciones, berilio, cobre y cobalto-níquel), de 39 materiales compuestos, casi todos de fibra de carbono, y de 52 cerámicas. Contando cada tratamiento por separado, son 387 materiales. **Cada resultado dice de dónde sale**, con la tabla y la página, para poder citarlo.
+Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables, aluminio, magnesio, titanio, superaleaciones, berilio, cobre y cobalto-níquel), de 39 materiales compuestos, casi todos de fibra de carbono, de 52 cerámicas, de 194 maderas y de 14 polímeros. Contando cada tratamiento por separado, son 595 materiales. **Cada resultado dice de dónde sale**, con la tabla y la página, para poder citarlo.
 
 ### Catálogo
 
@@ -15,7 +15,7 @@ El buscador admite un nombre (`7075`), una familia (`titanio`) o un filtro (`rho
 | Tecla | Qué hace |
 |---|---|
 | `↑` `↓` | cambiar de material |
-| `Tab` / `Shift+Tab` | cambiar de variante: forma, espesor, base y dirección, o temperatura y humedad en los compuestos |
+| `Tab` / `Shift+Tab` | cambiar de variante: forma, espesor, base y dirección, temperatura y humedad en los compuestos, u origen y humedad en las maderas |
 | `Enter` | enviarlo a la Hoja: `m1 = material('7075 T6', …)`. Sobre una familia, la abre o la cierra |
 | `Ctrl+F` | panel de filtros |
 | `Ctrl+T` | cambiar de diagrama: E-ρ, Su-ρ, Su-E y, si no cabe a la vez, la curva o la ficha |
@@ -32,7 +32,7 @@ Con `Ctrl+F` se rellena lo que se le pide al material y el panel va contando cu�
 
 <img src="capturas/filtros.svg" alt="Panel de filtros: tracción que debe aguantar, coeficiente de seguridad, resistencia al agua de mar y salada, y mínimo y máximo de cada propiedad" width="100%">
 
-- **Tracción que debe aguantar**, con su coeficiente de seguridad. Se compara con el límite elástico `Sy` en los metales y con la rotura `Su` en los compuestos. Las cerámicas no entran, porque sus datos son a flexión.
+- **Tracción que debe aguantar**, con su coeficiente de seguridad. Se compara con el límite elástico `Sy` en los metales y los polímeros, y con la rotura `Su` en los compuestos. Las cerámicas y las maderas no entran, porque sus datos son a flexión.
 - **Agua de mar, agua salada y agua dulce** (ver «Corrosión»).
 - **Familia** y un mínimo y un máximo para cada propiedad.
 
@@ -67,6 +67,7 @@ Con `Ctrl+F` se rellena lo que se le pide al material y el panel va contando cu�
 | | `indices()` | los índices más habituales |
 | `sextant materials AS4/3501-6 --direction 2` | `material('AS4/3501-6', direction=2)` | un compuesto, en la dirección transversal |
 | `sextant materials T650-35/976 --temp 121 --wet` | `material('T650-35/976', temp=121 [C], wet=True)` | en caliente y con humedad |
+| `sextant materials "Sitka spruce" --wet` | `material('Sitka spruce', form='Canadá', wet=True)` | una madera en verde; en la Hoja, también por su origen |
 | `sextant materials 7075-T651 --curve` | `tension_deformacion('7075-T651')` | curva de tensión-deformación |
 
 En la Hoja, las propiedades llevan sus unidades y se usan como cualquier variable:
@@ -88,6 +89,8 @@ A = (F / m.Sy) [mm^2]
 - **Metales:** la ecuación de Ramberg-Osgood, ε = σ/E + 0.002·(σ/Sy)ⁿ, con el exponente n que hace que en la rotura (Su) la deformación plástica sea el alargamiento del manual. Ese alargamiento incluye la estricción, así que la curva es solo aproximada cerca de la rotura (W. Ramberg y W. R. Osgood, NACA TN-902, 1943).
 - **Si falta el alargamiento** en esa dirección, se toma el de otra dirección de la misma pieza y el título lo dice. Si no hay ninguno, solo se dibuja el tramo elástico.
 - **Compuestos y cerámicas:** una recta hasta la rotura. En las cerámicas, a flexión.
+- **Polímeros:** solo el tramo elástico, porque la fuente no da más puntos.
+- **Maderas:** no hay curva. A flexión dejan de ser lineales antes de romperse y el manual no da ese tramo.
 
 ### Qué valores son: metales
 
@@ -126,6 +129,26 @@ Salen de cinco informes públicos del NIST y de la NASA, y la ficha cita el suyo
 - **No tienen límite elástico ni alargamiento:** se rompen sin fluir.
 - Se encuentran por su fórmula, su grado o su nombre: `material('Al2O3')`, `material('NC-132')`, `material('nitruro de silicio AS800')`.
 
+### Qué valores son: maderas
+
+Salen del ***Wood Handbook*** (Forest Products Laboratory, U.S. Department of Agriculture, FPL-GTR-190, 2010), tablas 5–3a (Estados Unidos), 5–4a (Canadá) y 5–5a (importadas):
+
+- **Son medias de probetas pequeñas, sin nudos ni defectos.** Una viga real aguanta bastante menos: se calcula con las tablas de su clase resistente, no con estos datos.
+- **La ficha da la madera seca**, al 12 % de humedad, y en la dirección de la fibra. Con `wet=True` sale en verde, recién cortada. La dirección 2 es la perpendicular a la fibra y aguanta mucho menos. En algunas maderas importadas el ensayo es al 15 % de humedad, y la ficha lo dice.
+- **`Su` es la resistencia a flexión.** En la dirección 2, a tracción. `Scu` es la rotura a compresión paralela a la fibra y `Sc`, la compresión perpendicular hasta el límite elástico. No hay `Sy`.
+- **`E` está medido a flexión** y no corrige la flecha por cortante: según el manual, con esa corrección sube un 10 %.
+- **La densidad es calculada.** El manual da la densidad relativa y Sextant aplica sus ecuaciones 4–11 y 4–12. La ficha dice con qué dato. En verde no se da, porque depende del agua que lleve la madera.
+- Se encuentran por el nombre inglés del manual y muchas también en español: `material('White oak')`, `material('roble blanco americano')`, `material('Sitka spruce', form='Canadá')`.
+
+### Qué valores son: polímeros
+
+Son 14 termoplásticos de altas prestaciones (PEEK, PPS, PEI, PSU, PES, poliimidas…), sin refuerzo y a 25 °C. Salen de N. J. Johnston y P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987, tabla IV.
+
+- **Son valores típicos, sacados casi todos de catálogos de fabricantes**, como dice el propio informe. Cambian con el grado, el proceso, la temperatura y la velocidad de carga.
+- **No tienen densidad**, porque el informe no la da: no entran en los índices ni en los diagramas con `rho`. Sí en los demás, como `Sy/E`.
+- La ficha da también la temperatura de transición vítrea (Tg) y avisa si `E` es a flexión o si el alargamiento es «más de» lo que se indica.
+- Todavía no están los plásticos comunes (PE, PP, PVC, ABS, nailon…). Puedes añadir los tuyos (ver «Tus propios materiales»).
+
 ### Cómo se han comprobado
 
 **Metales.** Los datos se extraen del PDF con un programa (`tools/extraer_mil_hdbk_5j.py`), no a mano. Las filas se han comparado con otro lector de PDF y con la edición anterior (MIL-HDBK-5H, 1998). Las diferencias se han revisado una a una: son correcciones de la 5J o celdas que cubren varias columnas. Se ha contrastado además una muestra con hojas de fabricantes.
@@ -135,6 +158,10 @@ Se han dejado fuera las columnas que en el propio manual no son coherentes (por 
 **Compuestos.** También se extraen con un programa (`tools/extraer_mil_hdbk_17_2f.py`). Las 1337 medias comparadas con otro lector de PDF coinciden, y también 807 de las 814 comparadas con la edición anterior (MIL-HDBK-17-2E, 1999); las otras 7 son de ensayos que no se recogen aquí o de una columna que la 2E parte en dos. Dos alargamientos del HITEX 33 6k/E7K8 se han dejado vacíos, porque en el propio manual no cuadran con su módulo y su resistencia.
 
 **Cerámicas y corrosión.** Los informes del NIST y el de Woods Hole son escaneos: sus tablas se han copiado mirando la página (`tools/ceramicas.py` y `tools/corrosion.py`) y las de cerámicas se han contrastado con un OCR. No se usan las bases SRD del NIST, que tienen derechos de autor.
+
+**Maderas.** Se extraen con un programa (`tools/extraer_wood_handbook.py`). El manual da cada tabla dos veces, en unidades métricas y en inglesas, y se han comparado los 2459 valores: 8 no cuadran entre sí, y su ficha lo dice. En la tabla 5–3 se usa el inglés, que es el original según el manual; en la 5–4 no se sabe cuál es el bueno y se deja vacío.
+
+**Polímeros.** El informe es un escaneo y su tabla se ha copiado mirando la página (`tools/polimeros.py`).
 
 ### Tus propios materiales
 
