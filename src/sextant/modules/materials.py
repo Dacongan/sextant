@@ -7,7 +7,9 @@ mismas columnas; ahí es obligatoria la columna «source», con la referencia.
 Propiedades (y nombre en los filtros y en los índices):
     E, G [GPa] · nu · rho [kg/m³] · Sy límite elástico, Su rotura, Sc límite elástico a
     compresión, Ss rotura a cortante [MPa] · el alargamiento [%] · t_min, t_max espesor [mm]
-Textos: alloy, family, temper, form, basis (A, B o S) y direction (L, LT, ST o T).
+    Solo compuestos: Scu rotura a compresión, ILSS cortante interlaminar [MPa] · temp [°C]
+Textos: alloy, family, temper, form, basis (A, B, S o media), direction (L, LT, ST o T; en un
+compuesto, 1 en la fibra y 2 transversal) y wet (sí o no: probeta con humedad).
 
 Un dato que falta en la fuente queda vacío (None): nunca se completa.
 """
@@ -31,8 +33,10 @@ USER_DATA = Path.home() / ".config" / "sextant" / "materials"
 
 # Propiedad → unidad de Pint en la que está guardada.
 UNITS = {"E": "GPa", "G": "GPa", "nu": "", "rho": "kg/m^3", "Sy": "MPa", "Su": "MPa",
-         "Sc": "MPa", "Ss": "MPa", "el": "percent", "t_min": "mm", "t_max": "mm"}
-TEXTS = ("alloy", "family", "temper", "form", "basis", "direction")
+         "Sc": "MPa", "Ss": "MPa", "Scu": "MPa", "ILSS": "MPa", "el": "percent",
+         "t_min": "mm", "t_max": "mm", "temp": "degC"}
+TEXTS = ("alloy", "family", "temper", "form", "basis", "direction", "wet")
+ROOM = (20, 26)     # temperatura ambiente [°C]: los ensayos la dan entre 70 y 75 °F
 
 ASHBY = "M. F. Ashby, Materials Selection in Mechanical Design, 6.ª ed."
 # Índices para el mínimo peso: (índice, qué maximiza).
@@ -182,8 +186,13 @@ def _plain(text: str) -> str:
 
 
 def _matches(row: dict, name: str) -> bool:
-    """¿La fila es el material «7075», «7075-T6» o «Ti-6Al-4V annealed»?"""
-    alloy, wanted = _plain(row["alloy"]), _plain(name)
+    """¿La fila es el material «7075», «7075-T6» o «AS4/3502» (sin el 12k de la mecha)?"""
+    no_tow = re.sub(r" [\d.]+k(?=[ /])", "", row["alloy"])
+    return any(_is_named(row, alloy, _plain(name)) for alloy in {row["alloy"], no_tow})
+
+
+def _is_named(row: dict, alloy: str, wanted: str) -> bool:
+    alloy = _plain(alloy)
     if wanted in alloy:
         return True
     start = wanted.find(alloy)
@@ -213,11 +222,54 @@ def _groups(rows: list[dict]) -> dict:
     return groups
 
 
+# --- Compuestos: dirección, temperatura y humedad ---
+
+def is_composite(row: dict) -> bool:
+    """Los compuestos dan la temperatura del ensayo; los metales, no."""
+    return row["temp"] is not None
+
+
+USUAL = {       # lo habitual de un compuesto, si no se pide otra cosa
+    "direction": lambda row: row["direction"] == "1",
+    "temp": lambda row: ROOM[0] <= row["temp"] <= ROOM[1],
+    "wet": lambda row: row["wet"] != "sí",
+    "basis": lambda row: row["basis"] == "media",
+}
+
+
+def _usual(rows: list[dict], asked: list[str]) -> list[dict]:
+    """Las filas habituales de un material, sin tocar lo que ya se ha pedido."""
+    if not all(is_composite(row) for row in rows):
+        return rows
+    for name, test in USUAL.items():
+        if name not in asked:
+            rows = [row for row in rows if test(row)] or rows
+    return rows
+
+
+def _pool(rows: list[dict], where: str) -> list[dict]:
+    """Filas que cumplen el filtro; de cada compuesto, solo las habituales."""
+    asked = _names(_formula(where)) if where.strip() else []
+    usual = [row for group in _groups(rows).values() for row in _usual(group, asked)]
+    return _filter(usual, where)
+
+
+def _at(rows: list[dict], temp) -> list[dict]:
+    """Filas ensayadas a esa temperatura (± 3 °C)."""
+    celsius = quantity(temp, "degC").to("degC").magnitude
+    found = [r for r in rows if is_composite(r) and abs(r["temp"] - celsius) <= 3]
+    if not found:
+        there = sorted({round(r["temp"]) for r in rows if is_composite(r)})
+        raise ValueError(f"Sin ensayos a esa temperatura. Hay a: {', '.join(map(str, there))} °C"
+                         if there else "Ese material no tiene ensayos a otras temperaturas")
+    return found
+
+
 # --- Funciones públicas ---
 
 def find(name: str = "", where: str = "") -> SimpleNamespace:
     """Materiales que cumplen un nombre o un filtro (rho<3000 and Sy>300)"""
-    rows = _filter(_search(name) if name.strip() else _rows(), where)
+    rows = _pool(_search(name) if name.strip() else _rows(), where)
     if not rows:
         raise ValueError("Ningún material cumple lo que pides")
     found = [SimpleNamespace(
@@ -227,7 +279,8 @@ def find(name: str = "", where: str = "") -> SimpleNamespace:
 
 
 def material(name: str, form: str = "", t: float | None = None, basis: str = "",
-             direction: str = "") -> SimpleNamespace:
+             direction: str = "", temp: float | None = None,
+             wet: bool = False) -> SimpleNamespace:
     """Ficha de un material: propiedades con unidades y su referencia"""
     rows = _search(name)
     if not rows:
@@ -239,11 +292,20 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
         mm = quantity(t, "mm").to("mm").magnitude
         rows = [r for r in rows if (r["t_min"] or 0) <= mm <= (r["t_max"] or float("inf"))]
     if basis:
-        rows = [r for r in rows if r["basis"] == basis.upper()]
+        rows = [r for r in rows if r["basis"].upper() == basis.upper()]
     if direction:
-        rows = [r for r in rows if r["direction"] in ("", direction.upper())]
+        rows = [r for r in rows if r["direction"] in ("", str(direction).upper())]
+    if wet:
+        rows = [r for r in rows if r["wet"] == "sí"]
     if not rows:
-        raise ValueError(f"«{name}» no tiene datos con esa forma, espesor, base o dirección")
+        raise ValueError(f"«{name}» no tiene datos con esa forma, espesor, base, dirección "
+                         "o humedad")
+    if temp is not None:
+        rows = _at(rows, temp)
+    variants = len(rows)
+    given = {"basis": basis, "direction": direction, "wet": wet, "temp": temp is not None}
+    rows = [row for group in _groups(rows).values()
+            for row in _usual(group, [key for key, value in given.items() if value])]
     # Todos los valores salen de la misma columna de la tabla: la de menor límite elástico.
     row = min(rows, key=lambda r: (r["Sy"] or float("inf"), r["Su"] or float("inf")))
     values = {name: None if row[name] is None else Q_(row[name], unit) if unit else row[name]
@@ -251,7 +313,7 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
     texts = {name: row[name] for name in TEXTS}
     return SimpleNamespace(**values, **texts, detail=row.get("detail", ""), row=row,
                            spec=row.get("spec", ""), kind=row.get("kind", ""),
-                           variants=len(rows), reference=reference(row))
+                           variants=variants, reference=reference(row))
 
 
 def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNamespace:
@@ -262,7 +324,7 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
     names = _names(node)
     if not names or any(n in TEXTS for n in names) or isinstance(node, (ast.Compare, ast.BoolOp)):
         raise ValueError(f"«{index}» no es un índice. Ejemplo: E^0.5/rho")
-    rows = _filter(_search(name) if name.strip() else _rows(), where)
+    rows = _pool(_search(name) if name.strip() else _rows(), where)
     best = []
     for group in _groups(rows).values():
         # De cada aleación y tratamiento, su variante más desfavorable.
@@ -292,7 +354,8 @@ AXIS_LABELS = {
     "E": ("E [GPa]", "$E$ [GPa]"), "G": ("G [GPa]", "$G$ [GPa]"), "nu": ("ν", r"$\nu$"),
     "rho": ("ρ [kg/m³]", r"$\rho$ [kg/m³]"), "Sy": ("Sy [MPa]", "$S_y$ [MPa]"),
     "Su": ("Su [MPa]", "$S_u$ [MPa]"), "Sc": ("Sc [MPa]", "$S_c$ [MPa]"),
-    "Ss": ("Ss [MPa]", "$S_s$ [MPa]"), "el": ("el [%]", "Alargamiento [%]"),
+    "Ss": ("Ss [MPa]", "$S_s$ [MPa]"), "Scu": ("Scu [MPa]", "$S_{cu}$ [MPa]"),
+    "ILSS": ("ILSS [MPa]", "ILSS [MPa]"), "el": ("el [%]", "Alargamiento [%]"),
 }
 BEST = 5        # la recta del índice deja por encima a los mejores
 
@@ -305,7 +368,7 @@ def ashby(diagram: str = "E-rho", index: str = "", where: str = "",
         raise ValueError(f"No conozco el diagrama «{diagram}». Ejemplos: E-rho, Sy-rho, Sy-E "
                          f"(propiedades: {', '.join(AXIS_LABELS)})")
     families, used = {}, []
-    for group in _groups(_filter(_rows(), where)).values():
+    for group in _groups(_pool(_rows(), where)).values():
         rows = [row for row in group if row[x] and row[y]]
         if rows:        # de cada material, su variante más desfavorable en vertical
             row = min(rows, key=lambda r: r[y])
@@ -374,8 +437,8 @@ def _index_line(index: str, x: str, y: str, rows: list[dict]) -> tuple:
     line = SimpleNamespace(kind="line", label="", tex="", style="guide",
                            xs=[a for a, _ in inside], ys=[b for _, b in inside])
     named = []
-    for row in best:    # sin escribir un nombre encima de otro
-        near = any(abs(math.log(row[x] / a)) < 0.1 and abs(math.log(row[y] / b)) < 0.1
+    for row in best:    # sin escribir un nombre encima de otro (se escriben a la derecha)
+        near = any(abs(math.log(row[x] / a)) < 0.4 and abs(math.log(row[y] / b)) < 0.2
                    for _, a, b in named)
         if not near and len(named) < 3:
             named.append((row["alloy"], row[x], row[y]))
