@@ -247,10 +247,11 @@ ENGLISH = {
     "Cuántos materiales salen en el ranking.": "How many materials the ranking shows.",
     "Espesor de la pieza: 10mm, 0.5in.": "Thickness of the part: 10mm, 0.5in.",
     "Base del dato: A, B, S o media.": "Basis of the value: A, B, S or mean.",
-    "Metales: L, LT o ST. Compuestos: 1 (fibra) o 2.":
-        "Metals: L, LT or ST. Composites: 1 (fiber) or 2.",
+    "Metales: L, LT o ST. Compuestos y maderas: 1 (fibra) o 2.":
+        "Metals: L, LT or ST. Composites and woods: 1 (fiber) or 2.",
     "Compuestos: temperatura del ensayo, en °C.": "Composites: test temperature, in °C.",
-    "Compuestos: ensayos con humedad.": "Composites: tests with moisture.",
+    "Compuestos: ensayos con humedad. Maderas: en verde.":
+        "Composites: tests with moisture. Woods: green.",
     "Abre su curva de tensión-deformación.": "Opens its stress-strain curve.",
     "Referencia del material en BibTeX.": "BibTeX reference of the material.",
     "Abre un diagrama de Ashby: E-rho, Sy-rho, Sy-E.":
@@ -760,6 +761,26 @@ ENGLISH = {
     "mínimos: cambian con la porosidad, el grano y el proceso.":
         "In ceramics, Su is the flexural strength, not the tensile one. These are typical "
         "values, not minimums: they change with porosity, grain and process.",
+    "Compresión perpendicular Sc": "Compression perpendicular Sc",
+    "1: paralela a la fibra": "1: parallel to the grain",
+    "2: perpendicular a la fibra": "2: perpendicular to the grain",
+    "Las maderas son medias de probetas pequeñas, sin nudos ni defectos: una pieza real "
+    "aguanta menos y se calcula con las tablas de su clase resistente. Su es a flexión y E no "
+    "corrige la flecha por cortante (con ella, sube un 10 %).":
+        "Woods are means of small specimens without knots or defects: a real piece takes less and "
+        "is designed with the tables of its strength class. Su is in flexure and E is not corrected "
+        "for shear deflection (with it, it rises by 10 %).",
+    "Hay {} datos que encajan; acota con form (origen), direction o wet (en verde).":
+        "{} sets of data match; narrow it down with form (origin), direction or wet (green).",
+    "en verde": "green",
+    "seca": "dry",
+    "Origen": "Origin",
+    "en verde, recién cortada": "green, freshly cut",
+    "seca, al 12 % si no se dice otra": "dry, at 12 % unless stated otherwise",
+    "De las maderas no hay curva: a flexión dejan de ser lineales antes de romperse y el manual "
+    "no da ese tramo":
+        "There is no curve for woods: in flexure they stop being linear before breaking and the "
+        "handbook does not give that part",
     "Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo.":
         "{} ceramics match that name; write the full name.",
     "Hay {} ensayos que encajan; acota con direction, temp, wet o basis.":
@@ -1469,10 +1490,10 @@ ENGLISH = {
     "Ningún material cumple todo": "No material meets everything",
     "A otros {} les falta algún dato de los que pides: no se pueden comprobar.":
         "Another {} lack some of the values you ask for: they cannot be checked.",
-    "La tracción se compara con Sy en los metales y con Su en los compuestos. Las cerámicas no "
-    "entran: solo hay datos a flexión.":
-        "Tension is compared with Sy in metals and with Su in composites. Ceramics are left "
-        "out: there is only flexural data.",
+    "La tracción se compara con Sy en los metales y con Su en los compuestos. Las cerámicas y "
+    "las maderas no entran: solo hay datos a flexión.":
+        "Tension is compared with Sy in metals and with Su in composites. Ceramics and woods are "
+        "left out: there is only flexural data.",
     "Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
     "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.":
         "Water: only the alloys rated by the sources cited in the data sheet. Price, "

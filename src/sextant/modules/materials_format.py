@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from sextant.format import EMPTY, cell, columns, number, quantity_text
 from sextant.i18n import tr
 from sextant.modules.materials import (
-    MEAN, MINIMUM as MINIMUM_KIND, UNITS, YES, is_ceramic, is_composite, reference,
+    MEAN, MINIMUM as MINIMUM_KIND, UNITS, YES, is_ceramic, is_composite, is_wood, reference,
 )
 
 LABELS = [
@@ -17,13 +17,16 @@ LABELS = [
     ("Scu", tr("Rotura a compresión Scu")), ("ILSS", tr("Cortante interlaminar ILSS")),
     ("KIC", tr("Tenacidad a la fractura KIC")), ("el", tr("Alargamiento el")),
 ]
-FLEXURE = tr("Resistencia a flexión Su")        # en las cerámicas
+FLEXURE = tr("Resistencia a flexión Su")        # en las cerámicas y las maderas
+CRUSH = tr("Compresión perpendicular Sc")       # en las maderas, hasta el límite elástico
 # Propiedades que una clase de material no tiene: solo salen si la fuente da el dato.
 NOT_IN_METALS = ("Scu", "ILSS", "KIC")
 NOT_IN_COMPOSITES = ("Sy", "Sc", "KIC")
 NOT_IN_CERAMICS = ("Sy", "Sc", "Ss", "ILSS", "el")
+NOT_IN_WOODS = ("G", "nu", "Sy", "Sc", "ILSS", "KIC", "el")
 DIRECTIONS = {"1": tr("1: la de la fibra (en un tejido, la urdimbre)"),
               "2": tr("2: transversal a la fibra (en un tejido, la trama)")}
+GRAIN = {"1": tr("1: paralela a la fibra"), "2": tr("2: perpendicular a la fibra")}
 HEAD_UNITS = {"temp": "T [°C]", "E": "E [GPa]", "G": "G [GPa]", "nu": "ν", "rho": "ρ [kg/m³]",
               "KIC": "KIC [MPa·m½]", "el": "el [%]"}
 WATER = [tr("muy mala"), tr("mala"), tr("regular"), tr("buena"), tr("excelente"), tr("inerte")]     # de 0 a 5
@@ -50,6 +53,10 @@ OLD_17 = tr("El MIL-HDBK-17-2F es de 2002 y muchos ensayos son de pocas probetas
           "no vale para certificar. Le sigue el CMH-17.")
 CERAMIC = tr("En las cerámicas, Su es la resistencia a flexión, no a tracción. Son valores típicos, "
            "no mínimos: cambian con la porosidad, el grano y el proceso.")
+WOOD = tr("Las maderas son medias de probetas pequeñas, sin nudos ni defectos: una pieza real "
+        "aguanta menos y se calcula con las tablas de su clase resistente. Su es a flexión y E no "
+        "corrige la flecha por cortante (con ella, sube un 10 %).")
+WOOD_VARIANTS = tr("Hay {} datos que encajan; acota con form (origen), direction o wet (en verde).")
 SIMILAR = tr("Hay {} cerámicas que encajan con ese nombre; escribe el nombre completo.")
 CONDITIONS = tr("Hay {} ensayos que encajan; acota con direction, temp, wet o basis.")
 WITHOUT_DATA = tr("Otros {} materiales no se pueden comprobar: su fuente no da algún dato del filtro.")
@@ -76,13 +83,14 @@ def warnings(rows) -> list[str]:
     out = [MINIMUM] if any(row.get("kind") == MINIMUM_KIND for row in rows) else []
     out += [COMPOSITE] if any(is_composite(row) for row in rows) else []
     out += [CERAMIC] if any(is_ceramic(row) for row in rows) else []
+    out += [WOOD] if any(is_wood(row) for row in rows) else []
     return out + [text for source, text in (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17))
                   if any(row["source_id"] == source for row in rows)]
 
 
 def test_notes(row) -> str:
     """Cómo se han obtenido los valores; en los metales lo dice ya la base (A, B o S)."""
-    notes = row.get("notes") if is_composite(row) or is_ceramic(row) else ""
+    notes = row.get("notes") if is_composite(row) or is_ceramic(row) or is_wood(row) else ""
     return TESTS.format(notes) if notes else ""
 
 
@@ -91,6 +99,9 @@ def variant_text(row) -> str:
     if is_composite(row):
         parts = [tr("dirección {}", row['direction']), f"{row['temp']:.0f} °C",
                  tr("con humedad") if row["wet"] == YES else "", _basis_text(row)]
+    elif is_wood(row):
+        parts = [row["form"], tr("en verde") if row["wet"] == YES else tr("seca"),
+                 tr("dirección {}", row['direction'])]
     else:
         parts = [row["form"], _thickness(row), row.get("detail", ""), _basis_text(row),
                  row["direction"]]
@@ -103,23 +114,28 @@ def _basis_text(row) -> str:
 
 def about_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
     """De qué es la ficha: familia, forma, espesor, condiciones y base."""
-    row, composite = m.row, is_composite(m.row)
-    about = [(tr("Familia"), m.family), (tr("Fibra y matriz") if composite else tr("Forma"), m.form),
+    row, composite, wood = m.row, is_composite(m.row), is_wood(m.row)
+    form = tr("Fibra y matriz") if composite else tr("Origen") if wood else tr("Forma")
+    moisture = ({YES: tr("en verde, recién cortada"), "no": tr("seca, al 12 % si no se dice otra")}
+                if wood else
+                {YES: tr("probeta con humedad"), "no": tr("probeta sin acondicionar")})
+    about = [(tr("Familia"), m.family), (form, m.form),
              (tr("Espesor"), _thickness(row)),
              (tr("Detalle"), m.detail), (tr("Especificación"), m.spec),
-             (tr("Dirección"), DIRECTIONS.get(m.direction, m.direction)),
+             (tr("Dirección"), (GRAIN if wood else DIRECTIONS).get(m.direction, m.direction)),
              (tr("Temperatura"), f"{number(row['temp'])} °C" if composite else ""),
-             (tr("Humedad"), {YES: tr("probeta con humedad"), "no": tr("probeta sin acondicionar")}
-              .get(m.wet, m.wet)),
+             (tr("Humedad"), moisture.get(m.wet, m.wet)),
              (tr("Base"), BASES.get(m.basis, m.basis))]
     return [(label, text) for label, text in about if text]
 
 
 def value_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
     """Las propiedades con su unidad; «—» si la fuente no da el dato."""
-    hidden = (NOT_IN_CERAMICS if is_ceramic(m.row) else
+    flexure = is_ceramic(m.row) or (is_wood(m.row) and m.direction != "2")
+    hidden = (NOT_IN_CERAMICS if is_ceramic(m.row) else NOT_IN_WOODS if is_wood(m.row) else
               NOT_IN_COMPOSITES if is_composite(m.row) else NOT_IN_METALS)
-    labels = dict(LABELS) | ({"Su": FLEXURE} if is_ceramic(m.row) else {})
+    labels = dict(LABELS) | ({"Su": FLEXURE} if flexure else {}) | (
+        {"Sc": CRUSH} if is_wood(m.row) else {})
     return [(label, EMPTY if getattr(m, name) is None else quantity_text(getattr(m, name))
              if UNITS[name] else number(getattr(m, name)))
             for name, label in labels.items()
@@ -128,7 +144,7 @@ def value_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
 
 def corrosion_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
     """Cómo resiste al agua, en palabras; las fuentes solo valoran metales."""
-    if is_ceramic(m.row) or is_composite(m.row):
+    if is_ceramic(m.row) or is_composite(m.row) or is_wood(m.row):
         return []
     return [(name, EMPTY if getattr(m, key) is None else words[int(getattr(m, key))])
             for key, name, words in CORROSION]
@@ -151,7 +167,8 @@ def _material(m: SimpleNamespace) -> str:
     lines.append(columns([list(v) for v in [*about_rows(m), ("", ""), *value_rows(m),
                                           *corrosion_rows(m)]]))
     if m.variants > 1:
-        text = SIMILAR if is_ceramic(row) else CONDITIONS if composite else VARIANTS
+        text = (SIMILAR if is_ceramic(row) else CONDITIONS if composite else
+                WOOD_VARIANTS if is_wood(row) else VARIANTS)
         lines.append(text.format(m.variants))
     if test_notes(row):
         lines.append(test_notes(row))
