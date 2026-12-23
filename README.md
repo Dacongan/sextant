@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 0.10.0" src="https://img.shields.io/badge/version-0.10.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 0.11.0" src="https://img.shields.io/badge/version-0.11.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
 </p>
@@ -102,6 +102,14 @@ In the interface, **Ctrl+R** solves the sheet, **Ctrl+F** opens the function men
   <tr>
     <td><b>Termo.</b> Any two properties of any CoolProp fluid, the state on T-s, p-h, P-v or h-s diagrams, and saturation tables in f, g and fg columns.</td>
     <td><b>Psicro.</b> Moist-air states and processes on the psychrometric chart, with sensible, latent and total heat per kg of dry air.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/ashby.svg" alt="Ashby chart of Young's modulus against density for the metals, by family, with the index line"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Periodic table with iron selected, its properties and its last orbital"></td>
+  </tr>
+  <tr>
+    <td><b>Materials.</b> About a hundred aerospace alloys with their source, Ashby indices, rankings and charts (Ctrl+G).</td>
+    <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
   </tr>
 </table>
 

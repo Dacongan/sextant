@@ -13,8 +13,9 @@
 - [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
 - [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
 - [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
-- [ ] **v1.0** Tablas paramétricas en la Hoja (`barrido`, ya hechas) y publicación en PyPI como `sextant-eng`.
-- [ ] **v0.11** Materiales (metales del MIL-HDBK-5J, índices y diagramas de Ashby) y tabla periódica.
+- [x] **v0.10** Ingeniería naval en 3D (`sextant naval`), tablas paramétricas en la Hoja (`barrido`), matrices con unidades y más unidades de ingeniería.
+- [x] **v0.11** Materiales (metales del MIL-HDBK-5J, índices y diagramas de Ashby) y tabla periódica con orbitales.
+- [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
 - [ ] **v1.1** Gas ideal e interfaz en inglés y español.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.

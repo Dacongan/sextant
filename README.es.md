@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 0.10.0" src="https://img.shields.io/badge/versi%C3%B3n-0.10.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 0.11.0" src="https://img.shields.io/badge/versi%C3%B3n-0.11.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
 </p>
@@ -100,6 +100,14 @@ En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funcion
   <tr>
     <td><b>Termo.</b> Dos propiedades cualesquiera de cualquier fluido de CoolProp, el estado en los diagramas T-s, p-h, P-v o h-s y tablas de saturación en columnas f, g y fg.</td>
     <td><b>Psicro.</b> Estados y procesos del aire húmedo en el diagrama psicrométrico, con el calor sensible, latente y total por kg de aire seco.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad de los metales, por familias, con la recta del índice"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Tabla periódica con el hierro elegido, sus propiedades y su último orbital"></td>
+  </tr>
+  <tr>
+    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas con su fuente, índices de Ashby, rankings y diagramas (Ctrl+G).</td>
+    <td><b>Tabla periódica.</b> Los 118 elementos, en 18 o 32 columnas, con sus propiedades y sus orbitales en 3D.</td>
   </tr>
 </table>
 
