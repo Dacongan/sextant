@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.15.0] - 2026-12-23
+
 ### Cambiado
 - **La interfaz ya no tiene pestañas.** Sextant abre la Hoja, y `Ctrl+P` abre las herramientas: Termodinámica, Psicrometría, Materiales, Tabla periódica e Ingeniería naval. Todas ocupan la pantalla entera y con `Esc` se vuelve a la Hoja.
 - Al volver a una herramienta, sigue como se dejó: los datos escritos y el historial. Antes, Materiales, la tabla periódica e Ingeniería naval empezaban de cero.
@@ -268,7 +270,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.14.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.15.0...HEAD
+[0.15.0]: https://github.com/Dacongan/sextant/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Dacongan/sextant/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Dacongan/sextant/compare/v0.12.0...v0.13.0
 [0.12.0]: https://github.com/Dacongan/sextant/compare/v0.11.0...v0.12.0
