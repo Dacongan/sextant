@@ -1,0 +1,24 @@
+// sx-format: 1 · Sextant 0.13.0
+"AC circuit: an R-L branch in parallel with a capacitor"
+"Data"
+U = rect(230 [V], 0)
+f = 50 [Hz]
+R = 10 [Ω]
+L = 50 [mH]
+C = 100 [µF]
+"Impedances"
+w = 2*pi*f [rad/s]
+Z_1 = R + j*w*L
+Z_2 = 1/(j*w*C)
+Z = par(Z_1, Z_2)
+pol(Z)
+"Currents"
+I = U/Z
+I_1 = U/Z_1
+I_2 = U/Z_2
+pol(I)
+"Power"
+S = power(U, I)
+P = re(S) [kW]
+Q = im(S) [kVAr]
+pf = re(S)/abs(S)

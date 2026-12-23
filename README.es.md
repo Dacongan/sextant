@@ -83,6 +83,8 @@ s       7.1246  kJ/kg·K
 
 En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funciones (cada una con su formulario y la vista previa del resultado), **Ctrl+G** abre la gráfica de la línea del cursor y **Ctrl+S** guarda.
 
+Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; para cambiarlo, usa `Ctrl+P` → *Idioma* o `sextant --lang es`. Las funciones tienen un nombre en cada idioma (`estado` y `state`) y los dos valen siempre, así que las hojas se pueden compartir.
+
 ## Galería
 
 <table>
@@ -141,24 +143,24 @@ diagrama(e1, e2, e3, e4)
 ```
 Solución de examples/rankine.sx
 variable  valor
-eta       33.443 %
-W_neto    50 MW
-Q_in      149.51 MW
+η         33.443 %
+Wneto     50 MW
+Qin       149.51 MW
 m         51.179 kg/s
 e3        Water · vapor sobrecalentado · referencia IAPWS …
 e4        Water · mezcla saturada · referencia IAPWS …
 e2        Water · líquido comprimido · referencia IAPWS …
 e1        Water · líquido saturado · referencia IAPWS …
-P_baja    0.1 bar
-P_alta    30 bar
-T_max     350 °C
+Pbaja     0.1 bar
+Palta     30 bar
+Tmax      350 °C
 
 Otras líneas:
    15  m [kg/s]  →  51.179 kg/s
    16  e4.x  →  0.81281
    17  diagrama(e1, e2, e3, e4)  →  ▸ gráfica 2D
 ...
-11 incógnitas en 11 bloques · residuo máximo 9.9e-16 (línea 3)
+11 incógnitas en 11 bloques · residuo máximo 1.4e-16 (línea 3)
 ```
 
 Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) y las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). Los tests abren cada una de ellas.
@@ -184,6 +186,6 @@ Las pequeñas diferencias en psicrometría vienen de que Çengel trata el aire c
 
 La referencia completa está en **[dacongan.github.io/sextant](https://dacongan.github.io/sextant/)**: todas las funciones por categorías, termodinámica, psicrometría, unidades, el teclado y cómo está organizado el código.
 
-- [Cómo contribuir](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md): cómo añadir un módulo.
+- [Cómo contribuir](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.es.md): cómo añadir un módulo.
 - **Cómo citarlo:** con la v1.0 llegará un `CITATION.cff` con el DOI de Zenodo. Hasta entonces, cita la URL del repositorio.
 - **Licencia:** [MIT](https://github.com/Dacongan/sextant/blob/main/LICENSE). Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)). Propiedades termodinámicas con [CoolProp](http://www.coolprop.org) (Bell et al., 2014, *Ind. Eng. Chem. Res.* 53(6), 2498–2508).

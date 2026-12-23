@@ -1,0 +1,25 @@
+# Roadmap
+
+- [x] **v0.1** Calculation box, complex numbers and phasors, systems of equations, interface with tabs.
+- [x] **v0.2** Thermodynamics: 240 fluids, T-s, p-h, P-v and h-s diagrams and Çengel-style tables.
+- [x] **v0.3** Psychrometrics: states, processes and psychrometric chart.
+- [x] **v0.4** Calculus (antiderivatives, improper integrals, limits) and ODEs: `dsolve` and Euler, improved Euler, RK2 and RK4 with their table of steps; 2D and 3D plots that export to PDF.
+- [x] **v0.4.1** Systems of ODEs with explicit Euler, implicit Euler and RK4.
+- [x] **v0.4.2** The Sheet: line-by-line calculation with units in brackets and `.sx` files, instead of the Calc box.
+- [x] **v0.4.3** Thermo and Psychro diagrams that export to PDF, SVG or PNG for LaTeX, from the Sheet, the tabs and the CLI.
+- [x] **v0.5** Matrices with MATLAB syntax (`[2 1 -1; -3 -1 2]`), step-by-step Gauss-Jordan, statistics (normal, t, χ², F, intervals and tests) and least-squares fits with their plot.
+- [x] **v0.6** Naval architecture: trapezoidal rule and Simpson with tabulated data, and hydrostatics (waterplane, volume, KB, BM, KM and TPC).
+- [x] **v0.7** Systems of equations in the Sheet with `Ctrl+R`, in any order and by blocks, as in EES: initial values, limits, checked units, complex unknowns and thermodynamics inside the equations; `sextant solve sheet.sx`.
+- [x] **v0.7.1** Electricity: `[VAr]`, `[F]` as farad, simplified electrical units (`V/Ω` → A) and `conj`, `re`, `im`.
+- [x] **v0.8** Interface: three tabs (Sheet, Thermo and Psychro), function menu with `Ctrl+F`, completion with `Tab` and format version in `.sx` files.
+- [x] **v0.9** Quality and documentation: tests on Linux, macOS and Windows, phasors with units, README in English, example sheets and validation against Çengel.
+- [x] **v0.10** Naval engineering in 3D (`sextant naval`), parametric tables in the Sheet (`sweep`), matrices with units and more engineering units.
+- [x] **v0.11** Materials (metals from MIL-HDBK-5J, Ashby indices and diagrams) and periodic table with orbitals.
+- [x] **v0.12** Composites and ceramics, materials catalog with filters (tension, corrosion…) and stress-strain curve; keys for Mac, function search and errors explained in plain words.
+- [x] **v0.13** Everything in English and Spanish: interface, command line, function names, data and documentation.
+- [ ] **v1.0** Release on PyPI as `sextant-eng`.
+- [ ] **v1.1** Ideal gas.
+
+The numerical methods taught in class (Euler, RK4, Simpson, Gauss-Jordan…) are programmed by hand on purpose, to show the table of steps, and each one is compared with the reference library, giving the error.
+
+What has changed in each version is in the [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). From v1.0 on, any change that breaks `.sx` sheets or shortcut names is announced there and raises the major version.

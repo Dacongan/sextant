@@ -4,6 +4,8 @@ La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fós
 
 Se puede cambiar de tema con `Ctrl+P` → *Tema*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
 
+El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)).
+
 ## Hoja
 
 <img src="capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
@@ -96,7 +98,7 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
 | `Ctrl+T` (Termo, Psicro, en terminales pequeñas) | cambia entre el diagrama y la tabla |
 | `Ctrl+L` (en la casilla de la sustancia de Termo o del menú de funciones) | abre el catálogo de sustancias |
-| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Tema* para cambiar de tema |
+| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, *Tema* para cambiar de tema o *Idioma* para cambiar de idioma |
 | `Ctrl+Q` | sale de la app |
 
 Ninguna acción necesita las teclas de función ni `RePág`/`AvPág`, que en un Mac van con `fn`. Si las tienes a mano, `F2` equivale a `Ctrl+R`, `F3` a `Ctrl+T` y `F4` a `Ctrl+L`. En un Mac, `Ctrl` es la tecla `control`, no `cmd`.

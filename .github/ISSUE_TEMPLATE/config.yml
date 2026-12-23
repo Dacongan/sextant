@@ -3,3 +3,6 @@ contact_links:
   - name: Documentación
     url: https://dacongan.github.io/sextant/
     about: El manual de Sextant, con todas las funciones de la Hoja y ejemplos.
+  - name: Documentation
+    url: https://dacongan.github.io/sextant/en/
+    about: The Sextant manual, with every Sheet function and examples.

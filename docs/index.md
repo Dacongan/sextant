@@ -57,6 +57,18 @@ sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
 sextant --help                       # ayuda; cada comando trae ejemplos (sextant thermo --help)
 ```
 
+## Idioma
+
+Sextant está en español y en inglés. Usa el español si tu sistema está en español y el inglés en los demás casos. Para cambiarlo:
+
+| Para… | Haz esto |
+|---|---|
+| cambiarlo para siempre | `Ctrl+P` → *Idioma*; después cierra Sextant y ábrelo otra vez |
+| cambiarlo solo una vez | `sextant --lang es` o `sextant --lang en` |
+| fijarlo desde el entorno | la variable `SEXTANT_LANG`: `es` o `en` |
+
+Las funciones de la Hoja tienen un nombre en cada idioma, como `estado` y `state`, y **los dos valen siempre**, esté Sextant en el idioma que esté. Una hoja escrita en un idioma se abre en el otro sin cambiar nada. Un nombre inglés solo es una función delante de un paréntesis, así que `air` o `state` también pueden ser variables.
+
 ## Hojas de ejemplo
 
 En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hojas listas para abrir con `sextant <archivo>.sx`:
@@ -69,4 +81,4 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
 
-Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.
+Las mismas hojas en inglés están en [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en). Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.

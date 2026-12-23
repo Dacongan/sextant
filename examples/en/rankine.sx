@@ -1,0 +1,18 @@
+// sx-format: 1 · Sextant 0.13.0
+"Ideal Rankine cycle, written in any order: Ctrl+R solves it"
+eta = W_net/Q_in [%]
+W_net = m*((s3.h - s4.h) - (s2.h - s1.h))
+Q_in = m*(s3.h - s2.h) [MW]
+s4 = state('Water', P=P_low, s=s3.s)
+s2 = state('Water', P=P_high, s=s1.s)
+s3 = state('Water', P=P_high, T=T_max)
+s1 = state('Water', P=P_low, x=0)
+"Data"
+W_net = 50 [MW]
+P_high = 30 [bar]
+T_max = 350 [C]
+P_low = 0.1 [bar]
+"Results"
+m [kg/s]
+s4.x
+diagram(s1, s2, s3, s4)

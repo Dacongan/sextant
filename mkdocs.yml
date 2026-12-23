@@ -15,6 +15,7 @@ exclude_docs: |
   *.py
   *.tape
   __pycache__/
+  /en/
 
 theme:
   name: material
@@ -39,6 +40,16 @@ theme:
     - navigation.footer
     - content.code.copy
     - search.highlight
+
+extra:
+  # Selector de idioma: cada idioma tiene su configuración (mkdocs.yml y mkdocs.en.yml).
+  alternate:
+    - name: Español
+      link: /sextant/
+      lang: es
+    - name: English
+      link: /sextant/en/
+      lang: en
 
 nav:
   - Inicio: index.md

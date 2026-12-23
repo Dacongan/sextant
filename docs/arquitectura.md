@@ -47,6 +47,7 @@ Las ideas que guían el código:
 3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Termo y Psicro tienen además su propia pestaña (`TAB_NAME`), con el diagrama.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
 5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
+6. **Dos idiomas, un solo original.** En el código, cada texto que ve el usuario se escribe en español dentro de `tr(...)`, y su versión en inglés está en `english.py`. Un test falla si falta alguna. Los archivos de datos se traducen al leerlos, sin tocar sus cifras.
 
 ```
 src/sextant/
@@ -56,6 +57,10 @@ src/sextant/
 ├── menu.py             menú de funciones (Ctrl+F) y autocompletado con Tab
 ├── solver.py           resuelve las ecuaciones de la Hoja: despeje y sistemas por bloques
 ├── format.py           salida: complejos en polar, tablas, unidades
+├── i18n.py             idioma: tr(...) y qué idioma se usa
+├── names.py            nombres de las funciones en inglés
+├── english.py          los textos en inglés
+├── data_english.py     los textos de los archivos de datos en inglés
 ├── tui/                interfaz (Textual): app, tema, Hoja, Termo, Psicro y visor de gráficas
 └── modules/
     ├── phasors.py      complejos y fasores
@@ -82,7 +87,7 @@ pip install -e ".[dev]"
 pytest -q
 ```
 
-- **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pestaña en `docs/capturas/`.
-- **Demo animada del README:** se regenera con `vhs docs/demo.tape` (hace falta [VHS](https://github.com/charmbracelet/vhs) y ttyd: `brew install vhs ttyd`; no son dependencias de Sextant).
-- **Esta documentación:** `mkdocs serve` la abre en local y `mkdocs build --strict` comprueba los enlaces. Se publica sola en GitHub Pages al subir cambios en `docs/` a `main`.
-- **Añadir un módulo:** mira [CONTRIBUTING.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md).
+- **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pestaña en `docs/capturas/`; con `--lang en`, en inglés en `docs/en/screenshots/`.
+- **Demo animada del README:** se regenera con `vhs docs/demo.tape` y, en inglés, `vhs docs/en/demo.tape` (hace falta [VHS](https://github.com/charmbracelet/vhs) y ttyd: `brew install vhs ttyd`; no son dependencias de Sextant).
+- **Esta documentación:** `mkdocs serve` la abre en local y `mkdocs build --strict` comprueba los enlaces; con `-f mkdocs.en.yml`, la inglesa. Se publica sola en GitHub Pages al subir cambios en `docs/` a `main`.
+- **Añadir un módulo:** mira [CONTRIBUTING.es.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.es.md).

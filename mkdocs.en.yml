@@ -1,0 +1,86 @@
+# La web en inglés: mkdocs build --strict -f mkdocs.en.yml (después de la española).
+site_name: Sextant
+site_description: Engineering calculator for the terminal
+site_url: https://dacongan.github.io/sextant/en/
+docs_dir: docs/en
+site_dir: site/en
+repo_url: https://github.com/Dacongan/sextant
+repo_name: Dacongan/sextant
+edit_uri: edit/main/docs/en/
+copyright: MIT license · David Conesa Pagán
+
+use_directory_urls: false
+
+exclude_docs: |
+  *.tape
+
+theme:
+  name: material
+  language: en
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: black
+      accent: green
+      toggle:
+        icon: material/weather-night
+        name: Dark theme
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: black
+      accent: green
+      toggle:
+        icon: material/weather-sunny
+        name: Light theme
+  features:
+    - navigation.footer
+    - content.code.copy
+    - search.highlight
+
+extra:
+  # Selector de idioma: cada idioma tiene su configuración (mkdocs.yml y mkdocs.en.yml).
+  alternate:
+    - name: Español
+      link: /sextant/
+      lang: es
+    - name: English
+      link: /sextant/en/
+      lang: en
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Tour of the interface: interface.md
+  - "Sheet: line-by-line calculation": sheet.md
+  - Sheet functions: functions.md
+  - 2D and 3D plots: plots.md
+  - Thermodynamics: thermodynamics.md
+  - Psychrometrics: psychrometrics.md
+  - Units: units.md
+  - Materials and periodic table: materials.md
+  - Validation against Çengel: validation.md
+  - How it works inside: architecture.md
+  - Roadmap: roadmap.md
+  - Credits and license: credits.md
+
+markdown_extensions:
+  - tables
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+      slugify: !!python/object/apply:pymdownx.slugs.slugify
+        kwds:
+          case: lower
+  - pymdownx.details
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+validation:
+  links:
+    anchors: warn
+    unrecognized_links: warn

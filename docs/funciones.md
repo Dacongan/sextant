@@ -155,3 +155,38 @@ r.kb                                           1.2367 m
 - `sextant naval` abre todo esto en una pantalla propia, con el [casco en 3D](interfaz.md#ingeniería-naval).
 - x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
 - Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.
+
+## Nombres en inglés
+
+Cada función tiene también un nombre en inglés, y los dos valen siempre. Las que no están aquí se llaman igual en los dos idiomas.
+
+| Español | Inglés | Español | Inglés |
+|---|---|---|---|
+| `agua` | `water` | `describir` | `describe` |
+| `estado` | `state` | `ic_media` | `ci_mean` |
+| `tabla` | `table` | `ic_proporcion` | `ci_proportion` |
+| `diagrama` | `diagram` | `ic_varianza` | `ci_variance` |
+| `aire` | `air` | `contraste_media` | `test_mean` |
+| `mezcla` | `mix` | `contraste_proporcion` | `test_proportion` |
+| `proceso` | `process` | `contraste_varianza` | `test_variance` |
+| `bateria` | `coil` | `contraste_medias` | `test_two_means` |
+| `humidificar` | `humidify` | `contraste_varianzas` | `test_two_variances` |
+| `evaporativo` | `evaporative` | `ajuste_lineal` | `fit_linear` |
+| `impulsion` | `supply` | `ajuste_pol` | `fit_poly` |
+| `altitud` | `altitude` | `ajuste_exp` | `fit_exp` |
+| `primitiva` | `antiderivative` | `ajuste_pot` | `fit_power` |
+| `derivada` | `derivative` | `ajuste` | `fit` |
+| `limite` | `limit_at` | `grafica_ajuste` | `fit_plot` |
+| `trapecios` | `trapezoid` | `columnas` | `columns` |
+| `edo` | `ode` | `flotacion` | `waterplane` |
+| `punto_medio` | `midpoint` | `carena_cuadernas` | `sections_volume` |
+| `euler_sis` | `euler_sys` | `carena_flotaciones` | `waterlines_volume` |
+| `euler_imp_sis` | `euler_imp_sys` | `hidrostaticas` | `hydrostatics` |
+| `rk4_sis` | `rk4_sys` | `estabilidad` | `stability` |
+| `barrido` | `sweep` | `buscar_material` | `find_material` |
+| `rango` | `rank` | `tension_deformacion` | `stress_strain` |
+| `autovalores` | `eigen` | `referencia` | `reference` |
+| `t_student` | `t_dist` | `elemento` | `element` |
+| `f_snedecor` | `f_dist` |  |  |
+
+La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).
