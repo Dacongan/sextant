@@ -2,7 +2,7 @@
 
 ## Materials
 
-Sextant has the properties of about a hundred alloys (steels, stainless steels, aluminum, magnesium, titanium, superalloys, beryllium, copper and cobalt-nickel), of 39 composite materials, nearly all of carbon fiber, and of 52 ceramics. Counting each temper separately, that is 387 materials. **Every result says where it comes from**, with the table and the page, so that you can cite it.
+Sextant has the properties of about a hundred alloys (steels, stainless steels, aluminum, magnesium, titanium, superalloys, beryllium, copper and cobalt-nickel), of 39 composite materials, nearly all of carbon fiber, of 52 ceramics, of 194 woods and of 14 polymers. Counting each temper separately, that is 595 materials. **Every result says where it comes from**, with the table and the page, so that you can cite it.
 
 ### Catalog
 
@@ -15,7 +15,7 @@ The search box takes a name (`7075`), a family (`titanium`) or a filter (`rho<30
 | Key | What it does |
 |---|---|
 | `↑` `↓` | change material |
-| `Tab` / `Shift+Tab` | change variant: form, thickness, basis and direction, or temperature and moisture in composites |
+| `Tab` / `Shift+Tab` | change variant: form, thickness, basis and direction, temperature and moisture in composites, or origin and moisture in woods |
 | `Enter` | send it to the Sheet: `m1 = material('7075 T6', …)`. On a family, opens or closes it |
 | `Ctrl+F` | filter panel |
 | `Ctrl+T` | change diagram: E-ρ, Su-ρ, Su-E and, if they do not fit at once, the curve or the data sheet |
@@ -32,7 +32,7 @@ With 140 columns or more you see both drawings at once.
 
 <img src="screenshots/filters.svg" alt="Filter panel: tension it must withstand, safety factor, resistance to seawater and salt water, and minimum and maximum of each property" width="100%">
 
-- **Tension it must withstand**, with its safety factor. It is compared with the yield strength `Sy` in metals and with the ultimate strength `Su` in composites. Ceramics are left out, because their data are in flexure.
+- **Tension it must withstand**, with its safety factor. It is compared with the yield strength `Sy` in metals and polymers, and with the ultimate strength `Su` in composites. Ceramics and woods are left out, because their data are in flexure.
 - **Seawater, salt water and fresh water** (see "Corrosion").
 - **Family** and a minimum and a maximum for each property.
 
@@ -67,6 +67,7 @@ With 140 columns or more you see both drawings at once.
 | | `indices()` | the most common indices |
 | `sextant materials AS4/3501-6 --direction 2` | `material('AS4/3501-6', direction=2)` | a composite, in the transverse direction |
 | `sextant materials T650-35/976 --temp 121 --wet` | `material('T650-35/976', temp=121 [C], wet=True)` | hot and wet |
+| `sextant materials "Sitka spruce" --wet` | `material('Sitka spruce', form='Canada', wet=True)` | a green wood; in the Sheet, also by its origin |
 | `sextant materials 7075-T651 --curve` | `stress_strain('7075-T651')` | stress-strain curve |
 
 In the Sheet, properties have their units and are used like any other variable:
@@ -88,6 +89,8 @@ A = (F / m.Sy) [mm^2]
 - **Metals:** the Ramberg-Osgood equation, ε = σ/E + 0.002·(σ/Sy)ⁿ, with the exponent n that makes the plastic strain at fracture (Su) equal to the elongation in the handbook. That elongation includes necking, so the curve is only approximate near fracture (W. Ramberg and W. R. Osgood, NACA TN-902, 1943).
 - **If the elongation is missing** in that direction, the one from another direction of the same product is used and the title says so. If there is none, only the elastic range is drawn.
 - **Composites and ceramics:** a straight line to fracture. For ceramics, in flexure.
+- **Polymers:** only the elastic range, because the source gives no more points.
+- **Woods:** there is no curve. In flexure they stop being linear before breaking and the handbook does not give that part.
 
 ### What the values are: metals
 
@@ -126,6 +129,26 @@ They come from five public reports by NIST and NASA, and each data sheet cites i
 - **They have no yield strength or elongation:** they break without yielding.
 - You find them by formula, grade or name: `material('Al2O3')`, `material('NC-132')`, `material('silicon nitride AS800')`.
 
+### What the values are: woods
+
+They come from the ***Wood Handbook*** (Forest Products Laboratory, U.S. Department of Agriculture, FPL-GTR-190, 2010), tables 5–3a (United States), 5–4a (Canada) and 5–5a (imported):
+
+- **They are means of small specimens without knots or defects.** A real beam takes considerably less: it is designed with the tables of its strength class, not with these data.
+- **The data sheet gives dry wood**, at 12 % moisture, in the direction of the grain. With `wet=True` you get it green, freshly cut. Direction 2 is perpendicular to the grain and takes much less. For some imported woods the test is at 15 % moisture, and the data sheet says so.
+- **`Su` is the flexural strength.** In direction 2, the tensile one. `Scu` is the ultimate compressive strength parallel to the grain and `Sc`, the compression perpendicular to it up to the proportional limit. There is no `Sy`.
+- **`E` is measured in flexure** and is not corrected for shear deflection: according to the handbook, with that correction it rises by 10 %.
+- **The density is calculated.** The handbook gives the specific gravity and Sextant applies its equations 4–11 and 4–12. The data sheet says from which value. It is not given for green wood, because it depends on the water in it.
+- You find them by the name in the handbook: `material('White oak')`, `material('Sitka spruce', form='Canada')`. Many also have their Spanish name.
+
+### What the values are: polymers
+
+They are 14 high-performance thermoplastics (PEEK, PPS, PEI, PSU, PES, polyimides…), unreinforced and at 25 °C. They come from N. J. Johnston and P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987, table IV.
+
+- **They are typical values, taken mostly from product literature**, as the report itself says. They change with the grade, the process, the temperature and the loading rate.
+- **They have no density**, because the report does not give it: they are left out of the indices and diagrams with `rho`. They are in the others, such as `Sy/E`.
+- The data sheet also gives the glass transition temperature (Tg) and warns when `E` is in flexure or when the elongation is "more than" stated.
+- Common plastics (PE, PP, PVC, ABS, nylon…) are not there yet. You can add your own (see "Your own materials").
+
 ### How they were checked
 
 **Metals.** The data are extracted from the PDF by a program (`tools/extraer_mil_hdbk_5j.py`), not by hand. The rows have been compared with another PDF reader and with the previous edition (MIL-HDBK-5H, 1998). The differences have been reviewed one by one: they are corrections in 5J or cells that span several columns. A sample has also been checked against manufacturers' data sheets.
@@ -135,6 +158,10 @@ Columns that are inconsistent in the handbook itself (for example, an A basis hi
 **Composites.** They are also extracted by a program (`tools/extraer_mil_hdbk_17_2f.py`). The 1337 means compared with another PDF reader match, and so do 807 of the 814 compared with the previous edition (MIL-HDBK-17-2E, 1999); the other 7 are from tests not collected here or from a column that 2E splits in two. Two elongations of HITEX 33 6k/E7K8 have been left empty, because in the handbook itself they do not match its modulus and strength.
 
 **Ceramics and corrosion.** The NIST reports and the Woods Hole one are scans: their tables were copied by looking at the page (`tools/ceramicas.py` and `tools/corrosion.py`) and those of ceramics were checked against an OCR. The NIST SRD databases, which are copyrighted, are not used.
+
+**Woods.** They are extracted by a program (`tools/extraer_wood_handbook.py`). The handbook gives each table twice, in metric and in inch-pound units, and the 2459 values have been compared: 8 do not match each other, and their data sheet says so. In table 5–3 the inch-pound value is used, which is the original one according to the handbook; in 5–4 there is no way to know which one is right and it is left empty.
+
+**Polymers.** The report is a scan and its table was copied by looking at the page (`tools/polimeros.py`).
 
 ### Your own materials
 

@@ -72,7 +72,7 @@ src/sextant/
     ├── odes.py         ODEs: dsolve, Euler, Heun, midpoint and RK4
     ├── plot.py         2D and 3D plots; export to PDF, SVG and PNG
     ├── stats.py        distributions, intervals, tests and fits (SciPy)
-    ├── materials.py    metals, composites and ceramics, filters, Ashby indices and diagrams
+    ├── materials.py    metals, composites, ceramics, woods and polymers, filters, Ashby indices and diagrams
     ├── elements.py     periodic table
     ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal) and initial stability
     └── units.py        units (Pint)

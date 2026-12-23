@@ -6,8 +6,29 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- **194 maderas** del *Wood Handbook* (USDA, 2010), secas y en verde, en la dirección de la fibra y en la perpendicular, con nombre en español en las más conocidas: `material('White oak')`, `material('roble blanco americano')`.
+- **14 polímeros de altas prestaciones** (PEEK, PEI, PPS, PSU, poliimidas…) de un informe de la NASA. Sin densidad, porque el informe no la da.
+
+### Cambiado
+- Los rankings por peso (`E^0.5/rho`, `Su/rho`…) incluyen ahora las maderas. Para quitarlas: `family!='Madera'`.
+- En los diagramas de Ashby cada familia tiene siempre su símbolo y la recta del índice ya no tapa los puntos.
+
 ### Arreglado
-- En inglés, los rankings y los filtros de compuestos mezclaban los ensayos con humedad con los secos y daban valores distintos que en español (fallo de la 0.13.0). (In English, rankings and filters of composites mixed wet and dry tests; bug in 0.13.0.)
+- En inglés, los rankings y los filtros de compuestos mezclaban los ensayos con humedad con los secos y daban valores distintos que en español (fallo de la 0.13.0).
+
+### In English
+
+**Added**
+- **194 woods** from the *Wood Handbook* (USDA, 2010), dry and green, parallel and perpendicular to the grain: `material('White oak')`.
+- **14 high-performance polymers** (PEEK, PEI, PPS, PSU, polyimides…) from a NASA report. Without density, because the report does not give it.
+
+**Changed**
+- Rankings by weight (`E^0.5/rho`, `Su/rho`…) now include woods. To leave them out: `family!='Wood'`.
+- In Ashby diagrams each family always has its own symbol, and the index line no longer covers the points.
+
+**Fixed**
+- In English, rankings and filters of composites mixed wet and dry tests and gave different values than in Spanish (bug in 0.13.0).
 
 ## [0.13.0] - 2026-12-23
 
