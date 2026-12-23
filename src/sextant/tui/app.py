@@ -22,6 +22,7 @@ from sextant.tui.theme import SEXTANT, load_theme, save_theme
 SEARCH_COMMANDS = "Buscar un comando…"
 SEARCH_THEMES = "Buscar un tema…"
 NAVAL_COMMAND = ("Ingeniería naval", "Casco en 3D, hidrostáticas y estabilidad")
+ELEMENTS_COMMAND = ("Tabla periódica", "Los 118 elementos y sus propiedades")
 
 
 def discover_modules() -> list:
@@ -110,7 +111,8 @@ class SextantApp(App):
     ]
 
     def __init__(self, tab: str = "hoja", path: str | None = None,
-                 theme: str | None = None, naval: bool = False) -> None:
+                 theme: str | None = None, naval: bool = False,
+                 elements: bool = False) -> None:
         super().__init__()
         # Tema: el de --theme (solo esta sesión), si no el guardado y si no, sextant.
         self.register_theme(SEXTANT)
@@ -119,6 +121,7 @@ class SextantApp(App):
         self.start_tab = tab      # pestaña con la que se abre: "hoja", "thermo"...
         self.path = path          # hoja .sx que se abre al arrancar
         self.start_naval = naval  # abrir encima la pantalla de ingeniería naval
+        self.start_elements = elements  # abrir encima la tabla periódica
         self.session: dict = {}   # variables de la Hoja; las usan también los formularios
         self.modules = discover_modules()
         # Sin animaciones: menos redibujados y la terminal va más fluida.
@@ -145,6 +148,8 @@ class SextantApp(App):
             self.call_after_refresh(self.action_enter_tab)
         if self.start_naval:
             self.open_naval()
+        if self.start_elements:
+            self.open_elements()
         # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
         self.run_worker(_preload_libraries, thread=True)
 
@@ -168,6 +173,7 @@ class SextantApp(App):
                 yield SystemCommand(f"Pestaña {label}", f"Ir a la pestaña {label}",
                                     partial(self.open_tab, pane.id))
         yield SystemCommand(*NAVAL_COMMAND, self.open_naval)
+        yield SystemCommand(*ELEMENTS_COMMAND, self.open_elements)
         yield SystemCommand("Tema", "Cambiar los colores de la interfaz", self.action_change_theme)
         if screen.query("HelpPanel"):
             yield SystemCommand("Teclas", "Ocultar el panel de teclas", self.action_hide_help_panel)
@@ -202,6 +208,13 @@ class SextantApp(App):
         if not any(isinstance(screen, NavalScreen) for screen in self.screen_stack):
             self.push_screen(NavalScreen())
 
+    def open_elements(self) -> None:
+        """Abre la tabla periódica encima de las pestañas."""
+        from sextant.tui.elements_view import ElementsScreen
+
+        if not any(isinstance(screen, ElementsScreen) for screen in self.screen_stack):
+            self.push_screen(ElementsScreen())
+
     def action_focus_tabs(self) -> None:
         self.query_one(TabbedContent).query_one(Tabs).focus()
 
@@ -221,9 +234,10 @@ class SextantApp(App):
 
 
 def run(tab: str = "hoja", path: str | None = None, theme: str | None = None,
-        naval: bool = False) -> None:
+        naval: bool = False, elements: bool = False) -> None:
     """Arranca la interfaz en la pestaña indicada (y en la Hoja, con el archivo .sx dado).
 
-    Con naval=True abre encima la pantalla de ingeniería naval; al cerrarla queda la Hoja.
+    Con naval=True abre encima la pantalla de ingeniería naval, y con elements=True, la
+    tabla periódica; al cerrarlas queda la Hoja.
     """
-    SextantApp(tab, path, theme, naval).run()
+    SextantApp(tab, path, theme, naval, elements).run()
