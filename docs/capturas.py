@@ -2,21 +2,30 @@
 
 Uso, desde la raíz del repo y con el entorno activado:
 
-    python docs/capturas.py
+    python docs/capturas.py               # en español, en docs/capturas/
+    python docs/capturas.py --lang en     # en inglés, en docs/en/screenshots/
 
-Guarda los SVG en docs/capturas/ (la Hoja, el menú Ctrl+F, Termo,
+Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termo,
 Psicro, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores.
 """
 
 import asyncio
+import os
+import sys
 from pathlib import Path
+
+if "--lang" not in sys.argv:
+    os.environ["SEXTANT_LANG"] = "es"     # antes de importar sextant, que elige el idioma al cargarse
 
 from textual.widgets import Input, RadioButton, Select
 
+from sextant.i18n import language
+from sextant.names import ENGLISH_NAMES
 from sextant.tui.app import SextantApp
 
-FOLDER = Path(__file__).parent / "capturas"
+ENGLISH = language() == "en"      # sextant.i18n lee el --lang de la línea de comandos
+FOLDER = Path(__file__).parent / ("en/screenshots" if ENGLISH else "capturas")
 SIZE = (150, 42)
 
 
@@ -24,6 +33,26 @@ def fill(app, values: dict[str, str]) -> None:
     """Escribe en varias casillas a la vez: {"#prop1": "P=10 bar", ...}."""
     for selector, text in values.items():
         app.query_one(selector, Input).value = text
+
+
+# Los comentarios y nombres de las hojas de abajo, en inglés.
+WORDS = {
+    "Turbina de vapor": "Steam turbine", "entrada": "inlet",
+    "salida, saturado": "outlet, saturated", "potencia ideal": "ideal power",
+    "caudal para 3 MW": "flow for 3 MW", "Alterna": "Alternating current",
+    "Turbina: ¿a qué presión sale para dar 3 MW?": "Turbine: what exit pressure gives 3 MW?",
+    "Circuito en alterna: corrientes de malla": "AC circuit: mesh currents",
+}
+
+
+def translate(sheet: str) -> str:
+    """La hoja en el idioma de la captura: comentarios y nombres de función."""
+    if ENGLISH:
+        for spanish, english in WORDS.items():
+            sheet = sheet.replace(spanish, english)
+        for english, spanish in ENGLISH_NAMES.items():
+            sheet = sheet.replace(f"{spanish}(", f"{english}(")
+    return sheet
 
 
 SHEET = """\
@@ -48,7 +77,7 @@ plot(sin(x), cos(x), (x, 0, 2*pi))
 
 async def sheet(pilot) -> None:
     editor = pilot.app.query_one("SheetTab TextArea")
-    editor.load_text(SHEET)
+    editor.load_text(translate(SHEET))
     await pilot.pause(0.5)
     await pilot.app.workers.wait_for_complete()
     editor.move_cursor((3, 0))   # la línea de e1: su tabla completa sale abajo
@@ -76,7 +105,7 @@ V = 230 [V]
 
 async def system(pilot) -> None:
     editor = pilot.app.query_one("SheetTab TextArea")
-    editor.load_text(SYSTEM)
+    editor.load_text(translate(SYSTEM))
     await pilot.pause(0.5)
     await pilot.app.workers.wait_for_complete()
     await pilot.press("ctrl+r")   # resuelve la hoja como sistema
@@ -107,7 +136,7 @@ async def psychro(pilot) -> None:
 
 async def menu(pilot) -> None:
     editor = pilot.app.query_one("SheetTab TextArea")
-    editor.load_text(MENU_SHEET)
+    editor.load_text(translate(MENU_SHEET))
     await pilot.pause(0.5)
     await pilot.app.workers.wait_for_complete()
     editor.move_cursor((2, 0))
@@ -170,18 +199,19 @@ async def orbitals(pilot) -> None:
     pilot.app.screen.show_all()
 
 
+# (nombre del archivo en español y en inglés, pestaña, pasos)
 CAPTURES = [
-    ("hoja", "hoja", sheet),
-    ("sistemas", "hoja", system),
-    ("menu", "hoja", menu),
-    ("termo", "thermo", thermo_water),
-    ("termo-r134a", "thermo", thermo_r134a),
-    ("psicro", "psychro", psychro),
-    ("ashby", "hoja", ashby),
-    ("materiales", "hoja", materials),
-    ("filtros", "hoja", filters),
-    ("tabla-periodica", "hoja", elements),
-    ("orbitales", "hoja", orbitals),
+    ("hoja", "sheet", "hoja", sheet),
+    ("sistemas", "systems", "hoja", system),
+    ("menu", "menu", "hoja", menu),
+    ("termo", "thermo", "thermo", thermo_water),
+    ("termo-r134a", "thermo-r134a", "thermo", thermo_r134a),
+    ("psicro", "psychro", "psychro", psychro),
+    ("ashby", "ashby", "hoja", ashby),
+    ("materiales", "materials", "hoja", materials),
+    ("filtros", "filters", "hoja", filters),
+    ("tabla-periodica", "periodic-table", "hoja", elements),
+    ("orbitales", "orbitals", "hoja", orbitals),
 ]
 
 
@@ -192,13 +222,13 @@ async def capture(name: str, tab: str, steps) -> None:
         await steps(pilot)
         await pilot.pause(0.5)
         app.save_screenshot(f"{name}.svg", path=str(FOLDER))
-    print(f"docs/capturas/{name}.svg")
+    print(FOLDER / f"{name}.svg")
 
 
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
-    for name, tab, steps in CAPTURES:
-        await capture(name, tab, steps)
+    for spanish, english, tab, steps in CAPTURES:
+        await capture(english if ENGLISH else spanish, tab, steps)
 
 
 if __name__ == "__main__":

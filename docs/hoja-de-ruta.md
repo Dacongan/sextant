@@ -16,8 +16,9 @@
 - [x] **v0.10** Ingeniería naval en 3D (`sextant naval`), tablas paramétricas en la Hoja (`barrido`), matrices con unidades y más unidades de ingeniería.
 - [x] **v0.11** Materiales (metales del MIL-HDBK-5J, índices y diagramas de Ashby) y tabla periódica con orbitales.
 - [x] **v0.12** Compuestos y cerámicas, catálogo de materiales con filtros (tracción, corrosión…) y curva de tensión-deformación; teclas para Mac, buscador de funciones y errores explicados en español.
+- [x] **v0.13** Todo en español y en inglés: interfaz, línea de comandos, nombres de función, datos y documentación.
 - [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
-- [ ] **v1.1** Gas ideal e interfaz en inglés y español.
+- [ ] **v1.1** Gas ideal.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 

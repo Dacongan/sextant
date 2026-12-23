@@ -1,0 +1,23 @@
+# Credits and license
+
+Sextant relies on:
+
+- [Textual](https://textual.textualize.io) and [textual-plotext](https://github.com/Textualize/textual-plotext) for the interface.
+- [Typer](https://typer.tiangolo.com) and [Rich](https://rich.readthedocs.io) for the command line.
+- [SymPy](https://www.sympy.org) and [NumPy](https://numpy.org) for the calculations.
+- [CoolProp](http://www.coolprop.org) for thermodynamic properties. Bell, I. H., Wronski, J., Quoilin, S. and Lemort, V. (2014). *Pure and Pseudo-pure Fluid Thermophysical Property Evaluation and the Open-Source Thermophysical Property Library CoolProp*. Industrial & Engineering Chemistry Research, 53(6), 2498–2508.
+- [Pint](https://pint.readthedocs.io) for units.
+
+Data:
+
+- **Metals:** U.S. Department of Defense, *Metallic Materials and Elements for Aerospace Vehicle Structures*, MIL-HDBK-5J, 2003 (unlimited public release).
+- **Elements:** atomic masses from [CIAAW](https://www.ciaaw.org) (IUPAC), ionization energies from the [NIST Atomic Spectra Database](https://physics.nist.gov/asd) and everything else from [PubChem](https://pubchem.ncbi.nlm.nih.gov/periodic-table/) (NIH).
+- **Composites:** U.S. Department of Defense, *Composite Materials Handbook, Volume 2. Polymer Matrix Composites Materials Properties*, MIL-HDBK-17-2F, 2002 (unlimited public release).
+- **Stress-strain curve:** Ramberg, W. and Osgood, W. R., *Description of Stress-Strain Curves by Three Parameters*, NACA TN-902, 1943.
+- **Ceramics:** National Institute of Standards and Technology, NISTIR 6853 (2002), NISTIR 6153 (1998) and J. Res. NIST 105, 709 (2000); NASA/TM-2002-211821 and NASA/TM-2000-210026.
+- **Corrosion:** S. C. Dexter, *Handbook of Oceanographic Engineering Materials, Volume I*, WHOI-4-72, 1972; NASA, MSFC-STD-3029 Rev. A, 2005; U.S. Army Corps of Engineers, REMR Technical Note EM-CR-1.5, 1988.
+- **Selection indices:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6th ed.
+
+The check values come from Çengel, Y. A. and Boles, M. A., *Thermodynamics*.
+
+**MIT license.** Made by David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
