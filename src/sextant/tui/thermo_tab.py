@@ -424,7 +424,11 @@ class ThermoForm(SheetForm):
     def _load_fluid_names(self) -> None:
         names = [name for group in thermo.fluids().values() for name in group]
         suggester = SuggestFromList(names + list(thermo.ALIASES), case_sensitive=False)
-        self.app.call_from_thread(setattr, self.query_one("#form-fluid", Input),
+        # Puede que el formulario ya se haya cerrado mientras se cargaba CoolProp.
+        boxes = list(self.query("#form-fluid").results(Input))
+        if not boxes:
+            return
+        self.app.call_from_thread(setattr, boxes[0],
                                   "suggester", suggester)
 
     def output(self) -> str:
