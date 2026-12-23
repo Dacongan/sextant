@@ -3,10 +3,11 @@
 from types import SimpleNamespace
 
 from sextant.format import EMPTY, columns, number, quantity_text
-from sextant.i18n import tr
+from sextant.i18n import data_text, tr
 from sextant.modules.elements import SOURCES
 
 BLOCK_F = tr("bloque f (sin grupo)")
+MEASURED = data_text("medido")
 NO_MASS = tr("[{}] (radiactivo, sin masa estándar)")
 
 
@@ -25,7 +26,7 @@ def element_rows(e: SimpleNamespace) -> list[tuple[str, str]]:
     def text(q):
         return EMPTY if q is None else quantity_text(q)
 
-    energy = text(e.IE) + (f"  ({e.IE_kind})" if e.IE_kind not in ("", "medido") else "")
+    energy = text(e.IE) + (f"  ({e.IE_kind})" if e.IE_kind not in ("", MEASURED) else "")
     group = BLOCK_F if e.group is None else tr("{}, bloque {}", e.group, e.block)
     return [
         (tr("Número atómico"), str(e.Z)), (tr("Masa atómica"), mass_text(e)),

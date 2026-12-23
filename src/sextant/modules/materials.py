@@ -29,7 +29,7 @@ from functools import cache
 from pathlib import Path
 from types import SimpleNamespace
 
-from sextant.i18n import tr
+from sextant.i18n import both, data_text, known_text, tr
 from sextant.modules.units import Q_, quantity
 
 CATEGORY = tr("Materiales")
@@ -62,6 +62,13 @@ INDICES = [
 ]
 
 
+# Columnas que se traducen al leer un CSV, y las palabras que mira el código.
+TRANSLATED = ("family", "temper", "form", "detail", "basis", "wet", "kind", "notes", "table",
+              "page")
+CERAMIC, MINIMUM = data_text("Cerámica"), data_text("mínimo")
+MEAN, YES = data_text("media"), data_text("sí")
+
+
 # --- Lectura de los CSV ---
 
 def _read(path: Path) -> list[dict]:
@@ -69,9 +76,12 @@ def _read(path: Path) -> list[dict]:
         return list(csv.DictReader(file))
 
 
-def _row(raw: dict, path: Path, line: int) -> dict:
-    """Fila del CSV con sus números; una celda vacía es None."""
+def _row(raw: dict, path: Path, line: int, translate) -> dict:
+    """Fila del CSV con sus números y sus textos en el idioma elegido; una celda vacía es None."""
     row = {name: (raw.get(name) or "").strip() for name in raw if name}
+    for name in TRANSLATED:
+        if row.get(name):
+            row[name] = translate(row[name])
     for name in TEXTS:
         row.setdefault(name, "")
     for name in UNITS:
@@ -91,6 +101,8 @@ def _corrosion_rules() -> dict[str, list[dict]]:
     for name in CORROSION:
         for rule in _read(DATA / f"{name}.csv"):
             rule["source_id"] = name
+            for column in ("note", "table", "page"):
+                rule[column] = data_text(rule.get(column) or "")
             for alloy in rule["alloy"].split("|"):
                 rules.setdefault(alloy, []).append(rule)
     return rules
@@ -111,19 +123,20 @@ def _with_corrosion(row: dict) -> dict:
 @cache
 def _load(user_folder: Path) -> tuple[list[dict], dict]:
     """(filas de todos los CSV, fuentes por su id)."""
-    sources = {s["id"]: s for s in _read(DATA / "sources.csv")}
+    sources = {s["id"]: s | {"author": data_text(s["author"])}
+               for s in _read(DATA / "sources.csv")}
     rows = []
     for name in sources:
         if name in CORROSION:
             continue
         path = DATA / f"{name}.csv"
         for line, raw in enumerate(_read(path), start=2):
-            row = _row(raw, path, line) | {"source_id": name}
+            row = _row(raw, path, line, data_text) | {"source_id": name}
             row["St"] = None if is_ceramic(row) else row["Su"] if is_composite(row) else row["Sy"]
             rows.append(_with_corrosion(row))
     for path in sorted(user_folder.glob("*.csv")):
         for line, raw in enumerate(_read(path), start=2):
-            row = _row(raw, path, line)
+            row = _row(raw, path, line, known_text)    # de lo suyo, solo palabras sueltas
             if not row["alloy"]:
                 raise ValueError(tr("{}, línea {}: falta el nombre (columna alloy)",
                                     path.name, line))
@@ -177,7 +190,7 @@ def _value(node: ast.expr, row: dict):
     if isinstance(node, ast.Constant) and isinstance(node.value, (int, float)):
         return float(node.value)
     if isinstance(node, ast.Constant) and isinstance(node.value, str):
-        return node.value
+        return known_text(node.value)       # family=='Titanio' o family=='Titanium'
     if isinstance(node, ast.Name):
         return row[node.id]
     if isinstance(node, ast.UnaryOp) and type(node.op) in OPERATIONS:
@@ -242,7 +255,7 @@ def _matches(row: dict, name: str) -> bool:
     """¿La fila es el material «7075», «7075-T6» o «AS4/3502» (sin el 12k de la mecha)?"""
     if is_ceramic(row):     # «alúmina», «Al2O3 AD-999» o «nitruro de silicio AS800»
         words = [_plain(word) for word in name.split()]
-        names = [_plain(text) for text in (*row["alloy"].split(), row["temper"])]
+        names = [_plain(text) for text in (*row["alloy"].split(), *both(row["temper"]))]
         return (any(text.startswith(words[0]) for text in names)
                 and all(word in "".join(names) for word in words))
     no_tow = re.sub(r" [\d.]+k(?=[ /])", "", row["alloy"])
@@ -267,7 +280,8 @@ def _is_named(row: dict, alloy: str, wanted: str) -> bool:
 def _search(name: str) -> list[dict]:
     """Filas del material; si alguna se llama justo así, solo esas (7075 y no Clad 7075)."""
     rows = [row for row in _rows() if _matches(row, name)]
-    whole = [row for row in rows if _plain(f"{row['alloy']} {row['temper']}") == _plain(name)]
+    whole = [row for row in rows if _plain(name) in
+             [_plain(f"{row['alloy']} {temper}") for temper in both(row["temper"])]]
     if whole:       # el nombre completo, con su tratamiento
         return whole
     exact = [row for row in rows if _plain(name).startswith(_plain(row["alloy"]))]
@@ -276,7 +290,8 @@ def _search(name: str) -> list[dict]:
 
 def _in_family(name: str) -> list[dict]:
     """Filas de una familia por su nombre o el principio: «titanio», «acero inox»."""
-    return [row for row in _rows() if _plain(name) in _plain(row["family"])]
+    return [row for row in _rows()
+            if any(_plain(name) in _plain(family) for family in both(row["family"]))]
 
 
 def _nothing(where: str) -> str:
@@ -297,7 +312,7 @@ def _groups(rows: list[dict]) -> dict:
 # --- Cerámicas y compuestos ---
 
 def is_ceramic(row: dict) -> bool:
-    return row["family"] == "Cerámica"
+    return row["family"] == CERAMIC
 
 
 def is_composite(row: dict) -> bool:
@@ -314,7 +329,7 @@ USUAL = {       # lo habitual de un compuesto, si no se pide otra cosa
     "direction": lambda row: row["direction"] == "1",
     "temp": lambda row: ROOM[0] <= row["temp"] <= ROOM[1],
     "wet": lambda row: row["wet"] != "sí",
-    "basis": lambda row: row["basis"] == "media",
+    "basis": lambda row: row["basis"] == MEAN,
 }
 
 
@@ -370,16 +385,16 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
         raise ValueError(tr("No encuentro «{}». Con buscar_material('{}') ves los nombres "
                             "parecidos", name, name[:4]))
     if form:
-        rows = [r for r in rows if _plain(form) in _plain(r["form"])]
+        rows = [r for r in rows if any(_plain(form) in _plain(f) for f in both(r["form"]))]
     if t is not None:
         mm = quantity(t, "mm").to("mm").magnitude
         rows = [r for r in rows if (r["t_min"] or 0) <= mm <= (r["t_max"] or float("inf"))]
     if basis:
-        rows = [r for r in rows if r["basis"].upper() == basis.upper()]
+        rows = [r for r in rows if r["basis"].upper() == known_text(basis).upper()]
     if direction:
         rows = [r for r in rows if r["direction"] in ("", str(direction).upper())]
     if wet:
-        rows = [r for r in rows if r["wet"] == "sí"]
+        rows = [r for r in rows if r["wet"] == YES]
     if not rows:
         raise ValueError(tr("«{}» no tiene datos con esa forma, espesor, base, dirección o "
                             "humedad", name))
@@ -669,7 +684,7 @@ def call(row: dict) -> tuple[str, bool]:
     name = f"{row['alloy']} {row['temper']}".strip()
     low, high = row["t_min"], row["t_max"]
     options = {"form": row["form"] if not is_composite(row) else "", "basis": row["basis"],
-               "direction": row["direction"], "wet": row["wet"] == "sí",
+               "direction": row["direction"], "wet": row["wet"] == YES,
                "temp": None if row["temp"] is None else round(row["temp"]),
                "t": None if low is None and high is None else
                float(f"{((low or 0) + high) / 2 if high else low * 1.1:.3g}")}
