@@ -92,9 +92,10 @@ def warnings(rows) -> list[str]:
     out = [MINIMUM] if any(row.get("kind") == MINIMUM_KIND for row in rows) else []
     out += [COMPOSITE] if any(is_composite(row) for row in rows) else []
     out += [CERAMIC] if any(is_ceramic(row) for row in rows) else []
-    out += [WOOD] if any(is_wood(row) for row in rows) else []
-    out += [POLYMER] if any(is_polymer(row) for row in rows) else []
-    return out + [text for source, text in (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17))
+    # Estos hablan de una fuente concreta: no valen para los materiales del usuario.
+    about = (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17), ("wood_handbook", WOOD),
+             ("nasa_tm_89104", POLYMER))
+    return out + [text for source, text in about
                   if any(row["source_id"] == source for row in rows)]
 
 
@@ -110,8 +111,8 @@ def variant_text(row) -> str:
         parts = [tr("dirección {}", row['direction']), f"{row['temp']:.0f} °C",
                  tr("con humedad") if row["wet"] == YES else "", _basis_text(row)]
     elif is_wood(row):
-        parts = [row["form"], tr("en verde") if row["wet"] == YES else tr("seca"),
-                 tr("dirección {}", row['direction'])]
+        parts = [row["form"], {YES: tr("en verde"), "no": tr("seca")}.get(row["wet"], ""),
+                 tr("dirección {}", row['direction']) if row["direction"] else ""]
     else:
         parts = [row["form"], _thickness(row), row.get("detail", ""), _basis_text(row),
                  row["direction"]]
