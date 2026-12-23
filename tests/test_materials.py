@@ -198,6 +198,32 @@ def test_in_the_sheet():
     assert "**" not in format_result(lines[2].value)
 
 
+def test_curve_in_the_sheet():
+    from sextant.sheet import evaluate_sheet
+
+    lines, session = evaluate_sheet("m = material('7075-T651', t=10 [mm])\n"
+                                    "tension_deformacion(m)\ntension_deformacion('AS4/3501-6')")
+    assert not any(line.error for line in lines), [line.error for line in lines]
+    assert lines[1].value.series[1].ys == [session["m"].row["Sy"], session["m"].row["Su"]]
+
+
+def test_cli_composites_and_curve(tmp_path):
+    from typer.testing import CliRunner
+
+    from sextant.cli import app
+
+    def run(*args):
+        return CliRunner().invoke(app, ["materials", *args])
+
+    hot = run("AS4/3501-6", "--temp", "93", "--wet").output
+    assert "93.3 °C" in hot and "probeta con humedad" in hot
+    assert "dirección" not in run("AS4/3501-6", "--direction", "2").stderr
+    assert "2: transversal" in run("AS4/3501-6", "--direction", "2").output
+    assert "Base                        B:" in run("AS4 6k/3502", "--basis", "B").output
+    file = tmp_path / "curva.svg"
+    assert "guardado" in run("7075-T651", "--curve", "--file", str(file)).output and file.exists()
+
+
 def test_cli():
     from typer.testing import CliRunner
 
@@ -295,7 +321,8 @@ def test_ashby_names_do_not_overlap():
 def test_curve_goes_through_its_data():
     m = material("2024 T3", form="Sheet", direction="LT")
     p = stress_strain(m)
-    (_, at_yield, sy), (_, at_break, su) = p.texts
+    (at_yield, at_break), (sy, su) = p.series[1].xs, p.series[1].ys
+    assert [name for name, _, _ in p.texts] == ["Sy", "Su"]
     young = m.row["E"] * 1000
     assert (sy, su) == (m.row["Sy"], m.row["Su"])
     assert at_yield == pytest.approx(100 * sy / young + 0.2)        # 0.2 % de deformación plástica

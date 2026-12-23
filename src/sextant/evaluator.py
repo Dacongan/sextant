@@ -129,6 +129,7 @@ SHORTCUTS = {
     "estabilidad": naval.stability,
     "material": materials.material, "buscar_material": materials.find,
     "ranking": materials.rank, "indices": materials.indices, "ashby": materials.ashby,
+    "tension_deformacion": materials.stress_strain,
     "referencia": materials.reference, "elemento": elements.element,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
