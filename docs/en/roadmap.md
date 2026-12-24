@@ -22,7 +22,9 @@
 - [x] **v0.16** 56 common plastics in the materials catalog.
 - [x] **v0.17** Ideal gas with variable cp, with a warning when the real fluid is liquid, and an example Brayton cycle.
 - [x] **v1.0** Release on PyPI as `sextant-eng`, `CITATION.cff` and feature freeze.
+- [x] **v1.0.1** The Sheet warns before losing changes and keeps a recovery copy.
+- [ ] **v1.1** Uncertainties in the Sheet (`230 ± 2 [V]`), exporting a sheet to LaTeX and the GZ stability curve at large angles.
 
 The numerical methods taught in class (Euler, RK4, Simpson, Gauss-Jordan…) are programmed by hand on purpose, to show the table of steps, and each one is compared with the reference library, giving the error.
 
-What has changed in each version is in the [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). From v1.0 on, features are frozen: something new is added only if a course or a user asks for it (in the [issues](https://github.com/Dacongan/sextant/issues)). Any change that breaks `.sx` sheets or shortcut names is announced in the CHANGELOG and raises the major version.
+What has changed in each version is in the [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). From v1.0 on, features are frozen, except those of v1.1: something new is added only if a course or a user asks for it (in the [issues](https://github.com/Dacongan/sextant/issues)). Any change that breaks `.sx` sheets or shortcut names is announced in the CHANGELOG and raises the major version.
