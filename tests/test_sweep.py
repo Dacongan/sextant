@@ -51,7 +51,7 @@ def test_sweep_in_celsius_matches_each_state():
     for T, h in zip(*(c.values for c in t.columns)):
         one = evaluate(f"estado('Water', P=unidad(10, 'bar'), T=unidad({T}, 'degC')).h", {})
         assert h == pytest.approx(one.to("kJ/kg").magnitude)
-    assert t.columns[1].values[1] == pytest.approx(3051.6, abs=0.5)   # Çengel A-6
+    assert t.columns[1].values[1] == pytest.approx(3051.6324, rel=1e-5)   # NIST, ver test_validation.py
 
 
 def test_sweep_solves_a_block_at_each_point():

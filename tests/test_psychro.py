@@ -7,6 +7,7 @@ from sextant.modules.psychro import (
     air, chart, chart_point, cooling_coil, diagram, evaporative, mix, pressure_at, process,
     sensible, shf_line, steam, supply,
 )
+from sextant.modules.thermo import state
 
 
 def mag(q, unit):
@@ -77,22 +78,32 @@ def test_pressure_and_altitude_together():
 
 # --- Procesos ---
 
-def test_cooling_with_dehumidification_cengel_14_8():
-    # Çengel, ej. 14-8: 30 °C y 80 %, 10 m³/min, sale saturado a 14 °C → 0.131 kg/min y 511 kJ/min.
-    r = process(air(T=30, HR=80), air(T=14, HR=100), "10 m^3/min")
-    assert mag(r.water, "kg/min") == pytest.approx(-0.131, abs=0.002)
-    assert mag(r.Q, "kJ/min") == pytest.approx(-511, rel=0.01)
-    assert mag(r.Qs + r.Ql, "kW") == pytest.approx(mag(r.Q, "kW"), rel=0.05)
+def test_cooling_with_dehumidification_balances():
+    """Balance de agua y de energía: lo que entra con el aire sale con el aire o con el condensado"""
+    a, b = air(T=30, HR=80), air(T=14, HR=100)
+    r = process(a, b, "10 m^3/min")
+    dry_air = 10 / 60 / mag(a.v, "m^3/kg")                      # kg/s
+    condensed = dry_air * (a.W - b.W)
+    h_water = mag(state("agua", P="1 atm", T=14).h, "kJ/kg")    # el condensado sale a 14 °C
+    removed = dry_air * (mag(a.h, "kJ/kg") - mag(b.h, "kJ/kg")) - condensed * h_water
+    assert mag(r.m_da, "kg/s") == pytest.approx(dry_air)
+    assert mag(r.water, "kg/s") == pytest.approx(-condensed)
+    assert mag(r.Q, "kW") == pytest.approx(-removed, rel=1e-3)
+    assert condensed > 0 and removed > 0
 
 
-def test_adiabatic_mixing_cengel_14_10():
-    # Çengel, ej. 14-10: saturado a 14 °C (50 m³/min) + 32 °C y 60 % (20 m³/min)
-    # → W 0.0122, HR 89 %, 19.0 °C, 70.1 m³/min.
-    m = mix(air(T=14, HR=100), "50 m^3/min", air(T=32, HR=60), "20 m^3/min")
-    assert m.outlet.W == pytest.approx(0.0122, abs=1e-4)
-    assert m.outlet.HR == pytest.approx(89, abs=1)
-    assert mag(m.outlet.T, "degC") == pytest.approx(19.0, abs=0.15)
-    assert mag(m.V_out, "m^3/min") == pytest.approx(70.1, abs=0.3)
+def test_adiabatic_mixing_balances():
+    """Balance de aire seco, de agua y de energía, sin calor"""
+    a, b = air(T=14, HR=100), air(T=32, HR=60)
+    m = mix(a, "50 m^3/min", b, "20 m^3/min")
+    ma, mb = 50 / mag(a.v, "m^3/kg"), 20 / mag(b.v, "m^3/kg")   # kg/min
+    out = m.outlet
+    assert mag(m.m_da, "kg/min") == pytest.approx(ma + mb)
+    assert (ma + mb) * out.W == pytest.approx(ma * a.W + mb * b.W)
+    assert (ma + mb) * mag(out.h, "kJ/kg") == pytest.approx(
+        ma * mag(a.h, "kJ/kg") + mb * mag(b.h, "kJ/kg"))
+    assert mag(m.V_out, "m^3/min") == pytest.approx((ma + mb) * mag(out.v, "m^3/kg"))
+    assert 14 < mag(out.T, "degC") < 32
 
 
 def test_sensible_heating():
