@@ -11,7 +11,7 @@ from sextant.sheet import evaluate_sheet
 
 
 def test_catalog_categories_in_menu_order():
-    assert list(catalog()) == ["Termodinámica", "Psicrometría", "Complejos", "Sistemas",
+    assert list(catalog()) == ["Termodinámica", "Gas ideal", "Psicrometría", "Complejos", "Sistemas",
                                "Cálculo", "EDOs", "Estadística", "Naval", "Materiales", "Química",
                                "Gráficas",
                                "Unidades"]
@@ -21,6 +21,7 @@ def test_catalog_uses_first_sheet_name_in_definition_order():
     menu = {category: [name for name, _ in entries] for category, entries in catalog().items()}
     assert menu["Complejos"] == ["pol", "rect", "par", "power", "roots", "conj", "re", "im"]
     assert menu["Termodinámica"] == ["estado", "tabla"]
+    assert menu["Gas ideal"] == ["gas_ideal"]
     assert "euler_exp" not in menu["EDOs"] and menu["EDOs"][:2] == ["edo", "euler"]
     assert menu["Gráficas"] == ["plot", "diagrama"]
     assert menu["Unidades"] == ["convert", "converttemp"]

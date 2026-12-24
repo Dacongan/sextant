@@ -981,6 +981,33 @@ def test_ctrl_f_thermo_form_state_property_and_saturation():
     run(test)
 
 
+def test_ctrl_f_ideal_gas_form():
+    from sextant.tui.thermo_view import IdealGasForm
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Gas ideal", "gas_ideal")
+            assert isinstance(form, IdealGasForm)
+            first, second = form.query(".value").results(Input)
+            first.value = "1"
+            with pytest.raises(ValueError, match="necesita dos datos"):   # no hay saturación
+                form.call()
+            second.value = "300"
+            await wait_preview(pilot, app)
+            assert form.call() == "gas_ideal('Air', P=1 [bar], T=300 [C])"
+            assert "gas ideal" in preview_text(app)
+            form.query_one("#form-output").value = "gamma"
+            first.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert app.query_one(TextArea).text == \
+                "gamma1 = gas_ideal('Air', P=1 [bar], T=300 [C]).gamma"
+            assert app.session["gamma1"] == pytest.approx(1.379, abs=0.001)
+
+    run(test)
+
+
 def test_ctrl_f_psychro_form():
     from sextant.tui.psychro_view import PsychroForm
 

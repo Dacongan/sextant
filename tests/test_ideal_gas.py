@@ -4,9 +4,10 @@ from math import log
 
 import pytest
 
-from sextant.format import format_result
+from sextant.format import format_result, short_result
 from sextant.modules.ideal_gas import ideal_gas
 from sextant.modules.thermo import state
+from sextant.sheet import evaluate_sheet, solve_sheet
 
 
 def mag(q, unit):
@@ -76,3 +77,35 @@ def test_format():
     text = format_result(ideal_gas("Air", T=300, P=10))
     assert text.startswith("Air · gas ideal · referencia CoolProp por defecto")
     assert "γ" in text and "compara diferencias" in text
+
+
+# --- En la Hoja ---
+
+COMPRESSOR = """e1 = gas_ideal('aire', T=300 [K], P=1 [bar])
+P2 = 10*e1.P
+e2s = gas_ideal('aire', P=P2, s=e1.s)
+"""
+
+
+def test_in_the_sheet():
+    results, session = evaluate_sheet(COMPRESSOR + "w = e2s.h - e1.h")
+    assert [r.error for r in results] == [None] * 4
+    assert short_result(results[0].value) == "Air · gas ideal · referencia CoolProp por defecto …"
+    # La entropía de e2s es la de e1, y el trabajo es el de la variación de entalpía.
+    e1, e2s = session["e1"], session["e2s"]
+    assert mag(e2s.s, "kJ/(kg*K)") == pytest.approx(mag(e1.s, "kJ/(kg*K)"))
+    assert mag(session["w"], "kJ/kg") == pytest.approx(mag(e2s.h, "kJ/kg") - mag(e1.h, "kJ/kg"))
+
+
+def test_as_an_unknown_with_ctrl_r():
+    """Compresor con rendimiento 0,8 y la temperatura de salida T2 como incógnita."""
+    sheet = COMPRESSOR + """T2 ~ 700 [K]
+0.8 = (e2s.h - e1.h)/(e2.h - e1.h)
+e2 = gas_ideal('aire', P=P2, T=T2)
+"""
+    values = solve_sheet(sheet)[2].values
+    e1, e2s, e2 = values["e1"], values["e2s"], values["e2"]
+    h2 = mag(e1.h, "kJ/kg") + (mag(e2s.h, "kJ/kg") - mag(e1.h, "kJ/kg")) / 0.8
+    assert mag(e2.h, "kJ/kg") == pytest.approx(h2)
+    assert mag(values["T2"], "K") == pytest.approx(
+        mag(ideal_gas("aire", P=10, h=f"{h2} kJ/kg").T, "K"), abs=0.01)

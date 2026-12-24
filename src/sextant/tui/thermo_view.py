@@ -420,22 +420,37 @@ FORM_NEED_FLUID = tr("Escribe la sustancia")
 FORM_NEED_DATUM = tr("Escribe el valor del primer dato")
 FORM_SAT_WHOLE = tr("En saturación se inserta la tabla entera: elige «estado entero»")
 FORM_SAME_DATUM = tr("Los dos datos deben ser propiedades distintas")
+# Lo que cambia en el formulario del gas ideal: sin título x, sin saturación y con γ y R.
+IDEAL_UNITS = {name: unit for name, unit in FORM_UNITS.items() if name != "x"}
+IDEAL_OUTPUTS = [(text, name) for text, name in FORM_OUTPUTS if name not in ("x", "mu", "k")] + [
+    (tr("gamma  cp/cv"), "gamma"), (tr("R  constante del gas"), "R"),
+]
+IDEAL_TITLE = tr("gas_ideal: propiedades de un gas ideal con cp variable")
+IDEAL_DATA = tr("Datos · dos; de T, h y u, solo una")
+IDEAL_NEED_TWO = tr("Un gas ideal necesita dos datos: escribe el valor del segundo")
 
 
 class ThermoForm(SheetForm):
     """Formulario de estado(...) y sat(...): sustancia, propiedad, dos datos y referencia."""
 
+    FUNCTION = "estado"
+    TITLE = FORM_TITLE
+    FLUID = "Water"
+    OUTPUTS = FORM_OUTPUTS
+    DATA = FORM_DATA
+    UNITS = FORM_UNITS
+
     def heading(self) -> str:
-        return FORM_TITLE
+        return self.TITLE
 
     def fields(self) -> ComposeResult:
         yield Label(FORM_FLUID)
-        yield FluidField(Input("Water", id="form-fluid", compact=True))
+        yield FluidField(Input(self.FLUID, id="form-fluid", compact=True))
         yield Label(FORM_OUTPUT)
-        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output", compact=True)
-        yield Label(FORM_DATA)
-        yield Datum(FORM_UNITS, "P")
-        yield Datum(FORM_UNITS, "T")
+        yield Select(self.OUTPUTS, value="", allow_blank=False, id="form-output", compact=True)
+        yield Label(self.DATA)
+        yield Datum(self.UNITS, "P")
+        yield Datum(self.UNITS, "T")
         yield Label(FORM_REF)
         yield Select([(r, r) for r in thermo.REFERENCES], value="ASHRAE",
                      allow_blank=False, id="form-ref", compact=True)
@@ -472,11 +487,29 @@ class ThermoForm(SheetForm):
             args.append(f"ref={quote(ref)}")
         args.append(f"{name1}={value1}")
         if not value2:
-            if self.output():
-                raise ValueError(FORM_SAT_WHOLE)
-            return f"sat({', '.join(args)})"
+            return self.one_datum_call(args)
         if name1 == name2:
             raise ValueError(FORM_SAME_DATUM)
         args.append(f"{name2}={value2}")
-        call = f"{shown_name('estado')}({', '.join(args)})"
+        call = f"{shown_name(self.FUNCTION)}({', '.join(args)})"
         return f"{call}.{self.output()}" if self.output() else call
+
+    def one_datum_call(self, args: list[str]) -> str:
+        """La llamada cuando solo se ha escrito el primer dato: la saturación."""
+        if self.output():
+            raise ValueError(FORM_SAT_WHOLE)
+        return f"sat({', '.join(args)})"
+
+
+class IdealGasForm(ThermoForm):
+    """Formulario de gas_ideal(...): como el de estado(...), pero siempre con dos datos."""
+
+    FUNCTION = "gas_ideal"
+    TITLE = IDEAL_TITLE
+    FLUID = "Air"
+    OUTPUTS = IDEAL_OUTPUTS
+    DATA = IDEAL_DATA
+    UNITS = IDEAL_UNITS
+
+    def one_datum_call(self, args: list[str]) -> str:
+        raise ValueError(IDEAL_NEED_TWO)

@@ -618,6 +618,8 @@ ENGLISH = {
 
     # --- modules/ideal_gas.py ---
     "Gas ideal": "Ideal gas",
+    "Estado de un gas ideal (cp variable) a partir de dos propiedades: T, P, h, s, u, v o rho":
+        "State of an ideal gas (variable cp) from two properties: T, P, h, s, u, v or rho",
     "La temperatura se sale del rango de {}: de {} a {} °C":
         "The temperature is out of range for {}: from {} to {} °C",
     "Un gas ideal no tiene título x: usa estado(...)":
@@ -1379,6 +1381,8 @@ ENGLISH = {
     "Los estados usan referencias distintas ({})":
         "The states use different reference states ({})",
     "{} · {} · referencia {}": "{} · {} · reference {}",
+    "{} · {} · referencia {} · con estados de gas ideal":
+        "{} · {} · reference {} · with ideal-gas states",
     "Saturación por temperatura": "Saturation by temperature",
     "Saturación por presión": "Saturation by pressure",
     "Vapor sobrecalentado": "Superheated vapor",
@@ -1796,4 +1800,11 @@ ENGLISH = {
     "Escribe el valor del primer dato": "Write the value of the first property",
     "En saturación se inserta la tabla entera: elige «estado entero»":
         'In saturation the whole table is inserted: pick "whole state"',
+    "gamma  cp/cv": "gamma  cp/cv",
+    "R  constante del gas": "R  gas constant",
+    "gas_ideal: propiedades de un gas ideal con cp variable":
+        "ideal_gas: properties of an ideal gas with variable cp",
+    "Datos · dos; de T, h y u, solo una": "Values · two; only one of T, h and u",
+    "Un gas ideal necesita dos datos: escribe el valor del segundo":
+        "An ideal gas needs two values: write the second one",
 }
