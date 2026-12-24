@@ -20,8 +20,8 @@
 - [x] **v0.14** Maderas y polímeros de altas prestaciones en el catálogo de materiales.
 - [x] **v0.15** Interfaz sin pestañas: la Hoja a pantalla completa y las herramientas en `Ctrl+P`.
 - [x] **v0.16** 56 plásticos comunes en el catálogo de materiales.
+- [x] **v0.17** Gas ideal con cp variable, con aviso cuando el fluido real es líquido, y un ciclo Brayton de ejemplo.
 - [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
-- [ ] **v1.1** Gas ideal.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 
