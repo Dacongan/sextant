@@ -245,6 +245,8 @@ class SheetTab(Vertical):
                     line.append(f"  {result.note}", style=c["data"] if ok else c["error"])
             elif result.value is not None:
                 line = Text(style=c["active"] if row == cursor else c["data"])
+                if result.warning:
+                    line.append("⚠ ", style=c["error"])
                 if result.target:   # «Q̇in = 12.5 kW»; también «P2 = …» si la resuelve «3 [MW] = m*(h1 - h2)»
                     line.append_text(name_text(result.target))
                     line.append(" = ")
@@ -289,6 +291,8 @@ class SheetTab(Vertical):
                         style=c["data"])
         else:
             text = Text(style=c["data"])
+            if result.warning:   # arriba: debajo de una tabla larga no se vería
+                text.append(f"⚠ {result.warning}\n\n", style=c["error"])
             value = format_result(result.value)
             if result.target:   # «P1 = 10 bar»; un resultado de varias líneas va debajo
                 text.append_text(name_text(result.target))

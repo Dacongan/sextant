@@ -24,7 +24,7 @@ from sextant.format import format_result
 from sextant.evaluator import error_text
 from sextant.i18n import tr
 from sextant.names import shown_name
-from sextant.menu import call_text, example, label, preview
+from sextant.menu import call_text, example, label, preview, preview_warning
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de calcular la vista previa
@@ -176,7 +176,11 @@ class SheetForm(Vertical):
 
     def _compute(self, call: str, session: dict) -> None:
         try:
-            text, role = format_result(preview(call, session)), "data"
+            value = preview(call, session)
+            text, role = format_result(value), "data"
+            warning = preview_warning(call, value, session)
+            if warning:   # arriba: debajo de una tabla larga no se vería
+                text = f"⚠ {warning}\n\n{text}"
         except Exception as error:
             text, role = PREVIEW_ERROR.format(error_text(error)), "error"
         if not get_current_worker().is_cancelled:

@@ -1008,6 +1008,28 @@ def test_ctrl_f_ideal_gas_form():
     run(test)
 
 
+def test_ideal_gas_warning_in_the_menu_and_in_the_sheet():
+    from sextant.modules.ideal_gas import LIQUID
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Gas ideal", "gas_ideal")
+            form.query_one("#form-fluid").value = "agua"
+            form.query_one("#form-output").value = "h"
+            first, second = form.query(".value").results(Input)
+            first.value, second.value = "10", "20"
+            await wait_preview(pilot, app)
+            assert preview_text(app).startswith(f"⚠ {LIQUID}")
+            first.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert str(app.query_one("#sheet-results", Static).render()).startswith("⚠ h1 = 2538.7")
+            assert f"⚠ {LIQUID}" in str(app.query_one("#sheet-detail-text", Static).render())
+
+    run(test)
+
+
 def test_ctrl_f_psychro_form():
     from sextant.tui.psychro_view import PsychroForm
 

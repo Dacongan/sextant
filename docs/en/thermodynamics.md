@@ -183,7 +183,15 @@ At low pressure, or far from saturation, it gives almost the same as `state`. Wa
 | 10 bar | 0.26452 m³/kg | 0.25799 m³/kg | 3077 kJ/kg | 3051.6 kJ/kg |
 | 80 bar | 0.033065 m³/kg | 0.024279 m³/kg | 3077 kJ/kg | 2786.5 kJ/kg |
 
-`ideal_gas` does not warn you if the real fluid would be liquid under those conditions. If in doubt, compare with `state`.
+If the real fluid is liquid under those conditions (T below the critical one and P above the saturation pressure), the result comes with a warning, in the Sheet, in the `Ctrl+F` menu and on the command line:
+
+```console
+$ sextant calc "ideal_gas('water', T=20, P=10).h"
+2538.7 kJ/kg
+⚠ the real fluid is liquid under these conditions: the ideal-gas model does not apply
+```
+
+In the Sheet, the line starts with `⚠` and the full text appears in the panel below. The warning only detects liquid: with high-pressure steam, like that in the table, nothing appears. If in doubt, compare with `state`.
 
 `diagram` accepts ideal-gas states, but the dome and the isolines it draws are those of the real fluid, and the title says so: "with ideal-gas states". With air you can hardly tell; with water at high pressure, the point falls off its isobar.
 

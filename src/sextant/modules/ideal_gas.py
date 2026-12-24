@@ -18,6 +18,8 @@ CATEGORY_ORDER = 15
 # -R·ln(ρ/ρ0). Con una densidad tan baja, CoolProp nunca se encuentra con el líquido.
 RHO_0 = 1e-3
 
+LIQUID = tr("el fluido real es líquido en estas condiciones: el modelo de gas ideal no vale")
+
 
 def _temperature(function, target: float, name: str) -> float:
     """La temperatura (K) en la que function(T) vale target. La función crece siempre con T."""
@@ -39,6 +41,12 @@ def _out_of_range(name: str) -> str:
     low, high = _limits(name)
     return tr("La temperatura se sale del rango de {}: de {} a {} °C",
               name, f"{low - 273.15:.0f}", f"{high - 273.15:.0f}")
+
+
+def _is_liquid(name: str, T: float, P: float) -> bool:
+    """True si el fluido real es líquido a T (K) y P (Pa): T < T crítica y P > P de saturación."""
+    CP = thermo._cp()
+    return T < CP.PropsSI("Tcrit", name) and P > CP.PropsSI("P", "T", T, "Q", 0, name)
 
 
 def ideal_gas(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
@@ -99,14 +107,16 @@ def ideal_gas(fluid: str, ref: str = "ASHRAE", **props) -> SimpleNamespace:
     else:                    # s y una de T, h o u
         rho = RHO_0 * exp((entropy(T, RHO_0) - given["S"]) / R)
 
+    P = rho * R * T
     cp = get("CP0MASS", T)
     cv = cp - R
     return SimpleNamespace(
         fluid=name,
         ideal=True,
         reference=reference,
+        ideal_warning=LIQUID if _is_liquid(name, T, P) else None,
         T=Q_(T, "K").to("degC"),
-        P=Q_(rho * R * T, "Pa").to("bar"),
+        P=Q_(P, "Pa").to("bar"),
         h=Q_(enthalpy(T), "J/kg").to("kJ/kg"),
         s=Q_(entropy(T, rho), "J/(kg*K)").to("kJ/(kg*K)"),
         u=Q_(energy(T), "J/kg").to("kJ/kg"),

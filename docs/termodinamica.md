@@ -183,7 +183,15 @@ A baja presión, o lejos de la saturación, da casi lo mismo que `estado`. Con a
 | 10 bar | 0.26452 m³/kg | 0.25799 m³/kg | 3077 kJ/kg | 3051.6 kJ/kg |
 | 80 bar | 0.033065 m³/kg | 0.024279 m³/kg | 3077 kJ/kg | 2786.5 kJ/kg |
 
-`gas_ideal` no avisa si el fluido real sería líquido en esas condiciones. Si dudas, compara con `estado`.
+Si el fluido real es líquido en esas condiciones (T por debajo de la crítica y P por encima de la de saturación), el resultado sale con un aviso, en la Hoja, en el menú `Ctrl+F` y en la línea de comandos:
+
+```console
+$ sextant calc "gas_ideal('agua', T=20, P=10).h"
+2538.7 kJ/kg
+⚠ el fluido real es líquido en estas condiciones: el modelo de gas ideal no vale
+```
+
+En la Hoja, la línea lleva un `⚠` delante y el texto completo sale en el panel de abajo. El aviso solo detecta el líquido: con vapor a alta presión, como el de la tabla, no sale nada. Si dudas, compara con `estado`.
 
 `diagrama` admite estados de gas ideal, pero la campana y las isolíneas que dibuja son las del fluido real, y el título lo dice: «con estados de gas ideal». Con aire apenas se nota; con agua a alta presión, el punto se sale de su isobara.
 

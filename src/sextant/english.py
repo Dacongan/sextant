@@ -87,6 +87,7 @@ ENGLISH = {
     "variable": "variable",
     "valor": "value",
     "\nOtras líneas:": "\nOther lines:",
+    "⚠ Línea {}: {}": "⚠ Line {}: {}",
     "\nBloques, en el orden en que se resuelven:": "\nBlocks, in the order they are solved:",
     "Ejemplos:\n\n"
     '  sextant calc "(3+4j)*(2-1j)"\n\n'
@@ -630,6 +631,8 @@ ENGLISH = {
     "rho o s":
         "In an ideal gas, T, h and u depend on each other: give only one of the three, plus P, v, "
         "rho or s",
+    "el fluido real es líquido en estas condiciones: el modelo de gas ideal no vale":
+        "the real fluid is liquid under these conditions: the ideal-gas model does not apply",
 
     # --- modules/ideal_gas_format.py ---
     "{} · gas ideal · referencia {}": "{} · ideal gas · reference {}",

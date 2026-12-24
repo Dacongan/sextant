@@ -4,8 +4,9 @@ from math import log
 
 import pytest
 
+from sextant.evaluator import result_warning
 from sextant.format import format_result, short_result
-from sextant.modules.ideal_gas import ideal_gas
+from sextant.modules.ideal_gas import LIQUID, ideal_gas
 from sextant.modules.thermo import state
 from sextant.sheet import evaluate_sheet, solve_sheet
 
@@ -109,3 +110,53 @@ e2 = gas_ideal('aire', P=P2, T=T2)
     assert mag(e2.h, "kJ/kg") == pytest.approx(h2)
     assert mag(values["T2"], "K") == pytest.approx(
         mag(ideal_gas("aire", P=10, h=f"{h2} kJ/kg").T, "K"), abs=0.01)
+
+
+# --- Aviso: el fluido real es líquido ---
+
+@pytest.mark.parametrize("fluid, props, liquid", [
+    ("agua", {"T": 20, "P": 10}, True),
+    ("aire", {"T": "300 K", "P": 1}, False),
+    ("agua", {"T": 20, "P": 0.01}, False),   # por debajo de la saturación (0.023 bar)
+    ("agua", {"T": 400, "P": 500}, False),   # por encima de la temperatura crítica
+    ("agua", {"P": 10, "h": 2538.7}, True),  # la T no es un dato: sale 20 °C
+])
+def test_warns_when_the_real_fluid_is_liquid(fluid, props, liquid):
+    assert ideal_gas(fluid, **props).ideal_warning == (LIQUID if liquid else None)
+
+
+@pytest.mark.parametrize("expr, warns", [
+    ("gas_ideal('agua', T=20, P=10)", True),
+    ("gas_ideal('agua', T=20, P=10).h", True),
+    ("2*(ideal_gas('agua', T=20, P=10).h - gas_ideal('aire', T=20, P=1).h)", True),
+    ("gas_ideal('aire', T=20, P=1).h", False),
+    ("2 + 2", False),
+])
+def test_warning_of_an_expression(expr, warns):
+    from sextant.evaluator import evaluate
+
+    assert result_warning(expr, evaluate(expr, {}), {}) == (LIQUID if warns else None)
+
+
+LIQUID_SHEET = """T1 = 20 [C]
+e1 = gas_ideal('agua', T=T1, P=10 [bar])
+h1 = gas_ideal('agua', T=T1, P=10 [bar]).h [kJ/kg]
+e2 = gas_ideal('aire', T=300 [K], P=1 [bar])
+e1"""
+
+
+def test_warning_in_the_sheet_and_with_ctrl_r():
+    sheet = LIQUID_SHEET
+    expected = [None, LIQUID, LIQUID, None, LIQUID]
+    cache = {}
+    assert [r.warning for r in evaluate_sheet(sheet, cache)[0]] == expected
+    assert [r.warning for r in evaluate_sheet(sheet, cache)[0]] == expected   # desde la caché
+    assert [r.warning for r in solve_sheet(sheet)[0]] == expected
+
+
+def test_warning_when_the_unknown_is_inside():
+    """La presión se despeja: el aviso se mira con su valor final."""
+    sheet = "gas_ideal('agua', T=20 [C], P=p1).v = 0.13529 [m^3/kg]"
+    guess = "p1 ~ 5 [bar]\n"
+    for results in (evaluate_sheet(guess + sheet)[0], solve_sheet(guess + sheet)[0]):
+        assert results[1].error is None and results[1].warning == LIQUID

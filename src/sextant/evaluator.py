@@ -505,3 +505,21 @@ def evaluate(expr: str, session: dict) -> object:
         session[target] = result
     session["ans"] = result
     return result
+
+
+def result_warning(expr: str, value, session: dict) -> str | None:
+    """Aviso del gas ideal: el del valor o el de los gas_ideal(...) de la expresión, o None.
+
+    De gas_ideal(...).h solo queda un número, sin el aviso de su estado: por eso
+    se vuelven a calcular los estados que haya escritos en la expresión.
+    """
+    warning = getattr(value, "ideal_warning", None)
+    if warning or not re.search(r"\b(gas_ideal|ideal_gas)\b", expr):
+        return warning
+    tree = ast.parse(raw_strings(matrices(expr.strip().replace("^", "**"))))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("gas_ideal", "ideal_gas"):
+            state = evaluate(ast.unparse(node), dict(session))
+            if state.ideal_warning:
+                return state.ideal_warning
+    return None
