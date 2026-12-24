@@ -59,7 +59,7 @@ def test_every_text_has_a_translation():
 SPANISH = re.compile(r"[áéíóúñ¿«»]|\b(de|la|el|los|las|con|sin|por|para|que|una|del|hay|más|es|"
                      r"no|solo|se)\b", re.IGNORECASE)
 NOT_FOR_USERS = {"sin", "x^2*sin(x)", "es", "Español", "Idioma · Language: Español", "el", "el [%]",
-                 "David Conesa Pagán", "Cerámica", "Polímero", "mínimo", "sí"}
+                 "David Conesa Pagán", "Cerámica", "Polímero", "mínimo", "sí", "sin refuerzo"}
 
 
 def test_no_text_without_tr():

@@ -358,7 +358,7 @@ def test_curve_without_data_and_export(only_built_in_data):
 # --- Catálogo ---
 
 def test_browse_by_name_family_and_filter():
-    assert len(browse()) == 595
+    assert len(browse()) == 651
     assert {m.family for m in browse("titanio")} == {"Titanio"}
     assert all("AS4" in m.alloy for m in browse("as4"))
     assert all(m.usual["rho"] < 3000 for m in browse("rho<3000 and Sy>500"))
@@ -529,7 +529,7 @@ def test_polymer_values(name, ksi, msi):
 
 def test_polymers_without_density_stay_out_of_light_rankings():
     assert material("PEEK").row["St"] == material("PEEK").row["Sy"]
-    assert not any(row["family"] == "Polímero" for _, row in rank("E/rho", top=900).ranking)
+    assert not any(row["source_id"] == "nasa_tm_89104" for _, row in rank("E/rho", top=900).ranking)
     assert any(row["family"] == "Polímero" for _, row in rank("Sy/E", top=20).ranking)
 
 
@@ -542,6 +542,67 @@ def test_every_polymer_row_has_origin_and_makes_sense():
         assert row["table"] == "tabla IV" and row["page"] == "10" and "rho" not in row
         assert 2 < float(row["E"]) < 17 and 60 < float(row["Sy"]) < 140, row
         assert 1 < float(row["el"]) <= 60, row
+
+
+# --- Plásticos comunes (MIL-HDBK-700A, tabla II) ---
+
+@pytest.mark.parametrize("name, prop, low, high, factor", [      # los rangos, en las unidades del manual
+    ("HDPE", "E", 0.6, 1.8, 0.6894757), ("PP", "Su", 4300, 5500, 6.894757e-3),
+    ("PC", "Su", 8000, 9500, 6.894757e-3), ("PVC rígido", "rho", 1.30, 1.58, 1000),
+    ("ABS alto impacto", "el", 5, 70, 1), ("PS", "Scu", 11500, 16000, 6.894757e-3)])
+def test_plastic_value_is_the_midpoint_of_its_range(name, prop, low, high, factor):
+    row = material(name).row
+    assert row[f"{prop}_min"] == pytest.approx(low * factor, rel=5e-3)
+    assert row[f"{prop}_max"] == pytest.approx(high * factor, rel=5e-3)
+    assert row[prop] == pytest.approx((low + high) / 2 * factor, rel=5e-3)
+    assert row["kind"] == "calculado"
+
+
+@pytest.mark.parametrize("name, alloy, similar", [
+    ("PP", "PP", 5), ("polipropileno", "PP impacto", 5), ("PP con vidrio", "PP con vidrio", 1),
+    ("PA66", "PA 6/6", 2), ("nailon 6", "PA 6", 3), ("teflón", "PTFE", 1), ("Nylon 6", "PA 6", 3)])
+def test_plastics_by_their_usual_names(name, alloy, similar):
+    m = material(name)
+    assert (m.alloy, m.variants) == (alloy, similar)
+
+
+def test_plastic_grades_are_listed_together():
+    assert {m.alloy for m in browse("PE")} == {"LDPE", "MDPE", "HDPE", "UHMWPE"}
+    assert len(browse("PP")) == len(find("PP").materials) == 5
+    assert material("PP", form="vidrio").alloy == "PP con vidrio"
+
+
+def test_plastic_card_shows_the_range_and_the_warning():
+    from sextant.modules.materials_format import format_result
+
+    text = format_result(material("PP"))
+    assert "(1.1–1.55)" in text and "punto medio" in text and "MIL-HDBK-700A" in text
+    assert "Límite elástico" not in text and "50 % de humedad" in format_result(material("PA66"))
+    assert "punto medio" not in format_result(material("PEEK"))
+
+
+def test_common_plastics_in_rankings_and_without_curve():
+    row = material("PP").row
+    assert row["St"] == row["Su"] and row["Sy"] is None
+    assert any(row["family"] == "Polímero" for _, row in rank("E/rho", top=900).ranking)
+    assert not rank("E/rho", where="family=='Polímero'").mixed      # ninguno es un mínimo de diseño
+    with pytest.raises(ValueError, match="límite elástico"):
+        stress_strain("PP")
+
+
+def test_every_plastic_row_has_origin_and_makes_sense():
+    limits = {"E": (0.01, 25), "rho": (880, 2250), "Su": (8, 200), "Scu": (8, 320), "el": (0.1, 800)}
+    with open(DATA / "mil_hdbk_700a.csv", encoding="utf-8", newline="") as file:
+        rows = list(csv.DictReader(file))
+    assert len(rows) == len({row["alloy"] for row in rows}) == 56
+    for row in rows:
+        assert row["table"] == "tabla II" and 58 <= int(row["page"]) <= 80 and row["notes"], row
+        assert int(row["pdf_page"]) == int(row["page"]) + 17 and row["rho"] and row["Su"], row
+        for name, (low, high) in limits.items():
+            assert not row[name] or low <= float(row[name]) <= high, (name, row)
+            if row[f"{name}_min"]:
+                assert float(row[f"{name}_min"]) < float(row[name]) < float(row[f"{name}_max"]), row
+                assert row["kind"] == "calculado"
 
 
 # --- Maderas (Wood Handbook, tablas 5–3a, 5–4a y 5–5a) ---

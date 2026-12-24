@@ -777,6 +777,19 @@ ENGLISH = {
     "Origen": "Origin",
     "en verde, recién cortada": "green, freshly cut",
     "seca, al 12 % si no se dice otra": "dry, at 12 % unless stated otherwise",
+    "Resistencia a tracción Su": "Tensile strength Su",
+    "Sin curva: la fuente de «{}» no da el límite elástico":
+        'No curve: the source of "{}" does not give the yield strength',
+    "De los plásticos comunes el manual da rangos: el valor es el punto medio, calculado, y en la "
+    "ficha va el rango entre paréntesis. Su es la resistencia a tracción, que puede ser la del "
+    "límite elástico o la de rotura.":
+        "For common plastics the handbook gives ranges: the value is the midpoint, calculated, and "
+        "the card shows the range in brackets. Su is the tensile strength, which can be at yield "
+        "or at break.",
+    "El MIL-HDBK-700A es de 1975 y no dice de dónde salen sus valores: sirven para comparar y "
+    "preseleccionar; para calcular, usa la hoja técnica del fabricante.":
+        "MIL-HDBK-700A is from 1975 and does not say where its values come from: they are good for "
+        "comparing and shortlisting; for calculations, use the manufacturer's data sheet.",
     "De las maderas no hay curva: a flexión dejan de ser lineales antes de romperse y el manual "
     "no da ese tramo":
         "There is no curve for woods: in flexure they stop being linear before breaking and the "
