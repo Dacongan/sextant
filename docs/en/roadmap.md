@@ -21,7 +21,7 @@
 - [x] **v0.15** Interface without tabs: the full-screen Sheet, and the tools in `Ctrl+P`.
 - [x] **v0.16** 56 common plastics in the materials catalog.
 - [x] **v0.17** Ideal gas with variable cp, with a warning when the real fluid is liquid, and an example Brayton cycle.
-- [ ] **v1.0** Release on PyPI as `sextant-eng`.
+- [x] **v1.0** Release on PyPI as `sextant-eng`, `CITATION.cff` and feature freeze.
 
 The numerical methods taught in class (Euler, RK4, Simpson, Gauss-Jordan…) are programmed by hand on purpose, to show the table of steps, and each one is compared with the reference library, giving the error.
 
