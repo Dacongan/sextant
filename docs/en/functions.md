@@ -10,6 +10,10 @@ All Sextant functions are used by writing them on a line of the Sheet (or in `se
 
 `state`, `water`, `sat`, `table` and `diagram`: states and saturation of any CoolProp fluid, Çengel-style tables and diagrams. Examples in [Thermodynamics in the Sheet](thermodynamics.md#thermodynamics-in-the-sheet). To see them over the dome, use the Thermodynamics screen.
 
+## Ideal gas
+
+`ideal_gas('air', T=300, P=1)`: state of an ideal gas with variable cp, from two data. Examples, and when it is good enough, in [Ideal gas](thermodynamics.md#ideal-gas).
+
 ## Psychrometrics
 
 `air`, `process`, `mix`, `supply`…: moist air states and balances of their processes. Examples in [Processes](psychrometrics.md#processes). To see them on the chart, use the Psychrometrics screen.
@@ -187,6 +191,6 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `rank` | `rango` | `stress_strain` | `tension_deformacion` |
 | `eigen` | `autovalores` | `reference` | `referencia` |
 | `t_dist` | `t_student` | `element` | `elemento` |
-| `f_dist` | `f_snedecor` |  |  |
+| `f_dist` | `f_snedecor` | `ideal_gas` | `gas_ideal` |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

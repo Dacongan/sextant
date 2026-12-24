@@ -140,3 +140,55 @@ You change it with `--ref IIR` in the CLI, with the selector of the Thermodynami
 | `ans.hg[3]` | a value of that table (column `hg`, fourth row) |
 | `diagram(s1, s2, 'T-s')` | the diagram with the numbered states (`file='ts.pdf'` exports it) |
 | `diagram('p-h', fluid='R134a')` | only the dome, without states |
+
+## Ideal gas
+
+`ideal_gas` computes a state with P·v = R·T and **variable cp**: h, u and cp depend only on temperature, as in the air tables of textbooks. The gas data come from CoolProp.
+
+```console
+$ sextant calc "ideal_gas('air', T=300, P=1)"
+Air · ideal gas · reference CoolProp default
+T   300      °C
+P   1        bar
+h   705.3    kJ/kg
+s   4.5505   kJ/kg·K
+v   1.6452   m³/kg
+u   540.77   kJ/kg
+cp  1.0448   kJ/kg·K
+cv  0.75771  kJ/kg·K
+γ   1.3788
+R   0.28705  kJ/kg·K
+ρ   0.60782  kg/m³
+c   476.29   m/s
+h, u and s depend on the reference: compare differences, not single values
+```
+
+| Type | Result |
+|---|---|
+| `ideal_gas('air', T=1100, P=1).h - ideal_gas('air', T=20, P=1).h` | `1189.9 kJ/kg` |
+| `ideal_gas('air', T=1100, P=1).cp` | `1.1972 kJ/kg·K` (at 20 °C it is 1.0045) |
+| `s1 = ideal_gas('air', T=20, P=1)` and `ideal_gas('air', P=10, s=s1.s).T` | `288.28 °C`: isentropic compression from 1 to 10 bar |
+
+- **Data:** two of `T P h s u v rho`. Only one of T, h and u, because in an ideal gas they depend on each other. There is no quality x.
+- **Range:** CoolProp's temperature range for each fluid; air goes up to 1727 °C (2000 K). Outside it you get an error.
+- **Blends:** the approximate ones, such as R454B, are not accepted.
+
+### When the ideal gas is good enough
+
+At low pressure, or far from saturation, it gives almost the same as `state`. Water at 300 °C shows how they drift apart as the pressure rises:
+
+| P | v, `ideal_gas` | v, `state` | h, `ideal_gas` | h, `state` |
+|---|---|---|---|---|
+| 0.1 bar | 26.452 m³/kg | 26.446 m³/kg | 3077 kJ/kg | 3076.7 kJ/kg |
+| 10 bar | 0.26452 m³/kg | 0.25799 m³/kg | 3077 kJ/kg | 3051.6 kJ/kg |
+| 80 bar | 0.033065 m³/kg | 0.024279 m³/kg | 3077 kJ/kg | 2786.5 kJ/kg |
+
+`ideal_gas` does not warn you if the real fluid would be liquid under those conditions. If in doubt, compare with `state`.
+
+`diagram` accepts ideal-gas states, but the dome and the isolines it draws are those of the real fluid, and the title says so: "with ideal-gas states". With air you can hardly tell; with water at high pressure, the point falls off its isobar.
+
+### Example: a Brayton cycle
+
+[`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx) is an air gas turbine from 1 to 10 bar, with 1100 °C at the turbine inlet and isentropic efficiencies of 0.82 in the compressor and 0.87 in the turbine. `Ctrl+R` gives an efficiency of 31.434 %, a net work of 269.21 kJ/kg and the T-s diagram.
+
+As with `state`, an unknown that goes into `ideal_gas` may need a guess value with its unit: `h3 ~ 700 [kJ/kg]`.

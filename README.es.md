@@ -31,7 +31,7 @@ La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchar
 | Ecuaciones en cualquier orden, resueltas por bloques | Sí | Sí |
 | Comprobación de unidades en cada ecuación | Sí | Sí |
 | Propiedades de fluidos reales (vapor, refrigerantes) | Sí (CoolProp, 240 fluidos) | Sí |
-| Funciones de propiedades además de fluidos reales y aire húmedo (gas ideal, incompresibles, sólidos) | No | Sí |
+| Funciones de propiedades además de fluidos reales y aire húmedo (gas ideal, incompresibles, sólidos) | Parcial (gas ideal) | Sí |
 | Propiedades y procesos del aire húmedo | Sí | Sí |
 | Incógnitas complejas (circuitos en alterna) | Sí | Sí |
 | Tablas paramétricas | Sí (de un dato, `barrido`) | Sí |
@@ -163,7 +163,7 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 1.4e-16 (línea 3)
 ```
 
-Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) y las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). Los tests abren cada una de ellas.
+Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), un ciclo Brayton de aire como gas ideal ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) y las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). Los tests abren cada una de ellas.
 
 ## Validación frente a Çengel
 
