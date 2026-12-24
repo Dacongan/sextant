@@ -1442,7 +1442,17 @@ ENGLISH = {
     "No entiendo «{}»: escribe un número y su unidad, como 250 MPa":
         '"{}" is not understood: write a number and its unit, such as 250 MPa',
 
+    # --- recovery.py ---
+    "no se puede bloquear un archivo en {}": "cannot lock a file in {}",
+    "El archivo ya no existe: al guardar se vuelve a crear.":
+        "The file no longer exists: saving creates it again.",
+    "El archivo ha cambiado después de esta copia: si la recuperas y la guardas, "
+    "se pierden esos cambios.":
+        "The file has changed since this copy: if you recover it and save it, "
+        "those changes are lost.",
+
     # --- tui/app.py ---
+    "Salir sin guardar": "Quit without saving",
     "Buscar un comando…": "Search for a command…",
     "Buscar un tema…": "Search for a theme…",
     "Estados y saturación de un fluido, con su diagrama":
@@ -1727,8 +1737,21 @@ ENGLISH = {
         "The parametric table is calculated with Ctrl+R; then Ctrl+G plots it",
     "Guardar como: escribe el archivo y pulsa Enter · Esc cancela":
         "Save as: write the file name and press Enter · Esc cancels",
-    "Abrir (los cambios sin guardar se pierden): escribe el archivo y pulsa Enter · Esc cancela":
-        "Open (unsaved changes are lost): write the file name and press Enter · Esc cancels",
+    "Abrir: escribe el archivo y pulsa Enter · Esc cancela":
+        "Open: write the file name and press Enter · Esc cancels",
+    "⚠ sin copia de recuperación: {}": "⚠ no recovery copy: {}",
+    "Hay cambios sin guardar": "There are unsaved changes",
+    "Abrir sin guardar": "Open without saving",
+    "Cancelar": "Cancel",
+    "Ese archivo ya existe": "That file already exists",
+    "Elegir otro nombre": "Choose another name",
+    "Sobrescribir": "Overwrite",
+    "Sextant se cerró sin guardar esta hoja": "Sextant closed without saving this sheet",
+    "Copias que quedan por ver: {}": "Copies still to review: {}",
+    "Recuperar": "Recover",
+    "Descartar": "Discard",
+    "Ahora no": "Not now",
+    "recuperada: Ctrl+S la guarda": "recovered: Ctrl+S saves it",
     "Valor inicial de {}:": "Initial value of {}:",
     "Solo se usa al resolver: es el punto de partida del método numérico.":
         "It is only used when solving: it is the starting point of the numerical method.",

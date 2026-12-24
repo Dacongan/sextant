@@ -15,6 +15,7 @@ from textual.widgets import Footer, Static
 
 from sextant import SIGNATURE, __version__
 from sextant.i18n import save_language, tr
+from sextant.tui.dialogs import Dialog
 from sextant.tui.sheet_tab import SheetTab
 from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
@@ -145,6 +146,7 @@ class SextantApp(App):
         self.query_one("SheetTab TextArea").focus()
         if self.tool:
             self.open_tool(self.tool)
+        self.query_one(SheetTab).offer_recovery()
         # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
         self.run_worker(_preload_libraries, thread=True)
 
@@ -180,8 +182,17 @@ class SextantApp(App):
                             lambda: self.set_timer(0.1, self.deliver_screenshot))
         yield SystemCommand(tr("Salir"), tr("Cerrar Sextant"), self.action_quit)
 
+    async def action_quit(self) -> None:
+        """Sale de Sextant (Ctrl+Q y Ctrl+P → Salir); con cambios sin guardar, pregunta antes."""
+        self.query_one(SheetTab).confirm_changes(self.leave, tr("Salir sin guardar"))
+
+    def leave(self) -> None:
+        self.query_one(SheetTab).drop_copy()
+        self.exit()
+
     def action_command_palette(self) -> None:
-        if not CommandPalette.is_open(self):
+        # Con una pregunta abierta no hay paleta: primero se contesta.
+        if not CommandPalette.is_open(self) and not isinstance(self.screen, Dialog):
             self.push_screen(CommandPalette(placeholder=SEARCH_COMMANDS, id="--command-palette"))
 
     def change_language(self, name: str) -> None:
