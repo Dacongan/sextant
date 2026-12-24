@@ -6,6 +6,20 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- **56 plásticos comunes** (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nailon, epoxi…) del MIL-HDBK-700A (1975), con y sin fibra de vidrio: `material('PP')`, `material('PEAD')`, `material('nailon 6')`. El manual da rangos: el valor es el punto medio y la ficha enseña también el rango. Sirven para comparar y preseleccionar, no para calcular.
+
+### Cambiado
+- Los rankings, los filtros y los diagramas de Ashby incluyen ahora estos plásticos. Para quitar todos los polímeros: `family!='Polímero'`.
+
+### In English
+
+**Added**
+- **56 common plastics** (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nylon, epoxy…) from MIL-HDBK-700A (1975), with and without glass fiber: `material('PP')`, `material('HDPE')`, `material('nylon 6')`. The handbook gives ranges: the value is the midpoint and the data sheet also shows the range. They are for comparing and shortlisting, not for calculating.
+
+**Changed**
+- Rankings, filters and Ashby diagrams now include these plastics. To leave out all polymers: `family!='Polymer'`.
+
 ## [0.15.0] - 2026-12-23
 
 ### Cambiado

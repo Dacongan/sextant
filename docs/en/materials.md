@@ -2,7 +2,7 @@
 
 ## Materials
 
-Sextant has the properties of about a hundred alloys (steels, stainless steels, aluminum, magnesium, titanium, superalloys, beryllium, copper and cobalt-nickel), of 39 composite materials, nearly all of carbon fiber, of 52 ceramics, of 194 woods and of 14 polymers. Counting each temper separately, that is 595 materials. **Every result says where it comes from**, with the table and the page, so that you can cite it.
+Sextant has the properties of about a hundred alloys (steels, stainless steels, aluminum, magnesium, titanium, superalloys, beryllium, copper and cobalt-nickel), of 39 composite materials, nearly all of carbon fiber, of 52 ceramics, of 194 woods and of 70 polymers: 56 common plastics and 14 high-performance ones. Counting each temper separately, that is 651 materials. **Every result says where it comes from**, with the table and the page, so that you can cite it.
 
 ### Catalog
 
@@ -32,7 +32,7 @@ With 140 columns or more you see both drawings at once.
 
 <img src="screenshots/filters.svg" alt="Filter panel: tension it must withstand, safety factor, resistance to seawater and salt water, and minimum and maximum of each property" width="100%">
 
-- **Tension it must withstand**, with its safety factor. It is compared with the yield strength `Sy` in metals and polymers, and with the ultimate strength `Su` in composites. Ceramics and woods are left out, because their data are in flexure.
+- **Tension it must withstand**, with its safety factor. It is compared with the yield strength `Sy` in metals and high-performance polymers, and with the tensile strength `Su` in composites and common plastics, which have no `Sy`. Ceramics and woods are left out, because their data are in flexure.
 - **Seawater, salt water and fresh water** (see "Corrosion").
 - **Family** and a minimum and a maximum for each property.
 
@@ -78,7 +78,7 @@ F = 20 [kN]
 A = (F / m.Sy) [mm^2]
 ```
 
-**Properties:** `E` and `G` in GPa; `Sy` (yield strength), `Su` (ultimate strength), `Sc` (compressive yield strength) and `Ss` (ultimate shear strength) in MPa; `rho` in kg/m³; `nu`; `el` (elongation) in %; in composites, also `Scu` (ultimate compressive strength) and `ILSS` (interlaminar shear strength) in MPa, and `temp` (test temperature) in °C; in ceramics, `KIC` (fracture toughness) in MPa·m½; `St` (what it withstands in tension) in MPa; `sea`, `scc` and `fresh` (corrosion); `t_min` and `t_max` (thickness) in mm. Filters also take texts, in quotes: `family=='Titanium'`, `basis=='A'`, `direction=='L'`. The words work in English and Spanish: `family=='Titanio'` finds the same.
+**Properties:** `E` and `G` in GPa; `Sy` (yield strength), `Su` (ultimate strength), `Sc` (compressive yield strength) and `Ss` (ultimate shear strength) in MPa; `rho` in kg/m³; `nu`; `el` (elongation) in %; in composites, woods and common plastics, `Scu` (ultimate compressive strength) in MPa; in composites, also `ILSS` (interlaminar shear strength) in MPa, and `temp` (test temperature) in °C; in ceramics, `KIC` (fracture toughness) in MPa·m½; `St` (what it withstands in tension) in MPa; `sea`, `scc` and `fresh` (corrosion); `t_min` and `t_max` (thickness) in mm. Filters also take texts, in quotes: `family=='Titanium'`, `basis=='A'`, `direction=='L'`. The words work in English and Spanish: `family=='Titanio'` finds the same.
 
 <img src="screenshots/ashby.svg" alt="Ashby diagram of Young's modulus against density, by family, with the line of the index" width="100%">
 
@@ -89,7 +89,8 @@ A = (F / m.Sy) [mm^2]
 - **Metals:** the Ramberg-Osgood equation, ε = σ/E + 0.002·(σ/Sy)ⁿ, with the exponent n that makes the plastic strain at fracture (Su) equal to the elongation in the handbook. That elongation includes necking, so the curve is only approximate near fracture (W. Ramberg and W. R. Osgood, NACA TN-902, 1943).
 - **If the elongation is missing** in that direction, the one from another direction of the same product is used and the title says so. If there is none, only the elastic range is drawn.
 - **Composites and ceramics:** a straight line to fracture. For ceramics, in flexure.
-- **Polymers:** only the elastic range, because the source gives no more points.
+- **High-performance polymers:** only the elastic range, because the source gives no more points.
+- **Common plastics:** there is no curve, because the source does not give the yield strength.
 - **Woods:** there is no curve. In flexure they stop being linear before breaking and the handbook does not give that part.
 
 ### What the values are: metals
@@ -140,14 +141,24 @@ They come from the ***Wood Handbook*** (Forest Products Laboratory, U.S. Departm
 - **The density is calculated.** The handbook gives the specific gravity and Sextant applies its equations 4–11 and 4–12. The data sheet says from which value. It is not given for green wood, because it depends on the water in it.
 - You find them by the name in the handbook: `material('White oak')`, `material('Sitka spruce', form='Canada')`. Many also have their Spanish name.
 
-### What the values are: polymers
+### What the values are: high-performance polymers
 
 They are 14 high-performance thermoplastics (PEEK, PPS, PEI, PSU, PES, polyimides…), unreinforced and at 25 °C. They come from N. J. Johnston and P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987, table IV.
 
 - **They are typical values, taken mostly from product literature**, as the report itself says. They change with the grade, the process, the temperature and the loading rate.
 - **They have no density**, because the report does not give it: they are left out of the indices and diagrams with `rho`. They are in the others, such as `Sy/E`.
 - The data sheet also gives the glass transition temperature (Tg) and warns when `E` is in flexure or when the elongation is "more than" stated.
-- Common plastics (PE, PP, PVC, ABS, nylon…) are not there yet. You can add your own (see "Your own materials").
+
+### What the values are: common plastics
+
+They are 56 plastics (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nylon, epoxy, polyester…), with and without glass fiber. They come from **MIL-HDBK-700A** (*Military Standardization Handbook: Plastics*, U.S. Department of Defense, 17 March 1975), table II. Before you use them, bear in mind:
+
+- **They are for comparing and shortlisting, not for calculating.** The handbook is from 1975 and does not say where its values come from. To size a part, use the manufacturer's data sheet.
+- **The handbook gives ranges, and the value is the midpoint**, calculated by Sextant. The data sheet also shows the range: PP has `E` = 1.33 GPa (1.1–1.55). A wide range means that the value changes a lot from one grade to another.
+- **`Su` is the tensile strength**, which can be at yield or at break: the handbook does not tell them apart. There is no `Sy`, so indices and filters with `Sy` leave them out; use `Su`.
+- **Nylon absorbs water and loses stiffness.** Where the handbook tells them apart, the data sheet gives the dry values and adds in the notes those at 50 % relative humidity: the modulus of nylon 6 drops from 2.72 to 0.965 GPa.
+- **Those on page 61 are missing**, because it cannot be read in the scan: other acrylics, the allyls and butadiene-styrene. A single value that cannot be read well or that looks like a misprint has been left empty, and the data sheet says so.
+- You can find them by their abbreviation or their name: `material('PP')`, `material('HDPE')`, `material('nylon 6')`. You get the basic, unreinforced grade; `find_material('PP')` lists them all.
 
 ### How they were checked
 
@@ -161,7 +172,9 @@ Columns that are inconsistent in the handbook itself (for example, an A basis hi
 
 **Woods.** They are extracted by a program (`tools/extraer_wood_handbook.py`). The handbook gives each table twice, in metric and in inch-pound units, and the 2459 values have been compared: 8 do not match each other, and their data sheet says so. In table 5–3 the inch-pound value is used, which is the original one according to the handbook; in 5–4 there is no way to know which one is right and it is left empty.
 
-**Polymers.** The report is a scan and its table was copied by looking at the page (`tools/polimeros.py`).
+**High-performance polymers.** The report is a scan and its table was copied by looking at the page (`tools/polimeros.py`).
+
+**Common plastics.** The handbook is also a scan and was copied by looking at each page (`tools/plasticos.py`). Of 267 values compared with an OCR, 249 match; the other 18 were reviewed by enlarging the page. In addition, 80 of the 89 compared with a CERN report (MPS/Int. CO 66-25, 1966) are compatible with it. The clearest difference is the modulus of POM homopolymer: 5.2 × 10⁵ psi in the handbook and 1.78 × 10⁵ psi in the CERN one. The handbook value has been kept.
 
 ### Your own materials
 

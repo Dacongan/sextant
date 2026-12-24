@@ -109,7 +109,7 @@ Sextant works in **English and Spanish**. It follows the language of your system
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/periodic-table.svg" alt="Periodic table with iron selected, its properties and its last orbital"></td>
   </tr>
   <tr>
-    <td><b>Materials.</b> About a hundred aerospace alloys, 39 composites, 52 ceramics, 194 woods and 14 polymers, each value with its source, with filters (strength, seawater corrosion…), Ashby charts, rankings and an approximate stress-strain curve.</td>
+    <td><b>Materials.</b> About a hundred aerospace alloys, 39 composites, 52 ceramics, 194 woods and 70 polymers, each value with its source, with filters (strength, seawater corrosion…), Ashby charts, rankings and an approximate stress-strain curve.</td>
     <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
   </tr>
 </table>

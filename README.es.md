@@ -109,7 +109,7 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/tabla-periodica.svg" alt="Tabla periódica con el hierro elegido, sus propiedades y su último orbital"></td>
   </tr>
   <tr>
-    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas, 39 compuestos, 52 cerámicas, 194 maderas y 14 polímeros, cada dato con su fuente, con filtros (tracción, corrosión en agua de mar…), diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
+    <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas, 39 compuestos, 52 cerámicas, 194 maderas y 70 polímeros, cada dato con su fuente, con filtros (tracción, corrosión en agua de mar…), diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
     <td><b>Tabla periódica.</b> Los 118 elementos, en 18 o 32 columnas, con sus propiedades y sus orbitales en 3D.</td>
   </tr>
 </table>

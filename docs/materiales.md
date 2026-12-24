@@ -2,7 +2,7 @@
 
 ## Materiales
 
-Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables, aluminio, magnesio, titanio, superaleaciones, berilio, cobre y cobalto-níquel), de 39 materiales compuestos, casi todos de fibra de carbono, de 52 cerámicas, de 194 maderas y de 14 polímeros. Contando cada tratamiento por separado, son 595 materiales. **Cada resultado dice de dónde sale**, con la tabla y la página, para poder citarlo.
+Sextant trae las propiedades de unas cien aleaciones (aceros, aceros inoxidables, aluminio, magnesio, titanio, superaleaciones, berilio, cobre y cobalto-níquel), de 39 materiales compuestos, casi todos de fibra de carbono, de 52 cerámicas, de 194 maderas y de 70 polímeros: 56 plásticos comunes y 14 de altas prestaciones. Contando cada tratamiento por separado, son 651 materiales. **Cada resultado dice de dónde sale**, con la tabla y la página, para poder citarlo.
 
 ### Catálogo
 
@@ -32,7 +32,7 @@ Con `Ctrl+F` se rellena lo que se le pide al material y el panel va contando cu�
 
 <img src="capturas/filtros.svg" alt="Panel de filtros: tracción que debe aguantar, coeficiente de seguridad, resistencia al agua de mar y salada, y mínimo y máximo de cada propiedad" width="100%">
 
-- **Tracción que debe aguantar**, con su coeficiente de seguridad. Se compara con el límite elástico `Sy` en los metales y los polímeros, y con la rotura `Su` en los compuestos. Las cerámicas y las maderas no entran, porque sus datos son a flexión.
+- **Tracción que debe aguantar**, con su coeficiente de seguridad. Se compara con el límite elástico `Sy` en los metales y los polímeros de altas prestaciones, y con la resistencia a tracción `Su` en los compuestos y los plásticos comunes, que no tienen `Sy`. Las cerámicas y las maderas no entran, porque sus datos son a flexión.
 - **Agua de mar, agua salada y agua dulce** (ver «Corrosión»).
 - **Familia** y un mínimo y un máximo para cada propiedad.
 
@@ -78,7 +78,7 @@ F = 20 [kN]
 A = (F / m.Sy) [mm^2]
 ```
 
-**Propiedades:** `E` y `G` en GPa; `Sy` (límite elástico), `Su` (rotura), `Sc` (límite elástico a compresión) y `Ss` (rotura a cortante) en MPa; `rho` en kg/m³; `nu`; `el` (alargamiento) en %; en los compuestos, también `Scu` (rotura a compresión) e `ILSS` (cortante interlaminar) en MPa, y `temp` (temperatura del ensayo) en °C; en las cerámicas, `KIC` (tenacidad a la fractura) en MPa·m½; `St` (lo que aguanta a tracción) en MPa; `sea`, `scc` y `fresh` (corrosión); `t_min` y `t_max` (espesor) en mm. En los filtros valen también los textos, entre comillas: `family=='Titanio'`, `basis=='A'`, `direction=='L'`.
+**Propiedades:** `E` y `G` en GPa; `Sy` (límite elástico), `Su` (rotura), `Sc` (límite elástico a compresión) y `Ss` (rotura a cortante) en MPa; `rho` en kg/m³; `nu`; `el` (alargamiento) en %; en los compuestos, las maderas y los plásticos comunes, `Scu` (rotura a compresión) en MPa; en los compuestos, también `ILSS` (cortante interlaminar) en MPa, y `temp` (temperatura del ensayo) en °C; en las cerámicas, `KIC` (tenacidad a la fractura) en MPa·m½; `St` (lo que aguanta a tracción) en MPa; `sea`, `scc` y `fresh` (corrosión); `t_min` y `t_max` (espesor) en mm. En los filtros valen también los textos, entre comillas: `family=='Titanio'`, `basis=='A'`, `direction=='L'`.
 
 <img src="capturas/ashby.svg" alt="Diagrama de Ashby del módulo de Young frente a la densidad, por familias, con la recta del índice" width="100%">
 
@@ -89,7 +89,8 @@ A = (F / m.Sy) [mm^2]
 - **Metales:** la ecuación de Ramberg-Osgood, ε = σ/E + 0.002·(σ/Sy)ⁿ, con el exponente n que hace que en la rotura (Su) la deformación plástica sea el alargamiento del manual. Ese alargamiento incluye la estricción, así que la curva es solo aproximada cerca de la rotura (W. Ramberg y W. R. Osgood, NACA TN-902, 1943).
 - **Si falta el alargamiento** en esa dirección, se toma el de otra dirección de la misma pieza y el título lo dice. Si no hay ninguno, solo se dibuja el tramo elástico.
 - **Compuestos y cerámicas:** una recta hasta la rotura. En las cerámicas, a flexión.
-- **Polímeros:** solo el tramo elástico, porque la fuente no da más puntos.
+- **Polímeros de altas prestaciones:** solo el tramo elástico, porque la fuente no da más puntos.
+- **Plásticos comunes:** no hay curva, porque la fuente no da el límite elástico.
 - **Maderas:** no hay curva. A flexión dejan de ser lineales antes de romperse y el manual no da ese tramo.
 
 ### Qué valores son: metales
@@ -140,14 +141,24 @@ Salen del ***Wood Handbook*** (Forest Products Laboratory, U.S. Department of Ag
 - **La densidad es calculada.** El manual da la densidad relativa y Sextant aplica sus ecuaciones 4–11 y 4–12. La ficha dice con qué dato. En verde no se da, porque depende del agua que lleve la madera.
 - Se encuentran por el nombre inglés del manual y muchas también en español: `material('White oak')`, `material('roble blanco americano')`, `material('Sitka spruce', form='Canadá')`.
 
-### Qué valores son: polímeros
+### Qué valores son: polímeros de altas prestaciones
 
 Son 14 termoplásticos de altas prestaciones (PEEK, PPS, PEI, PSU, PES, poliimidas…), sin refuerzo y a 25 °C. Salen de N. J. Johnston y P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987, tabla IV.
 
 - **Son valores típicos, sacados casi todos de catálogos de fabricantes**, como dice el propio informe. Cambian con el grado, el proceso, la temperatura y la velocidad de carga.
 - **No tienen densidad**, porque el informe no la da: no entran en los índices ni en los diagramas con `rho`. Sí en los demás, como `Sy/E`.
 - La ficha da también la temperatura de transición vítrea (Tg) y avisa si `E` es a flexión o si el alargamiento es «más de» lo que se indica.
-- Todavía no están los plásticos comunes (PE, PP, PVC, ABS, nailon…). Puedes añadir los tuyos (ver «Tus propios materiales»).
+
+### Qué valores son: plásticos comunes
+
+Son 56 plásticos (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nailon, epoxi, poliéster…), con y sin fibra de vidrio. Salen del **MIL-HDBK-700A** (*Military Standardization Handbook: Plastics*, U.S. Department of Defense, 17 de marzo de 1975), tabla II. Antes de usarlos, ten en cuenta:
+
+- **Sirven para comparar y preseleccionar, no para calcular.** El manual es de 1975 y no dice de dónde salen sus valores. Para dimensionar una pieza, usa la hoja técnica del fabricante.
+- **El manual da rangos, y el valor es el punto medio**, calculado por Sextant. La ficha enseña también el rango: el PP tiene `E` = 1.33 GPa (1.1–1.55). Un rango ancho quiere decir que el dato cambia mucho de un grado a otro.
+- **`Su` es la resistencia a tracción**, que puede ser la del límite elástico o la de rotura: el manual no lo distingue. No hay `Sy`, así que los índices y filtros con `Sy` no los incluyen; usa `Su`.
+- **El nailon absorbe agua y pierde rigidez.** Cuando el manual lo distingue, la ficha da los valores en seco y añade en las notas los del 50 % de humedad relativa: el módulo del nailon 6 baja de 2.72 a 0.965 GPa.
+- **Faltan los de la página 61**, que no se puede leer en el escaneo: otros acrílicos, los alílicos y el butadieno-estireno. Un valor suelto que no se lee bien o que parece una errata se ha dejado vacío, y la ficha lo dice.
+- Se encuentran por sus siglas o por su nombre: `material('PP')`, `material('PEAD')`, `material('nailon 6')`. Sale el grado básico, sin refuerzo; `buscar_material('PP')` los lista todos.
 
 ### Cómo se han comprobado
 
@@ -161,7 +172,9 @@ Se han dejado fuera las columnas que en el propio manual no son coherentes (por 
 
 **Maderas.** Se extraen con un programa (`tools/extraer_wood_handbook.py`). El manual da cada tabla dos veces, en unidades métricas y en inglesas, y se han comparado los 2459 valores: 8 no cuadran entre sí, y su ficha lo dice. En la tabla 5–3 se usa el inglés, que es el original según el manual; en la 5–4 no se sabe cuál es el bueno y se deja vacío.
 
-**Polímeros.** El informe es un escaneo y su tabla se ha copiado mirando la página (`tools/polimeros.py`).
+**Polímeros de altas prestaciones.** El informe es un escaneo y su tabla se ha copiado mirando la página (`tools/polimeros.py`).
+
+**Plásticos comunes.** El manual también es un escaneo y se ha copiado mirando cada página (`tools/plasticos.py`). De 267 valores comparados con un OCR, 249 coinciden; los otros 18 se han revisado ampliando la página. Además, 80 de los 89 comparados con un informe del CERN (MPS/Int. CO 66-25, 1966) son compatibles con él. La diferencia más clara es el módulo del POM homopolímero: 5.2 × 10⁵ psi en el manual y 1.78 × 10⁵ psi en el del CERN. Se ha dejado el del manual.
 
 ### Tus propios materiales
 
