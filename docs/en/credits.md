@@ -23,4 +23,12 @@ Data:
 
 The check values come from the [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), NIST Standard Reference Database Number 69. The query for each one is in [Checked against NIST](validation.md).
 
+## Citing Sextant
+
+> Conesa Pagán, D. (2026). *Sextant* [Computer software]. Zenodo. [https://doi.org/10.5281/zenodo.25615117](https://doi.org/10.5281/zenodo.25615117)
+
+That DOI always leads to the latest version. Please also state the version you used (`sextant --version`). The same data are in [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff), and GitHub gives them in APA and BibTeX format with the “Cite this repository” button.
+
+## License
+
 **MIT license.** Made by David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).

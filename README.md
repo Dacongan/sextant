@@ -12,6 +12,7 @@
   <img alt="Version 1.0.0" src="https://img.shields.io/badge/version-1.0.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
+  <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
 </p>
 
 <p align="center"><a href="https://github.com/Dacongan/sextant/blob/main/README.es.md">Leer en español</a></p>
@@ -189,5 +190,5 @@ The tests compare the results with the [NIST Chemistry WebBook](https://webbook.
 The full reference is at **[dacongan.github.io/sextant/en](https://dacongan.github.io/sextant/en/)**: every function by category, thermodynamics, psychrometrics, units, the keyboard and how the code is organized.
 
 - [Contributing](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md): how to add a module.
-- **Citing:** use [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff) (GitHub shows it as “Cite this repository”).
+- **Citing:** use the DOI [10.5281/zenodo.25615117](https://doi.org/10.5281/zenodo.25615117), which always leads to the latest version, or [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff) (GitHub shows it as “Cite this repository”).
 - **License:** [MIT](https://github.com/Dacongan/sextant/blob/main/LICENSE). Made by David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)). Thermodynamic properties by [CoolProp](http://www.coolprop.org) (Bell et al., 2014, *Ind. Eng. Chem. Res.* 53(6), 2498–2508).
