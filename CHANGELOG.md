@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.16.0] - 2026-12-24
+
 ### Añadido
 - **56 plásticos comunes** (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nailon, epoxi…) del MIL-HDBK-700A (1975), con y sin fibra de vidrio: `material('PP')`, `material('PEAD')`, `material('nailon 6')`. El manual da rangos: el valor es el punto medio y la ficha enseña también el rango. Sirven para comparar y preseleccionar, no para calcular.
 
@@ -284,7 +286,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.15.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.16.0...HEAD
+[0.16.0]: https://github.com/Dacongan/sextant/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Dacongan/sextant/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Dacongan/sextant/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Dacongan/sextant/compare/v0.12.0...v0.13.0
