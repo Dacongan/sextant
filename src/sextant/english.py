@@ -616,6 +616,24 @@ ENGLISH = {
     "Descubrimiento": "Discovery",
     "Fuente ({}): {}": "Source ({}): {}",
 
+    # --- modules/ideal_gas.py ---
+    "Gas ideal": "Ideal gas",
+    "La temperatura se sale del rango de {}: de {} a {} °C":
+        "The temperature is out of range for {}: from {} to {} °C",
+    "Un gas ideal no tiene título x: usa estado(...)":
+        "An ideal gas has no quality x: use state(...)",
+    "El gas ideal no admite mezclas aproximadas como {}":
+        "The ideal gas does not accept approximate mixtures such as {}",
+    "En un gas ideal, T, h y u dependen unas de otras: da solo una de las tres, y además P, v, "
+    "rho o s":
+        "In an ideal gas, T, h and u depend on each other: give only one of the three, plus P, v, "
+        "rho or s",
+
+    # --- modules/ideal_gas_format.py ---
+    "{} · gas ideal · referencia {}": "{} · ideal gas · reference {}",
+    "h, u y s dependen de la referencia: compara diferencias, no valores sueltos":
+        "h, u and s depend on the reference: compare differences, not single values",
+
     # --- modules/materials.py ---
     "Materiales": "Materials",
     "M. F. Ashby, Materials Selection in Mechanical Design, 6.ª ed.":
