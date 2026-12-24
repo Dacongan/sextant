@@ -13,6 +13,7 @@ cual se ve en la terminal, con sus colores.
 import asyncio
 import os
 import sys
+import tempfile
 from pathlib import Path
 
 if "--lang" not in sys.argv:
@@ -20,6 +21,7 @@ if "--lang" not in sys.argv:
 
 from textual.widgets import Input, RadioButton, Select
 
+from sextant import config
 from sextant.i18n import language
 from sextant.names import ENGLISH_NAMES
 from sextant.tui.app import SextantApp
@@ -227,8 +229,11 @@ async def capture(name: str, tool: str, steps) -> None:
 
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
-    for spanish, english, tool, steps in CAPTURES:
-        await capture(english if ENGLISH else spanish, tool, steps)
+    # Configuración temporal: ni ofrece tus hojas sin guardar ni deja copias de las de ejemplo.
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
+        config.CONFIG = Path(folder) / "config.json"
+        for spanish, english, tool, steps in CAPTURES:
+            await capture(english if ENGLISH else spanish, tool, steps)
 
 
 if __name__ == "__main__":

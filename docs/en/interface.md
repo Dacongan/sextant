@@ -34,6 +34,20 @@ With `Ctrl+R`, the whole Sheet is solved as a system of equations, in any order,
 
 `Ctrl+F` opens the **function menu**, so you do not have to remember names or arguments. Functions are grouped by category (Thermodynamics, Psychrometrics, Complex numbers, Systems, Calculus, ODEs, Statistics, Naval, Materials, Chemistry, Plots and Units), each with its description. Picking one shows its form, with a box per argument, and below it the **preview** of the result, calculated as in the Sheet and with its variables. `Enter` writes a normal line in the Sheet, below the cursor, which you can edit and save, such as `r1 = pol(Z)`. Thermodynamics and Psychrometrics have a form of their own: substance (with the catalog, `Ctrl+L`), property to calculate, two values with their unit and reference state, which gives for example `h1 = state('Water', P=10 [bar], T=300 [C]).h`.
 
+### Unsaved changes
+
+A dot (●) next to the file name, at the bottom, means there are unsaved changes. If you quit (`Ctrl+Q`, or *Quit* in `Ctrl+P`) or open another sheet, Sextant asks whether to save them, go on without saving or cancel. When you save with the name of a file that already exists, it asks before overwriting it.
+
+Also, while there are unsaved changes, Sextant keeps a **recovery copy**. It is updated 2 seconds after you stop typing and, if you type without a pause, at most every 15. If Sextant closes abruptly (a power cut, the terminal window is closed…), it offers you the sheet the next time:
+
+- **Recover** opens it as it was, with its unsaved changes. The original file does not change until you press `Ctrl+S`; if it has changed since the copy, the dialog warns you.
+- **Discard** deletes the copy.
+- **Not now** (or `Esc`) keeps it for the next time.
+
+`sextant b.sx` offers only the copy of `b.sx`. Those of other sheets, and of sheets without a name, appear when you open `sextant` without a file. You can have several windows open: each one has its own copy, and sheets still open in another window are not offered.
+
+The copies are in `~/.config/sextant/recovery/` and are deleted when you save or discard. If they cannot be written, the bottom line says so and you can go on working.
+
 ## Thermodynamics
 
 <img src="screenshots/thermo-r134a.svg" alt="Thermodynamics with saturated R134a at −10 °C on the p-h diagram: dome, isotherm, saturated liquid and vapor in amber and the table with f, g and fg columns" width="100%">
@@ -99,7 +113,7 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 | `Tab` / `Shift+Tab` | goes to the next or previous box |
 | `Ctrl+S` (in the Sheet) | saves the sheet to an `.sx` |
 | `Ctrl+R` (in the Sheet) | ▶ Solve: solves the whole sheet as a system of equations |
-| `Ctrl+O` (in the Sheet) | opens an `.sx` |
+| `Ctrl+O` (in the Sheet) | opens an `.sx`; if there are unsaved changes, it asks first |
 | `Ctrl+G` (in the Sheet) | opens the plot of the cursor line in the viewer, also that of a parametric table (`sweep`) |
 | `Ctrl+F` (in the Sheet) | function menu: pick one, fill in its form and `Enter` writes it in the Sheet |
 | `Tab` (in the Sheet, after the start of a name) | completes the name of the function and shows its arguments |
@@ -109,6 +123,6 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 | `Ctrl+L` (in the substance box of Thermodynamics or of the function menu) | opens the substance catalog |
 | `Ctrl+P` | tools and settings: type the name of a tool to open it, *Theme* to change the theme or *Language* to change the language |
 | `Esc` (in a tool) | goes back to the Sheet |
-| `Ctrl+Q` | quits the app |
+| `Ctrl+Q` | quits the app; if there are unsaved changes, it asks first |
 
 No action needs the function keys or `PgUp`/`PgDn`, which on a Mac require `fn`. If you have them at hand, `F2` is the same as `Ctrl+R`, `F3` as `Ctrl+T` and `F4` as `Ctrl+L`. On a Mac, `Ctrl` is the `control` key, not `cmd`.

@@ -695,6 +695,9 @@ SX_FORMAT = 1   # versión del formato que escribe y lee este Sextant
 
 HEADER = "// sx-format: {} · Sextant {}"
 HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
+# Saltos de línea raros (de página, U+2028...): el editor los cambia por \n, y la hoja saldría
+# con cambios sin guardar nada más abrirla.
+ODD_NEWLINES = re.compile("[\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 NEWER_FORMAT = tr("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
                 "puede que algunas líneas no funcionen. Actualiza Sextant. "
@@ -712,14 +715,19 @@ def split_header(text: str) -> tuple[str, int]:
 def read_sheet(path: str | Path) -> tuple[str, int]:
     """Texto de una hoja guardada en un archivo .sx, sin la cabecera, y su versión de formato."""
     # utf-8-sig: el Bloc de notas de Windows añade una marca BOM al principio.
-    return split_header(Path(path).read_text(encoding="utf-8-sig"))
+    text, version = split_header(Path(path).read_text(encoding="utf-8-sig"))
+    return ODD_NEWLINES.sub("\n", text), version
+
+
+def sheet_path(path: str | Path) -> Path:
+    """El archivo en el que se guarda una hoja: añade la extensión .sx si falta."""
+    path = Path(path)
+    return path if path.suffix == ".sx" else path.with_name(path.name + ".sx")
 
 
 def write_sheet(path: str | Path, text: str) -> Path:
     """Guarda la hoja en un archivo .sx con su cabecera (añade la extensión si falta)."""
-    path = Path(path)
-    if path.suffix != ".sx":
-        path = path.with_name(path.name + ".sx")
+    path = sheet_path(path)
     text, _ = split_header(text)   # una cabecera pegada en el editor no se duplica
     header = HEADER.format(SX_FORMAT, __version__)
     body = text if text.endswith("\n") or not text else text + "\n"

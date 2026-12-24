@@ -1,15 +1,21 @@
 import os
+import tempfile
 
 import pytest
 
 os.environ["SEXTANT_LANG"] = "es"   # los tests comprueban los textos en español
+
+# Carpeta de usuario temporal para toda la sesión, también para los procesos que abren los tests:
+# ninguno lee ni escribe la configuración, las copias de recuperación ni los materiales reales.
+HOME = tempfile.TemporaryDirectory(prefix="sextant-tests-", ignore_cleanup_errors=True)
+os.environ["HOME"] = os.environ["USERPROFILE"] = HOME.name
 
 from sextant import config   # noqa: E402
 
 
 @pytest.fixture(autouse=True)
 def isolated_config(tmp_path, monkeypatch):
-    """Ningún test lee ni escribe la configuración real (~/.config/sextant)."""
+    """Cada test tiene su propia configuración, vacía al empezar."""
     path = tmp_path / "config" / "sextant" / "config.json"
     monkeypatch.setattr(config, "CONFIG", path)
     return path

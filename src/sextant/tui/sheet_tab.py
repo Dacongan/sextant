@@ -4,11 +4,16 @@ Debajo, el resultado completo de la línea del cursor. Al escribir, las líneas 
 evalúan de arriba abajo; Ctrl+R (o F2) resuelve la hoja entera como un sistema de
 ecuaciones y debajo sale la tabla de la solución. Toda la lógica (comentarios, unidades,
 dependencias, sistemas, archivos .sx) está en sheet.py; aquí solo se edita y se muestra.
+
+Mientras haya cambios sin guardar se mantiene una copia de recuperación (recovery.py).
 """
 
 import re
+from collections.abc import Callable
+from datetime import datetime
 from functools import partial
 from pathlib import Path
+from time import monotonic
 
 from rich.cells import cell_len
 from rich.text import Text
@@ -22,16 +27,21 @@ from textual.worker import get_current_worker
 from sextant.format import (
     format_result, is_plot, is_sweep_table, name_parts, pretty_name, short_result,
 )
+from sextant import recovery
 from sextant.i18n import tr
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
-    read_sheet, solution_rows, solution_summary, solve_sheet, write_sheet,
+    read_sheet, sheet_path, solution_rows, solution_summary, solve_sheet, write_sheet,
 )
 from sextant.sweep import is_sweep
+from sextant.tui.dialogs import Dialog
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de recalcular
+COPY_DELAY = 2       # segundos sin teclear antes de guardar la copia de recuperación
+COPY_MAX_DELAY = 15  # y si se escribe sin parar, como mucho cada tantos segundos
+PREVIEW_LINES = 4    # líneas de la hoja que enseña el diálogo de recuperación
 WORD = re.compile(r"[A-Za-z_]\w*$")   # nombre que se está escribiendo, antes del cursor
 
 NO_MATCH = tr("Ninguna función empieza por {}")
@@ -41,8 +51,8 @@ SAVE_FAILED = tr("No se pudo guardar: {}")
 NOT_A_PLOT = tr("Esta línea no es una gráfica")
 SWEEP_NOT_SOLVED = tr("La tabla paramétrica se calcula con Ctrl+R; después, Ctrl+G la dibuja")
 SAVE_AS = tr("Guardar como: escribe el archivo y pulsa Enter · Esc cancela")
-OPEN_FILE = tr("Abrir (los cambios sin guardar se pierden): escribe el archivo y pulsa Enter · "
-               "Esc cancela")
+OPEN_FILE = tr("Abrir: escribe el archivo y pulsa Enter · Esc cancela")
+NO_COPY = tr("⚠ sin copia de recuperación: {}")
 GUESS_DETAIL = tr("Valor inicial de {}:")
 GUESS_HELP = tr("Solo se usa al resolver: es el punto de partida del método numérico.")
 SWEEP_PLOT = tr("Ctrl+G dibuja {}")
@@ -101,6 +111,7 @@ class SheetTab(Vertical):
     def __init__(self, path: str | Path | None = None) -> None:
         super().__init__()
         self.path = Path(path) if path else None
+        self.start_path = self.path   # al abrir se ofrecen solo las copias de este archivo
         self.saved_text = ""      # texto del archivo, para saber si hay cambios
         self.start_status = None  # (texto, papel) que se enseña al arrancar
         if self.path is not None and self.path.exists():
@@ -119,6 +130,11 @@ class SheetTab(Vertical):
         self.timer = None
         self.asking = ""          # "save" u "open" mientras se pide un archivo
         self.hint = ""            # aviso que se enseña tras el próximo cambio del texto
+        self.after_save = None    # lo que hay que hacer al guardar: salir o abrir otra hoja
+        self.lock = None          # bloqueo de la copia de recuperación; None si no hay copia
+        self.copy_timer = None    # cuenta atrás para la copia siguiente
+        self.copy_since = 0.0     # cuándo se hizo el primer cambio que no está en la copia
+        self.copy_error = ""      # por qué no se puede escribir la copia
 
     def compose(self) -> ComposeResult:
         with Horizontal(id="sheet-main"):
@@ -135,6 +151,11 @@ class SheetTab(Vertical):
     @property
     def editor(self) -> TextArea:
         return self.query_one(TextArea)
+
+    @property
+    def changed(self) -> bool:
+        """True si hay cambios sin guardar."""
+        return self.editor.text != self.saved_text
 
     def on_mount(self) -> None:
         self.watch(self.editor, "scroll_y", lambda _: self.show_results(), init=False)
@@ -159,6 +180,7 @@ class SheetTab(Vertical):
         if self.timer is not None:
             self.timer.stop()
         self.timer = self.set_timer(DELAY, self.recalculate)
+        self.schedule_copy()
 
     def action_solve(self) -> None:
         """Ctrl+R o F2: resuelve la hoja entera como un sistema de ecuaciones."""
@@ -335,8 +357,11 @@ class SheetTab(Vertical):
         """Línea de abajo: el archivo y un aviso con el color de su papel (data, active, error)."""
         c = text_colors(self.app)
         name = str(self.path) if self.path else tr("hoja sin guardar")
-        changed = " ●" if self.editor.text != self.saved_text else ""
+        changed = " ●" if self.changed else ""
         text = Text(f"{name}{changed}", style=c["dim"])
+        if not message and self.copy_error:
+            # Delante del archivo: si la ruta es larga, el aviso se ve igual.
+            text = Text.assemble((NO_COPY.format(self.copy_error), c["active"]), "   ", text)
         if message:
             text.append(f"   {message}", style=c[role])
         self.query_one("#sheet-status", Static).update(text)
@@ -424,15 +449,21 @@ class SheetTab(Vertical):
             editor.move_cursor((row, len(line)))
         return name
 
-    # --- Archivos y gráficas ---
+    # --- Archivos ---
 
     def action_save(self) -> None:
+        self.after_save = None
         if self.path is None:
             self.action_ask("save")
         else:
             self.save(self.path)
 
     def action_ask(self, mode: str) -> None:
+        """Ctrl+O, o Ctrl+S en una hoja sin nombre."""
+        self.after_save = None
+        self.ask_file(mode)
+
+    def ask_file(self, mode: str) -> None:
         """Pide el nombre del archivo en la casilla de abajo."""
         self.asking = mode
         box = self.query_one("#sheet-file", Input)
@@ -444,6 +475,7 @@ class SheetTab(Vertical):
 
     def action_cancel(self) -> None:
         """Esc: cierra la casilla del archivo si está abierta."""
+        self.after_save = None
         box = self.query_one("#sheet-file", Input)
         if box.has_class("visible"):
             box.remove_class("visible")
@@ -456,11 +488,51 @@ class SheetTab(Vertical):
         if not path:
             return
         if self.asking == "save":
-            self.save(path)
+            self.save_as(path)
         else:
-            self.open(path)
+            self.confirm_changes(partial(self.open, path), tr("Abrir sin guardar"))
+
+    def confirm_changes(self, then: Callable[[], None], discard: str) -> None:
+        """Antes de cerrar la hoja (al salir o al abrir otra), pregunta qué hacer con los cambios.
+
+        `then` se llama al terminar, salvo que se cancele o que no se haya podido guardar.
+        `discard` es el texto del botón que sigue sin guardar.
+        """
+        if not self.changed:
+            then()
+            return
+
+        def answer(choice: str | None) -> None:
+            if choice == "discard":
+                then()
+            elif choice == "save":
+                self.app.close_tools()   # si falla, el aviso sale en la Hoja
+                self.after_save = then
+                if self.path is None:
+                    self.ask_file("save")
+                else:
+                    self.save(self.path)
+
+        name = str(self.path) if self.path else tr("hoja sin guardar")
+        self.app.push_screen(Dialog(tr("Hay cambios sin guardar"), name, {
+            "save": tr("Guardar"), "discard": discard, "cancel": tr("Cancelar")}), answer)
+
+    def save_as(self, path: str) -> None:
+        """Guarda con otro nombre; si ese archivo ya existe, pregunta antes de sobrescribirlo."""
+        target = sheet_path(path)
+        if not target.exists():
+            self.save(target)
+            return
+
+        def answer(choice: str | None) -> None:
+            if choice == "overwrite":
+                self.save(target)
+
+        self.app.push_screen(Dialog(tr("Ese archivo ya existe"), str(target), {
+            "cancel": tr("Elegir otro nombre"), "overwrite": tr("Sobrescribir")}), answer)
 
     def save(self, path: str | Path) -> None:
+        """Guarda la hoja y, si se estaba saliendo o abriendo otra, sigue con ello."""
         text = self.editor.text
         try:
             self.path = write_sheet(path, text)
@@ -468,8 +540,12 @@ class SheetTab(Vertical):
             self.show_status(SAVE_FAILED.format(error), "error")
             return
         self.saved_text = text
+        self.drop_copy()
         self.close_box()
         self.show_status(tr("guardada"), "data")
+        then, self.after_save = self.after_save, None
+        if then is not None:
+            then()
 
     def open(self, path: str | Path) -> None:
         try:
@@ -477,6 +553,7 @@ class SheetTab(Vertical):
         except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
             self.show_status(OPEN_FAILED.format(error), "error")
             return
+        self.drop_copy()
         self.path, self.saved_text = Path(path), text
         warning = newer_format_warning(version)
         self.hint = warning or ""   # que siga a la vista cuando el editor avise del cambio
@@ -490,6 +567,92 @@ class SheetTab(Vertical):
     def close_box(self) -> None:
         self.query_one("#sheet-file", Input).remove_class("visible")
         self.editor.focus()
+
+    # --- Copia de recuperación ---
+
+    def schedule_copy(self) -> None:
+        """Tras un cambio: la copia se guarda al dejar de teclear o, si no se para, cada 15 s."""
+        now = monotonic()
+        if self.copy_timer is None:
+            self.copy_since = now
+        else:
+            self.copy_timer.stop()
+        wait = min(COPY_DELAY, self.copy_since + COPY_MAX_DELAY - now)
+        self.copy_timer = self.set_timer(max(wait, 0.01), self.save_copy)
+
+    def save_copy(self) -> None:
+        """Guarda la copia. Si no se puede, lo dice la línea de abajo y se sigue trabajando."""
+        self.copy_timer = None
+        if not self.changed:
+            self.drop_copy()
+            return
+        problem = ""
+        try:
+            if self.lock is None:
+                self.lock = recovery.new_lock()
+            recovery.write_copy(self.lock, self.path, self.editor.text, self.saved_text)
+        except OSError as error:
+            problem = error.strerror or str(error)   # sin el nombre del archivo, que no dice nada
+        if problem != self.copy_error:
+            self.copy_error = problem
+            self.show_status()
+
+    def drop_copy(self) -> None:
+        """Borra la copia: la hoja está guardada o se ha descartado."""
+        if self.copy_timer is not None:
+            self.copy_timer.stop()
+            self.copy_timer = None
+        if self.lock is not None:
+            recovery.delete_copy(self.lock)
+            self.lock = None
+        self.copy_error = ""   # sin cambios que perder, el aviso sobra
+
+    def offer_recovery(self) -> None:
+        """Al abrir: si alguna hoja se quedó sin guardar, ofrece recuperarla."""
+        self.offer_copies(recovery.find_copies(self.start_path))
+
+    def offer_copies(self, copies: list) -> None:
+        """De una en una, empezando por la más nueva."""
+        if not copies:
+            return
+        (lock, copy), rest = copies[0], copies[1:]
+
+        def answer(choice: str | None) -> None:
+            if choice == "recover":
+                for other, _ in rest:
+                    recovery.release(other)
+                self.recover(lock, copy)
+                return
+            if choice == "discard":
+                recovery.delete_copy(lock)
+            else:
+                recovery.release(lock)
+            self.offer_copies(rest)
+
+        name = str(copy.path) if copy.path else tr("hoja sin guardar")
+        lines = [line for line in copy.text.splitlines() if line.strip()]
+        preview = lines[:PREVIEW_LINES] + ["…"] * (len(lines) > PREVIEW_LINES)
+        parts = [f"{name} · {datetime.fromtimestamp(copy.time):%Y-%m-%d %H:%M}"]
+        warning = recovery.file_warning(copy)
+        if warning:
+            parts.append(f"⚠ {warning}")
+        if rest:
+            parts.append(tr("Copias que quedan por ver: {}", len(rest)))
+        parts.append("\n".join(f"  {line}" for line in preview))
+        self.app.push_screen(Dialog(tr("Sextant se cerró sin guardar esta hoja"),
+                                    "\n\n".join(part for part in parts if part), {
+            "recover": tr("Recuperar"), "discard": tr("Descartar"), "later": tr("Ahora no")}), answer)
+
+    def recover(self, lock, copy) -> None:
+        """Vuelve a la hoja como estaba, con sus cambios sin guardar. Su archivo no se toca."""
+        self.app.close_tools()
+        self.lock, self.path = lock, copy.path
+        self.saved_text = recovery.file_text(copy.path) or ""
+        self.hint = newer_format_warning(copy.format) or tr("recuperada: Ctrl+S la guarda")
+        self.editor.load_text(copy.text)
+        self.editor.focus()
+
+    # --- Gráficas ---
 
     def action_plot(self) -> None:
         """Ctrl+G: abre en el visor la gráfica (o la de la tabla paramétrica) de la línea del cursor."""

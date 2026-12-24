@@ -36,6 +36,20 @@ Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombr
 
 Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abajo sus argumentos: `ajuste_l` + `Tab` → `ajuste_lineal(`.
 
+### Cambios sin guardar
+
+Un punto (●) junto al nombre del archivo, abajo, indica que hay cambios sin guardar. Si sales (`Ctrl+Q`, o *Salir* en `Ctrl+P`) o abres otra hoja, Sextant pregunta si quieres guardarlos, seguir sin guardar o cancelar. Al guardar con el nombre de un archivo que ya existe, pregunta antes de sobrescribirlo.
+
+Además, mientras haya cambios sin guardar, Sextant mantiene una **copia de recuperación**. Se actualiza 2 segundos después de dejar de escribir y, si escribes sin parar, como mucho cada 15. Si Sextant se cierra de golpe (se va la luz, se cierra la ventana de la terminal…), la próxima vez te ofrece la hoja:
+
+- **Recuperar** la abre como estaba, con sus cambios sin guardar. El archivo original no cambia hasta que pulses `Ctrl+S`; si ha cambiado después de la copia, el diálogo te avisa.
+- **Descartar** borra la copia.
+- **Ahora no** (o `Esc`) la conserva para la próxima vez.
+
+`sextant b.sx` ofrece solo la copia de `b.sx`. Las de otras hojas, y las de hojas sin nombre, salen al abrir `sextant` sin archivo. Puedes tener varias ventanas abiertas: cada una lleva su copia, y no se ofrecen las hojas que siguen abiertas en otra.
+
+Las copias están en `~/.config/sextant/recovery/` y se borran solas al guardar o descartar. Si no se pueden escribir, la línea de abajo lo avisa y puedes seguir trabajando.
+
 ## Termodinámica
 
 <img src="capturas/termo-r134a.svg" alt="Termodinámica con R134a saturado a −10 °C en el diagrama p-h: campana, isoterma, líquido y vapor saturados en ámbar y la tabla con columnas f, g y fg" width="100%">
@@ -101,7 +115,7 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
 | `Ctrl+S` (en la Hoja) | guarda la hoja en un `.sx` |
 | `Ctrl+R` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
-| `Ctrl+O` (en la Hoja) | abre un `.sx` |
+| `Ctrl+O` (en la Hoja) | abre un `.sx`; si hay cambios sin guardar, pregunta antes |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor, también la de una tabla paramétrica (`barrido`) |
 | `Ctrl+F` (en la Hoja) | menú de funciones: elige una, rellena su formulario y `Enter` la escribe en la Hoja |
 | `Tab` (en la Hoja, tras el principio de un nombre) | completa el nombre de la función y enseña sus argumentos |
@@ -111,6 +125,6 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `Ctrl+L` (en la casilla de la sustancia de Termodinámica o del menú de funciones) | abre el catálogo de sustancias |
 | `Ctrl+P` | herramientas y ajustes: escribe el nombre de una herramienta para abrirla, *Tema* para cambiar de tema o *Idioma* para cambiar de idioma |
 | `Esc` (en una herramienta) | vuelve a la Hoja |
-| `Ctrl+Q` | sale de la app |
+| `Ctrl+Q` | sale de la app; si hay cambios sin guardar, pregunta antes |
 
 Ninguna acción necesita las teclas de función ni `RePág`/`AvPág`, que en un Mac van con `fn`. Si las tienes a mano, `F2` equivale a `Ctrl+R`, `F3` a `Ctrl+T` y `F4` a `Ctrl+L`. En un Mac, `Ctrl` es la tecla `control`, no `cmd`.
