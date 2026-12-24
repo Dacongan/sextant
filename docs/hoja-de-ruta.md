@@ -22,7 +22,9 @@
 - [x] **v0.16** 56 plásticos comunes en el catálogo de materiales.
 - [x] **v0.17** Gas ideal con cp variable, con aviso cuando el fluido real es líquido, y un ciclo Brayton de ejemplo.
 - [x] **v1.0** Publicación en PyPI como `sextant-eng`, `CITATION.cff` y congelación de funciones.
+- [x] **v1.0.1** La Hoja avisa antes de perder cambios y guarda una copia de recuperación.
+- [ ] **v1.1** Incertidumbres en la Hoja (`230 ± 2 [V]`), exportar una hoja a LaTeX y curva de estabilidad GZ a grandes ángulos.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 
-Lo que ha cambiado en cada versión está en el [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). Desde la v1.0, las funciones están congeladas: solo se añade algo nuevo si lo pide una asignatura o un usuario (en los [issues](https://github.com/Dacongan/sextant/issues)). Cualquier cambio que rompa hojas `.sx` o nombres de atajos se anuncia en el CHANGELOG y sube la versión mayor.
+Lo que ha cambiado en cada versión está en el [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). Desde la v1.0, las funciones están congeladas, salvo las de la v1.1: solo se añade algo nuevo si lo pide una asignatura o un usuario (en los [issues](https://github.com/Dacongan/sextant/issues)). Cualquier cambio que rompa hojas `.sx` o nombres de atajos se anuncia en el CHANGELOG y sube la versión mayor.

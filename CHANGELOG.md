@@ -4,7 +4,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Desde la v1.0**, cualquier cambio que rompa hojas `.sx` guardadas o que cambie el nombre de un atajo se anuncia aquí, en una sección «Incompatible», y sube la versión mayor (2.0, 3.0…). Antes de la v1.0, la interfaz y los atajos todavía podían cambiar entre versiones.
 
-## [Sin publicar]
+## [1.0.1] - 2026-12-25
 
 ### Añadido
 - Copia de recuperación de la Hoja mientras hay cambios sin guardar. Si Sextant se cierra de golpe, la próxima vez ofrece recuperarla, y avisa si el archivo original ha cambiado después. Las copias están en `~/.config/sextant/recovery/` y se borran al guardar o descartar.
@@ -352,7 +352,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.0.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.0.1...HEAD
+[1.0.1]: https://github.com/Dacongan/sextant/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Dacongan/sextant/compare/v0.17.0...v1.0.0
 [0.17.0]: https://github.com/Dacongan/sextant/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Dacongan/sextant/compare/v0.15.0...v0.16.0
