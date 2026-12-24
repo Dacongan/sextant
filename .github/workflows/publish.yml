@@ -39,11 +39,9 @@ jobs:
     needs: construir
     runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/setup-python@v7
         with:
@@ -52,10 +50,15 @@ jobs:
         with:
           name: paquete
           path: dist/
-      - name: Instalar el paquete con pipx, sin el repo
-        run: python -m pip install pipx && python -m pipx install --python python dist/*.whl
-      - name: Un cálculo, un estado de termo y los datos de materiales
+      - name: Instalar el paquete con pipx y probarlo, sin el repo
+        shell: bash  # también en Windows
+        env:  # carpetas privadas: pipx no instala en la compartida de los equipos de GitHub
+          PIPX_HOME: ${{ runner.temp }}/pipx
+          PIPX_BIN_DIR: ${{ runner.temp }}/pipx-bin
         run: |
+          python -m pip install pipx
+          python -m pipx install --python python dist/*.whl
+          export PATH="$(cd "$PIPX_BIN_DIR" && pwd):$PATH"  # con pwd, «D:\» pasa a «/d/» en Windows
           sextant calc "2+2"
           sextant thermo Water P=10bar T=300C
           sextant materials --index "E/rho" --top 3
