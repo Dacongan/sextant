@@ -7,7 +7,7 @@ authors:
   - family-names: Conesa Pagán
     given-names: David
     orcid: https://orcid.org/0009-0003-9942-884X
-version: 1.0.0rc1
+version: 1.0.0
 date-released: 2026-12-24
 license: MIT
 repository-code: https://github.com/Dacongan/sextant

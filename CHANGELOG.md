@@ -6,9 +6,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
-## [1.0.0rc1] - 2026-12-24
-
-Versión candidata: se publica para probar la instalación desde PyPI antes de la 1.0.0.
+## [1.0.0] - 2026-12-24
 
 ### Añadido
 - Sextant se instala desde PyPI con `pipx install sextant-eng`. Los comandos siguen siendo `sextant` y `sx`. Si lo instalaste desde GitHub, quita antes la versión anterior con `pipx uninstall sextant`.
@@ -24,8 +22,6 @@ Versión candidata: se publica para probar la instalación desde PyPI antes de l
 - En Windows, guardar la salida en un archivo o pasarla a otro programa (`sextant thermo ... > salida.txt`) ya no falla con símbolos como γ, ρ o ∠: la salida va siempre en UTF-8.
 
 ### In English
-
-Release candidate: published to test the installation from PyPI before 1.0.0.
 
 **Added**
 - Sextant is installed from PyPI with `pipx install sextant-eng`. The commands are still `sextant` and `sx`. If you installed it from GitHub, first remove the previous version with `pipx uninstall sextant`.
