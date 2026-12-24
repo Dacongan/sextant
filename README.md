@@ -31,7 +31,7 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 | Equations in any order, solved by blocks | Yes | Yes |
 | Unit checking of each equation | Yes | Yes |
 | Real-fluid properties (steam, refrigerants) | Yes (CoolProp, 240 fluids) | Yes |
-| Property functions beyond real fluids and moist air (ideal gas, incompressibles, solids) | No | Yes |
+| Property functions beyond real fluids and moist air (ideal gas, incompressibles, solids) | Partial (ideal gas) | Yes |
 | Moist-air properties and processes | Yes | Yes |
 | Complex unknowns (AC circuits) | Yes | Yes |
 | Parametric tables | Yes (one variable, `sweep`) | Yes |
@@ -163,7 +163,7 @@ Other lines:
 11 unknowns in 11 blocks · maximum residual 1.4e-16 (line 3)
 ```
 
-More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)) and the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)). The tests open every one of them.
+More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air Brayton cycle as an ideal gas ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)) and the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)). The tests open every one of them.
 
 ## Validation against Çengel
 

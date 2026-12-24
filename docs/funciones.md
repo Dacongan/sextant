@@ -10,6 +10,10 @@ Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja 
 
 `estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pantalla de Termodinámica.
 
+## Gas ideal
+
+`gas_ideal('aire', T=300, P=1)`: estado de un gas ideal con cp variable, a partir de dos datos. Ejemplos, y cuándo vale, en [Gas ideal](termodinamica.md#gas-ideal).
+
 ## Psicrometría
 
 `aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](psicrometria.md#procesos). Para verlos en la carta, la pantalla de Psicrometría.
@@ -187,6 +191,6 @@ Cada función tiene también un nombre en inglés, y los dos valen siempre. Las 
 | `rango` | `rank` | `tension_deformacion` | `stress_strain` |
 | `autovalores` | `eigen` | `referencia` | `reference` |
 | `t_student` | `t_dist` | `elemento` | `element` |
-| `f_snedecor` | `f_dist` |  |  |
+| `f_snedecor` | `f_dist` | `gas_ideal` | `ideal_gas` |
 
 La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).

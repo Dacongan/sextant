@@ -140,3 +140,55 @@ Se cambia con `--ref IIR` en la CLI, con el selector de la pantalla de Termodin�
 | `ans.hg[3]` | un valor de esa tabla (columna `hg`, cuarta fila) |
 | `diagrama(e1, e2, 'T-s')` | el diagrama con los estados numerados (`file='ts.pdf'` lo exporta) |
 | `diagrama('p-h', fluid='R134a')` | solo la campana, sin estados |
+
+## Gas ideal
+
+`gas_ideal` calcula un estado con P·v = R·T y **cp variable**: h, u y cp dependen solo de la temperatura, como en las tablas de aire de los libros. Los datos del gas los da CoolProp.
+
+```console
+$ sextant calc "gas_ideal('aire', T=300, P=1)"
+Air · gas ideal · referencia CoolProp por defecto
+T   300      °C
+P   1        bar
+h   705.3    kJ/kg
+s   4.5505   kJ/kg·K
+v   1.6452   m³/kg
+u   540.77   kJ/kg
+cp  1.0448   kJ/kg·K
+cv  0.75771  kJ/kg·K
+γ   1.3788
+R   0.28705  kJ/kg·K
+ρ   0.60782  kg/m³
+c   476.29   m/s
+h, u y s dependen de la referencia: compara diferencias, no valores sueltos
+```
+
+| Escribe | Resultado |
+|---|---|
+| `gas_ideal('aire', T=1100, P=1).h - gas_ideal('aire', T=20, P=1).h` | `1189.9 kJ/kg` |
+| `gas_ideal('aire', T=1100, P=1).cp` | `1.1972 kJ/kg·K` (a 20 °C es 1.0045) |
+| `e1 = gas_ideal('aire', T=20, P=1)` y `gas_ideal('aire', P=10, s=e1.s).T` | `288.28 °C`: compresión isentrópica de 1 a 10 bar |
+
+- **Datos:** dos entre `T P h s u v rho`. De T, h y u, solo una, porque en un gas ideal dependen unas de otras. No hay título x.
+- **Rango:** el de temperaturas de CoolProp para cada fluido; el aire llega a 1727 °C (2000 K). Fuera de él sale un error.
+- **Mezclas:** no admite las aproximadas, como R454B.
+
+### Cuándo vale el gas ideal
+
+A baja presión, o lejos de la saturación, da casi lo mismo que `estado`. Con agua a 300 °C se ve cómo se separan al subir la presión:
+
+| P | v, `gas_ideal` | v, `estado` | h, `gas_ideal` | h, `estado` |
+|---|---|---|---|---|
+| 0.1 bar | 26.452 m³/kg | 26.446 m³/kg | 3077 kJ/kg | 3076.7 kJ/kg |
+| 10 bar | 0.26452 m³/kg | 0.25799 m³/kg | 3077 kJ/kg | 3051.6 kJ/kg |
+| 80 bar | 0.033065 m³/kg | 0.024279 m³/kg | 3077 kJ/kg | 2786.5 kJ/kg |
+
+`gas_ideal` no avisa si el fluido real sería líquido en esas condiciones. Si dudas, compara con `estado`.
+
+`diagrama` admite estados de gas ideal, pero la campana y las isolíneas que dibuja son las del fluido real, y el título lo dice: «con estados de gas ideal». Con aire apenas se nota; con agua a alta presión, el punto se sale de su isobara.
+
+### Ejemplo: un ciclo Brayton
+
+[`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx) es una turbina de gas con aire de 1 a 10 bar, 1100 °C a la entrada de la turbina y rendimientos isentrópicos de 0.82 en el compresor y 0.87 en la turbina. `Ctrl+R` da un rendimiento del 31.434 %, un trabajo neto de 269.21 kJ/kg y el diagrama T-s.
+
+Como con `estado`, una incógnita que entra en `gas_ideal` puede necesitar un valor inicial con su unidad: `h3 ~ 700 [kJ/kg]`.

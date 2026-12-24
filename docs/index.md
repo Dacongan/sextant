@@ -77,6 +77,7 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 |---|---|
 | [`rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine.sx) | ciclo Rankine ideal escrito en cualquier orden; `Ctrl+R` lo resuelve (o `sextant solve examples/rankine.sx`) |
 | [`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx) | tabla paramétrica: rendimiento y título a la salida de la turbina según la presión de la caldera |
+| [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx) | ciclo Brayton de aire como gas ideal con cp variable, con rendimientos isentrópicos y diagrama T-s |
 | [`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx) | mezcla de aire exterior y de retorno, batería de frío y recalentamiento, con su diagrama psicrométrico |
 | [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
