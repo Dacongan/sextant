@@ -26,8 +26,8 @@ MINIMUM, MAXIMUM = tr("mín."), tr("máx.")
 SHOW = tr("Ver {} de {} materiales")
 NOTHING = tr("Ningún material cumple todo")
 MISSING = tr("A otros {} les falta algún dato de los que pides: no se pueden comprobar.")
-LOAD_NOTE = tr("La tracción se compara con Sy en los metales y los plásticos, y con Su en los "
-             "compuestos. Las cerámicas y las maderas no entran: solo hay datos a flexión.")
+LOAD_NOTE = tr("La tracción se compara con Sy o, en los compuestos y los plásticos que no lo tienen, "
+             "con Su. Las cerámicas y las maderas no entran: solo hay datos a flexión.")
 SOURCES = tr("Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
            "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.")
 NOT_A_NUMBER = tr("«{}» no es un número")

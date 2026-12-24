@@ -1510,10 +1510,10 @@ ENGLISH = {
     "Ningún material cumple todo": "No material meets everything",
     "A otros {} les falta algún dato de los que pides: no se pueden comprobar.":
         "Another {} lack some of the values you ask for: they cannot be checked.",
-    "La tracción se compara con Sy en los metales y los plásticos, y con Su en los compuestos. Las "
-    "cerámicas y las maderas no entran: solo hay datos a flexión.":
-        "Tension is compared with Sy in metals and plastics, and with Su in composites. Ceramics "
-        "and woods are left out: there is only flexural data.",
+    "La tracción se compara con Sy o, en los compuestos y los plásticos que no lo tienen, con Su. "
+    "Las cerámicas y las maderas no entran: solo hay datos a flexión.":
+        "Tension is compared with Sy or, in composites and in plastics without it, with Su. "
+        "Ceramics and woods are left out: there is only flexural data.",
     "Agua: solo las aleaciones que valoran las fuentes citadas en la ficha. Precio, "
     "soldabilidad o reciclaje no están: no hay una fuente abierta con esos datos.":
         "Water: only the alloys rated by the sources cited in the data sheet. Price, "
