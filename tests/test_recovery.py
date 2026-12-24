@@ -60,6 +60,9 @@ def leave_copy(text: str, path: Path | None = None, saved: str = "") -> None:
     lock = recovery.new_lock()
     recovery.write_copy(lock, path, text, saved)
     recovery.release(lock)
+    now = time.time()
+    while time.time() == now:   # en Windows el reloj va a saltos de 16 ms: que no empate con la siguiente
+        time.sleep(0.001)
 
 
 # --- Configuración de los tests ---
