@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 0.17.0" src="https://img.shields.io/badge/versi%C3%B3n-0.17.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 1.0.0rc1" src="https://img.shields.io/badge/versi%C3%B3n-1.0.0rc1-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
 </p>
@@ -48,10 +48,10 @@ La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchar
 
 ## Primeros pasos
 
-Necesitas **Python 3.11 o posterior** y [pipx](https://pipx.pypa.io). No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. Los tests se ejecutan en Linux, macOS y Windows.
+Necesitas **Python 3.11 o posterior** y [pipx](https://pipx.pypa.io). No hace falta compilar nada: todas las dependencias, también CoolProp, se instalan ya compiladas. El paquete se llama `sextant-eng` porque el `sextant` de PyPI es otro programa; el comando sigue siendo `sextant`. Los tests se ejecutan en Linux, macOS y Windows.
 
 ```console
-pipx install git+https://github.com/Dacongan/sextant
+pipx install sextant-eng
 ```
 
 ```console
@@ -189,5 +189,5 @@ Los tests comparan los resultados con el [NIST Chemistry WebBook](https://webboo
 La referencia completa está en **[dacongan.github.io/sextant](https://dacongan.github.io/sextant/)**: todas las funciones por categorías, termodinámica, psicrometría, unidades, el teclado y cómo está organizado el código.
 
 - [Cómo contribuir](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.es.md): cómo añadir un módulo.
-- **Cómo citarlo:** con la v1.0 llegará un `CITATION.cff` con el DOI de Zenodo. Hasta entonces, cita la URL del repositorio.
+- **Cómo citarlo:** usa [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff) (GitHub lo muestra como «Cite this repository»).
 - **Licencia:** [MIT](https://github.com/Dacongan/sextant/blob/main/LICENSE). Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)). Propiedades termodinámicas con [CoolProp](http://www.coolprop.org) (Bell et al., 2014, *Ind. Eng. Chem. Res.* 53(6), 2498–2508).

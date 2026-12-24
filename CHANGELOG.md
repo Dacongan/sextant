@@ -6,13 +6,37 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [1.0.0rc1] - 2026-12-24
+
+Versión candidata: se publica para probar la instalación desde PyPI antes de la 1.0.0.
+
+### Añadido
+- Sextant se instala desde PyPI con `pipx install sextant-eng`. Los comandos siguen siendo `sextant` y `sx`. Si lo instalaste desde GitHub, quita antes la versión anterior con `pipx uninstall sextant`.
+- Las hojas de ejemplo van dentro del paquete.
+- `CITATION.cff`, con los datos para citar Sextant.
+
 ### Cambiado
+- **Congelación de funciones.** Desde la v1.0 solo se añade algo nuevo si lo pide una asignatura o un usuario.
 - La validación compara ahora con el NIST Chemistry WebBook, que es público, en lugar de con Çengel. Cada valor lleva la URL exacta de su consulta, y el gas ideal se comprueba con nitrógeno.
+
+### Corregido
+- Si falta matplotlib al exportar una gráfica, el mensaje da un comando que sirve en cualquier ordenador: `pipx install --force sextant-eng`.
 
 ### In English
 
+Release candidate: published to test the installation from PyPI before 1.0.0.
+
+**Added**
+- Sextant is installed from PyPI with `pipx install sextant-eng`. The commands are still `sextant` and `sx`. If you installed it from GitHub, first remove the previous version with `pipx uninstall sextant`.
+- The example sheets are inside the package.
+- `CITATION.cff`, with the data to cite Sextant.
+
 **Changed**
+- **Feature freeze.** From v1.0 on, something new is added only if a course or a user asks for it.
 - Validation now compares with the NIST Chemistry WebBook, which is public, instead of with Çengel. Each value carries the exact URL of its query, and the ideal gas is checked with nitrogen.
+
+**Fixed**
+- If matplotlib is missing when exporting a plot, the message gives a command that works on any computer: `pipx install --force sextant-eng`.
 
 ## [0.17.0] - 2026-12-24
 

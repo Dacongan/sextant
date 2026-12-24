@@ -1,19 +1,21 @@
 cff-version: 1.2.0
-message: "Si usas Sextant en un trabajo, cítalo con estos datos."
+message: "If you use Sextant in your work, please cite it with these data. / Si usas Sextant en un trabajo, cítalo con estos datos."
 type: software
 title: Sextant
-abstract: "Calculadora de ingeniería para la terminal: ecuaciones con unidades, termodinámica, psicrometría, fasores y métodos numéricos."
+abstract: "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, materials and numerical methods."
 authors:
   - family-names: Conesa Pagán
     given-names: David
-version: 0.9.1
-date-released: 2026-12-22
+    orcid: https://orcid.org/0009-0003-9942-884X
+version: 1.0.0rc1
+date-released: 2026-12-24
 license: MIT
 repository-code: https://github.com/Dacongan/sextant
-url: https://dacongan.github.io/sextant/
+url: https://dacongan.github.io/sextant/en/
 keywords:
   - engineering
   - thermodynamics
   - psychrometrics
+  - materials
   - equation solver
   - terminal
