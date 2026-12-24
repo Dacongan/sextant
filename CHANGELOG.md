@@ -6,6 +6,26 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- Copia de recuperación de la Hoja mientras hay cambios sin guardar. Si Sextant se cierra de golpe, la próxima vez ofrece recuperarla, y avisa si el archivo original ha cambiado después. Las copias están en `~/.config/sextant/recovery/` y se borran al guardar o descartar.
+
+### Corregido
+- Salir con cambios sin guardar (`Ctrl+Q`, o *Salir* en `Ctrl+P`) los perdía sin avisar. Ahora pregunta si guardar, salir sin guardar o cancelar.
+- `Ctrl+O` con cambios sin guardar pregunta también, en lugar de perderlos.
+- Guardar una hoja nueva con el nombre de un archivo que ya existe lo sobrescribía sin preguntar.
+- Una hoja con saltos de página u otros saltos de línea poco comunes salía con cambios sin guardar nada más abrirla.
+
+### In English
+
+**Added**
+- Recovery copy of the Sheet while there are unsaved changes. If Sextant closes abruptly, it offers to recover it the next time, and warns if the original file has changed since then. The copies are in `~/.config/sextant/recovery/` and are deleted when you save or discard.
+
+**Fixed**
+- Quitting with unsaved changes (`Ctrl+Q`, or *Quit* in `Ctrl+P`) lost them without warning. Now it asks whether to save, quit without saving or cancel.
+- `Ctrl+O` with unsaved changes also asks, instead of losing them.
+- Saving a new sheet with the name of an existing file overwrote it without asking.
+- A sheet with page breaks or other unusual line breaks showed unsaved changes as soon as it was opened.
+
 ## [1.0.0] - 2026-12-24
 
 ### Añadido
