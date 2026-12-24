@@ -6,6 +6,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [0.17.0] - 2026-12-24
+
 ### Añadido
 - **Gas ideal con cp variable**: `gas_ideal('aire', T=300, P=1)` da T, P, h, s, v, u, cp, cv, γ, R, ρ y c a partir de dos datos. Funciona en la Hoja, en las ecuaciones de `Ctrl+R`, en el menú `Ctrl+F` y en `sextant calc`.
 - Aviso cuando el fluido real es líquido y el modelo de gas ideal no vale, por ejemplo con agua a 20 °C y 10 bar.
@@ -300,7 +302,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.16.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Dacongan/sextant/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Dacongan/sextant/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Dacongan/sextant/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Dacongan/sextant/compare/v0.13.0...v0.14.0
