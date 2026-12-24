@@ -1,3 +1,5 @@
+from math import pi
+
 import pytest
 
 from sextant.modules.phasors import par, polar, power, rect, roots
@@ -66,6 +68,20 @@ def test_polar_with_units_keeps_the_unit_in_the_magnitude():
 def test_rect_with_units_gives_the_complex_in_that_unit():
     v = rect(q(230, "volt"), 30)
     assert v.to("volt").magnitude == pytest.approx(199.186 + 115j, abs=1e-3)
+
+
+@pytest.mark.parametrize("angle, unit", [(30, "degree"), (pi / 6, "radian"), (30, ""),
+                                         (0.3, "bar / kilopascal")])
+def test_rect_with_units_in_the_angle(angle, unit):
+    v = rect(q(230, "volt"), q(angle, unit))
+    assert v.to("volt").magnitude == pytest.approx(199.186 + 115j, abs=1e-3)
+    assert rect(230, q(angle, unit)) == pytest.approx(199.186 + 115j, abs=1e-3)
+
+
+@pytest.mark.parametrize("unit", ["volt", "percent", "ppm"])
+def test_rect_rejects_an_angle_in_another_unit(unit):
+    with pytest.raises(ValueError, match="El ángulo va en grados o en radianes"):
+        rect(230, q(30, unit))
 
 
 def test_polar_rect_round_trip_with_units():

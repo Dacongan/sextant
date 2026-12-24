@@ -1,0 +1,73 @@
+"""Nombres de función en inglés: `state(...)` es lo mismo que `estado(...)`.
+
+Los dos valen siempre, esté Sextant en el idioma que esté, para que una hoja `.sx` funcione
+en cualquier ordenador. Un nombre inglés solo es una función delante de un paréntesis: una
+hoja que use `air` o `state` como variable sigue funcionando.
+"""
+import ast
+
+from sextant.i18n import language
+
+# Nombre en inglés → atajo de evaluator.SHORTCUTS.
+ENGLISH_NAMES = {
+    "water": "agua", "state": "estado", "table": "tabla", "diagram": "diagrama",
+    "ideal_gas": "gas_ideal",
+    "air": "aire", "mix": "mezcla", "process": "proceso", "coil": "bateria",
+    "humidify": "humidificar", "evaporative": "evaporativo", "supply": "impulsion",
+    "altitude": "altitud",
+    "antiderivative": "primitiva", "derivative": "derivada", "limit_at": "limite",
+    "trapezoid": "trapecios",
+    "ode": "edo", "midpoint": "punto_medio", "euler_sys": "euler_sis",
+    "euler_imp_sys": "euler_imp_sis", "rk4_sys": "rk4_sis",
+    "sweep": "barrido", "rank": "rango", "eigen": "autovalores",
+    "t_dist": "t_student", "f_dist": "f_snedecor", "describe": "describir",
+    "ci_mean": "ic_media", "ci_proportion": "ic_proporcion", "ci_variance": "ic_varianza",
+    "test_mean": "contraste_media", "test_proportion": "contraste_proporcion",
+    "test_variance": "contraste_varianza", "test_two_means": "contraste_medias",
+    "test_two_variances": "contraste_varianzas",
+    "fit_linear": "ajuste_lineal", "fit_poly": "ajuste_pol", "fit_exp": "ajuste_exp",
+    "fit_power": "ajuste_pot", "fit": "ajuste", "fit_plot": "grafica_ajuste",
+    "columns": "columnas",
+    "waterplane": "flotacion", "sections_volume": "carena_cuadernas",
+    "waterlines_volume": "carena_flotaciones", "hydrostatics": "hidrostaticas",
+    "stability": "estabilidad",
+    "find_material": "buscar_material", "stress_strain": "tension_deformacion",
+    "reference": "referencia", "element": "elemento",
+}
+# Datos de las funciones que también tienen nombre inglés: air(T=25, RH=50).RH
+ENGLISH_DATA = {"RH": "HR"}
+
+
+def is_english_call(node) -> bool:
+    """True si el nodo es la llamada a una función por su nombre inglés: state(...)."""
+    return (isinstance(node, ast.Call) and isinstance(node.func, ast.Name)
+            and node.func.id in ENGLISH_NAMES)
+
+
+def to_spanish(tree) -> None:
+    """Cambia en el árbol los nombres ingleses por los del evaluador: air(RH=50) → aire(HR=50)."""
+    for node in ast.walk(tree):
+        if is_english_call(node):
+            node.func.id = ENGLISH_NAMES[node.func.id]
+        if isinstance(node, ast.Call):
+            for keyword in node.keywords:
+                keyword.arg = ENGLISH_DATA.get(keyword.arg, keyword.arg)
+        elif isinstance(node, ast.Attribute):
+            node.attr = ENGLISH_DATA.get(node.attr, node.attr)
+
+
+def used_names(tree) -> list[str]:
+    """Nombres del árbol en el orden en que se escriben, sin las funciones en inglés."""
+    calls = {id(node.func) for node in ast.walk(tree) if is_english_call(node)}
+    nodes = [n for n in ast.walk(tree) if isinstance(n, ast.Name) and id(n) not in calls]
+    nodes.sort(key=lambda n: (n.lineno, n.col_offset))
+    return list(dict.fromkeys(n.id for n in nodes))
+
+
+def shown_name(name: str) -> str:
+    """El nombre de una función o de un dato en el idioma de la interfaz: estado → state."""
+    if language() == "en":
+        for english, spanish in {**ENGLISH_NAMES, **ENGLISH_DATA}.items():
+            if spanish == name:
+                return english
+    return name

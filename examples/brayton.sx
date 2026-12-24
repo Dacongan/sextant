@@ -1,0 +1,29 @@
+// sx-format: 1 · Sextant 0.16.0
+"Ciclo Brayton de aire, gas ideal con cp variable: Ctrl+R lo resuelve"
+eta = w_neto/q_in [%]
+w_neto = w_t - w_c
+w_c = e2.h - e1.h
+w_t = e3.h - e4.h
+q_in = e3.h - e2.h
+r_w = w_c/w_t [%]
+"Compresor"
+e1 = gas_ideal('Air', P=P1, T=T1)
+e2s = gas_ideal('Air', P=P2, s=e1.s)
+h2 = e1.h + (e2s.h - e1.h)/eta_c
+e2 = gas_ideal('Air', P=P2, h=h2)
+"Turbina"
+e3 = gas_ideal('Air', P=P2, T=T3)
+e4s = gas_ideal('Air', P=P1, s=e3.s)
+h4 = e3.h - eta_t*(e3.h - e4s.h)
+e4 = gas_ideal('Air', P=P1, h=h4)
+"Datos"
+P1 = 1 [bar]
+T1 = 20 [C]
+P2 = 10*P1
+T3 = 1100 [C]
+eta_c = 0.82
+eta_t = 0.87
+"Resultados"
+e2.T
+e4.T
+diagrama(e1, e2, e3, e4, 'T-s')

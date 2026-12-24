@@ -1,0 +1,84 @@
+# Sextant
+
+<img src="screenshots/thermo.svg" alt="Thermodynamics in Sextant: water dome on the T-s diagram, three marked states and the property table" width="100%">
+
+Sextant is a calculator for engineering work in the terminal: quick lookups (the enthalpy of steam at 10 bar and 300 °C, the water condensed in a cooling coil, operations with impedances) and heavier calculations (a system of equations with thermodynamic properties inside). The maths is done by established libraries (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant provides the interface, the shortcuts and textbook-style output.
+
+## In 30 seconds
+
+```console
+$ sextant calc "(3+4j)*(2-1j)"
+10 + 5j  =  11.180 ∠ 26.57°
+
+$ sextant calc "solve(x^2 - 2*x - 4, x)"
+[1 - √5, 1 + √5]
+≈ [-1.2361, 3.2361]
+
+$ sextant table water superheated 200 500 100 P=10
+Water · Superheated vapor at 10 bar · reference IAPWS
+         T        v       u       h        s
+        °C    m³/kg   kJ/kg   kJ/kg  kJ/kg·K
+sat 179.88  0.19436  2582.7  2777.1    6.585
+       200  0.20602  2622.2  2828.3   6.6955
+       300  0.25799  2793.6  3051.6   7.1246
+       400  0.30661  2957.9  3264.5   7.4669
+       500  0.35411    3125  3479.1   7.7641
+
+$ sextant psychro T=30 RH=50
+Moist air
+T                   30          °C
+wet-bulb T          22.001      °C
+dew-point T         18.451      °C
+RH                  50          %
+W                   0.013373    kg/kg d.a.
+...
+```
+
+And `sextant` on its own opens the full interface.
+
+## Two ways to use it
+
+| | Interface (TUI) | Command line (CLI) |
+|---|---|---|
+| **How** | `sextant` | `sextant calc "…"`, `solve`, `plot`, `thermo`, `table`, `psychro`, `units` |
+| **What for** | work sessions: history, variables, diagrams | an immediate answer, or one to copy into a report |
+| **Start-up** | the interface appears instantly; SymPy and CoolProp load in the background | `sextant calc "2+2"` answers in less than 1 s |
+
+`sx` is a short alias of `sextant`.
+
+```console
+sextant                              # opens the interface on the Sheet
+sextant cycle.sx                     # opens that sheet (or: sextant sheet cycle.sx)
+sextant solve cycle.sx               # solves the sheet as a system, without opening the interface
+sextant thermo                       # opens the interface on Thermodynamics
+sextant psychro                      # opens the interface on Psychrometrics
+sextant plot "x*y, (x,-1,1), (y,-1,1)" # opens a plot in the viewer
+sextant --help                       # help; every command has examples (sextant thermo --help)
+```
+
+## Language
+
+Sextant is available in English and Spanish. It uses Spanish if your system is in Spanish and English otherwise. To change it:
+
+| To… | Do this |
+|---|---|
+| change it for good | `Ctrl+P` → *Language*, then close Sextant and open it again |
+| change it for one run | `sextant --lang en` or `sextant --lang es` |
+| set it from the environment | the `SEXTANT_LANG` variable: `en` or `es` |
+
+Sheet functions have a name in each language, such as `state` and `estado`, and **both always work**, whichever language is set. A sheet written in one language opens in the other without changes. An English name is a function only in front of a parenthesis, so `air` or `state` can also be variables.
+
+## Example sheets
+
+[`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en) has sheets ready to open with `sextant <file>.sx`:
+
+| Sheet | What it calculates |
+|---|---|
+| [`rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine.sx) | ideal Rankine cycle written in any order; `Ctrl+R` solves it (or `sextant solve examples/en/rankine.sx`) |
+| [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx) | parametric table: efficiency and turbine exit quality against boiler pressure |
+| [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx) | air Brayton cycle as an ideal gas with variable cp, with isentropic efficiencies and T-s diagram |
+| [`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx) | mixing of outdoor and return air, cooling coil and reheating, with its psychrometric chart |
+| [`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx) | AC circuit with impedances in Ω, currents in A and powers in kW, kVAr and kVA |
+| [`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx) | hydrostatics of a barge from its table of offsets (volume, Δ, KB, BM, KM, TPC) |
+
+The tests open every one of them, so they always work with the current version.

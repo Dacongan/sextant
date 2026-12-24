@@ -6,6 +6,7 @@ from rich.markup import escape
 from typer.core import TyperGroup
 
 from sextant import SIGNATURE
+from sextant.i18n import LANGUAGES, tr
 
 
 class SheetGroup(TyperGroup):
@@ -21,8 +22,8 @@ class SheetGroup(TyperGroup):
 
 app = typer.Typer(
     cls=SheetGroup,
-    help="Sextant: calculadora de ingeniería para la terminal.",
-    epilog=(
+    help=tr("Sextant: calculadora de ingeniería para la terminal."),
+    epilog=tr(
         "Ejemplos:\n\n"
         "  sextant                         abre la interfaz en la Hoja\n\n"
         "  sextant ciclo.sx                abre esa hoja (alias: sextant hoja ciclo.sx)\n\n"
@@ -31,15 +32,21 @@ app = typer.Typer(
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
+        "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
+        "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
+        "  sextant elements                tabla periódica (alias: elementos)\n\n"
+        '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
         '  sextant plot "x*y, (x,-1,1), (y,-1,1)"  gráfica 2D o 3D\n\n'
         "  sextant --theme ansi-dark       otro tema solo esta vez (el de Ctrl+P se guarda)\n\n"
-        f"{SIGNATURE}"
+        "  sextant --lang en               en inglés solo esta vez (el de Ctrl+P se guarda)\n\n"
+        "{}", SIGNATURE
     ),
     add_completion=False,
     rich_markup_mode="rich",
 )
 
 console = Console(soft_wrap=True, highlight=False)
+NOT_FOUND = tr("no existe ese archivo")
 error_console = Console(stderr=True, highlight=False)
 
 session_theme: str | None = None   # el tema de --theme: vale solo para esta sesión
@@ -48,22 +55,28 @@ session_theme: str | None = None   # el tema de --theme: vale solo para esta ses
 @app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
-    version: bool = typer.Option(False, "--version", "-V", help="Muestra la versión y el autor."),
-    theme: str = typer.Option(None, "--theme", help="Tema de la interfaz solo para esta vez "
-                              "(sextant, ansi-dark...). El que eliges con Ctrl+P se guarda."),
+    version: bool = typer.Option(False, "--version", "-V", help=tr("Muestra la versión y el autor.")),
+    theme: str = typer.Option(None, "--theme", help=tr("Tema de la interfaz solo para esta vez "
+                                 "(sextant, ansi-dark...). El que eliges con Ctrl+P se guarda.")),
+    lang: str = typer.Option(None, "--lang", help=tr("Idioma solo para esta vez: es o en. "
+                                "El que eliges con Ctrl+P se guarda.")),
 ) -> None:
-    """Sin subcomando abre la interfaz en la pestaña Hoja."""
+    """Sin subcomando abre la interfaz en la Hoja."""
     global session_theme
     if version:
         console.print(SIGNATURE, markup=False)
         raise typer.Exit()
+    if lang is not None and lang not in LANGUAGES:
+        error_console.print(tr("[red]Error:[/red] no hay idioma «{}». Idiomas: {}",
+                               escape(lang), ', '.join(LANGUAGES)))
+        raise typer.Exit(1)
     session_theme = theme
     if theme is not None:
         from sextant.tui.theme import theme_names
 
         if theme not in theme_names():
-            error_console.print(f"[red]Error:[/red] no hay ningún tema «{escape(theme)}». "
-                                f"Temas: {', '.join(theme_names())}")
+            error_console.print(tr("[red]Error:[/red] no hay ningún tema «{}». Temas: {}",
+                                   escape(theme), ', '.join(theme_names())))
             raise typer.Exit(1)
     if ctx.invoked_subcommand is None:
         from sextant.tui.app import run
@@ -71,7 +84,7 @@ def main(
         run(theme=session_theme)
 
 
-SHEET_EXAMPLES = (
+SHEET_EXAMPLES = tr(
     "Ejemplos:\n\n"
     "  sextant hoja ciclo.sx   abre la hoja (si no existe, se crea al guardar)\n\n"
     "  sextant ciclo.sx        lo mismo\n\n"
@@ -80,18 +93,18 @@ SHEET_EXAMPLES = (
 )
 
 
-def sheet(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> None:
+def sheet(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -> None:
     """Abre la interfaz en la Hoja con un archivo .sx."""
     from sextant.tui.app import run
 
     run(path=path, theme=session_theme)
 
 
-app.command("sheet", epilog=SHEET_EXAMPLES)(sheet)
-app.command("hoja", hidden=True, epilog=SHEET_EXAMPLES)(sheet)
+app.command("sheet", help=tr(sheet.__doc__), epilog=SHEET_EXAMPLES)(sheet)
+app.command("hoja", hidden=True, help=tr(sheet.__doc__), epilog=SHEET_EXAMPLES)(sheet)
 
 
-SOLVE_EXAMPLES = (
+SOLVE_EXAMPLES = tr(
     "Ejemplos:\n\n"
     "  sextant solve ciclo.sx      tabla con la solución, los bloques y los residuos\n\n"
     "  sextant resolver ciclo.sx   lo mismo\n\n"
@@ -100,13 +113,13 @@ SOLVE_EXAMPLES = (
 )
 
 
-def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> None:
+def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -> None:
     """Resuelve una hoja .sx como sistema de ecuaciones, sin abrir la interfaz."""
     from rich.table import Table
 
     from rich.text import Text
 
-    from sextant.format import name_parts, short_result
+    from sextant.format import format_result, is_sweep_table, name_parts, short_result
     from sextant.sheet import (
         block_rows, newer_format_warning, read_sheet, solution_rows, solution_summary, solve_sheet,
     )
@@ -114,22 +127,24 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     try:
         text, version = read_sheet(path)
     except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
-        error_console.print(f"[red]Error:[/red] no se pudo abrir {escape(path)}: "
-                            f"{escape(getattr(error, 'strerror', None) or str(error))}")
+        reason = NOT_FOUND if isinstance(error, FileNotFoundError) else \
+            getattr(error, "strerror", None) or str(error)
+        error_console.print(tr("[red]Error:[/red] no se pudo abrir {}: {}",
+                               escape(path), escape(reason)))
         raise typer.Exit(1)
     warning = newer_format_warning(version)
     if warning:
-        error_console.print(f"[yellow]Aviso:[/yellow] {escape(warning)}")
+        error_console.print(tr("[yellow]Aviso:[/yellow] {}", escape(warning)))
     try:
         results, _, report = solve_sheet(text)
     except Exception as error:
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
 
-    table = Table(title=f"Solución de {path}", title_justify="left", box=None,
+    table = Table(title=tr("Solución de {}", path), title_justify="left", box=None,
                   header_style="bold", pad_edge=False)
-    table.add_column("variable")
-    table.add_column("valor")
+    table.add_column(tr("variable"))
+    table.add_column(tr("valor"))
     for name, value in solution_rows(report):
         base, tail = name_parts(name)   # W_neto → W y «neto» en tenue, como en la Hoja
         table.add_row(Text.assemble(base, (tail, "dim")), value)
@@ -137,68 +152,83 @@ def solve(path: str = typer.Argument(..., help="Archivo .sx de la hoja.")) -> No
     shown = [(n, r) for n, r in enumerate(results, 1)
              if r.kind is None and (r.value is not None or r.error is not None)]
     if shown:   # las líneas sin «=» se evalúan con la solución: «m [kg/h]»
-        console.print("\nOtras líneas:", markup=False)
+        console.print(tr("\nOtras líneas:"), markup=False)
         for n, r in shown:
             text = f"✗ {r.error}" if r.error is not None else short_result(r.value)
             console.print(f"  {n:>3}  {r.code}  →  {text}", markup=False)
-    console.print("\nBloques, en el orden en que se resuelven:", markup=False)
+    for n, r in enumerate(results, 1):
+        if r.warning:
+            console.print(tr("⚠ Línea {}: {}", n, r.warning), style="yellow", markup=False)
+    for _, r in shown:
+        if is_sweep_table(r.value):   # la tabla de un barrido(...), entera
+            console.print(f"\n{format_result(r.value)}", markup=False)
+    console.print(tr("\nBloques, en el orden en que se resuelven:"), markup=False)
     for row in block_rows(report):
         console.print(f"  {row}", markup=False)
     console.print(f"\n{solution_summary(report)}", markup=False)
 
 
-app.command("solve", epilog=SOLVE_EXAMPLES)(solve)
-app.command("resolver", hidden=True, epilog=SOLVE_EXAMPLES)(solve)
+app.command("solve", help=tr(solve.__doc__), epilog=SOLVE_EXAMPLES)(solve)
+app.command("resolver", hidden=True, help=tr(solve.__doc__), epilog=SOLVE_EXAMPLES)(solve)
 
 
-@app.command(
-    context_settings={"ignore_unknown_options": True},
-    epilog=(
-        "Ejemplos:\n\n"
-        '  sextant calc "(3+4j)*(2-1j)"\n\n'
-        '  sextant calc "sqrt(-4)"\n\n'
-        '  sextant calc "sqrt(8)"        (aproximado: 2.8284)\n\n'
-        '  sextant calc "solve(x^2-2, x)"  (exacto, con SymPy)'
-    ),
+CALC_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    '  sextant calc "(3+4j)*(2-1j)"\n\n'
+    '  sextant calc "sqrt(-4)"\n\n'
+    '  sextant calc "sqrt(8)"        (aproximado: 2.8284)\n\n'
+    '  sextant calc "solve(x^2-2, x)"  (exacto, con SymPy)'
 )
-def calc(expr: str = typer.Argument(..., help="Expresión a evaluar, entre comillas.")) -> None:
+
+
+def calc(expr: str = typer.Argument(..., help=tr("Expresión a evaluar, entre comillas."))) -> None:
     """Evalúa una expresión y muestra el resultado."""
-    from sextant.evaluator import evaluate
+    from sextant.evaluator import error_text, evaluate, result_warning
     from sextant.format import format_result
+    from sextant.sheet import replace_units
 
     try:
-        value = evaluate(expr, {})
+        value = evaluate(replace_units(expr), {})
+        warning = result_warning(replace_units(expr), value, {})
     except Exception as error:
-        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(f"[red]Error:[/red] {escape(error_text(error))}")
         raise typer.Exit(1)
     console.print(format_result(value), markup=False)
+    if warning:
+        console.print(f"⚠ {warning}", style="yellow", markup=False)
 
 
+app.command("calc", context_settings={"ignore_unknown_options": True},
+            help=tr(calc.__doc__), epilog=CALC_EXAMPLES)(calc)
 
-@app.command(
-    context_settings={"ignore_unknown_options": True},
-    epilog=(
-        "Ejemplos:\n\n"
-        '  sextant plot "sin(x), cos(x), (x, 0, 2*pi)"\n\n'
-        '  sextant plot "sin(x)*cos(y), (x, -3, 3), (y, -3, 3)"   (3D: gira con las flechas)\n\n'
-        '  sextant plot "rk4(x+y, 0, 1, 0.1, 1), euler(x+y, 0, 1, 0.1, 1)"\n\n'
-        "En el visor: ←→ azimut, ↑↓ elevación (Mayús: de 1° en 1°), r vista clásica,\n"
-        "e exportar a PDF/SVG/PNG con la vista que se ve, Esc salir.\n\n"
-        'Sin visor, en texto: sextant calc "plot(sin(x), (x, 0, 2*pi))"'
-    ),
+
+PLOT_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    '  sextant plot "sin(x), cos(x), (x, 0, 2*pi)"\n\n'
+    '  sextant plot "sin(x)*cos(y), (x, -3, 3), (y, -3, 3)"   (3D: gira con las flechas)\n\n'
+    '  sextant plot "rk4(x+y, 0, 1, 0.1, 1), euler(x+y, 0, 1, 0.1, 1)"\n\n'
+    "En el visor: ←→ azimut, ↑↓ elevación (Mayús: de 1° en 1°), r vista clásica,\n"
+    "e exportar a PDF/SVG/PNG con la vista que se ve, Esc salir.\n\n"
+    'Sin visor, en texto: sextant calc "plot(sin(x), (x, 0, 2*pi))"'
 )
-def plot(args: str = typer.Argument(..., help="Lo que va dentro de plot(...), entre comillas.")) -> None:
+
+
+def plot(args: str = typer.Argument(..., help=tr("Lo que va dentro de plot(...), entre comillas."))) -> None:
     """Abre una gráfica 2D o 3D en el visor; en 3D se gira con el teclado."""
-    from sextant.evaluator import evaluate
+    from sextant.evaluator import error_text, evaluate
 
     try:
         value = evaluate(f"plot({args})", {})
     except Exception as error:
-        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(f"[red]Error:[/red] {escape(error_text(error))}")
         raise typer.Exit(1)
     from sextant.tui.plot_view import PlotApp
 
     PlotApp(value, session_theme).run()
+
+
+app.command("plot", context_settings={"ignore_unknown_options": True},
+            help=tr(plot.__doc__), epilog=PLOT_EXAMPLES)(plot)
 
 
 def _thermo_table(result):
@@ -212,13 +242,14 @@ def _thermo_table(result):
     table = Table(title=thermo_title(result), title_justify="left", box=None,
                   header_style="bold", pad_edge=False)
     if hasattr(result, "phase"):
-        for name in ("", "valor", "unidad"):
-            table.add_column(name, justify="right" if name == "valor" else "left")
+        for name, side in (("", "left"), (tr("valor"), "right"), (tr("unidad"), "left")):
+            table.add_column(name, justify=side)
         for _, label, value, unit in state_rows(result):
             table.add_row(label, value, unit)
     else:
-        for name in ("", "líquido (f)", "vapor (g)", "fg", "unidad"):
-            table.add_column(name, justify="left" if name in ("", "unidad") else "right")
+        for name, side in (("", "left"), (tr("líquido (f)"), "right"), (tr("vapor (g)"), "right"),
+                           ("fg", "right"), (tr("unidad"), "left")):
+            table.add_column(name, justify=side)
         for _, label, f, g, fg, unit in saturation_rows(result):
             table.add_row(label, f, g, fg, unit)
         table.caption = "   ".join(saturation_notes(result)) or None
@@ -234,7 +265,7 @@ def _show_diagram(make) -> None:
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
     if plot.file:
-        console.print(f"Diagrama guardado en {plot.file}", markup=False)
+        console.print(tr("Diagrama guardado en {}", plot.file), markup=False)
         return
     from sextant.tui.plot_view import PlotApp
 
@@ -242,14 +273,14 @@ def _show_diagram(make) -> None:
 
 
 def thermo(
-    fluid: str = typer.Argument(None, help="Fluido: agua, R134a, amoniaco, R454B…"),
-    props: list[str] = typer.Argument(None, help="Propiedades: P=10bar T=300C. Con una sola, saturación."),
-    ref: str = typer.Option("ASHRAE", "--ref", help="Referencia de refrigerantes: ASHRAE, IIR o NBP."),
-    show_list: bool = typer.Option(False, "--lista", help="Muestra los fluidos disponibles."),
-    diagram: str = typer.Option(None, "--diagram", help="Abre el diagrama T-s, p-h, P-v o h-s en el visor."),
-    file: str = typer.Option("", "--file", help="Exporta el diagrama a PDF, SVG o PNG (T-s si no se dice)."),
+    fluid: str = typer.Argument(None, help=tr("Fluido: agua, R134a, amoniaco, R454B…")),
+    props: list[str] = typer.Argument(None, help=tr("Propiedades: P=10bar T=300C. Con una sola, saturación.")),
+    ref: str = typer.Option("ASHRAE", "--ref", help=tr("Referencia de refrigerantes: ASHRAE, IIR o NBP.")),
+    show_list: bool = typer.Option(False, "--lista", "--list", help=tr("Muestra los fluidos disponibles.")),
+    diagram: str = typer.Option(None, "--diagram", help=tr("Abre el diagrama T-s, p-h, P-v o h-s en el visor.")),
+    file: str = typer.Option("", "--file", help=tr("Exporta el diagrama a PDF, SVG o PNG (T-s si no se dice).")),
 ) -> None:
-    """Estado o saturación de un fluido. Sin argumentos abre la pestaña Termo."""
+    """Estado o saturación de un fluido. Sin argumentos abre la pantalla de Termodinámica."""
     from sextant.evaluator import parse_assignments
     from sextant.modules import thermo as th
 
@@ -261,7 +292,7 @@ def thermo(
     if fluid is None:
         from sextant.tui.app import run
 
-        run(tab="thermo", theme=session_theme)
+        run("thermo", theme=session_theme)
         return
     try:
         values = parse_assignments(props or [])
@@ -277,7 +308,7 @@ def thermo(
         _show_diagram(lambda: th.diagram(result, diagram or "T-s", file=file))
 
 
-THERMO_EXAMPLES = (
+THERMO_EXAMPLES = tr(
     "Ejemplos:\n\n"
     "  sextant thermo agua P=10bar T=300C      vapor sobrecalentado\n\n"
     "  sextant thermo R134a P=2bar x=1         vapor saturado\n\n"
@@ -290,18 +321,20 @@ THERMO_EXAMPLES = (
     "Sin unidad: T en °C, P en bar, h y u en kJ/kg, s en kJ/kg·K, v en m³/kg."
 )
 NEGATIVE_VALUES = {"ignore_unknown_options": True}   # T=-10 no es una opción
-app.command("thermo", context_settings=NEGATIVE_VALUES, epilog=THERMO_EXAMPLES)(thermo)
-app.command("termo", hidden=True, context_settings=NEGATIVE_VALUES, epilog=THERMO_EXAMPLES)(thermo)
+app.command("thermo", context_settings=NEGATIVE_VALUES,
+            help=tr(thermo.__doc__), epilog=THERMO_EXAMPLES)(thermo)
+app.command("termo", hidden=True, context_settings=NEGATIVE_VALUES,
+            help=tr(thermo.__doc__), epilog=THERMO_EXAMPLES)(thermo)
 
 
 def table(
-    fluid: str = typer.Argument(..., help="Fluido: agua, R134a, amoniaco, R454B…"),
-    kind: str = typer.Argument(..., help="satT, satP, sobrecalentado o liquido."),
-    start: str = typer.Argument(..., help="Primer valor (T en °C o P en bar, o con unidad)."),
-    stop: str = typer.Argument(..., help="Último valor."),
-    step: str = typer.Argument(..., help="Paso, en la misma unidad."),
-    extra: list[str] = typer.Argument(None, help="P=10 en las tablas de sobrecalentado y líquido."),
-    ref: str = typer.Option("ASHRAE", "--ref", help="Referencia de refrigerantes: ASHRAE, IIR o NBP."),
+    fluid: str = typer.Argument(..., help=tr("Fluido: agua, R134a, amoniaco, R454B…")),
+    kind: str = typer.Argument(..., help=tr("satT, satP, sobrecalentado o liquido.")),
+    start: str = typer.Argument(..., help=tr("Primer valor (T en °C o P en bar, o con unidad).")),
+    stop: str = typer.Argument(..., help=tr("Último valor.")),
+    step: str = typer.Argument(..., help=tr("Paso, en la misma unidad.")),
+    extra: list[str] = typer.Argument(None, help=tr("P=10 en las tablas de sobrecalentado y líquido.")),
+    ref: str = typer.Option("ASHRAE", "--ref", help=tr("Referencia de refrigerantes: ASHRAE, IIR o NBP.")),
 ) -> None:
     """Tabla tipo Çengel: saturación por T o por P, vapor sobrecalentado o líquido comprimido."""
     from sextant.evaluator import parse_assignments
@@ -310,7 +343,7 @@ def table(
     try:
         values = parse_assignments(extra or [])
         if set(values) - {"P"}:
-            raise ValueError("Solo se admite P=..., para sobrecalentado y líquido")
+            raise ValueError(tr("Solo se admite P=..., para sobrecalentado y líquido"))
         tab = th.table(fluid, kind, start, stop, step, ref, P=values.get("P"))
     except Exception as error:
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
@@ -321,7 +354,7 @@ def table(
     console.print(format_result(tab), markup=False)
 
 
-TABLE_EXAMPLES = (
+TABLE_EXAMPLES = tr(
     "Ejemplos:\n\n"
     "  sextant table agua satT 0 100 10                  saturación cada 10 °C\n\n"
     "  sextant table agua satP 1 10 1                    saturación de 1 a 10 bar\n\n"
@@ -330,16 +363,18 @@ TABLE_EXAMPLES = (
     "  sextant tabla R134a satT -40 40 5                 refrigerante (alias: tabla)\n\n"
     "En las de saturación, el rango es de T (satT) o de P (satP). Máximo 200 filas."
 )
-app.command("table", context_settings=NEGATIVE_VALUES, epilog=TABLE_EXAMPLES)(table)
-app.command("tabla", hidden=True, context_settings=NEGATIVE_VALUES, epilog=TABLE_EXAMPLES)(table)
+app.command("table", context_settings=NEGATIVE_VALUES,
+            help=tr(table.__doc__), epilog=TABLE_EXAMPLES)(table)
+app.command("tabla", hidden=True, context_settings=NEGATIVE_VALUES,
+            help=tr(table.__doc__), epilog=TABLE_EXAMPLES)(table)
 
 
 def psychro(
-    props: list[str] = typer.Argument(None, help="Dos datos: T=25 HR=50. Opcional: P=95kPa o altitud=1500."),
-    diagram: bool = typer.Option(False, "--diagram", help="Abre el diagrama psicrométrico en el visor."),
-    file: str = typer.Option("", "--file", help="Exporta el diagrama psicrométrico a PDF, SVG o PNG."),
+    props: list[str] = typer.Argument(None, help=tr("Dos datos: T=25 HR=50. Opcional: P=95kPa o altitud=1500.")),
+    diagram: bool = typer.Option(False, "--diagram", help=tr("Abre el diagrama psicrométrico en el visor.")),
+    file: str = typer.Option("", "--file", help=tr("Exporta el diagrama psicrométrico a PDF, SVG o PNG.")),
 ) -> None:
-    """Estado del aire húmedo. Sin argumentos abre la pestaña Psicro."""
+    """Estado del aire húmedo. Sin argumentos abre la pantalla de Psicrometría."""
     from sextant.evaluator import parse_assignments
     from sextant.format import format_result
     from sextant.modules import psychro as ps
@@ -347,7 +382,7 @@ def psychro(
     if not props:
         from sextant.tui.app import run
 
-        run(tab="psychro", theme=session_theme)
+        run("psychro", theme=session_theme)
         return
     try:
         values = parse_assignments(props)
@@ -362,7 +397,7 @@ def psychro(
         _show_diagram(lambda: ps.diagram(state, file=file))
 
 
-PSYCHRO_EXAMPLES = (
+PSYCHRO_EXAMPLES = tr(
     "Ejemplos:\n\n"
     "  sextant psychro T=25 HR=50              aire a 1 atm\n\n"
     "  sextant psychro T=30 Twb=22             con la temperatura húmeda\n\n"
@@ -373,5 +408,156 @@ PSYCHRO_EXAMPLES = (
     "Datos: T, Twb (húmeda), Tdp (rocío), HR (%), W (kg/kg a.s.), h (kJ/kg a.s.), v (m³/kg a.s.).\n\n"
     "Sin unidad: T en °C y P en kPa. Los procesos (mezcla, batería...) se calculan en la Hoja."
 )
-app.command("psychro", context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
-app.command("psicro", hidden=True, context_settings=NEGATIVE_VALUES, epilog=PSYCHRO_EXAMPLES)(psychro)
+app.command("psychro", context_settings=NEGATIVE_VALUES,
+            help=tr(psychro.__doc__), epilog=PSYCHRO_EXAMPLES)(psychro)
+app.command("psicro", hidden=True, context_settings=NEGATIVE_VALUES,
+            help=tr(psychro.__doc__), epilog=PSYCHRO_EXAMPLES)(psychro)
+
+
+NAVAL_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    "  sextant naval                      abre la pantalla con un casco de ejemplo\n\n"
+    "  sextant --theme ansi-dark naval    con otro tema\n\n"
+    "Flechas o ratón giran el casco, + y - acercan, g/G sube y baja G, a/d escora, c corta,\n"
+    "1-7 cambia de vista (2: plano de formas), t enseña las tablas, h lo envía a la Hoja y Esc vuelve a ella."
+)
+
+
+def naval() -> None:
+    """Ingeniería naval: casco en 3D con K, B, G y M, hidrostáticas y estabilidad."""
+    from sextant.tui.app import run
+
+    run("naval", theme=session_theme)
+
+
+app.command("naval", help=tr(naval.__doc__), epilog=NAVAL_EXAMPLES)(naval)
+
+
+ELEMENTS_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    "  sextant elements           abre la tabla periódica\n\n"
+    "  sextant elements Fe        las propiedades del hierro (también: hierro o 26)\n\n"
+    "Flechas o ratón eligen, escribir un símbolo lleva a él, espacio cambia entre la tabla\n"
+    "normal y la ampliada, Enter lo envía a la Hoja y Esc vuelve a ella."
+)
+
+
+def elements(
+    name: str = typer.Argument("", help=tr("Símbolo, nombre o número atómico. Sin él, abre la tabla.")),
+) -> None:
+    """Tabla periódica: los 118 elementos y sus propiedades."""
+    if not name:
+        from sextant.tui.app import run
+
+        run("elements", theme=session_theme)
+        return
+    from sextant.format import format_result
+    from sextant.modules.elements import element
+
+    try:
+        result = element(name)
+    except ValueError as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(result), markup=False)
+
+
+app.command("elements", help=tr(elements.__doc__), epilog=ELEMENTS_EXAMPLES)(elements)
+app.command("elementos", hidden=True,
+            help=tr(elements.__doc__), epilog=ELEMENTS_EXAMPLES)(elements)
+
+
+def materials(
+    name: str = typer.Argument("", help=tr("Material: 7075-T651, 4130, Ti-6Al-4V… (o parte del nombre).")),
+    index: str = typer.Option("", "--index", help=tr("Ordena por un índice de Ashby: E^0.5/rho.")),
+    where: str = typer.Option("", "--where", help=tr("Filtro: \"rho<3000 and Sy>300\".")),
+    top: int = typer.Option(10, "--top", help=tr("Cuántos materiales salen en el ranking.")),
+    t: str = typer.Option(None, "--t", help=tr("Espesor de la pieza: 10mm, 0.5in.")),
+    basis: str = typer.Option("", "--basis", help=tr("Base del dato: A, B, S o media.")),
+    direction: str = typer.Option("", "--direction", help=tr("Metales: L, LT o ST. Compuestos y maderas: 1 (fibra) o 2.")),
+    temp: float = typer.Option(None, "--temp", help=tr("Compuestos: temperatura del ensayo, en °C.")),
+    wet: bool = typer.Option(False, "--wet", help=tr("Compuestos: ensayos con humedad. Maderas: en verde.")),
+    curve: bool = typer.Option(False, "--curve", help=tr("Abre su curva de tensión-deformación.")),
+    bibtex: bool = typer.Option(False, "--bibtex", help=tr("Referencia del material en BibTeX.")),
+    diagram: str = typer.Option("", "--diagram", help=tr("Abre un diagrama de Ashby: E-rho, Sy-rho, Sy-E.")),
+    file: str = typer.Option("", "--file", help=tr("Exporta el diagrama a PDF, SVG o PNG.")),
+) -> None:
+    """Materiales: propiedades, filtros e índices de Ashby, siempre con su fuente."""
+    from sextant.format import format_result
+    from sextant.modules import materials as mat
+
+    if not any((name, index, where, diagram, file)):
+        from sextant.tui.app import run
+
+        run("materials", theme=session_theme)
+        return
+
+    def card():
+        return mat.material(name, t=t, basis=basis, direction=direction, temp=temp, wet=wet)
+
+    if curve:
+        _show_diagram(lambda: mat.stress_strain(card(), file))
+        return
+    if diagram or file:
+        _show_diagram(lambda: mat.ashby(diagram or "E-rho", index, where, file))
+        return
+    try:
+        if index:
+            result = mat.rank(index, where, top, name)
+        elif not name or where:
+            result = mat.find(name, where)
+        else:
+            result = mat.reference(card(), bibtex=True) if bibtex else card()
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(result), markup=False)
+
+
+MATERIALS_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    "  sextant materials                                 abre el catálogo\n\n"
+    "  sextant materials 7075-T651 --t 10mm              ficha del material\n\n"
+    "  sextant materials AS4/3501-6 --temp 93 --wet      un compuesto, en caliente y con humedad\n\n"
+    "  sextant materials 7075-T651 --curve               su curva de tensión-deformación\n\n"
+    "  sextant materials Ti-6Al-4V --bibtex              su referencia, para la bibliografía\n\n"
+    '  sextant materials --where "rho<3000 and Sy>400"   los que cumplen un filtro\n\n'
+    '  sextant materials --where "sea>=3 and St>=300"    en agua de mar y con 300 MPa a tracción\n\n'
+    '  sextant materials --index "E^0.5/rho" --top 5     ranking: viga rígida y ligera\n\n'
+    '  sextant materials --diagram E-rho --index "E^0.5/rho"   diagrama de Ashby\n\n'
+    "  sextant materials --diagram Sy-rho --file sy.pdf  el diagrama, a PDF\n\n"
+    "Tus datos: archivos CSV en ~/.config/sextant/materials/"
+)
+app.command("materials", help=tr(materials.__doc__), epilog=MATERIALS_EXAMPLES)(materials)
+app.command("materiales", hidden=True,
+            help=tr(materials.__doc__), epilog=MATERIALS_EXAMPLES)(materials)
+
+
+def units(
+    value: str = typer.Argument(..., help=tr("Número con su unidad, entre comillas: \"250 MPa\".")),
+    unit: str = typer.Argument(..., help=tr("Unidad a la que se pasa: ksi.")),
+) -> None:
+    """Cambia un valor de unidad."""
+    from sextant.format import format_result
+    from sextant.modules.units import change_unit
+
+    try:
+        result = change_unit(value, unit)
+    except Exception as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(format_result(result), markup=False)
+
+
+UNITS_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    '  sextant units "250 MPa" ksi          36.259 ksi\n\n'
+    '  sextant units "1200 cfm" m3/h        caudal\n\n'
+    '  sextant units "1 Btu/lb-R" kJ/kg-K   el guion multiplica, como en EES\n\n'
+    "  sextant units 25C F                  C y F son grados si las dos son temperaturas\n\n"
+    '  sextant unidades "3 TR" kW           lo mismo (alias: unidades)'
+)
+app.command("units", context_settings=NEGATIVE_VALUES,
+            help=tr(units.__doc__), epilog=UNITS_EXAMPLES)(units)
+app.command("unidades", hidden=True, context_settings=NEGATIVE_VALUES,
+            help=tr(units.__doc__), epilog=UNITS_EXAMPLES)(units)

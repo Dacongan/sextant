@@ -2,31 +2,47 @@
 
 La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fósforo, el punto activo en ámbar y ejes y líneas en gris tenue. Todo se maneja con el teclado (el ratón también funciona).
 
-Se puede cambiar de tema con `Ctrl+P` → *Theme*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
+Se puede cambiar de tema con `Ctrl+P` → *Tema*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
+
+El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)).
+
+## La Hoja y las herramientas
+
+Al abrir Sextant estás en la **Hoja**. Las demás pantallas son herramientas y se abren con `Ctrl+P`: elige una con las flechas, o escribe el principio de su nombre, y pulsa `Enter`.
+
+| Herramienta | Para qué | Desde la terminal |
+|---|---|---|
+| [Termodinámica](#termodinámica) | estados y saturación de un fluido, con su diagrama | `sextant thermo` |
+| [Psicrometría](#psicrometría) | aire húmedo: estados, procesos y diagrama psicrométrico | `sextant psychro` |
+| [Materiales](materiales.md) | catálogo con ficha, filtros y diagramas de Ashby | `sextant materials` |
+| [Tabla periódica](materiales.md#tabla-periódica) | los 118 elementos y sus orbitales | `sextant elements` |
+| [Ingeniería naval](#ingeniería-naval) | casco en 3D, hidrostáticas y estabilidad | `sextant naval` |
+
+Cada una ocupa toda la pantalla. `Esc` vuelve a la Hoja, y si abres otra vez la herramienta, sigue como la dejaste hasta que cierres Sextant. Todas pueden enviar a la Hoja lo que has calculado o elegido.
 
 ## Hoja
 
-<img src="capturas/hoja.svg" alt="Pestaña Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
+<img src="capturas/hoja.svg" alt="La Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
-Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Son texto plano en UTF-8, y la primera línea (`// sx-format: 1 · Sextant 0.8.0`) indica la versión del formato; el editor no la muestra. Si abres una hoja guardada con un Sextant más nuevo, la app te avisa. Los `.sx` sin esa línea, de versiones anteriores, se abren igual.
+Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Son texto plano en UTF-8, y la primera línea (`// sx-format: 1 · Sextant 0.17.0`) indica la versión del formato; el editor no la muestra. Si abres una hoja guardada con un Sextant más nuevo, la app te avisa. Los `.sx` sin esa línea, de versiones anteriores, se abren igual.
 
-<img src="capturas/sistemas.svg" alt="Pestaña Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
+<img src="capturas/sistemas.svg" alt="La Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
 
-Con `Ctrl+R` (o `F2`), la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](hoja.md#sistemas-de-ecuaciones-ctrlr).
+Con `Ctrl+R`, la Hoja se resuelve entera como un sistema de ecuaciones, en cualquier orden, como en EES. Debajo salen la tabla de la solución, los bloques en el orden en que se han resuelto y el residuo máximo. Ver [Sistemas de ecuaciones](hoja.md#sistemas-de-ecuaciones-ctrlr).
 
 <img src="capturas/menu.svg" alt="Menú de funciones abierto con Ctrl+F sobre la Hoja: a la izquierda las categorías, en el centro las funciones de Termodinámica y a la derecha el formulario de estado, con la sustancia, la propiedad que se calcula, dos datos con su unidad y la vista previa de la entalpía" width="100%">
 
-Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval y Gráficas), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termo y Psicro tienen un formulario propio: sustancia (con el catálogo, `F4`), propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
+Con `Ctrl+F` se abre el **menú de funciones**, para no tener que recordar nombres ni argumentos. Las funciones van por categorías (Termodinámica, Psicrometría, Complejos, Sistemas, Cálculo, EDOs, Estadística, Naval, Materiales, Química, Gráficas y Unidades), cada una con su descripción. Al elegir una sale su formulario, con una casilla por argumento, y debajo la **vista previa** del resultado, calculada como en la Hoja y con sus variables. `Enter` escribe en la Hoja, debajo del cursor, una línea normal que se puede editar y guardar, como `r1 = pol(Z)`. Termodinámica y Psicrometría tienen un formulario propio: sustancia (con el catálogo, `Ctrl+L`), propiedad que se calcula, dos datos con su unidad y referencia, que da por ejemplo `h1 = estado('Water', P=10 [bar], T=300 [C]).h`.
 
 Si ya sabes cómo empieza el nombre, `Tab` lo completa en la Hoja y enseña abajo sus argumentos: `ajuste_l` + `Tab` → `ajuste_lineal(`.
 
-## Termo
+## Termodinámica
 
-<img src="capturas/termo-r134a.svg" alt="Pestaña Termo con R134a saturado a −10 °C en el diagrama p-h: campana, isoterma, líquido y vapor saturados en ámbar y la tabla con columnas f, g y fg" width="100%">
+<img src="capturas/termo-r134a.svg" alt="Termodinámica con R134a saturado a −10 °C en el diagrama p-h: campana, isoterma, líquido y vapor saturados en ámbar y la tabla con columnas f, g y fg" width="100%">
 
-La pestaña tiene tres zonas:
+La pantalla tiene tres zonas:
 
-- **Izquierda:** el fluido, con autocompletado y el botón **Catálogo** (o `F4`), la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
+- **Izquierda:** el fluido, con autocompletado y el botón **Catálogo** (o `Ctrl+L`), la referencia de entalpía y dos propiedades. Si das una sola, sale la saturación. Debajo está el historial numerado.
 - **Centro:** el diagrama **T-s**, **p-h**, **P-v** o **h-s**, con el nombre y la unidad de cada eje y marcas redondas (en p-h y P-v, potencias de 10). Sin datos ya sale la campana de saturación del fluido de la casilla, y cambia al elegir otro. Con un estado de ese fluido, dibuja además su isobara o isoterma, el estado activo en ámbar y los anteriores con su número.
 - **Derecha:** todas las propiedades. En saturación, en columnas f, g y fg, como en las tablas de vapor.
 
@@ -34,11 +50,48 @@ Pulsando **Enter sobre la tabla**, el estado pasa a la Hoja como una línea que 
 
 La tecla **`e`** abre el diagrama que se está viendo en el visor, con los estados del historial del mismo fluido (o la campana sola, si no hay ninguno), y propone guardarlo como `ts.pdf`, `ph.pdf`… (ver [Diagramas para LaTeX](graficas.md#diagramas-para-latex)).
 
-## Psicro
+## Psicrometría
 
-<img src="capturas/psicro.svg" alt="Pestaña Psicro: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso" width="100%">
+<img src="capturas/psicro.svg" alt="Psicrometría: diagrama psicrométrico con curvas de humedad relativa y entalpía, cuatro estados unidos por procesos y el balance del último proceso" width="100%">
 
 Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa y, si las activas, las líneas de h, T húmeda y v constantes. Sale desde el principio, a 1 atm; para verlo a otra presión sin calcular ningún estado, escribe `altitud=1500` o `P=80 kPa` y pulsa Enter con los datos vacíos. Cada estado nuevo se une al anterior, de modo que se ve el proceso, por ejemplo enfriar, condensar, mezclar o recalentar. A la derecha aparece el balance de ese proceso por kg de aire seco: q sensible, latente y total, ΔW y SHF. **Enter sobre la tabla** manda el estado a la Hoja: `a1 = aire(T=25, HR=50)  "Psicro"`. La tecla **`e`** abre la carta en el visor, con los estados a la misma presión unidos en orden, y propone guardarla como `carta.pdf`.
+
+## Ingeniería naval
+
+`sextant naval`, o «Ingeniería naval» en `Ctrl+P`, abre una pantalla aparte con el casco en 3D, sombreado y con sus líneas de formas: obra viva en rojo, obra muerta en gris y el plano del mar translúcido. El casco sale de la cartilla de semimangas de la izquierda, con una fila por cuaderna y una columna por flotación, o del nombre de una matriz de la Hoja. A la derecha están las hidrostáticas y la estabilidad. Todo se recalcula al escribir. Empieza con un casco de ejemplo inventado.
+
+La cartilla puede llegar hasta la cubierta. El calado T dice hasta qué flotación se calcula, y tiene que ser una de las de la cartilla.
+
+Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentro) y F (centro de flotación). Con escora sale también el brazo GZ, y GM pasa a rojo si el barco es inestable.
+
+| Tecla | Qué hace |
+|---|---|
+| flechas o arrastrar con el ratón | girar el casco (`Mayús` + flecha, de 2° en 2°) o desplazar los planos |
+| `+` `-` o la rueda · `r` | zoom · volver a la vista inicial |
+| `1`-`7` | casco en 3D, plano de formas, caja de cuadernas, líneas de agua, longitudinales, estabilidad (sección con el brazo GZ) y curva de áreas |
+| `n` / `N` | resaltar la cuaderna siguiente / anterior en los planos, con sus datos |
+| `f` | pantalla completa: quita los paneles de los lados |
+| `g` / `G` | subir / bajar G 0.1 m |
+| `a` / `d` | escorar 1° a babor / a estribor |
+| `c` | corte por crujía: quita la banda de delante para ver el interior |
+| `l` | solo las líneas de formas, sin relleno |
+| `m` | mover el mar |
+| `t` | tablas de multiplicadores, productos y sumas |
+| `h` | escribir el cálculo en la Hoja |
+| `Esc` | de una casilla al dibujo, y del dibujo a la Hoja |
+
+- El **plano de formas** (`2`) sigue la disposición europea: proa a la derecha y cuadernas numeradas desde popa, que es la 0. Tiene las tres vistas: longitudinal (con las longitudinales L1, L2…), horizontal (líneas de agua, con su altura en metros) y transversal (caja de cuadernas, con popa a la izquierda y proa a la derecha). El título dice cuánto se acorta la eslora. Las líneas de agua (`4`) y las longitudinales (`5`), en grande, van partidas en popa (arriba) y proa (abajo) para que el casco casi no se deforme.
+- El casco en 3D se dibuja a escala, con las formas suavizadas entre los puntos de la cartilla. Los cálculos usan solo los puntos.
+- GZ = GM·sen φ solo vale para escoras pequeñas: por encima de 10° sale un aviso. El barco se supone sin trimado.
+- Con los temas ANSI el casco sale solo con líneas.
+
+## Tamaño de la terminal
+
+Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; con 120×36 o más se ve todo a la vez.
+
+- **Buscar una función**: con el menú abierto, empieza a escribir y salen las de todas las categorías.
+- **Menú de funciones**: con menos de 116 columnas, la lista solo enseña los nombres (la descripción sale en el formulario). Con menos de 72, se ven las listas o el formulario: `Enter` pasa al formulario y `Esc` vuelve.
+- **Termodinámica y Psicrometría**: con menos de 116 columnas, la tabla va debajo del diagrama. Si además hay menos de 36 filas, se ve uno de los dos: al calcular sale la tabla, y `Ctrl+T` cambia.
 
 ## Teclado
 
@@ -47,16 +100,17 @@ Es el diagrama psicrométrico (T frente a W), con las curvas de humedad relativa
 | `Enter` | calcula (en la Hoja, nueva línea: se calcula sola) |
 | `Tab` / `Shift+Tab` | pasa a la casilla siguiente o anterior |
 | `Ctrl+S` (en la Hoja) | guarda la hoja en un `.sx` |
-| `Ctrl+R` o `F2` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
+| `Ctrl+R` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
 | `Ctrl+O` (en la Hoja) | abre un `.sx` |
-| `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor |
+| `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor, también la de una tabla paramétrica (`barrido`) |
 | `Ctrl+F` (en la Hoja) | menú de funciones: elige una, rellena su formulario y `Enter` la escribe en la Hoja |
 | `Tab` (en la Hoja, tras el principio de un nombre) | completa el nombre de la función y enseña sus argumentos |
-| `Esc` | va a la barra de pestañas |
-| `←` / `→` o `1`–`3` (en la barra) | cambia de pestaña |
-| `Enter` o `↓` (en la barra) | entra en la pestaña |
-| `Enter` sobre la tabla (Termo, Psicro) | envía el estado a la Hoja |
-| `e` (Termo, Psicro) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
-| `F4` (en la casilla de la sustancia de Termo o del menú de funciones) | abre el catálogo de sustancias |
-| `Ctrl+P` | paleta de comandos; escribe el nombre de una pestaña para saltar a ella, o *Theme* para cambiar de tema |
+| `Enter` sobre la tabla (Termodinámica, Psicrometría) | envía el estado a la Hoja |
+| `e` (Termodinámica, Psicrometría) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
+| `Ctrl+T` (Termodinámica, Psicrometría, en terminales pequeñas) | cambia entre el diagrama y la tabla |
+| `Ctrl+L` (en la casilla de la sustancia de Termodinámica o del menú de funciones) | abre el catálogo de sustancias |
+| `Ctrl+P` | herramientas y ajustes: escribe el nombre de una herramienta para abrirla, *Tema* para cambiar de tema o *Idioma* para cambiar de idioma |
+| `Esc` (en una herramienta) | vuelve a la Hoja |
 | `Ctrl+Q` | sale de la app |
+
+Ninguna acción necesita las teclas de función ni `RePág`/`AvPág`, que en un Mac van con `fn`. Si las tienes a mano, `F2` equivale a `Ctrl+R`, `F3` a `Ctrl+T` y `F4` a `Ctrl+L`. En un Mac, `Ctrl` es la tecla `control`, no `cmd`.

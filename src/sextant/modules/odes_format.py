@@ -6,6 +6,7 @@ Las soluciones de solve_ode() son ecuaciones de SymPy: las muestra format.py.
 from types import SimpleNamespace
 
 from sextant.format import columns, number
+from sextant.i18n import tr
 
 
 def _cell(value) -> str:
@@ -17,7 +18,7 @@ def _table(r: SimpleNamespace) -> str:
     if r.rows[0][4] is not None:
         header.append("solve_ivp")
     if r.exact is not None:
-        header.append("exacta")
+        header.append(tr("exacta"))
     if r.error_against:
         header.append("error")
     rows = [header]
@@ -33,26 +34,26 @@ def _table(r: SimpleNamespace) -> str:
         rows.append(row)
 
     last = r.rows[-1]
-    lines = [f"{r.method} · y' = {r.f} · y({number(r.x0)}) = {number(r.y0)} · h = {number(r.h)} · "
-             f"{r.n} pasos", columns(rows, right=True)]
+    lines = [tr("{} · y' = {} · y({}) = {} · h = {} · {} pasos",
+                r.method, r.f, number(r.x0), number(r.y0), number(r.h), r.n), columns(rows, right=True)]
     summary = f"y({number(last[1])}) = {number(last[2])}"
     if r.error_against:
-        summary += f"   error frente a {r.error_against} = {number(last[6])}"
+        summary += tr("   error frente a {} = {}", r.error_against, number(last[6]))
     lines.append(summary)
     if r.exact is not None:
-        lines.append(f"Solución exacta: y = {r.exact}")
+        lines.append(tr("Solución exacta: y = {}", r.exact))
     else:
-        lines.append("Sin solución exacta (dsolve no la encuentra): se compara con solve_ivp")
+        lines.append(tr("Sin solución exacta (dsolve no la encuentra): se compara con solve_ivp"))
     return "\n".join(lines)
 
 
 def _system_table(r: SimpleNamespace) -> str:
     """Tabla de un sistema: una fila por incógnita en cada paso, con sus k."""
-    header = ["n", f"{r.x}ₙ", "", "valor", *r.k_names]
+    header = ["n", f"{r.x}ₙ", "", tr("valor"), *r.k_names]
     if r.rows[0][4] is not None:
         header.append("solve_ivp")
     if r.exact is not None:
-        header.append("exacta")
+        header.append(tr("exacta"))
     if r.error_against:
         header.append("error")
     rows = [header]
@@ -70,24 +71,24 @@ def _system_table(r: SimpleNamespace) -> str:
             rows.append(row)
 
     start = ", ".join(f"{name}({number(r.x0)}) = {number(v)}" for name, v in zip(r.names, r.y0))
-    lines = [f"{r.method} · sistema de {len(r.names)} ecuaciones · h = {number(r.h)} · "
-             f"{r.n} pasos"]
+    lines = [tr("{} · sistema de {} ecuaciones · h = {} · {} pasos",
+                r.method, len(r.names), number(r.h), r.n)]
     if r.change:
-        lines.append(f"Paso a sistema: {r.change}")
+        lines.append(tr("Paso a sistema: {}", r.change))
     lines += [f"  {name}' = {f}" for name, f in zip(r.names, r.functions)]
     lines += [start, columns(rows, right=True)]
     last = r.rows[-1]
     for i, name in enumerate(r.names):
         summary = f"{name}({number(last[1])}) = {number(last[2][i])}"
         if r.error_against:
-            summary += f"   error frente a {r.error_against} = {number(last[6][i])}"
+            summary += tr("   error frente a {} = {}", r.error_against, number(last[6][i]))
         lines.append(summary)
     if r.exact is not None:
-        lines.append("Solución exacta: " + ", ".join(
+        lines.append(tr("Solución exacta: ") + ", ".join(
             f"{name} = {e}" for name, e in zip(r.names, r.exact)))
     else:
-        lines.append("Sin solución exacta (solo se busca si el sistema es lineal de "
-                     "coeficientes constantes): se compara con solve_ivp")
+        lines.append(tr("Sin solución exacta (solo se busca si el sistema es lineal de "
+                        "coeficientes constantes): se compara con solve_ivp"))
     return "\n".join(lines)
 
 

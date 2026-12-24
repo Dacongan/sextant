@@ -1,6 +1,6 @@
 # Sextant
 
-<img src="capturas/termo.svg" alt="Pestaña Termo de Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
+<img src="capturas/termo.svg" alt="Termodinámica en Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
 
 Sextant es una calculadora para el trabajo de ingeniería en la terminal: consultas rápidas (la entalpía del vapor a 10 bar y 300 °C, el agua que condensa en una batería de frío, operar con impedancias) y cálculos más pesados (un sistema de ecuaciones con propiedades termodinámicas dentro). Las cuentas las hacen librerías probadas (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
 
@@ -41,21 +41,33 @@ Y `sextant`, sin nada más, abre la interfaz completa.
 
 | | Interfaz (TUI) | Línea de comandos (CLI) |
 |---|---|---|
-| **Cómo** | `sextant` | `sextant calc "…"`, `solve`, `plot`, `thermo`, `table`, `psychro` |
+| **Cómo** | `sextant` | `sextant calc "…"`, `solve`, `plot`, `thermo`, `table`, `psychro`, `units` |
 | **Para qué** | sesiones de trabajo: historial, variables, diagramas | una respuesta al momento, o copiarla en un informe |
 | **Arranque** | la interfaz sale al instante; SymPy y CoolProp se cargan detrás | `sextant calc "2+2"` responde en menos de 1 s |
 
 `sx` es un alias corto de `sextant`, y los subcomandos tienen alias en español: `resolver`, `termo`, `tabla` y `psicro`.
 
 ```console
-sextant                              # abre la interfaz en la pestaña Hoja
+sextant                              # abre la interfaz en la Hoja
 sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
 sextant solve ciclo.sx               # resuelve la hoja como sistema, sin abrir la interfaz
-sextant thermo                       # abre la interfaz en la pestaña Termo
-sextant psychro                      # abre la interfaz en la pestaña Psicro
+sextant thermo                       # abre la interfaz en Termodinámica
+sextant psychro                      # abre la interfaz en Psicrometría
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
 sextant --help                       # ayuda; cada comando trae ejemplos (sextant thermo --help)
 ```
+
+## Idioma
+
+Sextant está en español y en inglés. Usa el español si tu sistema está en español y el inglés en los demás casos. Para cambiarlo:
+
+| Para… | Haz esto |
+|---|---|
+| cambiarlo para siempre | `Ctrl+P` → *Idioma*; después cierra Sextant y ábrelo otra vez |
+| cambiarlo solo una vez | `sextant --lang es` o `sextant --lang en` |
+| fijarlo desde el entorno | la variable `SEXTANT_LANG`: `es` o `en` |
+
+Las funciones de la Hoja tienen un nombre en cada idioma, como `estado` y `state`, y **los dos valen siempre**, esté Sextant en el idioma que esté. Una hoja escrita en un idioma se abre en el otro sin cambiar nada. Un nombre inglés solo es una función delante de un paréntesis, así que `air` o `state` también pueden ser variables.
 
 ## Hojas de ejemplo
 
@@ -64,8 +76,10 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | Hoja | Qué calcula |
 |---|---|
 | [`rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine.sx) | ciclo Rankine ideal escrito en cualquier orden; `Ctrl+R` lo resuelve (o `sextant solve examples/rankine.sx`) |
+| [`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx) | tabla paramétrica: rendimiento y título a la salida de la turbina según la presión de la caldera |
+| [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx) | ciclo Brayton de aire como gas ideal con cp variable, con rendimientos isentrópicos y diagrama T-s |
 | [`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx) | mezcla de aire exterior y de retorno, batería de frío y recalentamiento, con su diagrama psicrométrico |
 | [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
 
-Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.
+Las mismas hojas en inglés están en [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en). Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.

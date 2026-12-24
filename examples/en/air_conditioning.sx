@@ -1,0 +1,24 @@
+// sx-format: 1 · Sextant 0.13.0
+"Summer air conditioning: mixing, cooling coil and reheating"
+"Data: room at 24 °C and 50 %, outdoor air at 35 °C and 40 %"
+room = air(T=24, RH=50)
+outdoor = air(T=35, RH=40)
+m_ret = 1.5 [kg/s]
+m_out = 0.5 [kg/s]
+"1 → 2: mixing of the return air with the outdoor air"
+m1 = mix(room, m_ret, outdoor, m_out)
+a2 = m1.outlet
+m_air = m1.m_da
+"2 → 3: cooling coil with an ADP of 10 °C and a bypass factor of 0.1"
+b = coil(a2, m_air, 10, 0.1)
+a3 = b.outlet
+a3.T
+a3.RH
+b.Q
+b.water
+"3 → 4: reheating to 16 °C"
+r = sensible(a3, m_air, 16)
+a4 = r.outlet
+a4.RH
+r.Q
+diagram(room, a2, a3, a4)

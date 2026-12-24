@@ -1,4 +1,4 @@
-"""Pestaña Hoja: el editor a la izquierda y el resultado de cada línea a la derecha.
+"""La Hoja: el editor a la izquierda y el resultado de cada línea a la derecha.
 
 Debajo, el resultado completo de la línea del cursor. Al escribir, las líneas se
 evalúan de arriba abajo; Ctrl+R (o F2) resuelve la hoja entera como un sistema de
@@ -15,31 +15,46 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
+from textual.content import Content
 from textual.widgets import Input, Static, TextArea
 from textual.worker import get_current_worker
 
-from sextant.format import format_result, is_plot, name_parts, pretty_name, short_result
+from sextant.format import (
+    format_result, is_plot, is_sweep_table, name_parts, pretty_name, short_result,
+)
+from sextant.i18n import tr
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
     read_sheet, solution_rows, solution_summary, solve_sheet, write_sheet,
 )
+from sextant.sweep import is_sweep
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de recalcular
 WORD = re.compile(r"[A-Za-z_]\w*$")   # nombre que se está escribiendo, antes del cursor
 
-NO_MATCH = "Ninguna función empieza por {}"
+NO_MATCH = tr("Ninguna función empieza por {}")
 MATCHES = "Tab: {}"
-OPEN_FAILED = "No se pudo abrir: {}"
-SAVE_FAILED = "No se pudo guardar: {}"
+OPEN_FAILED = tr("No se pudo abrir: {}")
+SAVE_FAILED = tr("No se pudo guardar: {}")
+NOT_A_PLOT = tr("Esta línea no es una gráfica")
+SWEEP_NOT_SOLVED = tr("La tabla paramétrica se calcula con Ctrl+R; después, Ctrl+G la dibuja")
+SAVE_AS = tr("Guardar como: escribe el archivo y pulsa Enter · Esc cancela")
+OPEN_FILE = tr("Abrir (los cambios sin guardar se pierden): escribe el archivo y pulsa Enter · "
+               "Esc cancela")
+GUESS_DETAIL = tr("Valor inicial de {}:")
+GUESS_HELP = tr("Solo se usa al resolver: es el punto de partida del método numérico.")
+SWEEP_PLOT = tr("Ctrl+G dibuja {}")
 
-HELP = (
+HELP = tr(
+    "Ctrl+P herramientas: termodinámica, psicrometría, materiales y más\n"
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
     "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
     "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
+    "barrido(P1, 1 [bar], 9 [bar], eta)   tabla paramétrica (con Ctrl+R; Ctrl+G la dibuja)\n"
     '"comentario"  o  // comentario   ·   texto entre comillas simples: \'R134a\'\n'
     "Ctrl+F menú de funciones · Tab completa el nombre de una función\n"
     "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea"
@@ -63,20 +78,22 @@ class SheetTab(Vertical):
     SheetTab TextArea { width: 1fr; border: none; padding: 0 1; background: $background; }
     SheetTab TextArea:focus { border: none; }
     SheetTab #sheet-results { width: 45%; max-width: 70; padding: 0 1;
-                              border-left: vkey $secondary; }
+                              border-left: vkey $secondary;
+                              text-wrap: nowrap; text-overflow: ellipsis; }
     SheetTab #sheet-detail { height: 2fr; min-height: 6; border: round $secondary; padding: 0 1; }
-    SheetTab #sheet-status { height: 1; padding: 0 1; color: $secondary; }
+    SheetTab #sheet-status { height: 1; padding: 0 1; color: $secondary;
+                             text-wrap: nowrap; text-overflow: ellipsis; }
     SheetTab Input { display: none; border: round $accent; }
     SheetTab Input.visible { display: block; }
     """
 
     BINDINGS = [
-        Binding("ctrl+r", "solve", "▶ Resolver"),
+        Binding("ctrl+r", "solve", tr("▶ Resolver")),
         Binding("f2", "solve", show=False),
-        Binding("ctrl+s", "save", "Guardar"),
-        Binding("ctrl+o", "ask('open')", "Abrir"),
-        Binding("ctrl+g", "plot", "Gráfica"),
-        Binding("ctrl+f", "functions", "Funciones"),
+        Binding("ctrl+f", "functions", tr("Funciones")),
+        Binding("ctrl+s", "save", tr("Guardar")),
+        Binding("ctrl+o", "ask('open')", tr("Abrir")),
+        Binding("ctrl+g", "plot", tr("Gráfica")),
         Binding("tab", "complete", show=False),
         Binding("escape", "cancel", show=False),
     ]
@@ -106,7 +123,9 @@ class SheetTab(Vertical):
     def compose(self) -> ComposeResult:
         with Horizontal(id="sheet-main"):
             yield TextArea(self.saved_text, soft_wrap=False,
-                           placeholder="P1 = 10 [bar]   (Ctrl+S guarda, Ctrl+O abre)")
+                           # Content: si no, [bar] se lee como formato y no se ve.
+                           placeholder=Content(
+                               tr("P1 = 10 [bar]   (Ctrl+S guarda, Ctrl+O abre)")))
             yield Static("", id="sheet-results")
         with VerticalScroll(id="sheet-detail"):
             yield Static("", id="sheet-detail-text")
@@ -146,7 +165,7 @@ class SheetTab(Vertical):
         if self.timer is not None:
             self.timer.stop()
         self.generation += 1
-        self.show_status("resolviendo…", "active")
+        self.show_status(tr("resolviendo…"), "active")
         work = partial(self.solve, self.editor.text, self.generation)
         self.run_worker(work, thread=True, exclusive=True, group="sheet")
 
@@ -192,7 +211,7 @@ class SheetTab(Vertical):
         self.show_results()
         self.show_detail()
         if report is not None:
-            self.show_status(f"✓ resuelto: {solution_summary(report)}", "data")
+            self.show_status(tr("✓ resuelto: {}", solution_summary(report)), "data")
         elif error is not None:
             self.show_status(f"✗ {error}", "error")
 
@@ -214,24 +233,26 @@ class SheetTab(Vertical):
         lines = []
         for row, result in enumerate(self.results[first:], start=first):
             if result.kind == "system":
-                line = Text("⧗ sistema · Ctrl+R", style=c["active"])
+                line = Text(tr("⧗ sistema · Ctrl+R"), style=c["active"])
             elif result.error is not None:
                 line = Text(f"✗ {result.error}", style=c["error"])
             elif result.kind == "guess":
-                line = Text(f"~ {short_result(result.value)}  valor inicial", style=c["dim"])
+                line = Text(tr("~ {}  valor inicial", short_result(result.value)), style=c["dim"])
             elif result.kind == "limits":
-                line = Text(f"{limits_text(result.target, result.value)}  límites", style=c["dim"])
+                line = Text(tr("{}  límites", limits_text(result.target, result.value)), style=c["dim"])
                 if result.note:
                     ok = result.note.startswith("✓")
                     line.append(f"  {result.note}", style=c["data"] if ok else c["error"])
             elif result.value is not None:
                 line = Text(style=c["active"] if row == cursor else c["data"])
+                if result.warning:
+                    line.append("⚠ ", style=c["error"])
                 if result.target:   # «Q̇in = 12.5 kW»; también «P2 = …» si la resuelve «3 [MW] = m*(h1 - h2)»
                     line.append_text(name_text(result.target))
                     line.append(" = ")
                 line.append(short_result(result.value))
                 if result.note is not None and result.kind is None:   # que se vea qué se ha despejado
-                    line.append("  ⚠ despejada", style=c["active"])   # el nombre ya va delante
+                    line.append(tr("  ⚠ despejada"), style=c["active"])   # el nombre ya va delante
             else:
                 line = Text("")
             line.no_wrap, line.overflow = True, "ellipsis"
@@ -249,27 +270,37 @@ class SheetTab(Vertical):
             if self.report is None:
                 text.append(HELP, style=c["dim"])
         elif result.kind == "system":
-            text = Text(f"⧗ Esta línea {result.error}", style=c["active"])
+            text = Text(tr("⧗ Esta línea {}", result.error), style=c["active"])
         elif result.error is not None:
             text = Text(f"Error: {result.error}", style=c["error"])
         elif result.kind == "guess":
-            text = Text("Valor inicial de ", style=c["data"])
+            before, after = GUESS_DETAIL.split("{}")   # el nombre va con su estilo
+            text = Text(before, style=c["data"])
             text.append_text(name_text(result.target))
-            text.append(f": {short_result(result.value)}\n"
-                        "Solo se usa al resolver: es el punto de partida del método numérico.")
+            text.append(f"{after} {short_result(result.value)}\n{GUESS_HELP}")
         elif result.kind == "limits":
-            text = Text(f"Límites de {pretty_name(result.target)}: {limits_text(result.target, result.value)}"
+            text = Text(tr("Límites de {}: {}",
+                           pretty_name(result.target), limits_text(result.target, result.value))
                         + (f"   {result.note}" if result.note else ""), style=c["data"])
         elif is_plot(result.value):
-            names = ", ".join(s.label for s in result.value.series)
-            text = Text(f"Gráfica {result.value.dim}D: {names}\nCtrl+G la abre en el visor",
+            # Hay curvas sin nombre (la campana); si no lo tiene ninguna, vale el título.
+            names = (", ".join(s.label for s in result.value.series if s.label)
+                     or getattr(result.value, "title", ""))
+            text = Text(tr("Gráfica {}D: {}\n"
+                           "Ctrl+G la abre en el visor", result.value.dim, names),
                         style=c["data"])
         else:
             text = Text(style=c["data"])
-            if result.target:
+            if result.warning:   # arriba: debajo de una tabla larga no se vería
+                text.append(f"⚠ {result.warning}\n\n", style=c["error"])
+            value = format_result(result.value)
+            if result.target:   # «P1 = 10 bar»; un resultado de varias líneas va debajo
                 text.append_text(name_text(result.target))
-                text.append(" =\n")
-            text.append(format_result(result.value))
+                text.append(" =\n" if "\n" in value else " = ")
+            text.append(value)
+            if is_sweep_table(result.value):
+                names = ", ".join(s.label for s in result.value.plot.series)
+                text.append(f"\n\n{SWEEP_PLOT.format(names)}", style=c["active"])
             if result.note and result.kind == "solved":
                 text.append(f"\n\n{result.note}", style=c["dim"])
             elif result.note:
@@ -288,13 +319,13 @@ class SheetTab(Vertical):
         rows = solution_rows(self.report)
         names = [name_text(name) for name, _ in rows]
         width = max(cell_len(name.plain) for name in names)   # Q̇ ocupa una casilla, no dos
-        text = Text("Solución del sistema (Ctrl+R)\n", style=c["active"])
+        text = Text(tr("Solución del sistema (Ctrl+R)\n"), style=c["active"])
         for name, (_, value) in zip(names, rows):
             line = Text("  ", style=c["data"])
             line.append_text(name)
             line.append(" " * (width - cell_len(name.plain)) + f"  =  {value}\n")
             text.append_text(line)
-        text.append("\nBloques, en el orden en que se resuelven:\n", style=c["dim"])
+        text.append(tr("\nBloques, en el orden en que se resuelven:\n"), style=c["dim"])
         for row in block_rows(self.report):
             text.append(f"  {row}\n", style=c["dim"])
         text.append(f"\n{solution_summary(self.report)}", style=c["dim"])
@@ -303,7 +334,7 @@ class SheetTab(Vertical):
     def show_status(self, message: str = "", role: str = "dim") -> None:
         """Línea de abajo: el archivo y un aviso con el color de su papel (data, active, error)."""
         c = text_colors(self.app)
-        name = str(self.path) if self.path else "hoja sin guardar"
+        name = str(self.path) if self.path else tr("hoja sin guardar")
         changed = " ●" if self.editor.text != self.saved_text else ""
         text = Text(f"{name}{changed}", style=c["dim"])
         if message:
@@ -405,22 +436,19 @@ class SheetTab(Vertical):
         """Pide el nombre del archivo en la casilla de abajo."""
         self.asking = mode
         box = self.query_one("#sheet-file", Input)
-        box.value = str(self.path) if self.path else "hoja.sx"
-        box.placeholder = "Guardar como..." if mode == "save" else "Abrir el archivo..."
+        box.value = str(self.path) if self.path else tr("hoja.sx")
+        box.placeholder = tr("Guardar como...") if mode == "save" else tr("Abrir el archivo...")
         box.add_class("visible")
         box.focus()
-        verb = "Guardar como" if mode == "save" else "Abrir (los cambios sin guardar se pierden)"
-        self.show_status(f"{verb}: escribe el archivo y pulsa Enter · Esc cancela", "active")
+        self.show_status(SAVE_AS if mode == "save" else OPEN_FILE, "active")
 
     def action_cancel(self) -> None:
-        """Esc: cierra la casilla del archivo o, si no está abierta, va a las pestañas."""
+        """Esc: cierra la casilla del archivo si está abierta."""
         box = self.query_one("#sheet-file", Input)
         if box.has_class("visible"):
             box.remove_class("visible")
             self.editor.focus()
             self.show_status()
-        else:
-            self.app.action_focus_tabs()
 
     def on_input_submitted(self, event: Input.Submitted) -> None:
         event.stop()
@@ -441,7 +469,7 @@ class SheetTab(Vertical):
             return
         self.saved_text = text
         self.close_box()
-        self.show_status("guardada", "data")
+        self.show_status(tr("guardada"), "data")
 
     def open(self, path: str | Path) -> None:
         try:
@@ -457,18 +485,24 @@ class SheetTab(Vertical):
         if warning:
             self.show_status(warning, "active")
         else:
-            self.show_status("abierta", "data")
+            self.show_status(tr("abierta"), "data")
 
     def close_box(self) -> None:
         self.query_one("#sheet-file", Input).remove_class("visible")
         self.editor.focus()
 
     def action_plot(self) -> None:
-        """Ctrl+G: abre en el visor la gráfica de la línea del cursor."""
+        """Ctrl+G: abre en el visor la gráfica (o la de la tabla paramétrica) de la línea del cursor."""
         result = self.cursor_result()
-        if result is None or not is_plot(result.value):
-            self.show_status("Esta línea no es una gráfica", "error")
+        value = result.value if result else None
+        if is_sweep_table(value):
+            value = value.plot
+        if not is_plot(value):
+            if result and result.kind == "system" and is_sweep(result.code):
+                self.show_status(SWEEP_NOT_SOLVED, "active")
+            else:
+                self.show_status(NOT_A_PLOT, "error")
             return
         from sextant.tui.plot_view import PlotScreen
 
-        self.app.push_screen(PlotScreen(result.value))
+        self.app.push_screen(PlotScreen(value))

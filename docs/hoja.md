@@ -8,18 +8,23 @@ Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#
 |---|---|
 | `P1 = 10 [bar]` | asigna; las unidades van **siempre entre corchetes** |
 | `cp = 4.18 [kJ/kg·K]` | unidades compuestas, con `·`, `*` o `/` |
+| `P1 [bar] = 10` | lo mismo que `P1 = 10 [bar]` |
 | `P1 [kPa]` | muestra P1 en kPa |
+| `P1*convert('bar', 'psi')` | multiplica por el factor de conversión, como en EES ([más](unidades.md#cambiar-de-unidad)) |
 | `W = m*(h1 - h2) [kW]` | un corchete al final de la línea se aplica a todo el resultado |
 | `"comentario"` o `// comentario` | comentarios, como en EES |
 | `sat('R134a', T=-10 [C])` | el texto de los argumentos va entre comillas simples |
 | `ans` | el resultado de la línea anterior |
 | `P_1 * V_1 [m^3] = W_12` | despeja la única incógnita (ver abajo) |
-| `Ctrl+R` o `F2` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
+| `Ctrl+R` | resuelve la hoja entera como sistema de ecuaciones, en cualquier orden (ver abajo) |
 | `T2 ~ 300 [C]` | valor inicial de T2 para resolver el sistema |
 | `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
+| `barrido(P1, 1 [bar], 9 [bar], eta)` | [tabla paramétrica](#tablas-paramétricas-barrido): resuelve la hoja para varios valores de P1 |
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
 - **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`. En cambio, `[F]` es faradio; Fahrenheit se escribe `[ºF]` o `[°F]`.
+- **Porcentajes:** un número escrito ya está en %: `50 [%]` es 50 %. Una cuenta se pasa a %: `W/Q [%]`, `sqrt(0.0625) [%]` (25 %) o `e4.x [%]`. Lo mismo con `[ppm]`. La humedad relativa de `aire(...)` ya va de 0 a 100, así que `a1.HR [%]` es 50 %; si la guardas antes en otra variable, no le pongas `[%]`.
+- **Unidad detrás del nombre:** `phi [deg] = 30` es lo mismo que `phi = 30 [deg]`, y `V [L] = W/P` da V en litros. Si a la derecha hay una incógnita (`W [kJ] = P*V` sin saber P), la línea es una ecuación y se despeja.
 - Las comillas dobles son comentarios, salvo dentro de los paréntesis de una llamada, donde son texto: `edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0")  "oscilador"` tiene dos textos y un comentario. El texto también puede ir entre comillas simples (`estado('Water', P=P1, x=0)`). Como `//` empieza un comentario, no hay división entera.
 
 Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
@@ -34,7 +39,8 @@ Lo que se puede escribir en cada línea (también vale en `sextant calc "…"`):
 - **Funciones:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`.
 - **Constantes:** `pi e j`.
 - **Símbolos:** `x y z t s`.
-- **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))`.
+- **Ángulos:** los de `pol` y `rect` van en **grados**. `sin`, `cos`, etc. trabajan en **radianes**, como siempre: `sin(radians(30))` o, en la Hoja, `sin(30 [deg])`.
+- **Arcos en grados** (solo en la Hoja): `asin`, `acos`, `atan` y `atan2` con `[deg]` justo detrás se pasan a grados: `atan(1) [deg]` es 45° y `phi = acos(0.8) [deg]`, 36.87°. Con cualquier otra cuenta, `[deg]` solo pone la unidad. Si guardas antes el arco en una variable (`a = atan(1)`) o lo multiplicas (`2*atan(1)`), usa `degrees(a)` en lugar de `a [deg]`.
 
 ## Nombres de variables
 
@@ -101,6 +107,25 @@ P2 [kPa]                                → 14.117 kPa
 - Debajo salen la tabla de la solución, los bloques en orden y el residuo máximo. Si algo falla, la línea se marca en rojo y el pie dice por qué. Al volver a escribir, la hoja vuelve al cálculo en vivo.
 - En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
 - **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
+
+## Tablas paramétricas (barrido)
+
+`barrido(dato, desde, hasta, resultados…)` resuelve la hoja entera para varios valores de un dato y hace una tabla, como las tablas paramétricas de EES. Se calcula con `Ctrl+R` (o con `sextant solve hoja.sx`):
+
+```
+P_alta = 30 [bar]
+…
+barrido(P_alta, 10 [bar], 100 [bar], eta, x_4, n=10)      → ▸ tabla de 10 puntos
+```
+
+- Con el cursor en esa línea, la tabla sale en el panel de abajo y **`Ctrl+G` la dibuja** en el visor. La gráfica lleva el primer resultado y los que tengan su misma unidad.
+- El dato tiene que estar escrito en la hoja con su valor (`P_alta = 30 [bar]`). El barrido no lo cambia: el resto de la hoja se queda con el valor escrito.
+- Los resultados pueden ser variables o expresiones, con la unidad que quieras: `m [kg/h]`, `abs(I1) [A]`.
+- `n=20` cambia el número de puntos (10 si no se dice nada).
+- `file='tabla.csv'` guarda la tabla, y `file='grafica.pdf'` (o `.svg`, `.png`), la gráfica.
+- Un punto sin solución queda vacío y debajo de la tabla sale el motivo.
+
+La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx) barre la presión de la caldera de un ciclo Rankine.
 
 ## Modo rápido y modo simbólico
 

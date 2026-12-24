@@ -13,14 +13,15 @@ def mag(q, unit):
     return q.to(unit).magnitude
 
 
-# --- Agua, contra las tablas de vapor (Çengel) ---
+# --- Agua, contra el NIST Chemistry WebBook (la URL de cada consulta, en cada test) ---
 
 def test_superheated_water():
+    # https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=8&P=10&TLow=200&THigh=300&TInc=100&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     st = state("agua", P=10, T=300)
-    assert mag(st.h, "kJ/kg") == pytest.approx(3051.6, abs=0.2)
-    assert mag(st.s, "kJ/(kg*K)") == pytest.approx(7.1246, abs=1e-3)
-    assert mag(st.v, "m^3/kg") == pytest.approx(0.25799, abs=1e-4)
-    assert mag(st.u, "kJ/kg") == pytest.approx(2793.7, abs=0.2)
+    assert mag(st.h, "kJ/kg") == pytest.approx(3051.6324, rel=1e-5)
+    assert mag(st.s, "kJ/(kg*K)") == pytest.approx(7.1246236, rel=1e-5)
+    assert mag(st.v, "m^3/kg") == pytest.approx(0.25798787, rel=1e-5)
+    assert mag(st.u, "kJ/kg") == pytest.approx(2793.6445, rel=1e-5)
     assert st.phase == "vapor sobrecalentado"
     assert st.x is None
     assert st.reference == "IAPWS"
@@ -37,31 +38,35 @@ def test_text_units_and_other_pairs():
 
 
 def test_saturation_at_one_atm():
+    # https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatT&Digits=8&PLow=1.01325&PHigh=1.01325&PInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     sat = saturation("agua", P="1 atm")
-    assert mag(sat.liquid.T, "degC") == pytest.approx(99.97, abs=0.02)
+    assert mag(sat.liquid.T, "degC") == pytest.approx(99.974296, rel=1e-5)
 
 
 def test_saturation_at_ten_bar():
+    # https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatT&Digits=8&PLow=10&PHigh=10&PInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     sat = saturation("agua", P=10)
-    assert mag(sat.liquid.T, "degC") == pytest.approx(179.88, abs=0.02)
-    assert mag(sat.liquid.h, "kJ/kg") == pytest.approx(762.51, abs=0.2)
-    assert mag(sat.vapor.h, "kJ/kg") == pytest.approx(2777.1, abs=0.2)
-    assert mag(sat.hfg, "kJ/kg") == pytest.approx(2014.6, abs=0.3)
+    assert mag(sat.liquid.T, "degC") == pytest.approx(179.87801, rel=1e-5)
+    assert mag(sat.liquid.h, "kJ/kg") == pytest.approx(762.51507, rel=1e-5)
+    assert mag(sat.vapor.h, "kJ/kg") == pytest.approx(2777.1086, rel=1e-5)
+    assert mag(sat.hfg, "kJ/kg") == pytest.approx(2777.1086 - 762.51507, rel=1e-5)
     assert sat.liquid.phase == "líquido saturado"
     assert sat.vapor.phase == "vapor saturado"
     assert sat.glide is None
 
 
 def test_surface_tension_at_100C():
+    # https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatP&Digits=8&TLow=100&THigh=100&TInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     sat = saturation("agua", T=100)
-    assert mag(sat.sigma, "N/m") == pytest.approx(0.0589, abs=2e-4)
+    assert mag(sat.sigma, "N/m") == pytest.approx(0.058911869, rel=1e-3)
 
 
 def test_water_transport_at_25C():
+    # https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=8&P=1.01325&TLow=25&THigh=25&TInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     st = state("agua", P="1 atm", T=25)
-    assert mag(st.mu, "Pa*s") == pytest.approx(0.891e-3, rel=0.01)
-    assert mag(st.k, "W/(m*K)") == pytest.approx(0.607, rel=0.01)
-    assert st.Pr == pytest.approx(6.14, rel=0.01)
+    assert mag(st.mu, "Pa*s") == pytest.approx(890.02249e-6, rel=1e-5)
+    assert mag(st.k, "W/(m*K)") == pytest.approx(0.60651608, rel=1e-5)
+    assert st.Pr == pytest.approx(890.02249e-6 * 4181.3150 / 0.60651608, rel=1e-5)   # μ·cp/k
 
 
 def test_phases():
@@ -347,23 +352,24 @@ from sextant.modules.thermo import table  # noqa: E402
 
 
 def test_saturation_table_by_temperature_water():
-    # Çengel A-4, agua a 100 °C: Psat 101.42 kPa, vf 0.001043, vg 1.6720, hfg 2256.4, sg 7.3542.
+    # Fila de 100 °C: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatP&Digits=8&TLow=100&THigh=100&TInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     tab = table("agua", "satT", 50, 150, 50)
     assert tab.columns[:2] == ["T", "P"]
     assert list(tab.T.to("degC").magnitude) == [50, 100, 150]
-    assert mag(tab.P[1], "kPa") == pytest.approx(101.42, abs=0.02)
-    assert mag(tab.vf[1], "m^3/kg") == pytest.approx(0.001043, abs=1e-6)
-    assert mag(tab.vg[1], "m^3/kg") == pytest.approx(1.6720, abs=1e-3)
-    assert mag(tab.hfg[1], "kJ/kg") == pytest.approx(2256.4, abs=0.2)
-    assert mag(tab.sg[1], "kJ/(kg*K)") == pytest.approx(7.3542, abs=1e-3)
+    assert mag(tab.P[1], "kPa") == pytest.approx(101.41800, rel=1e-5)
+    assert mag(tab.vf[1], "m^3/kg") == pytest.approx(0.0010434611, rel=1e-5)
+    assert mag(tab.vg[1], "m^3/kg") == pytest.approx(1.6717661, rel=1e-5)
+    assert mag(tab.hfg[1], "kJ/kg") == pytest.approx(2675.5699 - 419.16616, rel=1e-5)
+    assert mag(tab.sg[1], "kJ/(kg*K)") == pytest.approx(7.3541191, rel=1e-5)
     assert tab.title == "Saturación por temperatura"
 
 
 def test_saturation_table_by_pressure_water():
+    # Fila de 10 bar: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatT&Digits=8&PLow=10&PHigh=10&PInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     tab = table("agua", "satP", 5, 10, 5)
     assert tab.columns[:2] == ["P", "T"]
-    assert mag(tab.T[-1], "degC") == pytest.approx(179.88, abs=0.02)
-    assert mag(tab.hg[-1], "kJ/kg") == pytest.approx(2777.1, abs=0.2)
+    assert mag(tab.T[-1], "degC") == pytest.approx(179.87801, rel=1e-5)
+    assert mag(tab.hg[-1], "kJ/kg") == pytest.approx(2777.1086, rel=1e-5)
 
 
 def test_saturation_table_skips_rows_above_critical():
@@ -373,35 +379,37 @@ def test_saturation_table_skips_rows_above_critical():
 
 
 def test_r134a_saturation_table():
-    # Çengel A-11, R134a a −10 °C: Psat 200.74 kPa, hf 38.55, hg 244.51.
+    # Fila de −10 °C, referencia ASHRAE: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C811972&Type=SatP&Digits=8&TLow=-10&THigh=-10&TInc=1&RefState=ASH&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     tab = table("R134a", "satT", -10, 0, 10)
-    assert mag(tab.P[0], "kPa") == pytest.approx(200.74, abs=0.3)
-    assert mag(tab.hf[0], "kJ/kg") == pytest.approx(38.55, abs=0.05)
-    assert mag(tab.hg[0], "kJ/kg") == pytest.approx(244.51, abs=0.05)
+    assert mag(tab.P[0], "kPa") == pytest.approx(200.60304, rel=1e-5)
+    assert mag(tab.hf[0], "kJ/kg") == pytest.approx(38.552494, rel=1e-5)
+    assert mag(tab.hg[0], "kJ/kg") == pytest.approx(244.52054, rel=1e-5)
     assert tab.reference == "ASHRAE"
 
 
 def test_superheated_table_water():
-    # Çengel A-6, agua a 1 MPa: Sat. 179.88 °C, v 0.19436; 200 °C: v 0.20602, h 2828.3, s 6.6956.
+    # Saturación: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatT&Digits=8&PLow=10&PHigh=10&PInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
+    # 200 °C: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=8&P=10&TLow=200&THigh=300&TInc=100&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     tab = table("agua", "sobrecalentado", 100, 300, 100, P=10)
     assert tab.saturation_row == 0
     assert list(tab.T.to("degC").magnitude)[1:] == [200, 300]   # 100 °C es líquido: no sale
-    assert mag(tab.T[0], "degC") == pytest.approx(179.88, abs=0.02)
-    assert mag(tab.v[0], "m^3/kg") == pytest.approx(0.19436, abs=1e-4)
-    assert mag(tab.v[1], "m^3/kg") == pytest.approx(0.20602, abs=1e-4)
-    assert mag(tab.h[1], "kJ/kg") == pytest.approx(2828.3, abs=0.2)
-    assert mag(tab.s[1], "kJ/(kg*K)") == pytest.approx(6.6956, abs=1e-3)
+    assert mag(tab.T[0], "degC") == pytest.approx(179.87801, rel=1e-5)
+    assert mag(tab.v[0], "m^3/kg") == pytest.approx(0.19436192, rel=1e-5)
+    assert mag(tab.v[1], "m^3/kg") == pytest.approx(0.20602165, rel=1e-5)
+    assert mag(tab.h[1], "kJ/kg") == pytest.approx(2828.2645, rel=1e-5)
+    assert mag(tab.s[1], "kJ/(kg*K)") == pytest.approx(6.6955428, rel=1e-5)
     assert mag(tab.pressure, "bar") == pytest.approx(10)
 
 
 def test_compressed_liquid_table_water():
-    # Çengel A-7, agua a 5 MPa y 20 °C: v 0.0009995, h 88.61, s 0.2954. Sat. a 263.94 °C.
+    # 20 °C: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=8&P=50&TLow=20&THigh=20&TInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
+    # Saturación: https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatT&Digits=8&PLow=50&PHigh=50&PInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm
     tab = table("agua", "liquido", 20, 300, 20, P="5 MPa")
-    assert mag(tab.v[0], "m^3/kg") == pytest.approx(0.0009995, abs=1e-7)
-    assert mag(tab.h[0], "kJ/kg") == pytest.approx(88.61, abs=0.05)
-    assert mag(tab.s[0], "kJ/(kg*K)") == pytest.approx(0.2954, abs=1e-3)
+    assert mag(tab.v[0], "m^3/kg") == pytest.approx(0.00099956059, rel=1e-5)
+    assert mag(tab.h[0], "kJ/kg") == pytest.approx(88.606939, rel=1e-5)
+    assert mag(tab.s[0], "kJ/(kg*K)") == pytest.approx(0.29543147, rel=1e-5)
     assert tab.saturation_row == len(tab.T) - 1   # la fila de saturación va al final
-    assert mag(tab.T[-1], "degC") == pytest.approx(263.94, abs=0.02)
+    assert mag(tab.T[-1], "degC") == pytest.approx(263.94072, rel=1e-5)
 
 
 def test_supercritical_table_has_no_saturation_row():
@@ -432,3 +440,21 @@ def test_mixture_table_has_bubble_and_dew_columns():
 def test_table_errors(args, kwargs, message):
     with pytest.raises(ValueError, match=message):
         table(*args, **kwargs)
+
+
+def test_two_threads_can_load_coolprop_at_once():
+    # Al abrir la app, Termo y Psicro la cargan cada una en su hilo.
+    code = """
+import threading
+from sextant.modules import psychro, thermo
+gate, loaded = threading.Barrier(2), []
+def load(function):
+    gate.wait()
+    loaded.append(function())
+threads = [threading.Thread(target=load, args=(f,)) for f in (thermo._cp, psychro._ha)]
+[t.start() for t in threads]
+[t.join() for t in threads]
+assert len(loaded) == 2
+"""
+    result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr

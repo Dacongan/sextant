@@ -10,18 +10,48 @@ aparece solo en cuanto sus funciones tengan atajo en la Hoja.
 """
 
 import inspect
+import re
 import sys
+import unicodedata
 
-from sextant.evaluator import SHORTCUTS, evaluate
+from sextant.evaluator import SHORTCUTS, evaluate, result_warning
+from sextant.i18n import tr
+from sextant.names import ENGLISH_NAMES, shown_name
 from sextant.sheet import replace_units, split_comment
 
-# Atajos definidos en evaluator.py, que no tienen módulo propio: su categoría.
-EXTRA_CATEGORIES = {"conj": "Complejos", "re": "Complejos", "im": "Complejos",
-                    "diagrama": "Gráficas"}
+# Atajos de evaluator.py y units.py, que no son módulos del menú: su categoría.
+EXTRA_CATEGORIES = {"conj": tr("Complejos"), "re": tr("Complejos"), "im": tr("Complejos"),
+                    "diagrama": tr("Gráficas"),
+                    "convert": tr("Unidades"), "converttemp": tr("Unidades")}
 
 # Atajos que no salen en el menú: el formulario de Termo ya escribe agua(...) y
-# sat(...) como estado(...), y las unidades van entre corchetes.
-HIDDEN = {"agua", "sat", "unidad"}
+# sat(...) como estado(...), las unidades van entre corchetes y barrido(...) necesita
+# la hoja entera, así que no tiene vista previa (se completa con Tab).
+# Ejemplos para las casillas de los formularios: por parámetro o por (función, parámetro).
+# Es opcional: sin ejemplo, la casilla dice el tipo de dato.
+EXAMPLES = {
+    "where": "rho<3000 and Sy>400", "index": "E^0.5/rho", "file": tr("g.pdf, g.svg o g.png"),
+    ("buscar_material", "name"): tr("7075, titanio…"), ("ranking", "name"): "7075",
+    ("material", "name"): "7075-T651, AS4/3501-6…", ("material", "form"): "plate, sheet, bar…",
+    ("material", "t"): tr("espesor: 10 [mm]"), ("material", "basis"): tr("A, B, S o media"),
+    ("material", "direction"): tr("L, LT o ST; 1 o 2 en compuestos"),
+    ("material", "temp"): tr("del ensayo: 82 [C]"), ("material", "wet"): tr("True: probeta con humedad"),
+    ("ranking", "top"): tr("cuántos"), ("ashby", "diagram"): "E-rho, Su-rho, KIC-E…",
+    "item": tr("'7075-T651' o m1"), ("elemento", "name"): tr("Fe, hierro o 26"),
+    "bibtex": tr("True para BibTeX"), "f": "x^2*sin(x)", "var": tr("la variable, si no es x"),
+    "point": "0, oo…", "df": tr("grados de libertad"), "p": tr("probabilidad, de 0 a 1"),
+    "conf": tr("nivel de confianza"), "alpha": tr("nivel de significación"), "mu": tr("media"),
+    "sigma": tr("desviación típica"), "h": tr("paso"), "xf": tr("x final"), "x0": tr("x inicial"),
+    ("trapecios", "f"): "x^2, o [1, 4, 9]", ("simpson", "f"): "x^2, o [1, 4, 9]",
+    ("simpson38", "f"): "x^2, o [1, 4, 9, 16]", ("edo", "eq"): "y'' + 4*y = 0",
+    ("edo", "ics"): "y(0)=1, y'(0)=0", "eqs": "y'' + 4*y = 0", "data": "[1.2, 1.4, 1.3]",
+    "A": "[2 1; 1 3]", "b": "[1; 2]", ("integral", "b"): "10, oo…",
+    ("trapecios", "b"): tr("límite superior"), ("simpson", "b"): tr("límite superior"),
+    ("simpson38", "b"): tr("límite superior"), "alt": tr("two-sided, less o greater"),
+    "flow": tr("caudal: 1 [kg/s]"), "inlet": tr("un estado: a1"), "outlet": tr("un estado: a2"),
+    "unit_from": "bar", "unit_to": "psi",
+}
+HIDDEN = {"agua", "sat", "unidad", "barrido"}
 
 
 def _module_of(func):
@@ -58,14 +88,36 @@ def catalog() -> dict[str, list[tuple[str, object]]]:
 
     result: dict[str, list] = {}
     for category, name, func in sorted(entries, key=position):
-        result.setdefault(category, []).append((name, func))
+        result.setdefault(category, []).append((shown_name(name), func))
     return result
 
 
 def label(func) -> str:
     """Primera línea del docstring: la etiqueta de la función en el menú."""
     doc = (func.__doc__ or "").strip().splitlines()
-    return doc[0] if doc else ""
+    return tr(doc[0]) if doc else ""
+
+
+def example(name: str, param: str) -> str:
+    """Ejemplo para una casilla del formulario de una función, o "" si no hay."""
+    return EXAMPLES.get((ENGLISH_NAMES.get(name, name), param)) or EXAMPLES.get(param, "")
+
+
+def search(menu: dict, text: str) -> list[tuple[str, object]]:
+    """Funciones que tienen todas las palabras en el nombre, la etiqueta o la categoría.
+
+    Van primero las que las tienen en el nombre.
+    """
+    words = _plain(text).split()
+    found = [(name, func) for category, entries in menu.items() for name, func in entries
+             if all(word in _plain(f"{name} {label(func)} {category}") for word in words)]
+    return sorted(found, key=lambda entry: not all(word in _plain(entry[0]) for word in words))
+
+
+def _plain(text: str) -> str:
+    """Sin tildes ni mayúsculas."""
+    letters = unicodedata.normalize("NFD", text.lower())
+    return "".join(c for c in letters if not unicodedata.combining(c))
 
 
 def quote(text: str) -> str:
@@ -91,7 +143,7 @@ def call_text(name: str, func, texts: list[str]) -> str:
         text = text.strip()
         if not text:
             if param.default is inspect.Parameter.empty and param.kind is not param.VAR_POSITIONAL:
-                raise ValueError(f"Falta el valor de {param.name}")
+                raise ValueError(tr("Falta el valor de {}", param.name))
             by_name = True
             continue
         if param.annotation is str:
@@ -99,7 +151,7 @@ def call_text(name: str, func, texts: list[str]) -> str:
         if param.kind is param.VAR_POSITIONAL:
             args.append(text)
         elif by_name or param.kind is param.KEYWORD_ONLY:
-            args.append(f"{param.name}={text}")
+            args.append(f"{shown_name(param.name)}={text}")
         else:
             args.append(text)
     return f"{name}({', '.join(args)})"
@@ -111,16 +163,23 @@ def preview(call: str, session: dict):
     return evaluate(replace_units(code), dict(session))
 
 
+def preview_warning(call: str, value, session: dict) -> str | None:
+    """El aviso que daría la Hoja con esa llamada, o None."""
+    code, _ = split_comment(call)
+    return result_warning(replace_units(code), value, session)
+
+
 def sheet_names() -> list[str]:
-    """Nombres de función que Tab completa en la Hoja, sin repetir."""
-    return sorted(SHORTCUTS)
+    """Nombres de función que Tab completa en la Hoja, sin repetir, en el idioma de la interfaz."""
+    return sorted({shown_name(name) for name in SHORTCUTS})
 
 
 def completions(prefix: str) -> list[str]:
-    """Nombres de función que empiezan por `prefix`."""
+    """Nombres de función que empiezan por `prefix`; si no hay ninguno, los del otro idioma."""
     if not prefix:
         return []
-    return [name for name in sheet_names() if name.startswith(prefix)]
+    names = [name for name in sheet_names() if name.startswith(prefix)]
+    return names or sorted(n for n in {*SHORTCUTS, *ENGLISH_NAMES} if n.startswith(prefix))
 
 
 def common_prefix(names: list[str]) -> str:
@@ -136,9 +195,10 @@ def common_prefix(names: list[str]) -> str:
 
 def signature_hint(name: str) -> str:
     """La firma de un atajo con su etiqueta: 'pol(z: complex)  Binómica → polar ...'."""
-    func = SHORTCUTS[name]
+    func = SHORTCUTS[ENGLISH_NAMES.get(name, name)]
     try:
         signature = str(inspect.signature(func)).split(" -> ")[0]
     except (TypeError, ValueError):
         signature = "(...)"
+    signature = re.sub(r"\bHR\b", shown_name("HR"), signature)
     return f"{name}{signature}  {label(func)}".rstrip()

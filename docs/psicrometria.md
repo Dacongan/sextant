@@ -33,7 +33,7 @@ P               101.33      kPa
 ```
 </details>
 
-- **Datos:** `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (%), `W` (kg de agua por kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Valen dos cualesquiera, salvo Twb con h o con v, y h con v.
+- **Datos:** `T` (seca), `Twb` (húmeda), `Tdp` (rocío), `HR` (en %: `HR=50` o `HR=50 [%]`), `W` (kg de agua por kg de aire seco), `h` (kJ/kg a.s.) y `v` (m³/kg a.s.). Valen dos cualesquiera, salvo Twb con h o con v, y h con v.
 - **«a.s.»** significa «por kg de aire seco», como en los diagramas psicrométricos.
 
 ## Procesos
@@ -45,14 +45,14 @@ Se calculan en la Hoja. El caudal sin unidad es kg/s de aire seco. Con unidad pu
 | `a = aire(T=30, HR=80)` | estado del aire húmedo |
 | `proceso(a, aire(T=14, HR=100), 10 [m^3/min])` | balance entre dos estados cualesquiera |
 | `sensible(a, 1, 40)` | calentamiento o enfriamiento sensible hasta 40 °C |
-| `bateria(a, 1, 10, 0.1)` | batería de frío: ADP 10 °C y factor de bypass 0.1 |
+| `bateria(aire(T=30, HR=50), 1, 10, 0.1)` | batería de frío: ADP 10 °C y factor de bypass 0.1 |
 | `humidificar(a, 1, HR=60)` | humidificación con vapor |
 | `evaporativo(a, 1, efficiency=0.8)` | enfriamiento evaporativo (o `HR=90`) |
 | `mezcla(a, 1, aire(T=14, HR=100), 2)` | mezcla adiabática de dos corrientes |
 | `impulsion(aire(T=24, HR=50), 10, 3, 14)` | aire de impulsión a 14 °C para 10 kW sensibles y 3 kW latentes |
 | `altitud(1500)` | presión atmosférica a 1500 m |
 
-Por ejemplo, el ejemplo 14-8 de Çengel (aire a 30 °C y 80 % que sale saturado a 14 °C):
+Por ejemplo, aire a 30 °C y 80 % que sale saturado a 14 °C:
 
 ```console
 $ sextant calc 'proceso(aire(T=30, HR=80), aire(T=14, HR=100), "10 m^3/min")'

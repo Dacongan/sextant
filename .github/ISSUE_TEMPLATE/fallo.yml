@@ -1,11 +1,11 @@
 name: Fallo
-description: Algo da un resultado equivocado, un error o se cierra. (Something is wrong or crashes.)
+description: Algo da un resultado equivocado, un error o se cierra.
 labels: ["fallo"]
 body:
   - type: markdown
     attributes:
       value: |
-        Gracias por avisar. Con lo que pongas aquí debería poder repetirse el fallo. You can write in English.
+        Gracias por avisar. Con lo que pongas aquí debería poder repetirse el fallo.
   - type: textarea
     id: que-pasa
     attributes:

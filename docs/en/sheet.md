@@ -1,0 +1,145 @@
+# Sheet: line-by-line calculation
+
+As you type, lines are calculated from top to bottom: a variable is used in the lines below the one that defines it. To write the equations in any order, `Ctrl+R` solves the sheet as a system (see [Systems of equations](#systems-of-equations-ctrlr)).
+
+To start from a complete sheet, open one of the [example sheets](index.md#example-sheets).
+
+| Type | What it does |
+|---|---|
+| `P1 = 10 [bar]` | assigns; units **always go in brackets** |
+| `cp = 4.18 [kJ/kg·K]` | compound units, with `·`, `*` or `/` |
+| `P1 [bar] = 10` | the same as `P1 = 10 [bar]` |
+| `P1 [kPa]` | shows P1 in kPa |
+| `P1*convert('bar', 'psi')` | multiplies by the conversion factor, as in EES ([more](units.md#changing-units)) |
+| `W = m*(h1 - h2) [kW]` | a bracket at the end of the line applies to the whole result |
+| `"comment"` or `// comment` | comments, as in EES |
+| `sat('R134a', T=-10 [C])` | the text of the arguments goes in single quotes |
+| `ans` | the result of the previous line |
+| `P_1 * V_1 [m^3] = W_12` | solves for the only unknown (see below) |
+| `Ctrl+R` | solves the whole sheet as a system of equations, in any order (see below) |
+| `T2 ~ 300 [C]` | initial value of T2 for solving the system |
+| `0 <= x2 <= 1`, `x2 >= 0` | limits of x2 |
+| `sweep(P1, 1 [bar], 9 [bar], eta)` | [parametric table](#parametric-tables-sweep): solves the sheet for several values of P1 |
+
+- Since units only go in brackets, `m`, `s`, `h`, `g`, `V`, `A`, `t` or `K` can be variables without clashing with meter, second, hour, gram, volt, ampere, tonne or kelvin.
+- **Temperatures:** `[C]`, `[ºC]` and `[°C]` are absolute temperatures in °C, so `10 [C]` is 283.15 K. **A temperature difference (ΔT) is written in `[K]`**: `dT = 10 [K]`. Inside a compound unit, C is a difference: `[kJ/kg·C]` is the same as `[kJ/kg·K]`. On the other hand, `[F]` is farad; Fahrenheit is written `[ºF]` or `[°F]`.
+- **Percentages:** a written number is already in %: `50 [%]` is 50 %. A calculation is converted to %: `W/Q [%]`, `sqrt(0.0625) [%]` (25 %) or `s4.x [%]`. The same goes for `[ppm]`. The relative humidity of `air(...)` already goes from 0 to 100, so `a1.RH [%]` is 50 %; if you store it in another variable first, do not add `[%]` to it.
+- **Unit after the name:** `phi [deg] = 30` is the same as `phi = 30 [deg]`, and `V [L] = W/P` gives V in liters. If there is an unknown on the right (`W [kJ] = P*V` without knowing P), the line is an equation and is solved for it.
+- Double quotes are comments, except inside the parentheses of a call, where they are text: `ode("y'' + 4*y = 0", "y(0)=1, y'(0)=0")  "oscillator"` has two texts and a comment. Text can also go in single quotes (`state('Water', P=P1, x=0)`). Since `//` starts a comment, there is no floor division.
+
+What you can write on each line (it also works in `sextant calc "…"`):
+
+| Type | Result |
+|---|---|
+| `2^3` or `2**3` | `8` (`^` is power) |
+| `3+4j` or `3+4*j` | complex number |
+| `sqrt(-4)` | `2j  =  2.0000 ∠ 90.00°` |
+| `a = 5` and on another line `a*2` | `10` |
+
+- **Functions:** `sqrt exp log ln log10 sin cos tan asin acos atan sinh cosh tanh abs degrees radians`.
+- **Constants:** `pi e j`.
+- **Symbols:** `x y z t s`.
+- **Angles:** those of `pol` and `rect` are in **degrees**. `sin`, `cos`, etc. work in **radians**, as usual: `sin(radians(30))` or, in the Sheet, `sin(30 [deg])`.
+- **Arcs in degrees** (only in the Sheet): `asin`, `acos`, `atan` and `atan2` with `[deg]` right after them are converted to degrees: `atan(1) [deg]` is 45° and `phi = acos(0.8) [deg]`, 36.87°. With any other calculation, `[deg]` only sets the unit. If you store the arc in a variable first (`a = atan(1)`) or multiply it (`2*atan(1)`), use `degrees(a)` instead of `a [deg]`.
+
+## Variable names
+
+In the results column, the panel below and the solution table, names look as they are written by hand, EES style. Only their appearance changes: in the Sheet and in `.sx` files they are written the same.
+
+| Type | You see |
+|---|---|
+| `Q_1`, `T_12`, `m_dot_1` | Q₁, T₁₂, ṁ₁ (numbers, as subscripts) |
+| `W_net`, `T_sat`, `h_fg`, `P_low` | W net, T sat, h fg, P low (letters, at normal size and dimmed) |
+| `Q_dot`, `Q_dot_in`, `W_dot_net` | Q̇, Q̇ in, Ẇ net (rate dot) |
+| `x_ddot`, `x_bar`, `v_hat` | ẍ, x̄, v̂ |
+| `eta_th`, `rho`, `omega`, `OMEGA` | η th, ρ, ω, Ω (Greek letters: lowercase gives lowercase) |
+| `Delta_T`, `DELTA_h_1` | ΔT, Δh₁ (Δ goes in front of what follows) |
+
+In the table, the space marks the text that is dimmed in the app: `W_net` looks like a W followed by "net" in a softer shade of the same color, with no space or underscore.
+
+- Only numbers become subscripts. A subscript with letters (`W_net`, `h_2s`) is written at normal size and dimmed, because letters as subscripts are hard to read and Unicode does not have them all.
+- Several subscripts are separated by commas: `T_in_1` looks like T and "in,1" dimmed.
+- Errors, solver notes and limits have no dimming: there you see the underscore (`η_th`, `Q̇_in`).
+- Without an underscore there is no subscript: `P1` looks like P1.
+- The dot, the bar and the hat only go over a single letter: `Vol_dot` looks like Vol and "dot" dimmed.
+
+## Solving for one unknown
+
+If a line is an equation with **only one variable without a value**, Sextant solves for it and stores it:
+
+```
+P_1 = 5 [bar]
+W_12 = 30 [kJ]
+P_1 * V_1 [m^3] = W_12      → V₁ = 0.06 m³   ⚠ solved
+Q = m*cp*(T_2 - T_1)        → T_2 in °C if T_1 is in °C
+```
+
+- The column marks each solved line with "V₁ = … ⚠ solved", so that a misspelled name does not pass for an unknown without you noticing.
+- **Units**: before solving, Pint checks that the two sides are compatible; if not, the error says what each side gives. The unit of the unknown comes from dimensional analysis. To ask for another one, put the bracket next to the unknown: `V_1 [L]`. A bracket after a number is still the unit of the number (`= 30 [kJ]`).
+- **How it solves**: with the quantities in SI, first exactly with SymPy and, if there is no analytical solution, numerically with SciPy (it tells you). If there are several solutions (`x^2 = 4`), it shows them all and assigns the positive one.
+- `W = P*V` with `W` already defined is also an equation (it solves for `V`); with `W` undefined it is a normal assignment.
+- With two or more unknowns, the line is part of a system: `Ctrl+R` solves it (next section).
+
+## Systems of equations (Ctrl+R)
+
+As you type, the lines that depend on something with no value yet (defined further down, or an unknown of several equations) are marked with `⧗ system · Ctrl+R`. Pressing `Ctrl+R` (or `F2`) solves the whole sheet at once, as in EES:
+
+```
+"Turbine: what exit pressure gives 3 MW?"
+3 [MW] = m*(h1 - h2)                    → P2 = 0.14117 bar
+h2 = state('Water', P=P2, s=s1).h       → h2 = 2301.6 kJ/kg
+h1 = state('Water', P=P1, T=T1).h       → h1 = 3051.6 kJ/kg
+s1 = state('Water', P=P1, T=T1).s       → s1 = 7.1246 kJ/kg·K
+m = 4 [kg/s]                            → m = 4 kg/s
+P1 = 10 [bar]                           → P1 = 10 bar
+T1 = 300 [C]                            → T1 = 300 °C
+P2 ~ 1 [bar]                            → ~ 1 bar  initial value
+0.01 [bar] <= P2 <= 10 [bar]            → limits  ✓ within limits
+P2 [kPa]                                → 14.117 kPa
+```
+
+- **Each line with `=` is an equation**, including `P1 = 10 [bar]`. On its right is the variable it solves (with its name if it is not the one on the left: `P2 = 0.14117 bar`). Lines without `=` (`P2 [kPa]`, `plot(...)`) are calculated afterwards, with the solution.
+- **Blocks**: Sextant looks at which variables appear in each equation, splits the system into the smallest blocks that have to be solved together and solves them in order. A block with one equation is solved directly (SymPy or SciPy); a larger one is solved with `scipy.optimize` (`root` and, if it does not converge, `least_squares`). If there are too many or too few equations, the error says which ones.
+- **Initial values and limits**: `T2 ~ 300 [C]` gives the starting point; `0 <= x2 <= 1`, `x2 >= 0` or `x2 <= 1` give the limits. An unknown inside `state(...)` **needs an initial value**: CoolProp cannot start from 1 in SI, and the error asks for it. The solution comes out in the unit of the initial value (P2 in bar).
+- **Units**: before iterating, Pint checks each equation and the error says which line does not match. An unknown comes out in the unit next to it (`V_1 [L]`), in that of its initial value or in the one deduced from the equation.
+- **Complex numbers**: unknowns can be complex (mesh currents in AC); internally they are split into real and imaginary parts.
+- **Thermodynamics in the equations**: `state('Water', P=P2, s=s1).h`. Any Sextant function works.
+- Below are the solution table, the blocks in order and the maximum residual. If something fails, the line is marked in red and the footer says why. When you type again, the sheet goes back to live calculation.
+- In a system, `x`, `y`, `z`, `t` and `s` are unknowns like any other variable, not SymPy symbols.
+- **From the terminal**: `sextant solve cycle.sx` shows the solution without opening the interface.
+
+## Parametric tables (sweep)
+
+`sweep(variable, start, stop, results…)` solves the whole sheet for several values of one input and makes a table, like the parametric tables of EES. It is calculated with `Ctrl+R` (or with `sextant solve sheet.sx`):
+
+```
+P_high = 30 [bar]
+…
+sweep(P_high, 10 [bar], 100 [bar], eta, x_4, n=10)      → ▸ table of 10 points
+```
+
+- With the cursor on that line, the table appears in the panel below and **`Ctrl+G` plots it** in the viewer. The plot has the first result and those with the same unit.
+- The input has to be written in the sheet with its value (`P_high = 30 [bar]`). The sweep does not change it: the rest of the sheet keeps the written value.
+- Results can be variables or expressions, in the unit you want: `m [kg/h]`, `abs(I1) [A]`.
+- `n=20` changes the number of points (10 by default).
+- `file='table.csv'` saves the table, and `file='plot.pdf'` (or `.svg`, `.png`), the plot.
+- A point with no solution is left empty and the reason appears below the table.
+
+The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx) sweeps the boiler pressure of a Rankine cycle.
+
+## Fast mode and symbolic mode
+
+Sextant picks the mode from what you write:
+
+```mermaid
+flowchart LR
+    A["You write an expression"] --> B{"Does it use x, y, z, t, s,<br/>solve, diff, integrate…<br/>or a symbolic variable?"}
+    B -- no --> C["Fast mode<br/>numbers with cmath<br/>sqrt(8) → 2.8284"]
+    B -- yes --> D["Symbolic mode<br/>SymPy, exact result<br/>sqrt(8)*x → 2⋅√2⋅x"]
+```
+
+- **Fast** (by default): works with numbers and gives decimal results, complex ones too. It does not load SymPy, so it answers instantly.
+- **Symbolic**: gives the exact result and its approximation. If you already have a variable with the name of a symbol (for example, `z = 3+4j`), `z` counts as that variable, not as a symbol.
+- **For an exact result without unknowns**, use `Rational`: `sqrt(Rational(8))` gives `2⋅√2  ≈ 2.8284`.
+
+> **Security.** The Sheet (and `sextant calc`) rejects `import`, `open`, `exec`, names with `__` and anything outside its list of functions. Even so, it is not a sandbox: it is meant for what you write yourself, not for evaluating text that someone else gives you.

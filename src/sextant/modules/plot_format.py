@@ -9,9 +9,11 @@ import math
 from types import SimpleNamespace
 
 from sextant.format import number
+from sextant.i18n import tr
 
 WIDTH, HEIGHT = 72, 22                  # tamaño del dibujo de texto, en caracteres
-MARKERS = ["●", "×", "+", "◆", "■"]     # puntos de cada método (sin colores hacen falta formas)
+# Puntos de cada serie: todos distintos, porque los colores se repiten (o no hay).
+MARKERS = ["●", "×", "+", "◆", "■", "▲", "○", "◇", "□", "▼", "★", "▶", "◀"]
 WIRES = 16                              # líneas de la malla 3D por cada dirección
 LIMIT = 0.85                            # la caja 3D proyectada cabe siempre en ±0.85
 
@@ -73,6 +75,19 @@ def set_axes(plt, xs: list, ys: list, labels: tuple, xlog: bool = False, ylog: b
     plt.ylabel(f"↑ {labels[1]}")
 
 
+def is_cloud(p: SimpleNamespace) -> bool:
+    """¿Es una nube de puntos con nombre, como un diagrama de Ashby?"""
+    return any(getattr(s, "style", "") == "cloud" for s in p.series)
+
+
+def near_right(p: SimpleNamespace, x: float) -> bool:
+    """En una nube, ¿está el punto tan a la derecha que su nombre se saldría del dibujo?"""
+    if not is_cloud(p):
+        return False
+    left, right, place = axis_values([*p.xlim, x], getattr(p, "xscale", "linear") == "log")
+    return place > left + 0.75 * (right - left)
+
+
 def _segments(xs: list, ys: list) -> list:
     """Trozos de una curva separados por los NaN (plotext no sabe saltarlos)."""
     pieces, current = [], ([], [])
@@ -101,8 +116,11 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
 
     markers = iter(MARKERS * 3)
     guide = {"color": axes_color} if axes_color else {}
+    cloud = is_cloud(p)
+    # En una nube las rectas van primero, para que no tapen los puntos.
+    series = sorted(p.series, key=lambda s: getattr(s, "style", "") != "guide") if cloud else p.series
     i = 0   # las series "guide" y "faint" no gastan colores de la paleta
-    for s in p.series:
+    for s in series:
         kind = getattr(s, "style", "main")
         if kind in ("guide", "faint"):
             for xs, ys in segments(s):
@@ -119,9 +137,16 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
         else:
             for k, (xs, ys) in enumerate(segments(s)):
                 plt.plot(xs, ys, marker="braille", label=s.label if k == 0 else None, **style)
+    beside = {}
     for text, x, y in getattr(p, "texts", []):
+        if cloud:       # el nombre, junto a su punto y no encima
+            left, right = axis_values(p.xlim, xlog)
+            side = "right" if near_right(p, x) else "left"
+            beside = {"alignment": side}
         (x,), (y,) = axis_values([x], xlog), axis_values([y], ylog)
-        plt.text(text, x, y, **({"color": axes_color, "background": background}
+        if cloud:
+            x += (0.02 if side == "left" else -0.02) * (right - left)
+        plt.text(text, x, y, **beside, **({"color": axes_color, "background": background}
                                 if axes_color else {}))
 
     # El rango pedido entero, aunque la curva tenga huecos (log(x) con x < 0).
@@ -199,5 +224,6 @@ def format_result(value) -> str | None:
     text = plt.uncolorize(plt.build())
     plt.clear_figure()
     if value.file:
-        text += f"\nGuardada en {value.file}"
+        text += tr("\n"
+                   "Guardada en {}", value.file)
     return text

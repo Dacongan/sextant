@@ -22,7 +22,7 @@ Hide
 Type `export PATH="$PWD/.venv/bin:$PATH" DEMO=/tmp/sextant-demo` Enter
 Type `rm -rf "$DEMO" && mkdir -p "$DEMO"` Enter
 Type `cp examples/rankine.sx "$DEMO/" && cd "$DEMO" && clear` Enter
-Type "sextant --theme sextant rankine.sx" Enter
+Type "sextant --lang es --theme sextant rankine.sx" Enter
 Sleep 4s
 Show
 

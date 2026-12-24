@@ -12,10 +12,16 @@
 - [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
 - [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
 - [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
-- [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
-- [x] **v0.9.1** Publicación en PyPI como `sextant-eng` y `CITATION.cff`.
-- [ ] **v1.0** Tabla de validación con la edición y la página de Çengel, y DOI en Zenodo.
-- [ ] **v1.1** Tablas paramétricas en la Hoja, selección de materiales (índices de Ashby), gas ideal e interfaz en inglés y español.
+- [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación.
+- [x] **v0.10** Ingeniería naval en 3D (`sextant naval`), tablas paramétricas en la Hoja (`barrido`), matrices con unidades y más unidades de ingeniería.
+- [x] **v0.11** Materiales (metales del MIL-HDBK-5J, índices y diagramas de Ashby) y tabla periódica con orbitales.
+- [x] **v0.12** Compuestos y cerámicas, catálogo de materiales con filtros (tracción, corrosión…) y curva de tensión-deformación; teclas para Mac, buscador de funciones y errores explicados en español.
+- [x] **v0.13** Todo en español y en inglés: interfaz, línea de comandos, nombres de función, datos y documentación.
+- [x] **v0.14** Maderas y polímeros de altas prestaciones en el catálogo de materiales.
+- [x] **v0.15** Interfaz sin pestañas: la Hoja a pantalla completa y las herramientas en `Ctrl+P`.
+- [x] **v0.16** 56 plásticos comunes en el catálogo de materiales.
+- [x] **v0.17** Gas ideal con cp variable, con aviso cuando el fluido real es líquido, y un ciclo Brayton de ejemplo.
+- [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 

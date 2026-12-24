@@ -2,27 +2,57 @@
 
 Uso, desde la raíz del repo y con el entorno activado:
 
-    python docs/capturas.py
+    python docs/capturas.py               # en español, en docs/capturas/
+    python docs/capturas.py --lang en     # en inglés, en docs/en/screenshots/
 
-Guarda los SVG en docs/capturas/ (la Hoja, el menú Ctrl+F, Termo y Psicro). Textual dibuja la interfaz tal
+Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termodinámica,
+Psicrometría, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores.
 """
 
 import asyncio
+import os
+import sys
 from pathlib import Path
 
-from textual.widgets import Input, RadioButton
+if "--lang" not in sys.argv:
+    os.environ["SEXTANT_LANG"] = "es"     # antes de importar sextant, que elige el idioma al cargarse
 
+from textual.widgets import Input, RadioButton, Select
+
+from sextant.i18n import language
+from sextant.names import ENGLISH_NAMES
 from sextant.tui.app import SextantApp
 
-FOLDER = Path(__file__).parent / "capturas"
+ENGLISH = language() == "en"      # sextant.i18n lee el --lang de la línea de comandos
+FOLDER = Path(__file__).parent / ("en/screenshots" if ENGLISH else "capturas")
 SIZE = (150, 42)
 
 
 def fill(app, values: dict[str, str]) -> None:
     """Escribe en varias casillas a la vez: {"#prop1": "P=10 bar", ...}."""
     for selector, text in values.items():
-        app.query_one(selector, Input).value = text
+        app.screen.query_one(selector, Input).value = text
+
+
+# Los comentarios y nombres de las hojas de abajo, en inglés.
+WORDS = {
+    "Turbina de vapor": "Steam turbine", "entrada": "inlet",
+    "salida, saturado": "outlet, saturated", "potencia ideal": "ideal power",
+    "caudal para 3 MW": "flow for 3 MW", "Alterna": "Alternating current",
+    "Turbina: ¿a qué presión sale para dar 3 MW?": "Turbine: what exit pressure gives 3 MW?",
+    "Circuito en alterna: corrientes de malla": "AC circuit: mesh currents",
+}
+
+
+def translate(sheet: str) -> str:
+    """La hoja en el idioma de la captura: comentarios y nombres de función."""
+    if ENGLISH:
+        for spanish, english in WORDS.items():
+            sheet = sheet.replace(spanish, english)
+        for english, spanish in ENGLISH_NAMES.items():
+            sheet = sheet.replace(f"{spanish}(", f"{english}(")
+    return sheet
 
 
 SHEET = """\
@@ -47,7 +77,7 @@ plot(sin(x), cos(x), (x, 0, 2*pi))
 
 async def sheet(pilot) -> None:
     editor = pilot.app.query_one("SheetTab TextArea")
-    editor.load_text(SHEET)
+    editor.load_text(translate(SHEET))
     await pilot.pause(0.5)
     await pilot.app.workers.wait_for_complete()
     editor.move_cursor((3, 0))   # la línea de e1: su tabla completa sale abajo
@@ -75,7 +105,7 @@ V = 230 [V]
 
 async def system(pilot) -> None:
     editor = pilot.app.query_one("SheetTab TextArea")
-    editor.load_text(SYSTEM)
+    editor.load_text(translate(SYSTEM))
     await pilot.pause(0.5)
     await pilot.app.workers.wait_for_complete()
     await pilot.press("ctrl+r")   # resuelve la hoja como sistema
@@ -84,21 +114,21 @@ async def system(pilot) -> None:
 
 
 async def thermo_water(pilot) -> None:
-    tab = pilot.app.query_one("ThermoTab")
+    tab = pilot.app.screen.query_one("ThermoView")
     for p1, p2 in [("P=2 bar", "x=1"), ("P=10 bar", "T=180 C"), ("P=10 bar", "T=300 C")]:
         fill(pilot.app, {"#prop1": p1, "#prop2": p2})
         tab.calculate()
 
 
 async def thermo_r134a(pilot) -> None:
-    tab = pilot.app.query_one("ThermoTab")
+    tab = pilot.app.screen.query_one("ThermoView")
     fill(pilot.app, {"#fluid": "R134a", "#prop1": "T=-10 C", "#prop2": ""})
     tab.calculate()
-    pilot.app.query(RadioButton)[1].value = True   # diagrama p-h
+    pilot.app.screen.query(RadioButton)[1].value = True   # diagrama p-h
 
 
 async def psychro(pilot) -> None:
-    tab = pilot.app.query_one("PsychroTab")
+    tab = pilot.app.screen.query_one("PsychroView")
     for a, b in [("T=32", "HR=60"), ("T=14", "HR=100"), ("T=19", "W=12 g/kg"), ("T=26", "W=12 g/kg")]:
         fill(pilot.app, {"#air1": a, "#air2": b})
         tab.calculate()
@@ -106,7 +136,7 @@ async def psychro(pilot) -> None:
 
 async def menu(pilot) -> None:
     editor = pilot.app.query_one("SheetTab TextArea")
-    editor.load_text(MENU_SHEET)
+    editor.load_text(translate(MENU_SHEET))
     await pilot.pause(0.5)
     await pilot.app.workers.wait_for_complete()
     editor.move_cursor((2, 0))
@@ -128,30 +158,77 @@ m = 2.5 [kg/s]
 """
 
 
+async def ashby(pilot) -> None:
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text("ashby('E-rho', 'E^0.5/rho')")
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    await pilot.press("ctrl+g")   # la gráfica, en grande
+    await pilot.app.workers.wait_for_complete()
+
+
+async def materials(pilot) -> None:
+    pilot.app.open_tool("materials")
+    await pilot.pause()
+    await pilot.press(*"7075")
+    await pilot.pause()
+
+
+async def filters(pilot) -> None:
+    pilot.app.open_tool("materials")
+    await pilot.pause()
+    await pilot.press("ctrl+f")
+    await pilot.pause()
+    await pilot.press(*"200", "tab", *"1.5")
+    pilot.app.screen.query_one("#f-sea", Select).value = "sea>=3"   # buena o mejor
+    await pilot.pause()
+
+
+async def elements(pilot) -> None:
+    pilot.app.open_tool("elements")
+    await pilot.pause()
+    await pilot.press("f", "e")   # el hierro
+
+
+async def orbitals(pilot) -> None:
+    await elements(pilot)
+    await pilot.press("tab")
+    await pilot.pause()
+    await pilot.press("space")    # parado, para que la captura salga siempre igual
+    pilot.app.screen.angle = 30
+    pilot.app.screen.show_all()
+
+
+# (nombre del archivo en español y en inglés, herramienta con la que se abre, pasos)
 CAPTURES = [
-    ("hoja", "hoja", sheet),
-    ("sistemas", "hoja", system),
-    ("menu", "hoja", menu),
-    ("termo", "thermo", thermo_water),
-    ("termo-r134a", "thermo", thermo_r134a),
-    ("psicro", "psychro", psychro),
+    ("hoja", "sheet", "", sheet),
+    ("sistemas", "systems", "", system),
+    ("menu", "menu", "", menu),
+    ("termo", "thermo", "thermo", thermo_water),
+    ("termo-r134a", "thermo-r134a", "thermo", thermo_r134a),
+    ("psicro", "psychro", "psychro", psychro),
+    ("ashby", "ashby", "", ashby),
+    ("materiales", "materials", "", materials),
+    ("filtros", "filters", "", filters),
+    ("tabla-periodica", "periodic-table", "", elements),
+    ("orbitales", "orbitals", "", orbitals),
 ]
 
 
-async def capture(name: str, tab: str, steps) -> None:
-    app = SextantApp(tab=tab, theme="sextant")   # siempre el de por defecto, no el de tu config
+async def capture(name: str, tool: str, steps) -> None:
+    app = SextantApp(tool, theme="sextant")   # siempre el de por defecto, no el de tu config
     async with app.run_test(size=SIZE) as pilot:
         await pilot.pause()
         await steps(pilot)
         await pilot.pause(0.5)
         app.save_screenshot(f"{name}.svg", path=str(FOLDER))
-    print(f"docs/capturas/{name}.svg")
+    print(FOLDER / f"{name}.svg")
 
 
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
-    for name, tab, steps in CAPTURES:
-        await capture(name, tab, steps)
+    for spanish, english, tool, steps in CAPTURES:
+        await capture(english if ENGLISH else spanish, tool, steps)
 
 
 if __name__ == "__main__":

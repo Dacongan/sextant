@@ -1,0 +1,13 @@
+// sx-format: 1 · Sextant 0.9.0
+"Rankine ideal: cómo cambia el rendimiento con la presión de la caldera (Ctrl+R)"
+P_alta = 30 [bar]
+P_baja = 0.1 [bar]
+T_max = 350 [C]
+e1 = estado('Water', P=P_baja, x=0)
+e2 = estado('Water', P=P_alta, s=e1.s)
+e3 = estado('Water', P=P_alta, T=T_max)
+e4 = estado('Water', P=P_baja, s=e3.s)
+eta = ((e3.h - e4.h) - (e2.h - e1.h))/(e3.h - e2.h) [%]
+x_4 = e4.x [%]
+"Tabla paramétrica: con el cursor en la línea, Ctrl+G la dibuja"
+barrido(P_alta, 10 [bar], 100 [bar], eta, x_4, n=10)

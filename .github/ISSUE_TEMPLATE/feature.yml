@@ -1,0 +1,27 @@
+name: Feature request
+description: A function, unit or fluid you are missing.
+labels: ["petición"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Sextant only adds what someone really needs for a course or for their work. Tell us what you would use it for.
+  - type: textarea
+    id: what
+    attributes:
+      label: What is missing
+      description: The function or change you propose and how you would like to write it in the Sheet or in the terminal.
+    validations:
+      required: true
+  - type: textarea
+    id: what-for
+    attributes:
+      label: What you would use it for
+      description: The course, type of calculation or work where you need it.
+    validations:
+      required: true
+  - type: textarea
+    id: reference
+    attributes:
+      label: Reference
+      description: A book, a standard or a solved example to check the result (with its edition and page, if possible).

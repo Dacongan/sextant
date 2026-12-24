@@ -82,7 +82,7 @@ P2 = 0.1 [bar]
 W = m*(h1 - h2) [kW]
 h1 = estado('Water', P=P1, T=T1).h
 3 [MW] = m*(h1 - h2)""")
-    assert m(r.values["h1"], "kJ/kg") == pytest.approx(3051.6, abs=0.5)   # Çengel A-6
+    assert m(r.values["h1"], "kJ/kg") == pytest.approx(3051.6324, rel=1e-5)   # NIST, ver test_validation.py
     assert m(r.values["W"], "kW") == pytest.approx(3000)
     assert m(r.values["m"], "kg/s") == pytest.approx(3000 / m(r.values["h1"] - r.values["h2"],
                                                              "kJ/kg"))
@@ -189,3 +189,15 @@ def test_matrix_in_the_sheet_does_not_break_the_system():
 def test_split_equation_ignores_equals_inside_double_quoted_text():
     code = 'r = edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")'
     assert split_equation(code) == ("r", 'edo("y\'\' + 4*y = 0", "y(0)=1, y\'(0)=0")')
+
+
+# --- Residuos ---
+
+def test_wrong_solution_has_a_large_residual(monkeypatch):
+    """Si un bloque saliera mal resuelto, el residuo lo delata."""
+    monkeypatch.setattr("sextant.solver._solve_block",
+                        lambda *args: ({"x": 5.0, "y": 1.0}, "prueba"))
+    r = solve("x + y = 3\nx - y = 1\nphi [deg] = x")
+    residuals = dict(r.residuals)
+    assert residuals[1] == pytest.approx(0.5) and residuals[2] == pytest.approx(0.75)
+    assert residuals[3] < 1e-9

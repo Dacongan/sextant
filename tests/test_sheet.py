@@ -60,6 +60,8 @@ def test_unit_after_a_call_with_text():
     ("x = 1e-3 [m]", "x = unidad(1e-3, 'm')"),
     ("W = m*(h1 - h2) [kJ]", "W = unidad(m*(h1 - h2), 'kJ')"),
     ("P1 [kPa]", "unidad(P1, 'kPa')"),
+    ("F = [1; 2] [kN]", "F = unidad([1; 2], 'kN')"),
+    ("A[0, 1] [kN] * 2 [m]", "unidad(A[0, 1], 'kN') * unidad(2, 'm')"),
     ("F = 10 [kN] * 2 [m]", "F = unidad(10, 'kN') * unidad(2, 'm')"),
     ("h = agua(P=10, T=300).h [kJ/kg]", "h = unidad(agua(P=10, T=300).h, 'kJ/kg')"),
 ])
@@ -356,7 +358,55 @@ def test_sheet_matrices():
 
 def test_sheet_matrix_with_units_is_an_error():
     *_, error = values("L = 2 [m]\nB = [L 1]")
-    assert "no admiten unidades" in error
+    assert "la unidad va detrás" in error
+
+
+def matrix_with_unit(rows, unit):
+    import sympy as sp
+
+    return registry().Quantity(sp.Matrix(rows), unit)
+
+
+@pytest.mark.parametrize("line, rows, unit", [
+    ("F = [1 2; 3 4] [kN]", [[1, 2], [3, 4]], "kN"),
+    ("F [kN] = [1 2; 3 4]", [[1, 2], [3, 4]], "kN"),
+    ("F [kN] = [1; 2]*2", [[2], [4]], "kN"),
+    ("F = [1 2; 3 4] [kg/s] * 2 [m/s]", [[2, 4], [6, 8]], "kg*m/s**2"),
+    ("F = [20 30] [%]", [[20, 30]], "percent"),        # números escritos: ya están en %
+])
+def test_matrix_with_one_unit(line, rows, unit):
+    value, = values(line)
+    solved_value = solve_sheet(line)[0][0].value   # igual con Ctrl+R
+    expected = matrix_with_unit(rows, unit)
+    assert value.units == solved_value.units == expected.units
+    assert value.magnitude == solved_value.magnitude == expected.magnitude
+
+
+def test_matrix_product_keeps_the_order_with_units():
+    # B*K y K*B son distintos: la unidad no puede cambiar el orden del producto.
+    *_, left, right, u, force = values(
+        "K = [2 1; 1 3] [kN/m]\nB = [0 1; 0 0]\nB*K\nK*B\nK**-1*([1; 2] [kN])\nB*([1; 2] [kN])")
+    assert left == matrix_with_unit([[1, 3], [0, 0]], "kN/m")
+    assert right == matrix_with_unit([[0, 2], [0, 1]], "kN/m")
+    assert u.to("mm").magnitude.evalf(6) == matrix_with_unit([[200], [600]], "mm").magnitude.evalf(6)
+    assert force == matrix_with_unit([[2], [0]], "kN")
+
+
+def test_matrix_elements_and_conversion():
+    element, converted, transposed, error, rows = values(
+        "([1 2; 3 4] [kN])[0, 1]\n[1; 2] [kN] + 500 [N]*[1; 1]\ntranspose([1; 2] [kN])\n"
+        "([1; 2] [kN]) [m]\nG [kN] = [1 2; 3]")
+    assert element == registry().Quantity(2, "kN")
+    assert converted.to("N").magnitude.evalf(6) == matrix_with_unit([[1500], [2500]], "N").magnitude.evalf(6)
+    assert transposed == matrix_with_unit([[1, 2]], "kN")
+    assert error == "No se puede pasar kN a m"
+    assert rows == "Fila 2: 1 elemento, se esperaban 2"
+
+
+def test_unit_after_a_list_goes_to_each_element():
+    x, written = values("linear([[2, 0], [0, 4]], [2, 2]) [mm]\n[20, 30] [%]")
+    assert x == [registry().Quantity(1.0, "mm"), registry().Quantity(0.5, "mm")]
+    assert written == [registry().Quantity(20, "percent"), registry().Quantity(30, "percent")]
 
 
 # --- Valores iniciales, límites y sistemas (v0.7) ---
@@ -432,7 +482,7 @@ m [kg/h]
 
 def test_solve_sheet_rankine_in_any_order():
     results, session, report = solve_sheet(RANKINE)
-    assert session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.5)   # Çengel A-6
+    assert session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6324, rel=1e-5)   # NIST, ver test_validation.py
     assert session["W"].to("kW").magnitude == pytest.approx(3000)
     assert results[1].kind == "solved" and results[1].target == "h2"
     assert results[8].target == "m" and "resuelve m · despejada" in results[8].note
@@ -502,3 +552,184 @@ def test_solution_and_blocks_show_pretty_names():
     results, session, report = solve_sheet("Q_dot_in = 2 [kW]\nm_dot*4 [kJ/kg] = Q_dot_in")
     assert ("Q_dot_in", "2 kW") in solution_rows(report)   # el nombre crudo: lo pinta quien lo muestra
     assert any("ṁ" in row for row in block_rows(report))
+
+
+# --- convert, converttemp y unidades de ingeniería en la Hoja ---
+
+def test_convert_multiplies_in_the_sheet():
+    results, session = evaluate_sheet("h = 2326 [kJ/kg]\nq = h*convert('kJ/kg', 'Btu/lb')\n"
+                                      "T = converttemp('C', 'F', 25)\n", {})[:2]
+    assert not [r.error for r in results if r.error]
+    assert f"{session['q'].units:~P}" == "Btu/lb"
+    assert abs(session["q"].magnitude - 1000) < 0.001   # Pint usa la Btu ISO, no la IT
+    assert round(session["T"].magnitude, 6) == 77
+
+
+def test_plain_exponents_and_ees_dash_in_brackets():
+    results, session = evaluate_sheet("V = 3600 [m3/h]\ncp = 4.18 [kJ/kg-K]\n", {})[:2]
+    assert not [r.error for r in results if r.error]
+    assert round(session["V"].to("m^3/s").magnitude, 9) == 1
+
+
+def test_gauge_pressure_error_in_the_sheet():
+    results = evaluate_sheet("P = 3 [barg]\n", {})[0]
+    assert "manométrica" in results[0].error
+
+
+# --- Porcentajes ---
+
+@pytest.mark.parametrize("code, percent", [
+    ("50 [%]", 50), ("-5 [%]", -5), ("(0.5) [%]", 0.5), ("1e-3 [%]", 0.001),   # escrito: ya es %
+    ("sqrt(0.0625) [%]", 25), ("1/8 [%]", 12.5), ("k [%]", 25),                 # una cuenta: se pasa
+    ("p [%]", 6.25), ("k + 5 [%] + 0.1", 40), ("2*k [%] + 0", 50),
+    ("a1.HR [%]", 50), ("a1.HR [%] + 0", 50),                                   # HR ya va en %
+])
+def test_percent_of_a_number_and_of_a_calculation(code, percent):
+    results, _ = evaluate_sheet(f"k = 0.25\np = 6.25 [%]\na1 = aire(T=25, HR=50)\n{code}")
+    assert results[-1].error is None
+    value = results[-1].value
+    value = value.to("percent").magnitude if hasattr(value, "to") else 100 * value
+    assert value == pytest.approx(percent)
+
+
+def test_percent_in_equations_and_guesses():
+    results, session, _ = solve_sheet(
+        "eta_1 ~ 30 [%]\neta_1 = W/Q\nW = 2 [kW]\nQ = 8 [kW]\nx [%] = W/Q\ny = eta_1 [%]\n0 <= x <= 90 [%]")
+    assert [r.error for r in results if r.error] == []
+    for name in ("eta_1", "x", "y"):
+        assert session[name].to("percent").magnitude == pytest.approx(25), name
+    assert session["x"].units == session["y"].units == session["x"].to("percent").units
+
+
+# --- Ángulos ---
+
+@pytest.mark.parametrize("code, degrees", [
+    ("atan(1) [deg]", 45), ("atan(1) [°]", 45), ("-atan(1) [deg]", -45), ("(atan (1)) [deg]", 45),
+    ("asin(0.5) [deg]", 30), ("atan2(1, 1) [deg]", 45), ("acos(P/S) [deg]", 60),
+    ("atan(1) [rad]", 45), ("atan(1) [deg] + 10 [deg]", 55),
+    ("45 [deg]", 45), ("atan(1)*180/pi [deg]", 45), ("degrees(atan(1)) [deg]", 45),   # como antes
+    ("fi [deg]", 45),                                          # el ángulo de pol ya va en grados
+])
+def test_arc_functions_convert_to_degrees(code, degrees):
+    results, _ = evaluate_sheet(f"P = 1 [kW]\nS = 2 [kW]\nfi = pol(1+1j)[1]\n{code}")
+    assert results[-1].error is None
+    assert results[-1].value.to("degree").magnitude == pytest.approx(degrees)
+
+
+def test_arc_in_degrees_can_be_used_in_other_lines():
+    _, session = evaluate_sheet("phi = acos(0.8) [deg]\nfp = cos(phi)")
+    assert float(session["fp"]) == pytest.approx(0.8)
+
+
+@pytest.mark.parametrize("line", ["phi = atan(Q/P) [deg]", "phi [deg] = atan(Q/P)"])
+def test_arc_in_degrees_in_a_system(line):
+    _, session, _ = solve_sheet(f"{line}\nS*cos(phi) = P\nQ = 4 [kW]\nP = 3 [kW]")
+    assert f"{session['phi'].units}" == "degree"
+    assert session["phi"].magnitude == pytest.approx(53.1301, abs=1e-4)
+    assert session["S"].to("kW").magnitude == pytest.approx(5)
+
+
+# --- La unidad detrás del nombre: phi [deg] = 30 ---
+
+@pytest.mark.parametrize("text, name, magnitude, unit", [
+    ("phi [deg] = 30", "phi", 30, "degree"),
+    ("phi [deg] = 2*15", "phi", 30, "degree"),
+    ("phi [deg] = pi/6", "phi", 0.523599, "degree"),   # como phi = pi/6 [deg]
+    ("phi [deg] = pi/6 [rad]", "phi", 30, "degree"),
+    ("phi [deg] = atan(1)", "phi", 45, "degree"),
+    ("phi [deg] = atan(4 [kW]/(3 [kW]))", "phi", 53.1301, "degree"),
+    ("a = 30\nphi [deg] = a", "phi", 30, "degree"),
+    ("P [bar] = 10", "P", 10, "bar"),
+    ("P [bar] = 200 [kPa]", "P", 2, "bar"),
+    ("P [bar] = 200 [kPa] + 1 [bar]", "P", 3, "bar"),
+    ("T [C] = 25", "T", 25, "degree_Celsius"),
+    ("T [C] = 300 [K]", "T", 26.85, "degree_Celsius"),
+    ("eta [%] = 30", "eta", 30, "percent"),
+    ("a = 0.3\neta [%] = a", "eta", 30, "percent"),
+    ("h [%] = aire(T=25 [C], HR=50).HR", "h", 50, "percent"),
+    ("W = 30 [kJ]\nP = 5 [bar]\nV [L] = W/P", "V", 60, "liter"),
+])
+def test_unit_after_the_name(text, name, magnitude, unit):
+    """En vivo y con Ctrl+R da lo mismo que con la unidad al final de la línea."""
+    results, live = evaluate_sheet(text)
+    assert results[-1].error is None
+    _, solved_session, _ = solve_sheet(text)
+    for session in (live, solved_session):
+        assert f"{session[name].units}" == unit
+        assert session[name].magnitude == pytest.approx(magnitude, rel=1e-5)
+
+
+@pytest.mark.parametrize("text", [
+    "phi [deg] = 30",
+    "a = 30\nphi [deg] = a",
+    "a = 30\nphi = a [deg]",
+    "a = 30\na = phi [deg]",
+    "a = 30\nP [bar] = a",
+    "a = 25\nT [C] = a",
+    "a = 0.3\neta [%] = 2*a",
+    "Q = 1\nP = 1\nphi [deg] = atan(Q/P)",
+    "P = 2 [bar]\nP2 [kPa] = 3*P",
+])
+def test_unit_after_the_name_has_no_false_residual(text):
+    """Todas las líneas se comprueban, con la misma unidad que se usó al resolver."""
+    _, _, report = solve_sheet(text)
+    assert [line for line, _ in report.residuals] == list(range(1, len(text.splitlines()) + 1))
+    assert all(residual < 1e-9 for _, residual in report.residuals)
+
+
+def test_unit_after_the_name_with_an_unknown_is_an_equation():
+    text = "W = 30 [kJ]\nV = 2 [m^3]\nW [kJ] = P*V"
+    results, live = evaluate_sheet(text)
+    assert results[-1].target == "P"
+    _, solved_session, _ = solve_sheet(text)
+    for session in (live, solved_session):
+        assert session["P"].to("kPa").magnitude == pytest.approx(15)
+
+
+def test_unit_after_the_name_can_reassign():
+    _, session = evaluate_sheet("P = 5 [bar]\nP [bar] = 3")
+    assert session["P"].to("bar").magnitude == pytest.approx(3)
+
+
+def test_unit_after_the_name_that_does_not_fit():
+    results, _ = evaluate_sheet("W = 2 [kW]\nV [L] = W")
+    assert results[-1].error == "No se puede pasar kW a L"
+
+
+@pytest.mark.parametrize("text, expected", [
+    ("P = 10 [bar]\nb = P + 3 [bar]", "(3 [bar])"),
+    ("10 [bar] + 3 [m]", "Las unidades no cuadran: bar frente a m"),
+    ("[1 2; 3 4]*[1; 2; 3]", "no casan: (2, 2) y (3, 1)"),
+    ("P = 1,5 [bar]", "los decimales llevan punto"),
+    ("1,5 + 2", "los decimales llevan punto"),
+    ("sen(30)", "¿quieres decir sin?"),
+    ("3(4)", "Falta un operador"),
+    ("pol()", "faltan datos: z"),
+    ("pol(z=3, w=2)", "«w»"),
+    ("log(0)", "fuera del dominio"),
+    ("exp(1000)", "demasiado grande"),
+    ("[1, 2, 3][7]", "No hay ningún elemento"),
+    ("T1 = 20 [C]\nT1 + T1", "kelvin"),
+    ("estado('Water', P=-1 [bar], T=300 [C])", "mayor que cero"),
+    ("estado('Water', P=1 [bar], T=-20 [C])", "congelado"),
+    ("aire(T=25 [C], HR=50 [%], altitude=100000)", "atmósfera estándar"),
+])
+def test_errors_are_explained_in_spanish(text, expected):
+    import warnings
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")      # ni un aviso de Python a la vista
+        result = evaluate_sheet(text)[0][-1]
+    assert expected in result.error
+
+
+def test_square_root_keeps_the_unit():
+    results, _ = evaluate_sheet("h = 10 [m]\nv = sqrt(2*9.81 [m/s^2]*h)\nP = (1, 5)")
+    assert results[1].value.to("m/s").magnitude == pytest.approx(14.007, abs=1e-3)
+    assert results[2].value == (1, 5)       # con paréntesis sí es una pareja
+
+
+def test_table_step_with_unit():
+    for step in ("10", "10 [K]", "10 [C]"):
+        results, _ = evaluate_sheet(f"t = tabla('Water', 'satT', 10 [C], 50 [C], {step})")
+        assert [round(T.magnitude) for T in results[0].value.T] == [10, 20, 30, 40, 50]

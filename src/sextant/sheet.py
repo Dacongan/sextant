@@ -2,18 +2,20 @@
 
 Funciones puras: separar comentarios, traducir las unidades entre corchetes,
 ver de qué variables depende cada línea, evaluar la hoja entera y leer o
-escribir archivos .sx. La pestaña Hoja de la TUI solo edita y muestra.
+escribir archivos .sx. La Hoja de la TUI solo edita y muestra.
 
 Sintaxis de una línea:
 - `P1 = 10 [bar]` asigna; `P1 [kPa]` muestra P1 pasado a kPa.
 - Comentarios entre comillas dobles ("...") o tras //.
 - El texto de los argumentos va entre comillas simples: sat('R134a', T=-10).
 - Matrices al estilo MATLAB: `A = [2 1 -1; -3 -1 2]` (ver evaluator.matrices).
+  Con unidad, una sola para toda la matriz: `F = [10; 20] [kN]`.
 - Una ecuación con una sola incógnita se despeja: `P_1 * V_1 [m^3] = W_12`
   (el corchete pegado a la incógnita es su unidad de salida). Ver solver.py.
 - Sistemas (Ctrl+R, solve_sheet): todas las líneas con «=» son ecuaciones, en
   cualquier orden. `T2 ~ 300 [C]` da el valor inicial de T2 y `0 <= x2 <= 1`
   sus límites (también de un solo lado: `x2 >= 0`).
+- Tablas paramétricas (con Ctrl+R): `barrido(P1, 1 [bar], 9 [bar], eta)`. Ver sweep.py.
 """
 
 import ast
@@ -23,19 +25,36 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 from sextant import __version__
-from sextant.evaluator import evaluate, matrices, raw_strings, reserved_names
+from sextant.evaluator import (
+    error_text, evaluate, matrices, raw_strings, reserved_names, result_warning,
+)
 from sextant.format import pretty_name, short_result
-from sextant.modules.units import parse_unit
+from sextant.i18n import tr
+from sextant.names import used_names
+from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
     split_equation, system_unknowns, unknowns,
 )
+from sextant.sweep import is_sweep, parse_sweep, run_sweep
 
 # «nombre =» al principio de la línea (y no «==»).
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
 
+# «phi [deg]»: un nombre con su unidad y nada más.
+NAME_WITH_UNIT = re.compile(r"^\s*([A-Za-z_]\w*)\s*\[([^\[\]]+)\]\s*$")
+
+# Funciones que devuelven un ángulo en radianes.
+ARC_FUNCTIONS = {"asin", "acos", "atan", "atan2"}
+
+# Una matriz o una lista con solo números escritos: [20 30; 40 50].
+NUMBERS = re.compile(r"\[[-+\d.eE\s,;]+\]")
+
 # Número con exponente a la izquierda del signo: el «1e» de «1e-3».
 EXPONENT = re.compile(r"\d[eE]$")
+
+
+WHOLE_LINE_UNIT = tr(". El [{}] del final es la unidad de toda la línea; para ponerla solo al número: {}")
 
 
 class LineResult(NamedTuple):
@@ -49,6 +68,7 @@ class LineResult(NamedTuple):
     # None (línea normal), "guess" (T2 ~ 300 [C]), "limits" (0 <= x2 <= 1),
     # "system" (espera a Ctrl+R) o "solved" (ecuación resuelta con Ctrl+R).
     kind: str | None = None
+    warning: str | None = None   # el resultado no es de fiar: «el fluido real es líquido...»
 
 
 # --- Comentarios ---
@@ -91,6 +111,8 @@ def is_unit(text: str) -> bool:
     """True si el texto de dentro de unos corchetes es una unidad (bar, kJ/kg·K...)."""
     if not text.strip() or re.search(r"[,;'\"]", text) or re.match(r"\s*[-+\d.]", text):
         return False
+    if text.strip() in GAUGE_UNITS:
+        return True   # al evaluar, parse_unit explica que hace falta la presión absoluta
     try:
         parse_unit(text)
     except ValueError:
@@ -114,22 +136,22 @@ def _unit_bracket(code: str) -> tuple[int, int, str] | None:
         if end == -1 or "[" in code[i + 1:end]:
             continue
         before = code[:i].rstrip()
-        if before and (before[-1].isalnum() or before[-1] in "_.)") \
+        if before and (before[-1].isalnum() or before[-1] in "_.)]") \
                 and is_unit(code[i + 1:end]):
             return i, end + 1, code[i + 1:end].strip()
     return None
 
 
 def _operand_start(code: str, end: int) -> int:
-    """Dónde empieza el valor que acaba en `end`: 10, P1, (a+b), agua(P=10).h..."""
+    """Dónde empieza el valor que acaba en `end`: 10, P1, (a+b), agua(P=10).h, [1; 2]..."""
     i = len(code[:end].rstrip())
     while i > 0:
         char = code[i - 1]
-        if char == ")":
+        if char in ")]":
             depth = 0
             while i > 0:
                 i -= 1
-                depth += {")": 1, "(": -1}.get(code[i], 0)
+                depth += {")": 1, "]": 1, "(": -1, "[": -1}.get(code[i], 0)
                 if depth == 0:
                     break
         elif char.isalnum() or char in "_.":
@@ -141,13 +163,45 @@ def _operand_start(code: str, end: int) -> int:
     return i
 
 
+def _gives_radians(expr: str) -> bool:
+    """True si la cuenta es solo un arco (atan(1), -acos(0.8)...), que sale en radianes."""
+    try:
+        node = ast.parse(expr.strip(), mode="eval").body
+    except SyntaxError:
+        return False
+    if isinstance(node, ast.UnaryOp):   # -atan(1)
+        node = node.operand
+    return isinstance(node, ast.Call) and isinstance(node.func, ast.Name) \
+        and node.func.id in ARC_FUNCTIONS
+
+
+def _unit_call(expr: str, unit: str) -> str:
+    """"unidad(10, 'bar')". Con %, ppm…, un número escrito va como texto: ya está en esa unidad.
+
+    Un arco se pasa de radianes a la unidad pedida: atan(1) [deg] es 45°.
+    """
+    if is_angle(unit) and _gives_radians(expr):
+        expr = f"unidad({expr}, 'rad')"
+    if is_fraction(unit):
+        if NUMBERS.fullmatch(expr):
+            return f"unidad({expr}, {unit!r}, written=True)"
+        try:
+            float(expr.strip("() "))
+            expr = repr(expr.strip("() "))
+        except ValueError:
+            if expr.endswith((".HR", ".RH")):   # la humedad relativa de aire(...) ya va de 0 a 100
+                expr += "/100"
+    return f"unidad({expr}, {unit!r})"
+
+
 def replace_units(code: str, whole: bool = True) -> str:
     """'P = 10 [bar]' → "P = unidad(10, 'bar')"
 
     Si la línea acaba en una unidad y no tiene otra, la unidad es de todo el
     resultado: 'W = m*(h1 - h2) [kJ]'. Si no (o con whole=False, en cada lado
     de una ecuación), cada unidad es del valor que tiene justo delante:
-    '10 [kN] * 2 [m]'.
+    '10 [kN] * 2 [m]'. Con [%], '50 [%]' es 50 % y 'W/Q [%]' pasa la cuenta a %.
+    Con [deg], 'atan(1) [deg]' pasa el arco de radianes a grados.
     """
     code = code.strip()
     first = _unit_bracket(code)
@@ -159,13 +213,44 @@ def replace_units(code: str, whole: bool = True) -> str:
         match = ASSIGNMENT.match(code)
         head = match.group(0) + " " if match else ""
         expr = code[len(head.rstrip()) if match else 0:start].strip()
-        return f"{head}unidad({expr}, {unit!r})".strip()
+        return f"{head}{_unit_call(expr, unit)}".strip()
 
     while (bracket := _unit_bracket(code)) is not None:
         start, end, unit = bracket
         begin = _operand_start(code, start)
-        code = f"{code[:begin]}unidad({code[begin:start].strip()}, {unit!r}){code[end:]}"
+        code = f"{code[:begin]}{_unit_call(code[begin:start].strip(), unit)}{code[end:]}"
     return code
+
+
+def _unit_hint(code: str, error: Exception) -> str:
+    """Si falla «P + 3 [bar]»: el corchete del final es de toda la línea, no solo del 3."""
+    match = re.search(r"[+-]\s*([\d.]+)\s*\[([^\[\]]+)\]$", code.strip())
+    if type(error).__name__ != "DimensionalityError" or not match or code.count("[") > 1:
+        return ""
+    if match[2].strip("ºo°") in ("C", "F"):     # sumar grados Celsius tampoco valdría así
+        return ""
+    return WHOLE_LINE_UNIT.format(match[2], f"({match[1]} [{match[2]}])")
+
+
+def unit_to_right(code: str, session: dict) -> str:
+    """'phi [deg] = 30' → 'phi = 30 [deg]': la unidad del nombre es la del valor.
+
+    La línea queda igual si a la derecha hay incógnitas (W [kJ] = P*V sin P):
+    entonces es una ecuación y hay que despejar.
+    """
+    sides = split_equation(code)
+    match = NAME_WITH_UNIT.match(sides[0]) if sides else None
+    if match is None or not is_unit(match[2]):
+        return code
+    right = sides[1].strip()
+    try:
+        if unknowns(matrices(replace_units(right, whole=False)), session):
+            return code
+    except ValueError:
+        pass   # error de sintaxis: lo dirá el evaluador
+    if "[" in right and _operand_start(right, len(right)) > 0:
+        right = f"({right})"   # P [bar] = 200 [kPa] → P = (200 [kPa]) [bar]
+    return f"{match[1]} = {right} [{match[2]}]"
 
 
 # --- Dependencias ---
@@ -181,8 +266,7 @@ def line_names(code: str) -> tuple[str | None, set[str]]:
     if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name):
         target = node.targets[0].id
         node = node.value
-    used = {n.id for n in ast.walk(node or tree) if isinstance(n, ast.Name)}
-    return target, used
+    return target, set(used_names(node or tree))
 
 
 # --- Ecuaciones ---
@@ -228,7 +312,7 @@ def guess_or_limits(code: str) -> tuple[str, str, object] | None:
     if match:
         name, expr = match.groups()
         if not _variable(name):
-            raise ValueError(f"{name} es un nombre del evaluador, no una variable de la hoja")
+            raise ValueError(tr("{} es un nombre del evaluador, no una variable de la hoja", name))
         return "guess", name, evaluate(replace_units(expr), {})
     if "<" not in code and ">" not in code:
         return None
@@ -280,7 +364,8 @@ def check_limits(name: str, limits: tuple, session: dict) -> str | None:
                   and (high is None or si_value(value) <= si_value(high)))
     except Exception:
         return None   # un complejo, una matriz o unidades que no cuadran: no se comprueba
-    return "✓ dentro" if inside else f"✗ {pretty_name(name)} = {short_result(value)}: fuera"
+    return tr("✓ dentro") if inside else tr("✗ {} = {}: fuera",
+                                        pretty_name(name), short_result(value))
 
 
 def _bounds(lines: list[str]) -> tuple[list, dict, dict]:
@@ -308,7 +393,7 @@ def _mentions(lines: list[str], bounds: list) -> dict[str, int]:
     count: dict[str, int] = {}
     for line, found in zip(lines, bounds):
         code, _ = split_comment(line)
-        if not code or found is not None:
+        if not code or found is not None or is_sweep(code):
             continue
         sides = split_equation(code)
         try:
@@ -356,16 +441,25 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
             results.append(LineResult(code, comment, None))
             continue
         if isinstance(found, Exception):
-            results.append(LineResult(code, comment, None, error=str(found) or type(found).__name__))
+            results.append(LineResult(code, comment, None, error=error_text(found)))
             continue
         if found is not None:
             kind, name, value = found
             results.append(LineResult(code, comment, name, value, kind=kind))
             continue
+        if is_sweep(code):
+            try:
+                parse_sweep(replace_units(code))
+                error, kind = tr("es una tabla paramétrica: Ctrl+R la calcula"), "system"
+            except Exception as exc:
+                error, kind = error_text(exc), None
+            results.append(LineResult(code, comment, None, error=error, kind=kind))
+            continue
 
-        sides = equation_sides(code, session)
+        line_code = unit_to_right(code, session)
+        sides = equation_sides(line_code, session)
         if sides is None:
-            python = replace_units(code)
+            python = replace_units(line_code)
             target, used = line_names(python)
         else:
             python = " = ".join(sides)
@@ -378,22 +472,25 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         old = previous.get(key)
         if old is not None and old[0].keys() == inputs.keys() and all(
                 old[0][name] is inputs[name] for name in inputs):
-            target, value, error, note = old[1:]
+            target, value, error, note, warning = old[1:]
         else:
-            value, error, note = None, None, None
+            value, error, note, warning = None, None, None, None
             try:
                 if sides is None:
                     value = evaluate(python, dict(session))
+                    warning = result_warning(python, value, session)
                 else:
                     found_names = set(unknowns(sides[0], session) + unknowns(sides[1], session))
                     name = found_names.pop() if len(found_names) == 1 else None
                     target, value, note = solve_equation(*sides, session, guesses.get(name),
                                                          limits.get(name))
+                    warning = result_warning(f"({sides[0]}, {sides[1]})", value,
+                                             session | {target: value})
             except Exception as exc:
-                error = str(exc) or type(exc).__name__
+                error = error_text(exc) + _unit_hint(line_code, exc)
                 if sides is not None:
                     target = None
-        cache_now[key] = (inputs, target, value, error, note)
+        cache_now[key] = (inputs, target, value, error, note, warning)
 
         kind = None
         if error is not None:
@@ -403,15 +500,15 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
                     mentions = _mentions(lines, bounds)
                 if all(mentions.get(n, 0) >= 2 for n in missing):
                     kind = "system"
-                    error = (f"forma parte de un sistema (sin valor: {', '.join(missing)}); "
-                             "Ctrl+R resuelve la hoja entera")
+                    error = tr("forma parte de un sistema (sin valor: {}); Ctrl+R resuelve la "
+                             "hoja entera", ', '.join(missing))
             if kind is None and target:
                 failed.add(target)
         else:
             if target:
                 session[target] = value
             session["ans"] = value
-        results.append(LineResult(code, comment, target, value, error, note, kind))
+        results.append(LineResult(code, comment, target, value, error, note, kind, warning))
 
     # Los límites se comprueban con el valor final de su variable, si lo tiene.
     for i, result in enumerate(results):
@@ -440,27 +537,32 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     for number, (line, found) in enumerate(zip(lines, bounds), 1):
         code, comment = split_comment(line)
         if isinstance(found, Exception):
-            raise line_error(number, str(found) or type(found).__name__)
-        sides = split_equation(code) if code and found is None else None
+            raise line_error(number, error_text(found))
+        sides = split_equation(unit_to_right(code, {})) if code and found is None else None
         if sides is not None:
             # «W = m*(h1 - h2) [kW]»: la unidad del final es de todo el lado derecho.
             whole = re.fullmatch(r"[A-Za-z_]\w*", sides[0]) is not None
-            equations.append((number, replace_units(sides[0], whole=False),
-                              replace_units(sides[1], whole=whole)))
+            right = replace_units(sides[1], whole=whole)
+            if NAME_WITH_UNIT.match(sides[0]) and _gives_radians(right):
+                right = f"unidad({right}, 'rad')"   # phi [deg] = atan(Q/P)
+            equations.append((number, replace_units(sides[0], whole=False), right))
         parts.append((code, comment, found, sides))
     if not equations:
-        raise ValueError("La hoja no tiene ecuaciones que resolver (líneas con «=»)")
+        raise ValueError(tr("La hoja no tiene ecuaciones que resolver (líneas con «=»)"))
 
     names = system_unknowns(equations, {})
     for number, found in enumerate(bounds, 1):
         if isinstance(found, tuple) and found[1] not in names:
-            what = "valor inicial" if found[0] == "guess" else "límites"
-            raise line_error(number, f"{found[1]} tiene {what}, pero no sale en ninguna ecuación")
+            message = (tr("{} tiene valor inicial, pero no sale en ninguna ecuación", found[1])
+                       if found[0] == "guess" else
+                       tr("{} tiene límites, pero no sale en ninguna ecuación", found[1]))
+            raise line_error(number, message)
 
     report = solve_system(equations, guesses=guesses, limits=limits)
     session = dict(report.values)
     blocks = {line: (block, method) for block, block_lines, method in report.blocks
               for line in block_lines}
+    both_sides = {number: f"({left}, {right})" for number, left, right in equations}
     results = []
     for number, (code, comment, found, sides) in enumerate(parts, 1):
         if not code:
@@ -472,16 +574,26 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
         elif sides is not None:
             name = report.solved[number]
             block, method = blocks[number]
-            note = f"resuelve {name} · {block_text(block, method)}"
-            results.append(LineResult(code, comment, name, session[name], note=note, kind="solved"))
+            note = tr("resuelve {} · {}", name, block_text(block, method))
+            warning = result_warning(both_sides[number], session[name], report.values)
+            results.append(LineResult(code, comment, name, session[name], note=note, kind="solved",
+                                      warning=warning))
+        elif is_sweep(code):
+            try:
+                table = run_sweep(parse_sweep(replace_units(code)), equations, report.values,
+                                  guesses, limits)
+                results.append(LineResult(code, comment, None, table))
+            except Exception as exc:
+                results.append(LineResult(code, comment, None, error=error_text(exc)))
         else:
             try:
                 value = evaluate(replace_units(code), dict(session))
+                warning = result_warning(replace_units(code), value, session)
             except Exception as exc:
-                results.append(LineResult(code, comment, None, error=str(exc) or type(exc).__name__))
+                results.append(LineResult(code, comment, None, error=error_text(exc)))
                 continue
             session["ans"] = value
-            results.append(LineResult(code, comment, None, value))
+            results.append(LineResult(code, comment, None, value, warning=warning))
     return results, session, report
 
 
@@ -489,7 +601,7 @@ def block_text(names: list[str], method: str) -> str:
     """'directa', o 'bloque de 2 (T2, P2) · numérica' si se resuelven a la vez."""
     if len(names) == 1:
         return method
-    return f"bloque de {len(names)} ({', '.join(names)}) · {method}"
+    return tr("bloque de {} ({}) · {}", len(names), ', '.join(names), method)
 
 
 def solution_rows(report: SimpleNamespace) -> list[tuple[str, str]]:
@@ -504,7 +616,8 @@ def block_rows(report: SimpleNamespace) -> list[str]:
     """'2. T2, P2 · numérica · líneas 4, 7': los bloques en el orden en que se resuelven."""
     rows = []
     for i, (names, lines, method) in enumerate(report.blocks, 1):
-        where = f"línea{'s' if len(lines) > 1 else ''} {', '.join(map(str, lines))}"
+        where = (tr("línea {}", lines[0]) if len(lines) == 1 else
+                 tr("líneas {}", ', '.join(map(str, lines))))
         rows.append(f"{i}. {', '.join(map(pretty_name, names))} · {method} · {where}")
     return rows
 
@@ -512,16 +625,18 @@ def block_rows(report: SimpleNamespace) -> list[str]:
 def solution_summary(report: SimpleNamespace) -> str:
     """'8 incógnitas en 5 bloques · residuo máximo 3.2e-13 (línea 4)'."""
     n, m = len(report.values), len(report.blocks)
-    text = f"{n} incógnita{'s' if n != 1 else ''} en {m} bloque{'s' if m != 1 else ''}"
+    unknowns = tr("1 incógnita") if n == 1 else tr("{} incógnitas", n)
+    parts = [tr("{} en 1 bloque", unknowns) if m == 1 else tr("{} en {} bloques", unknowns, m)]
     if not report.residuals:
-        return text
+        return parts[0]
     line, worst = max(report.residuals, key=lambda item: item[1])
-    text += f" · residuo máximo {worst:.1e} (línea {line})"
+    parts.append(tr("residuo máximo {:.1e} (línea {})", worst, line))
     high = [str(line) for line, residual in report.residuals if residual > TOLERANCE]
-    if high:
-        where = f"la línea {high[0]}" if len(high) == 1 else f"las líneas {', '.join(high)}"
-        text += f" · ⚠ por encima de {TOLERANCE:g} en {where}"
-    return text
+    if len(high) == 1:
+        parts.append(tr("⚠ por encima de {:g} en la línea {}", TOLERANCE, high[0]))
+    elif high:
+        parts.append(tr("⚠ por encima de {:g} en las líneas {}", TOLERANCE, ', '.join(high)))
+    return " · ".join(parts)
 
 
 # --- Líneas que envían Termo y Psicro ---
@@ -581,7 +696,7 @@ SX_FORMAT = 1   # versión del formato que escribe y lee este Sextant
 HEADER = "// sx-format: {} · Sextant {}"
 HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
 
-NEWER_FORMAT = ("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
+NEWER_FORMAT = tr("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
                 "puede que algunas líneas no funcionen. Actualiza Sextant. "
                 "Si la guardas, se guardará con el formato {}.")
 

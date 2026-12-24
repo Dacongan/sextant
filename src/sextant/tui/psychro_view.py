@@ -1,4 +1,4 @@
-"""Pestaña Psicro: entradas a la izquierda, diagrama psicrométrico en el centro y tabla a la derecha.
+"""Pantalla de psicrometría (Ctrl+P): entradas a la izquierda, diagrama psicrométrico en el centro y tabla a la derecha.
 
 Todo el cálculo está en modules/psychro.py; aquí solo se dibuja.
 """
@@ -9,23 +9,26 @@ from rich.text import Text
 from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
+from textual.screen import Screen
 from textual.widgets import (
-    Button, Checkbox, DataTable, Input, Label, OptionList, Select, Static,
+    Button, Checkbox, DataTable, Footer, Input, Label, OptionList, Select, Static,
 )
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import parse_assignments
+from sextant.i18n import tr
+from sextant.names import shown_name
 from sextant.modules import psychro
 from sextant.modules.plot_format import set_axes
 from sextant.modules.psychro_format import air_rows
 from sextant.sheet import bracket_units
-from sextant.tui.module_tab import Datum, SheetForm
+from sextant.tui.module_tab import Datum, SheetForm, one_panel
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
-OPTIONAL_LINES = {"h": "h", "Twb": "T húmeda", "v": "v"}
+OPTIONAL_LINES = {"h": "h", "Twb": tr("T húmeda"), "v": "v"}
 ATMOSPHERE_PA = 101325.0
-AXIS_LABELS = ("T seca [°C]", "W [g/kg a.s.]")
-CHART_TITLE = "Diagrama psicrométrico · P = {:.4g} kPa"
+AXIS_LABELS = (tr("T seca [°C]"), tr("W [g/kg a.s.]"))
+CHART_TITLE = tr("Diagrama psicrométrico · P = {:.4g} kPa")
 
 
 @lru_cache(maxsize=8)
@@ -36,32 +39,61 @@ def cached_chart(pressure_pa: float):
 
 def sheet_call(entry: dict) -> str:
     """La llamada que reproduce el estado en la Hoja: aire(T=25 [C], HR=50)."""
-    args = [f"{name}={bracket_units(value)}" for name, value in entry["props"].items()]
+    args = [f"{shown_name(name)}={bracket_units(value)}" for name, value in entry["props"].items()]
     for name, value in entry["where"].items():
         args.append(f"{'altitude' if name == 'altitud' else name}={bracket_units(value)}")
-    return f"aire({', '.join(args)})"
+    return f"{shown_name('aire')}({', '.join(args)})"
 
 
-class PsychroTab(Horizontal):
+class PsychroView(Horizontal):
     """Vista dividida de psicrometría."""
 
     DEFAULT_CSS = """
-    PsychroTab #psychro-inputs { width: 32; border: round $secondary; padding: 0 1; }
-    PsychroTab #psychro-diagram { width: 1fr; border: round $secondary; }
-    PsychroTab #psychro-table { width: 52; border: round $secondary; }
-    PsychroTab Label { color: $secondary; margin-top: 1; }
-    PsychroTab Button { width: 100%; margin-top: 1; }
-    PsychroTab #psychro-history { height: 1fr; border: none; background: $background; }
-    PsychroTab #lines { height: 1; }
-    PsychroTab Checkbox { border: none; padding: 0 1 0 0; background: $background; }
-    PsychroTab PlotextPlot { height: 1fr; }
-    PsychroTab #psychro-title { padding: 0 1; color: $accent; }
-    PsychroTab #psychro-message { padding: 0 1; }
-    PsychroTab DataTable { height: 1fr; background: $background; }
-    PsychroTab #psychro-process { padding: 0 1; height: auto; }
+    PsychroView #psychro-inputs { width: 32; border: round $secondary; padding: 0 1; }
+    PsychroView #psychro-diagram { width: 1fr; border: round $secondary; }
+    PsychroView #psychro-table { width: 52; border: round $secondary; }
+    PsychroView Label { color: $secondary; margin-top: 1; }
+    PsychroView Button { width: 100%; margin-top: 1; }
+    PsychroView #psychro-history { height: 1fr; border: none; background: $background; }
+    PsychroView #lines { height: 1; }
+    PsychroView Checkbox { border: none; padding: 0 1 0 0; background: $background; }
+    PsychroView PlotextPlot { height: 1fr; }
+    PsychroView #psychro-title { padding: 0 1; color: $accent; }
+    PsychroView #psychro-message { padding: 0 1; text-wrap: nowrap; text-overflow: ellipsis; }
+    PsychroView DataTable { height: 1fr; background: $background; }
+    PsychroView #psychro-process { padding: 0 1; height: auto; }
+    PsychroView #psychro-inputs Label { width: 100%; }
+    PsychroView #psychro-inputs Label:first-child { margin-top: 0; }
+    PsychroView #air1 { margin-bottom: 1; }
+
+    /* Terminal estrecha: datos a la izquierda; diagrama y tabla, uno encima del otro. */
+    .-narrow PsychroView, .-medium PsychroView { layout: grid; grid-size: 2 2; grid-rows: 1fr 1fr;
+                                       grid-columns: 32 1fr; }
+    .-narrow PsychroView { grid-columns: 26 1fr; }
+    .-narrow PsychroView #psychro-inputs, .-medium PsychroView #psychro-inputs { row-span: 2; width: 100%; }
+    .-narrow PsychroView #psychro-diagram, .-medium PsychroView #psychro-diagram { width: 100%; }
+    .-narrow PsychroView #psychro-table, .-medium PsychroView #psychro-table { width: 100%; }
+    /* Y si además es baja, solo uno de los dos: el diagrama o, con Ctrl+T o al calcular, la tabla. */
+    .-short.-narrow PsychroView, .-short.-medium PsychroView {
+        grid-size: 2 1; grid-rows: 1fr; }
+    .-short.-narrow PsychroView #psychro-inputs, .-short.-medium PsychroView #psychro-inputs {
+        row-span: 1; }
+    .-short.-narrow PsychroView #psychro-table, .-short.-medium PsychroView #psychro-table {
+        display: none; }
+    .-short.-narrow PsychroView.-table #psychro-table, .-short.-medium PsychroView.-table #psychro-table {
+        display: block; }
+    .-short.-narrow PsychroView.-table #psychro-diagram, .-short.-medium PsychroView.-table #psychro-diagram {
+        display: none; }
+    .-wide PsychroView #psychro-table { width: 46; }
     """
 
-    BINDINGS = [Binding("e", "export", "Exportar diagrama")]
+    SCOPED_CSS = False   # los estilos miran el tamaño de la pantalla (.-narrow, .-medium)
+
+    BINDINGS = [
+        Binding("e", "export", tr("Exportar diagrama")),
+        Binding("ctrl+t", "swap", tr("Diagrama/tabla")),
+        Binding("f3", "swap", show=False),
+    ]
 
     def __init__(self) -> None:
         super().__init__()
@@ -71,23 +103,24 @@ class PsychroTab(Horizontal):
         self.ready = False    # CoolProp cargado: hasta entonces no se dibuja (no se bloquea)
 
     def compose(self) -> ComposeResult:
-        with Vertical(id="psychro-inputs"):
-            yield Label("Datos: T Twb Tdp HR W h v")
-            yield Input(placeholder="T=25 C", id="air1")
-            yield Input(placeholder="HR=50", id="air2")
-            yield Label("P o altitud · vacía: 1 atm")
-            yield Input(placeholder="altitud=1500", id="air-pressure")
-            yield Button("Calcular", id="air-calculate")
-            yield Label("Historial")
+        with Vertical(id="psychro-inputs") as inputs:
+            inputs.border_title = tr("Psicrometría")
+            yield Label(tr("Datos: T Twb Tdp HR W h v"))
+            yield Input(placeholder="T=25 C", id="air1", compact=True)
+            yield Input(placeholder=tr("HR") + "=50", id="air2", compact=True)
+            yield Label(tr("P o altitud · vacía: 1 atm"))
+            yield Input(placeholder=tr("altitud=1500"), id="air-pressure", compact=True)
+            yield Button(tr("Calcular"), id="air-calculate")
+            yield Label(tr("Historial"))
             yield OptionList(id="psychro-history")
         with Vertical(id="psychro-diagram"):
             with Horizontal(id="lines"):
-                yield Checkbox("unir estados", value=True, id="join")
+                yield Checkbox(tr("unir estados"), value=True, id="join")
                 for key, label in OPTIONAL_LINES.items():
                     yield Checkbox(label, value=key == "h", id=f"show-{key}")
             yield PlotextPlot()
         with Vertical(id="psychro-table"):
-            yield Static("Escribe dos datos y pulsa Enter", id="psychro-title")
+            yield Static(tr("Escribe dos datos y pulsa Enter"), id="psychro-title")
             yield Static("", id="psychro-message")
             yield DataTable(cursor_type="cell")
             yield Static("", id="psychro-process")
@@ -102,6 +135,8 @@ class PsychroTab(Horizontal):
         self.app.call_from_thread(self._ready)
 
     def _ready(self) -> None:
+        if not self.query(PlotextPlot):   # la app se ha cerrado mientras cargaba CoolProp
+            return
         self.ready = True
         self.draw()
 
@@ -113,6 +148,18 @@ class PsychroTab(Horizontal):
         if self.current is not None and self.same_pressure(self.current["state"]):
             return self.current
         return None
+
+    # --- Terminal pequeña: diagrama o tabla ---
+
+    def check_action(self, action: str, parameters: tuple) -> bool:
+        """Ctrl+T solo sale en el pie si no caben los dos a la vez."""
+        return action != "swap" or one_panel(self.screen)
+
+    def action_swap(self) -> None:
+        self.toggle_class("-table")
+
+    def on_resize(self) -> None:
+        self.call_after_refresh(self.refresh_bindings)
 
     # --- Entradas ---
 
@@ -136,7 +183,7 @@ class PsychroTab(Horizontal):
             props = parse_assignments(texts)
             where = parse_assignments([pressure_text]) if pressure_text else {}
             if set(where) - {"P", "altitud"}:
-                raise ValueError("En la presión escribe P=... o altitud=...")
+                raise ValueError(tr("En la presión escribe P=... o altitud=..."))
             if not texts:   # sin datos: solo el diagrama a esa presión
                 self.pressure_pa = psychro._pressure(where.get("P"), where.get("altitud"))
                 self.draw()
@@ -165,15 +212,17 @@ class PsychroTab(Horizontal):
 
     def show(self, entry: dict) -> None:
         """Muestra un estado del historial en la tabla y en el diagrama (a su presión)."""
+        self.add_class("-table")   # si solo cabe un panel, el del resultado
         self.current = entry
         state = entry["state"]
         self.pressure_pa = state.P.to("Pa").magnitude
         pressure = f"{state.P.to('kPa').magnitude:.5g} kPa"
-        self.query_one("#psychro-title", Static).update(f"{entry['n']} · aire húmedo a {pressure}")
-        self.show_message("Enter en la tabla: enviar el estado a la Hoja", "data")
+        self.query_one("#psychro-title", Static).update(tr("{} · aire húmedo a {}",
+                                                           entry['n'], pressure))
+        self.show_message(tr("Enter en la tabla: enviar el estado a la Hoja"), "data")
         table = self.query_one(DataTable)
         table.clear(columns=True)
-        table.add_columns("", "valor", "unidad")
+        table.add_columns("", tr("valor"), tr("unidad"))
         for attr, label, value, unit in air_rows(state):
             table.add_row(label, value, unit, key=attr)
         self.query_one("#psychro-process", Static).update(self.process_text(entry))
@@ -190,7 +239,7 @@ class PsychroTab(Horizontal):
             return
         from sextant.tui.plot_view import PlotScreen
 
-        self.app.push_screen(PlotScreen(plot, file_name="carta.pdf", ask_file=True))
+        self.app.push_screen(PlotScreen(plot, file_name=tr("carta.pdf"), ask_file=True))
 
     def previous(self, entry: dict) -> dict | None:
         """Estado anterior del historial a la misma presión (el proceso parte de él)."""
@@ -211,15 +260,15 @@ class PsychroTab(Horizontal):
             return Text("")
         dW = 1000 * (entry["state"].W - before["state"].W)
         lines = [
-            f"q sensible  {r.Qs.magnitude:.5g} kJ/kg",
-            f"q latente   {r.Ql.magnitude:.5g} kJ/kg",
-            f"q total     {r.Q.magnitude:.5g} kJ/kg",
+            tr("q sensible  {:.5g} kJ/kg", r.Qs.magnitude),
+            tr("q latente   {:.5g} kJ/kg", r.Ql.magnitude),
+            tr("q total     {:.5g} kJ/kg", r.Q.magnitude),
             f"ΔW          {dW:.5g} g/kg",
         ]
         if r.SHF is not None:
             lines.append(f"SHF         {r.SHF:.4g}")
-        text = Text(f"Proceso {before['n']} → {entry['n']}", style=text_colors(self.app)["active"])
-        text.append(" (por kg de aire seco)\n" + "\n".join(lines))
+        text = Text(tr("Proceso {} → {}", before['n'], entry['n']), style=text_colors(self.app)["active"])
+        text.append(tr(" (por kg de aire seco)\n") + "\n".join(lines))
         return text
 
     def on_data_table_cell_selected(self, event: DataTable.CellSelected) -> None:
@@ -227,8 +276,8 @@ class PsychroTab(Horizontal):
         if self.current is None:
             return
         sheet = self.app.query_one("SheetTab")
-        name = sheet.add_line("a", self.current["n"], sheet_call(self.current), "Psicro")
-        self.show_message(f"{name} → Hoja (usa {name}.h, proceso({name}, ...))", "active")
+        name = sheet.add_line("a", self.current["n"], sheet_call(self.current), tr("Psicro"))
+        self.show_message(tr("{} → Hoja (usa {}.h, proceso({}, ...))", name, name, name), "active")
 
     def draw(self) -> None:
         """Diagrama psicrométrico a su presión, con los estados del historial a esa presión."""
@@ -279,6 +328,24 @@ class PsychroTab(Horizontal):
         plot.refresh()
 
 
+class PsychroScreen(Screen):
+    """Psicrometría a pantalla completa, encima de la Hoja."""
+
+    BINDINGS = [Binding("escape", "close", tr("Volver"))]
+
+    def compose(self) -> ComposeResult:
+        yield PsychroView()
+        yield Footer()
+
+    def on_mount(self) -> None:
+        for box in self.query(Input):
+            box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
+        self.query(Input).first().focus()
+
+    def action_close(self) -> None:
+        self.dismiss()
+
+
 # --- Formulario del menú de funciones (Ctrl+F en la Hoja) ---
 
 # Unidad habitual de cada dato, como se escribe en la Hoja (HR va en %, sin unidad).
@@ -287,33 +354,34 @@ FORM_UNITS = {"T": "C", "HR": "", "Twb": "C", "Tdp": "C", "W": "kg/kg",
 FORM_WHERE_UNITS = {"P": "kPa", "altitude": "m"}
 # Lo que se puede pedir del estado; "" inserta el estado entero.
 FORM_OUTPUTS = [
-    ("estado entero (a1.h, a1.W...)", ""), ("h  entalpía", "h"),
-    ("W  humedad absoluta", "W"), ("HR  humedad relativa", "HR"), ("T  temperatura seca", "T"),
-    ("Twb  temperatura húmeda", "Twb"), ("Tdp  temperatura de rocío", "Tdp"),
-    ("v  volumen específico", "v"), ("rho  densidad", "rho"),
-    ("pv  presión de vapor", "pv"), ("cp  calor específico", "cp"),
+    (tr("estado entero (a1.h, a1.W...)"), ""), (tr("h  entalpía"), "h"),
+    (tr("W  humedad absoluta"), "W"), (tr("HR  humedad relativa"), "HR"), (tr("T  temperatura seca"), "T"),
+    (tr("Twb  temperatura húmeda"), "Twb"), (tr("Tdp  temperatura de rocío"), "Tdp"),
+    (tr("v  volumen específico"), "v"), (tr("rho  densidad"), "rho"),
+    (tr("pv  presión de vapor"), "pv"), (tr("cp  calor específico"), "cp"),
 ]
-FORM_TITLE = "aire: estado del aire húmedo con CoolProp"
-FORM_OUTPUT = "Propiedad que se calcula"
-FORM_DATA = "Dos datos (HR en %)"
-FORM_WHERE = "Presión o altitud · vacía: 1 atm"
-FORM_NEED_DATA = "Escribe el valor de los dos datos"
-FORM_SAME_DATUM = "Los dos datos deben ser propiedades distintas"
+FORM_TITLE = tr("aire: estado del aire húmedo con CoolProp")
+FORM_OUTPUT = tr("Propiedad que se calcula")
+FORM_DATA = tr("Dos datos (HR en %)")
+FORM_WHERE = tr("Presión o altitud · vacía: 1 atm")
+FORM_NEED_DATA = tr("Escribe el valor de los dos datos")
+FORM_SAME_DATUM = tr("Los dos datos deben ser propiedades distintas")
 
 
 class PsychroForm(SheetForm):
     """Formulario de aire(...): propiedad, dos datos y la presión o la altitud."""
 
-    def compose(self) -> ComposeResult:
-        yield Label(FORM_TITLE, classes="title")
+    def heading(self) -> str:
+        return FORM_TITLE
+
+    def fields(self) -> ComposeResult:
         yield Label(FORM_OUTPUT)
-        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output")
+        yield Select(FORM_OUTPUTS, value="", allow_blank=False, id="form-output", compact=True)
         yield Label(FORM_DATA)
         yield Datum(FORM_UNITS, "T")
         yield Datum(FORM_UNITS, "HR")
         yield Label(FORM_WHERE)
         yield Datum(FORM_WHERE_UNITS, "P")
-        yield self.preview_box()
 
     def output(self) -> str:
         return str(self.query_one("#form-output", Select).value)
@@ -327,13 +395,8 @@ class PsychroForm(SheetForm):
             raise ValueError(FORM_NEED_DATA)
         if name1 == name2:
             raise ValueError(FORM_SAME_DATUM)
-        args = [f"{name1}={value1}", f"{name2}={value2}"]
+        args = [f"{shown_name(name1)}={value1}", f"{shown_name(name2)}={value2}"]
         if value3:
             args.append(f"{where}={value3}")
-        call = f"aire({', '.join(args)})"
-        return f"{call}.{self.output()}" if self.output() else call
-
-
-def build_tab() -> PsychroTab:
-    """La pestaña Psicro (app.py la busca aquí por el nombre del módulo)."""
-    return PsychroTab()
+        call = f"{shown_name('aire')}({', '.join(args)})"
+        return f"{call}.{shown_name(self.output())}" if self.output() else call

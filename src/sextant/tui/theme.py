@@ -1,15 +1,14 @@
 """Colores de la interfaz: el tema Sextant, los colores del tema activo y el tema guardado.
 
-Las pestañas no usan colores fijos: piden a colors(app) los del tema activo cada vez
+Las pantallas no usan colores fijos: piden a colors(app) los del tema activo cada vez
 que dibujan, así que con cualquier tema de Textual (también los ANSI, como ansi-dark)
 el texto y las gráficas cambian con él.
 """
 
-import json
-from pathlib import Path
-
 from textual.color import Color
 from textual.theme import BUILTIN_THEMES, Theme
+
+from sextant.config import load_config, save_config
 
 # Tema por defecto: terminal "hacker".
 GREEN = "#33ff66"   # datos
@@ -33,8 +32,6 @@ SEXTANT = Theme(
 # Tercera y siguientes series de las gráficas (las dos primeras son datos y activo).
 EXTRA_SERIES = ["#00d7ff", "#ff5fd7"]
 EXTRA_SERIES_ANSI = ["ansi_cyan", "ansi_magenta"]
-
-CONFIG = Path.home() / ".config" / "sextant" / "config.json"
 
 
 def theme_names() -> list[str]:
@@ -86,36 +83,21 @@ def plotext_color(color: str):
 
 def load_theme() -> str | None:
     """Tema guardado en ~/.config/sextant/config.json; None si falta, está mal o no existe."""
-    try:
-        name = json.loads(CONFIG.read_text(encoding="utf-8")).get("theme")
-    except (OSError, ValueError, AttributeError):
-        return None
+    name = load_config().get("theme")
     return name if name in theme_names() else None
 
 
 def save_theme(name: str) -> None:
     """Guarda el tema elegido, sin tocar el resto de la configuración."""
-    try:
-        config = json.loads(CONFIG.read_text(encoding="utf-8"))
-        if not isinstance(config, dict):
-            config = {}
-    except (OSError, ValueError):
-        config = {}
-    config["theme"] = name
-    try:
-        CONFIG.parent.mkdir(parents=True, exist_ok=True)
-        CONFIG.write_text(json.dumps(config, indent=2) + "\n", encoding="utf-8")
-    except OSError:
-        pass   # sin permiso para escribir: el tema vale para esta sesión
-
+    save_config("theme", name)
 
 def text_colors(app) -> dict[str, str]:
-    """Los colores de colors(app) en el formato de Rich, para el texto de las pestañas."""
+    """Los colores de colors(app) en el formato de Rich, para el texto de las pantallas."""
     return {role: rich_color(color) for role, color in colors(app).items() if role != "series"}
 
 
 def plot_colors(app) -> dict:
-    """Los colores de colors(app) en el formato de plotext, para las gráficas de las pestañas."""
+    """Los colores de colors(app) en el formato de plotext, para las gráficas de las pantallas."""
     palette = colors(app)
     result = {role: plotext_color(color) for role, color in palette.items() if role != "series"}
     result["series"] = [plotext_color(color) for color in palette["series"]]

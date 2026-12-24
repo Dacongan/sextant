@@ -17,10 +17,13 @@ import math
 import io
 import re
 import tokenize
+import warnings
 
-from sextant.format import is_quantity, is_sympy
-from sextant.modules import (calculus, naval, odes, phasors, plot, psychro, stats, systems, thermo,
-                             units)
+from sextant.format import is_quantity, is_sympy, unit_label
+from sextant.i18n import tr
+from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
+                             systems, thermo, units)
+from sextant.names import to_spanish
 
 
 def water(**props):
@@ -33,6 +36,9 @@ def sat(fluid: str = "Water", ref: str = "ASHRAE", **prop):
     return thermo.saturation(fluid, ref, **prop)
 
 
+PSYCHRO = (["psicro"], ["psychro"])     # el tipo de diagrama, como lo escribe el usuario
+
+
 def diagram(*items, file: str = "", join: bool = True, fluid: str = "", ref: str = "ASHRAE",
             P=None, altitude=None):
     """diagrama(e1, e2, 'p-h') de Termo o diagrama(a1, a2) psicrométrico; file='d.pdf' lo exporta"""
@@ -41,22 +47,22 @@ def diagram(*items, file: str = "", join: bool = True, fluid: str = "", ref: str
               for s in (i if isinstance(i, (list, tuple)) else [i])]
     air = [hasattr(s, "Twb") for s in states]
     if any(air) and not all(air):
-        raise ValueError("Mezclas estados de Termo y de Psicro: van en diagramas distintos")
+        raise ValueError(tr("Mezclas estados de Termo y de Psicro: van en diagramas distintos"))
     if len(kinds) > 1:
-        raise ValueError(f"Da un solo tipo de diagrama, no {', '.join(kinds)}")
-    wants_air = (states and all(air)) or kinds == ["psicro"] or P is not None \
+        raise ValueError(tr("Da un solo tipo de diagrama, no {}", ', '.join(kinds)))
+    wants_air = (states and all(air)) or kinds in PSYCHRO or P is not None \
         or altitude is not None
     if wants_air:
         if states and not all(air):
-            raise ValueError("P y altitude son del diagrama psicrométrico, no de Termo")
-        if fluid or (kinds and kinds != ["psicro"]):
-            raise ValueError("El diagrama psicrométrico no tiene tipos ni fluido: diagrama(a1, a2)")
+            raise ValueError(tr("P y altitude son del diagrama psicrométrico, no de Termo"))
+        if fluid or (kinds and kinds not in PSYCHRO):
+            raise ValueError(tr("El diagrama psicrométrico no tiene tipos ni fluido: diagrama(a1, a2)"))
         if states:
             return psychro.diagram(states, join=join, file=file, P=P, altitude=altitude)
         return psychro.diagram(file=file, P=P, altitude=altitude)
     if not states and not fluid:
-        raise ValueError("Da estados, fluid='agua' para la campana sola o 'psicro' "
-                         "para el diagrama psicrométrico vacío")
+        raise ValueError(tr("Da estados, fluid='agua' para la campana sola o 'psicro' "
+                            "para el diagrama psicrométrico vacío"))
     return thermo.diagram(states, kinds[0] if kinds else "T-s", file=file, fluid=fluid, ref=ref)
 
 
@@ -84,6 +90,12 @@ def imag_part(z):
     return z.imag
 
 
+def sweep(variable, start, stop, *outputs, n=10, file=""):
+    """Tabla paramétrica con Ctrl+R: barrido(P1, 1 [bar], 9 [bar], eta, n=20)"""
+    # En la Hoja, la línea barrido(...) la calcula sweep.py. Aquí solo se llega desde otro sitio.
+    raise ValueError(tr("barrido(...) va sola en una línea de la Hoja y se calcula con Ctrl+R"))
+
+
 # Atajos de los módulos, disponibles en los dos caminos (rápido y simbólico).
 SHORTCUTS = {
     "conj": conj, "re": real_part, "im": imag_part,
@@ -91,6 +103,7 @@ SHORTCUTS = {
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
     "linear": systems.linear,
     "agua": water, "estado": thermo.state, "sat": sat, "tabla": thermo.table,
+    "gas_ideal": ideal_gas.ideal_gas,
     "aire": psychro.air, "mezcla": psychro.mix, "proceso": psychro.process,
     "sensible": psychro.sensible, "bateria": psychro.cooling_coil,
     "humidificar": psychro.steam, "evaporativo": psychro.evaporative,
@@ -104,7 +117,7 @@ SHORTCUTS = {
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
     "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
     "rk4_sis": odes.rk4_system,
-    "plot": plot.plot, "diagrama": diagram,
+    "plot": plot.plot, "diagrama": diagram, "barrido": sweep,
     "gauss": systems.gauss, "det": systems.det, "inv": systems.inv,
     "rango": systems.rank, "rank": systems.rank, "autovalores": systems.eigen,
     "normal": stats.normal, "zq": stats.zq, "t_student": stats.t_dist, "tq": stats.tq,
@@ -120,8 +133,14 @@ SHORTCUTS = {
     "grafica_ajuste": stats.fit_plot, "columnas": stats.read_columns,
     "flotacion": naval.waterplane, "carena_cuadernas": naval.sections_volume,
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
+    "estabilidad": naval.stability,
+    "material": materials.material, "buscar_material": materials.find,
+    "ranking": materials.rank, "indices": materials.indices, "ashby": materials.ashby,
+    "tension_deformacion": materials.stress_strain,
+    "referencia": materials.reference, "elemento": elements.element,
     # La Hoja traduce «10 [bar]» a «unidad(10, 'bar')».
     "unidad": units.with_unit,
+    "convert": units.convert, "converttemp": units.converttemp,
 }
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
@@ -142,6 +161,10 @@ OPENING, CLOSING = "([{", ")]}"
 OPERATORS = set("+-*/%=<>!")
 # Un corchete con esto dentro es Python (una lista por comprensión), no una matriz.
 PYTHON_LIST = re.compile(r"\b(for|lambda|if)\b")
+
+
+MATRIX_UNITS = tr("Los elementos de una matriz van sin unidad: la unidad va detrás "
+                "y es la misma para todos, [1 2; 3 4] [kN]")
 
 
 def _split_top(text: str, separator: str) -> list[str]:
@@ -211,8 +234,10 @@ def _matrix(content: str) -> str | None:
         return None
     for n, row in enumerate(table[1:], start=2):
         if len(row) != len(table[0]):
-            got = f"{len(row)} elemento" + ("" if len(row) == 1 else "s")
-            raise ValueError(f"Fila {n}: {got}, se esperaban {len(table[0])}")
+            if len(row) == 1:
+                raise ValueError(tr("Fila {}: 1 elemento, se esperaban {}", n, len(table[0])))
+            raise ValueError(tr("Fila {}: {} elementos, se esperaban {}",
+                                n, len(row), len(table[0])))
     return "matrix([" + ", ".join("[" + ", ".join(row) + "]" for row in table) + "])"
 
 
@@ -221,7 +246,7 @@ def matrix(rows: list[list]):
     import sympy as sp
 
     if any(is_quantity(v) for row in rows for v in row):
-        raise ValueError("Las matrices no admiten unidades: escribe solo los números")
+        raise ValueError(MATRIX_UNITS)
     return sp.Matrix(rows)
 
 
@@ -276,12 +301,83 @@ def parse_assignments(texts: list[str]) -> dict[str, str]:
     for text in texts:
         name, equals, value = text.partition("=")
         name, value = name.strip(), value.strip()
+        name = {"RH": "HR", "altitude": "altitud"}.get(name, name)      # en inglés
         if not equals or not name or not value:
-            raise ValueError(f"Escribe propiedad=valor, por ejemplo P=10 bar (no «{text}»)")
+            raise ValueError(tr("Escribe propiedad=valor, por ejemplo P=10 bar (no «{}»)", text))
         if name in props:
-            raise ValueError(f"{name} aparece dos veces")
+            raise ValueError(tr("{} aparece dos veces", name))
         props[name] = value
     return props
+
+
+# --- Mensajes de error ---
+
+DECIMAL_COMMA = tr("La coma separa datos: los decimales llevan punto (1.5)")
+UNITS_DIFFER = tr("Las unidades no cuadran: {} frente a {}")
+NO_UNIT = tr("sin unidad")
+OFFSET = tr("Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin")
+OUT_OF_DOMAIN = tr("Ese valor está fuera del dominio de la función (por ejemplo, log(0))")
+TOO_BIG = tr("El resultado es demasiado grande")
+SIZES = tr("Los tamaños de las matrices no casan: {}")
+NOT_A_FUNCTION = tr("Falta un operador antes del paréntesis: 3*(4), no 3(4)")
+NOT_A_LIST = tr("Ese valor no tiene elementos: los corchetes [0] son para listas y matrices")
+NO_ELEMENT = tr("No hay ningún elemento en esa posición (la primera es la 0)")
+MISSING = tr("A la función le faltan datos: {}")
+UNKNOWN_ARGUMENT = tr("La función no tiene ningún dato llamado «{}»")
+NO_FIELD = tr("Ese resultado no tiene «{}»")
+UNKNOWN_NAME = tr("Nombre desconocido: {}")
+DID_YOU_MEAN = tr("Nombre desconocido: {} (¿quieres decir {}?)")
+SPANISH_FUNCTIONS = {"sen": "sin", "tg": "tan", "raiz": "sqrt", "raíz": "sqrt", "arcsen": "asin",
+                     "arccos": "acos", "arctg": "atan", "senh": "sinh", "tgh": "tanh"}
+
+
+def error_text(error: Exception) -> str:
+    """Un error, explicado en español: los de Python, Pint y SymPy llegan en inglés."""
+    kind, text = type(error).__name__, str(error)
+    if kind == "DimensionalityError":
+        return UNITS_DIFFER.format(*(_error_unit(u) for u in (error.units1, error.units2)))
+    if kind == "OffsetUnitCalculusError":
+        return OFFSET
+    if kind == "ShapeError":
+        return SIZES.format(tr(" y ").join(re.findall(r"\(\d+, \d+\)", text)) or text)
+    if text == "math domain error":
+        return OUT_OF_DOMAIN
+    if isinstance(error, OverflowError):
+        return TOO_BIG
+    if isinstance(error, IndexError) and "out of range" in text:
+        return NO_ELEMENT
+    if isinstance(error, AttributeError) and error.name:
+        return NO_FIELD.format(error.name)
+    if isinstance(error, TypeError):
+        if "not callable" in text:
+            return NOT_A_FUNCTION
+        if "not subscriptable" in text:
+            return NOT_A_LIST
+        if "missing" in text and "argument" in text:
+            return MISSING.format(", ".join(re.findall(r"'(\w+)'", text)))
+        if match := re.search(r"unexpected keyword argument '(\w+)'", text):
+            return UNKNOWN_ARGUMENT.format(match[1])
+    return text or kind
+
+
+def _error_unit(unit) -> str:
+    """Unidad de un DimensionalityError, que a veces llega como texto."""
+    if str(unit) in ("dimensionless", ""):
+        return NO_UNIT
+    return unit if isinstance(unit, str) else unit_label(units.registry().Unit(unit))
+
+
+def _has_decimal_comma(node: ast.expr, text: str) -> bool:
+    """¿Es «1,5» (una tupla sin paréntesis) o «1,5 [bar]»?"""
+    if isinstance(node, ast.Tuple):
+        return not ast.get_source_segment(text, node).startswith("(")
+    return (isinstance(node, ast.Call) and getattr(node.func, "id", "") == "unidad"
+            and len(node.args) > 2)
+
+
+def _sqrt(f):
+    """La raíz, también de una magnitud: sqrt(2 [m^2]) → 1.4142 m."""
+    return lambda value: value ** 0.5 if is_quantity(value) else f(value)
 
 
 def _real_if_possible(f):
@@ -308,6 +404,7 @@ def _fast_namespace() -> dict:
                  "asin", "acos", "atan", "sinh", "cosh", "tanh"]:
         namespace[name] = _real_if_possible(getattr(cmath, name))
     namespace["ln"] = namespace["log"]
+    namespace["sqrt"] = _sqrt(namespace["sqrt"])
     return namespace
 
 
@@ -326,9 +423,11 @@ def _symbolic_namespace() -> dict:
                  "atan", "atan2", "sinh", "cosh", "tanh",
                  "solve", "nsolve", "diff", "integrate", "limit", "series",
                  "simplify", "expand", "factor", "Matrix", "symbols", "Eq",
-                 "Rational", "N", "transpose"]:
+                 "Rational", "N"]:
         namespace[name] = getattr(sp, name)
+    namespace["sqrt"] = _sqrt(sp.sqrt)
     namespace["matrix"] = matrix
+    namespace["transpose"] = lambda A: A.T   # la de SymPy no admite matrices con unidad
     namespace["degrees"] = lambda a: a * 180 / sp.pi
     namespace["radians"] = lambda a: a * sp.pi / 180
     namespace["log10"] = lambda a: sp.log(a, 10)
@@ -343,21 +442,21 @@ def reserved_names() -> set[str]:
 def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
     """Comprueba el árbol y devuelve (variable a asignar o None, expresión)."""
     if len(tree.body) != 1:
-        raise ValueError("Escribe una sola expresión")
+        raise ValueError(tr("Escribe una sola expresión"))
     node = tree.body[0]
     target = None
     if isinstance(node, ast.Assign):
         if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
-            raise ValueError("Solo se admite asignar a un nombre: a = ...")
+            raise ValueError(tr("Solo se admite asignar a un nombre: a = ..."))
         target = node.targets[0].id
     elif not isinstance(node, ast.Expr):
-        raise ValueError("Solo se admiten expresiones y asignaciones")
+        raise ValueError(tr("Solo se admiten expresiones y asignaciones"))
 
     for child in ast.walk(node):
         if isinstance(child, ast.Attribute) and child.attr.startswith("_"):
-            raise ValueError(f"Atributo no permitido: {child.attr}")
+            raise ValueError(tr("Atributo no permitido: {}", child.attr))
         if isinstance(child, ast.Name) and child.id.startswith("_"):
-            raise ValueError(f"Nombre no permitido: {child.id}")
+            raise ValueError(tr("Nombre no permitido: {}", child.id))
     return target, node.value
 
 
@@ -365,16 +464,22 @@ def evaluate(expr: str, session: dict) -> object:
     """Evalúa una expresión de la Hoja y guarda el resultado en session["ans"]."""
     text = expr.strip().replace("^", "**")
     if not text:
-        raise ValueError("Expresión vacía")
+        raise ValueError(tr("Expresión vacía"))
     if FORBIDDEN.search(text):
-        raise ValueError("Expresión no permitida")
+        raise ValueError(tr("Expresión no permitida"))
     text = raw_strings(matrices(text))
 
-    try:
-        tree = ast.parse(text, mode="exec")
-    except SyntaxError:
-        raise ValueError("Sintaxis no válida") from None
-    target, value_node = _check(tree)
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore", SyntaxWarning)      # los de Python, en inglés
+        try:
+            tree = ast.parse(text, mode="exec")
+        except SyntaxError:
+            raise ValueError(tr("Sintaxis no válida")) from None
+        to_spanish(tree)
+        target, value_node = _check(tree)
+        code = compile(ast.Expression(body=value_node), "<calc>", "eval")
+    if _has_decimal_comma(value_node, text):
+        raise ValueError(DECIMAL_COMMA)
 
     # Elegir camino: simbólico si aparece un nombre simbólico o una variable de SymPy.
     # Un nombre guardado en la sesión (z = 3+4j) ya no cuenta como símbolo.
@@ -387,15 +492,34 @@ def evaluate(expr: str, session: dict) -> object:
     namespace.update(session)
     namespace["__builtins__"] = {}
 
-    code = compile(ast.Expression(body=value_node), "<calc>", "eval")
     try:
         result = eval(code, namespace)
     except NameError as error:
-        raise ValueError(f"Nombre desconocido: {error.name}") from None
+        meant = SPANISH_FUNCTIONS.get(error.name)
+        raise ValueError(DID_YOU_MEAN.format(error.name, meant) if meant
+                         else UNKNOWN_NAME.format(error.name)) from None
     except ZeroDivisionError:
-        raise ValueError("División por cero") from None
+        raise ValueError(tr("División por cero")) from None
 
     if target:
         session[target] = result
     session["ans"] = result
     return result
+
+
+def result_warning(expr: str, value, session: dict) -> str | None:
+    """Aviso del gas ideal: el del valor o el de los gas_ideal(...) de la expresión, o None.
+
+    De gas_ideal(...).h solo queda un número, sin el aviso de su estado: por eso
+    se vuelven a calcular los estados que haya escritos en la expresión.
+    """
+    warning = getattr(value, "ideal_warning", None)
+    if warning or not re.search(r"\b(gas_ideal|ideal_gas)\b", expr):
+        return warning
+    tree = ast.parse(raw_strings(matrices(expr.strip().replace("^", "**"))))
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("gas_ideal", "ideal_gas"):
+            state = evaluate(ast.unparse(node), dict(session))
+            if state.ideal_warning:
+                return state.ideal_warning
+    return None

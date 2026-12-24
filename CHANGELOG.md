@@ -6,14 +6,209 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
-## [0.9.1] - 2026-12-22
+### Cambiado
+- La validación compara ahora con el NIST Chemistry WebBook, que es público, en lugar de con Çengel. Cada valor lleva la URL exacta de su consulta, y el gas ideal se comprueba con nitrógeno.
+
+### In English
+
+**Changed**
+- Validation now compares with the NIST Chemistry WebBook, which is public, instead of with Çengel. Each value carries the exact URL of its query, and the ideal gas is checked with nitrogen.
+
+## [0.17.0] - 2026-12-24
 
 ### Añadido
-- Sextant se instala desde PyPI con `pipx install sextant-eng`. Los comandos siguen siendo `sextant` y `sx`. Si lo instalaste desde GitHub, quita antes la versión anterior con `pipx uninstall sextant`.
-- `CITATION.cff`, con los datos para citar Sextant.
+- **Gas ideal con cp variable**: `gas_ideal('aire', T=300, P=1)` da T, P, h, s, v, u, cp, cv, γ, R, ρ y c a partir de dos datos. Funciona en la Hoja, en las ecuaciones de `Ctrl+R`, en el menú `Ctrl+F` y en `sextant calc`.
+- Aviso cuando el fluido real es líquido y el modelo de gas ideal no vale, por ejemplo con agua a 20 °C y 10 bar.
+- `diagrama(...)` admite estados de gas ideal. La campana y las isolíneas siguen siendo las del fluido real, y el título lo avisa.
+- Hoja de ejemplo `brayton.sx`: ciclo Brayton de aire con rendimientos isentrópicos.
+
+### In English
+
+**Added**
+- **Ideal gas with variable cp**: `ideal_gas('air', T=300, P=1)` gives T, P, h, s, v, u, cp, cv, γ, R, ρ and c from two data. It works in the Sheet, in `Ctrl+R` equations, in the `Ctrl+F` menu and in `sextant calc`.
+- A warning when the real fluid is liquid and the ideal-gas model does not apply, for example with water at 20 °C and 10 bar.
+- `diagram(...)` accepts ideal-gas states. The dome and the isolines are still those of the real fluid, and the title says so.
+- Example sheet `brayton.sx`: air Brayton cycle with isentropic efficiencies.
+
+## [0.16.0] - 2026-12-24
+
+### Añadido
+- **56 plásticos comunes** (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nailon, epoxi…) del MIL-HDBK-700A (1975), con y sin fibra de vidrio: `material('PP')`, `material('PEAD')`, `material('nailon 6')`. El manual da rangos: el valor es el punto medio y la ficha enseña también el rango. Sirven para comparar y preseleccionar, no para calcular.
+
+### Cambiado
+- Los rankings, los filtros y los diagramas de Ashby incluyen ahora estos plásticos. Para quitar todos los polímeros: `family!='Polímero'`.
+
+### In English
+
+**Added**
+- **56 common plastics** (PE, PP, PVC, PS, ABS, PC, PMMA, POM, PTFE, nylon, epoxy…) from MIL-HDBK-700A (1975), with and without glass fiber: `material('PP')`, `material('HDPE')`, `material('nylon 6')`. The handbook gives ranges: the value is the midpoint and the data sheet also shows the range. They are for comparing and shortlisting, not for calculating.
+
+**Changed**
+- Rankings, filters and Ashby diagrams now include these plastics. To leave out all polymers: `family!='Polymer'`.
+
+## [0.15.0] - 2026-12-23
+
+### Cambiado
+- **La interfaz ya no tiene pestañas.** Sextant abre la Hoja, y `Ctrl+P` abre las herramientas: Termodinámica, Psicrometría, Materiales, Tabla periódica e Ingeniería naval. Todas ocupan la pantalla entera y con `Esc` se vuelve a la Hoja.
+- Al volver a una herramienta, sigue como se dejó: los datos escritos y el historial. Antes, Materiales, la tabla periódica e Ingeniería naval empezaban de cero.
+- Las teclas `1`, `2` y `3` ya no cambian de pestaña. `sextant thermo` y `sextant psychro` siguen abriendo su pantalla.
+
+### Arreglado
+- En la Hoja, el panel de detalle de un diagrama ya no enseña comas sueltas por las curvas sin nombre. Si ninguna lo tiene, sale el título del diagrama.
+
+### In English
+
+**Changed**
+- **The interface no longer has tabs.** Sextant opens the Sheet, and `Ctrl+P` opens the tools: Thermodynamics, Psychrometrics, Materials, Periodic table and Naval engineering. Each one takes the whole screen, and `Esc` goes back to the Sheet.
+- When you go back to a tool, it is as you left it: the data you typed and the history. Before, Materials, the periodic table and Naval engineering started from scratch.
+- The `1`, `2` and `3` keys no longer switch tabs. `sextant thermo` and `sextant psychro` still open their screen.
+
+**Fixed**
+- In the Sheet, the detail panel of a diagram no longer shows stray commas for unnamed curves. If none has a name, it shows the title of the diagram.
+
+## [0.14.0] - 2026-12-23
+
+### Añadido
+- **194 maderas** del *Wood Handbook* (USDA, 2010), secas y en verde, en la dirección de la fibra y en la perpendicular, con nombre en español en las más conocidas: `material('White oak')`, `material('roble blanco americano')`.
+- **14 polímeros de altas prestaciones** (PEEK, PEI, PPS, PSU, poliimidas…) de un informe de la NASA. Sin densidad, porque el informe no la da.
+
+### Cambiado
+- Los rankings por peso (`E^0.5/rho`, `Su/rho`…) incluyen ahora las maderas. Para quitarlas: `family!='Madera'`.
+- En los diagramas de Ashby cada familia tiene siempre su símbolo y la recta del índice ya no tapa los puntos.
+
+### Arreglado
+- En inglés, los rankings y los filtros de compuestos mezclaban los ensayos con humedad con los secos y daban valores distintos que en español (fallo de la 0.13.0).
+
+### In English
+
+**Added**
+- **194 woods** from the *Wood Handbook* (USDA, 2010), dry and green, parallel and perpendicular to the grain: `material('White oak')`.
+- **14 high-performance polymers** (PEEK, PEI, PPS, PSU, polyimides…) from a NASA report. Without density, because the report does not give it.
+
+**Changed**
+- Rankings by weight (`E^0.5/rho`, `Su/rho`…) now include woods. To leave them out: `family!='Wood'`.
+- In Ashby diagrams each family always has its own symbol, and the index line no longer covers the points.
+
+**Fixed**
+- In English, rankings and filters of composites mixed wet and dry tests and gave different values than in Spanish (bug in 0.13.0).
+
+## [0.13.0] - 2026-12-23
+
+### Añadido
+- **Sextant en español y en inglés**: la interfaz, la línea de comandos, los resultados, los errores, los elementos y los datos de materiales. Usa el español si el sistema está en español y el inglés en los demás casos. Se cambia con `Ctrl+P` → *Idioma*, con `--lang es` o `--lang en`, o con la variable `SEXTANT_LANG`.
+- **Nombres de función en inglés**: `state` es lo mismo que `estado`, `sweep` que `barrido`, `RH` que `HR`… Los dos valen siempre, así que una hoja `.sx` funciona en cualquier idioma. Las hojas que usan `air` o `state` como variable siguen funcionando.
+- Los filtros y las búsquedas de materiales y elementos admiten los dos idiomas: `family=='Titanium'` o `family=='Titanio'`, `element('iron')` o `elemento('hierro')`.
+- **Documentación en inglés** en <https://dacongan.github.io/sextant/en/>, con selector de idioma, y hojas de ejemplo en `examples/en/`.
+- `sextant thermo --list` es lo mismo que `--lista`.
+
+### Cambiado
+- Si tu sistema no está en español, Sextant se abre ahora en inglés. Para dejarlo en español, `Ctrl+P` → *Idioma*.
+
+### Arreglado
+- El texto de ayuda de la Hoja vacía ya enseña las unidades entre corchetes; antes `[bar]` no se veía.
+
+### In English
+
+**Added**
+- **Sextant in English and Spanish**: the interface, the command line, results, errors, elements and materials data. It uses Spanish if the system is in Spanish and English otherwise. Change it with `Ctrl+P` → *Language*, with `--lang en` or `--lang es`, or with the `SEXTANT_LANG` variable.
+- **English function names**: `state` is the same as `estado`, `sweep` as `barrido`, `RH` as `HR`… Both always work, so an `.sx` sheet works in any language. Sheets that use `air` or `state` as a variable still work.
+- Filters and searches of materials and elements accept both languages: `family=='Titanium'` or `family=='Titanio'`, `element('iron')` or `elemento('hierro')`.
+- **Documentation in English** at <https://dacongan.github.io/sextant/en/>, with a language selector, and example sheets in `examples/en/`.
+- `sextant thermo --list` is the same as `--lista`.
+
+**Changed**
+- If your system is not in Spanish, Sextant now opens in English. To keep it in Spanish, `Ctrl+P` → *Language*.
+
+**Fixed**
+- The help text of the empty Sheet now shows the units in brackets; before, `[bar]` was not visible.
+
+## [0.12.0] - 2026-12-23
+
+### Añadido
+- **Compuestos**: 39 materiales del MIL-HDBK-17-2F, casi todos de fibra de carbono, en la dirección de la fibra o la transversal, a varias temperaturas y con humedad: `material('AS4/3501-6', direction=2)`, `material('T650-35/976', temp=121 [C], wet=True)`. Entran en los rankings y en los diagramas de Ashby, con un aviso.
+- **Catálogo de materiales**: `sextant materials`, o «Materiales» en `Ctrl+P`, con buscador, lista por familias, ficha con su fuente, diagrama de Ashby y curva de tensión-deformación. `Enter` envía el material a la Hoja.
+- **Curva de tensión-deformación** aproximada: `tension_deformacion('7075-T651')` o `sextant materials 7075-T651 --curve`. En los metales se calcula con Ramberg-Osgood; no es un ensayo.
+- **Cerámicas**: 52 materiales de informes del NIST y de la NASA (óxidos, carburos, nitruros…), con su tenacidad a la fractura `KIC`: `material('nitruro de silicio AS800')`.
+- **Filtros de materiales**: `Ctrl+F` en el catálogo abre un panel con la tracción que debe aguantar y su coeficiente de seguridad, el agua en la que trabaja, la familia y el mínimo y el máximo de cada propiedad. Dice cuántos cumplen y a cuántos les falta algún dato.
+- **Corrosión**: `sea` (agua de mar), `scc` (agrietamiento en agua salada) y `fresh` (agua dulce) en la ficha y en los filtros, cada una con su fuente.
+- **Buscador en el menú de funciones**: con `Ctrl+F` abierto, basta con empezar a escribir. Las casillas de los formularios enseñan un ejemplo.
+- `sextant materials` admite `--direction`, `--temp`, `--wet`, `--basis` y `--curve`.
+- `sextant calc` admite unidades entre corchetes, como la Hoja: `sextant calc "3 [m] * 2 [kN]"`.
+- `buscar_material` y `ranking` admiten también una familia: `buscar_material('titanio', where='Sy>900')`.
+
+### Arreglado
+- `sqrt` funciona con unidades: `v = sqrt(2*9.81 [m/s^2]*h)` da m/s. Antes daba un error.
+- `tabla` admite unidades en el paso: `tabla('Water', 'satT', 10 [C], 50 [C], 10 [K])`.
+- Los errores más habituales (unidades que no cuadran, tamaños de matrices, datos que faltan, coma decimal…) se explican en español y, si se puede, con la solución.
+- Un entero enorme (`2^100000`) ya no da error al mostrarse: sale en notación científica.
+- La ecuación de un ajuste ya no lleva términos que son solo redondeo (`- 1.2e-15*x`).
+
+### Cambiado
+- La paleta de comandos (`Ctrl+P`) empieza por las pestañas y las pantallas; los ajustes van al final.
+- El catálogo de sustancias enseña y reconoce el nombre español de 27 fluidos más.
+- `sextant materials` sin nada detrás abre el catálogo; antes escribía la lista entera.
+- **Teclas para Mac**: ninguna acción depende ya de las teclas de función ni de `RePág`/`AvPág`. `Ctrl+T` cambia entre el diagrama y la tabla (antes, `F3`), `Ctrl+L` abre el catálogo de sustancias (antes, `F4`) y `Ctrl+N` enseña más datos en la tabla periódica. Las teclas antiguas siguen valiendo.
+
+## [0.11.0] - 2026-12-23
+
+### Añadido
+- **Materiales**: `sextant materials` (alias `materiales`) y, en la Hoja, `material`, `buscar_material`, `ranking`, `indices` y `referencia`. Propiedades de unas cien aleaciones del MIL-HDBK-5J, con filtros, índices de Ashby y la referencia de cada dato, también en BibTeX. Admite materiales propios en CSV.
+- **Diagramas de Ashby**: `ashby('E-rho', 'E^0.5/rho')` o `sextant materials --diagram E-rho`, por familias y con la recta del índice, en la terminal o en PDF, SVG o PNG.
+- **Tabla periódica**: `sextant elements` (alias `elementos`), normal o ampliada, con las propiedades de los 118 elementos. En la Hoja, `elemento('Fe')`.
+- **Orbitales**: con `Tab` en la tabla periódica, los orbitales de cada elemento en 3D, calculados con la función de onda, y sus electrones por subcapa.
+
+## [0.10.0] - 2026-12-23
+
+### Añadido
+- `sextant naval` (o «Ingeniería naval» en `Ctrl+P`): pantalla de ingeniería naval con el casco en 3D, sombreado, a escala y con sus líneas de formas, dibujado desde la cartilla de semimangas. Se gira con las flechas o el ratón, marca K, B, G, M y F, y se escora, se corta por crujía y se cambia el KG con el teclado. Tiene también el plano de formas (longitudinales, líneas de agua y caja de cuadernas, numeradas desde popa), la sección con el brazo GZ y la curva de áreas, y envía el cálculo a la Hoja.
+- `estabilidad(H, kg=4.6 [m], heel=5)`: GM, brazo GZ y momento adrizante con las hidrostáticas `H`.
+- Tablas paramétricas en la Hoja: `barrido(P1, 1 [bar], 9 [bar], eta)` resuelve la hoja para varios valores de un dato con `Ctrl+R`; `Ctrl+G` dibuja la tabla y `file=` la guarda en CSV, PDF, SVG o PNG. Ejemplo en `examples/rankine_presion.sx`.
+- Tamaño y resolución al exportar gráficas: `file='g.pdf 12x6'` (cm), `file='g.pdf 1x1'` (proporción) o `file='g.png 12x6 600dpi'`, en cualquier `file=` y en `--file`. En el visor (`Ctrl+G` y `e`) se eligen en dos desplegables, y al guardar sale la línea `\includegraphics` para LaTeX.
+- `convert('kJ/kg', 'Btu/lb')`: factor de conversión para multiplicar, como en EES, y `converttemp('C', 'F', 25)` para temperaturas. Están en la Hoja, en `sextant calc` y en el menú `Ctrl+F` (categoría Unidades).
+- `sextant units "250 MPa" ksi` (alias `unidades`) cambia de unidad desde la terminal.
+- Unidades de ingeniería: `CV`, `PS`, `TR`, `frig/h`, `tep`, `MMBtu`, `cfm`, `gpm`, `lpm`, `mca`, `mmca`, `kp/cm2`, `psia`, `bara`, `lbm`, `lbmol`, `Nm`, `nudos`, `RPM`, `galUK`, `ppb`, `clo`, `met`… La lista está en la página «Unidades» de la documentación.
+- Los exponentes se pueden escribir pegados (`m3/h`, `N/mm2`) y el guion multiplica como en EES (`kJ/kg-K`).
+- Matrices con unidad en la Hoja, una para toda la matriz: `F = [10; 20] [kN]` o `F [kN] = [10; 20]`. Se pueden sumar, multiplicar (`K*u`, `K**-1*F`), cambiar de unidad (`F [N]`) y leer por elementos (`F[0]`). Detrás de una lista, la unidad se pone a cada elemento: `linear(A, b) [mm]`.
+- `linear`, `gauss`, `inv`, `det` y `autovalores` tienen en cuenta la unidad de la matriz: con K en kN/m y F en kN, `linear(K, F)` da x en m.
+- Las presiones manométricas (`barg`, `psig`) dan un error que explica que hay que escribir la absoluta.
+
+### Cambiado
+- Las gráficas exportadas tienen estilo de figura de revista (letra Times de 9 pt, colores que se distinguen en blanco y negro) y miden justo lo pedido: 12 × 8 cm si no se dice nada (antes, unos 16 × 12). Los PNG salen a 300 dpi (antes, 200).
+- La interfaz se adapta al tamaño de la terminal, desde 60×20. En las estrechas, el menú `Ctrl+F` enseña las listas o el formulario; en Termo y Psicro, si no caben el diagrama y la tabla, `F3` cambia de uno a otro.
+- Menú de funciones más claro: nombres y descripciones en columnas, casillas de una línea con el nombre de cada dato, qué se escribe y su valor por defecto, y la vista previa siempre a la vista.
+- La paleta de comandos (`Ctrl+P`) está en español.
+
+### Incompatible
+Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las unidades de la tabla: algunas líneas dan ahora otro número sin ningún aviso.
+
+- Estas unidades significaban otra cosa y ahora son las de ingeniería:
+
+  | Unidad | Antes | Ahora |
+  |---|---|---|
+  | `[cfm]` | centifermi | pie cúbico por minuto |
+  | `[mca]` | microaño | metro de columna de agua |
+  | `[PS]` | petasiemens | caballo de vapor |
+  | `[TR]` | 10¹² veces la constante de los gases | tonelada de refrigeración |
+  | `[R]` | constante de los gases | grado Rankine |
+  | `[fg]` | femtogramo | frigoría |
+  | `[bbl]` | barril de 119 L | barril de petróleo, de 159 L |
+
+- `[kJ/kg/K]` es ahora kJ/(kg·K); antes, la segunda barra multiplicaba. `[W/mK]` es W/(m·K), no vatios por milikelvin.
+- Una cuenta sin unidad con `[%]` (o `[ppm]`) se pasa ahora a esa unidad: `sqrt(0.0625) [%]` da 25 % y `e4.x [%]`, 88.7 %. Antes se le pegaba el símbolo sin convertir (0.25 %). Un número escrito no cambia: `50 [%]` es 50 %. **Si en una hoja habías puesto `x*100 [%]` para compensarlo, quita el `*100`**: `0.25*100 [%]` daba 25 % y ahora da 2500 %.
+- `asin`, `acos`, `atan` y `atan2` con `[deg]` detrás se pasan a grados: `atan(1) [deg]` da 45° (antes, 0.785°). Si lo habías compensado con `atan(1)*180/pi [deg]`, sigue dando 45° y no hay que cambiar nada.
+- `nombre [unidad] = valor` significa ahora lo mismo que `nombre = valor [unidad]`. Cambian tres casos: `phi [deg] = pi/6` da 0.52° al escribir (antes, 30°; para eso, `pi/6 [rad]`), `eta [%] = 0.3` es 0.3 % (antes, 30 %) y `P [bar] = 3` cambia el valor de una `P` que ya existía (antes, un error).
 
 ### Corregido
-- Si falta matplotlib al exportar una gráfica, el mensaje da un comando que sirve en cualquier ordenador: `pipx install --force sextant-eng`.
+- La app podía cerrarse con un error al arrancar si dos partes cargaban CoolProp en el mismo instante.
+- En la Hoja, `phi [deg] = 30` daba 1718.87° al escribir; `P [bar] = 10` y `T [C] = 25`, un error de unidades; y `eta [%] = 30`, 3000 %. Ahora dan 30°, 10 bar, 25 °C y 30 %, igual que con `Ctrl+R`.
+- Al abrir la app, un cálculo podía fallar a veces con «Cannot operate with Quantity and Quantity of different registries». Ya no pasa.
+- En psicrometría, la humedad relativa, la eficiencia y el bypass admiten `[%]`: `aire(T=25, HR=50 [%])` daba un error y `humidificar(..., HR=80 [%])`, un resultado equivocado sin avisar.
+- En la Hoja, un resultado largo ocupaba varias líneas en terminales estrechas y descolocaba los de debajo. Ahora se corta con «…».
+- En la Hoja, `atan(1) [deg]` daba 0.7854° en lugar de 45°. Ahora `asin`, `acos`, `atan` y `atan2` con `[deg]` detrás se pasan a grados, también al resolver sistemas (`phi [deg] = atan(Q/P)`).
+- Una matriz multiplicada por algo con unidad (`A*5 [kN]`) cerraba la app y `sextant solve`. Ahora se muestra con su unidad.
+- `K.inv()`, `K.det()`, `K.pinv()`, `K.adjugate()`, `K.norm()`, `K.row(0)`, `K.col(0)` y `K.H` perdían la unidad de la matriz sin avisar: con K en kN/m y F en kN, `K.inv()*F` salía en kN y no en m. Ahora la conservan, igual que `inv(K)` y `det(K)`.
+- `rect` admite el ángulo con unidad: `rect(230 [V], 30 [deg])` daba 230 ∠ 0.52° sin avisar, y ahora 230 ∠ 30°. También vale `[rad]`; con cualquier otra unidad da un error.
+- Con `Ctrl+R`, `a = 30` y `phi [deg] = a` daban bien los 30°, pero avisaban de un residuo falso de 0.98. Con otras unidades (`P [bar] = a`, `T [C] = a`) la línea se quedaba sin comprobar. Ahora se comprueban todas.
 
 ## [0.9.0] - 2026-12-22
 
@@ -115,8 +310,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.9.1...HEAD
-[0.9.1]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.9.1
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.17.0...HEAD
+[0.17.0]: https://github.com/Dacongan/sextant/compare/v0.16.0...v0.17.0
+[0.16.0]: https://github.com/Dacongan/sextant/compare/v0.15.0...v0.16.0
+[0.15.0]: https://github.com/Dacongan/sextant/compare/v0.14.0...v0.15.0
+[0.14.0]: https://github.com/Dacongan/sextant/compare/v0.13.0...v0.14.0
+[0.13.0]: https://github.com/Dacongan/sextant/compare/v0.12.0...v0.13.0
+[0.12.0]: https://github.com/Dacongan/sextant/compare/v0.11.0...v0.12.0
+[0.11.0]: https://github.com/Dacongan/sextant/compare/v0.10.0...v0.11.0
+[0.10.0]: https://github.com/Dacongan/sextant/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/Dacongan/sextant/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/Dacongan/sextant/compare/v0.7.1...v0.8.0
 [0.7.1]: https://github.com/Dacongan/sextant/compare/v0.7.0...v0.7.1

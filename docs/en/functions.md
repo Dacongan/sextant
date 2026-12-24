@@ -1,0 +1,196 @@
+# Sheet functions
+
+All Sextant functions are used by writing them on a line of the Sheet (or in `sextant calc "…"`). Here they are by category, the same ones as in the `Ctrl+F` menu, which writes them for you. The Spanish names work too: [the table at the end](#spanish-names) has them all.
+
+## Units
+
+`convert('kJ/kg', 'Btu/lb')` gives the factor to multiply by, as in EES, and `converttemp('C', 'F', 25)` converts temperatures. Examples and list of units in [Units](units.md#changing-units).
+
+## Thermodynamics
+
+`state`, `water`, `sat`, `table` and `diagram`: states and saturation of any CoolProp fluid, Çengel-style tables and diagrams. Examples in [Thermodynamics in the Sheet](thermodynamics.md#thermodynamics-in-the-sheet). To see them over the dome, use the Thermodynamics screen.
+
+## Ideal gas
+
+`ideal_gas('air', T=300, P=1)`: state of an ideal gas with variable cp, from two data. Examples, and when it is good enough, in [Ideal gas](thermodynamics.md#ideal-gas).
+
+## Psychrometrics
+
+`air`, `process`, `mix`, `supply`…: moist air states and balances of their processes. Examples in [Processes](psychrometrics.md#processes). To see them on the chart, use the Psychrometrics screen.
+
+## Complex numbers
+
+| Type | Result |
+|---|---|
+| `pol(3+4j)` | `(5, 53.13)`: magnitude and angle in degrees |
+| `rect(10, -30)` | `8.6603 - 5j  =  10.000 ∠ -30.00°` |
+| `par(10, 5j, -8j)` | `6.4 + 4.8j  =  8.0000 ∠ 36.87°` (impedances in parallel) |
+| `power(230, 5-2j)` | `1150 + 460j  =  1238.6 ∠ 21.80°` (S = V·I*, rms phasors) |
+| `roots(-8, 3)` | the 3 cube roots of −8 |
+
+- `conj` (conjugate), `re` and `im` (real and imaginary part).
+- The angles of `pol` and `rect` are in **degrees**.
+- `pol`, `rect`, `par`, `power` and `roots` accept values with units: `rect(230 [V], 30)` gives the phasor in V, `pol(Z)` gives the magnitude in Ω and `power(U, I)` gives S in VA. The angle given by `pol` is a number in degrees.
+- In `rect`, an angle without a unit is in degrees; with a unit, it is converted: `rect(230 [V], 30 [deg])` and `rect(230 [V], 0.5236 [rad])` give 230 ∠ 30°. `atan` returns radians without a unit, so inside `rect` it takes `[deg]` after it: `rect(S, atan(Q/P) [deg])`.
+
+### Electricity
+
+Electrical units go in brackets like the rest, and complex numbers can have units:
+
+```
+U = rect(230, 30) [V]          → (199.19 + 115j  =  230.00 ∠ 30.00°) V
+Z = (3 + 4j) [ohm]             → (3 + 4j  =  5.0000 ∠ 53.13°) Ω
+I = U/Z                        → (42.302 - 18.07j  =  46.000 ∠ -23.13°) A
+S = U*conj(I)                  → (6.348 + 8.464j  =  10.580 ∠ 53.13°) kVA
+S = power(U, I)                → (6.348 + 8.464j  =  10.580 ∠ 53.13°) kVA
+pol(Z)                         → (5 Ω, 53.13)
+P = re(S) [kW]                 → 6.348 kW
+Q = im(S) [kVAr]               → 8.464 kVAr
+f = 50 [Hz]
+C = 100 [uF]                   → 100 µF
+Xc = 1/(2*pi*f*C)              → 31.831 Ω
+L = 10 [mH]
+XL = 2*pi*f*L                  → 3.1416 Ω
+```
+
+- **Units:** `[V] [kV] [A] [mA] [ohm] [Ω] [kΩ] [S] [mS] [F] [mF] [uF] [µF] [nF] [pF] [H] [mH] [C]`… and for power `[W] [kW] [VA] [kVA] [VAr] [kVAr]` (also `[var]`, `[kvar]`). `[C]` alone is °C; the coulomb is written `[A·s]` or `[coulomb]`.
+- **Simplification:** a result that mixes electrical units comes out in its named unit and with a prefix: `V/Ω` → A, `Hz·mH` → Ω, `1/Ω` → S, `V·A` → kVA. Only its appearance changes. If you set the unit yourself (`I [mA]`), it is respected.
+- **W, VA and VAr** are the same quantity for Pint: it does not warn if you add P and Q. `U*conj(I)` comes out in VA; the real and imaginary parts are converted to W and VAr with a bracket at the end, as above.
+- **Mind the bracket at the end:** `q = C*230 [V]` asks to convert `C*230` to volts (an error). Write `q = C*(230 [V])` or define `U = 230 [V]` first.
+
+## Systems
+
+| Type | Result |
+|---|---|
+| `linear([[2,1],[1,-1]], [3,0])` | `[1, 1]` (system A·x = b; accepts complex numbers) |
+| `solve([x+y-3, x-y-1], [x, y])` | `{x: 2, y: 1}` |
+| `nsolve(cos(x)-x, x, 1)` | numerical solution starting from x = 1 |
+
+### Matrices
+
+Matrices are written as in MATLAB: `;` separates rows and a space or a comma separates elements.
+
+| Type | Result |
+|---|---|
+| `A = [2 1 -1; -3 -1 2; -2 1 2]` | 3×3 matrix, with exact fractions |
+| `gauss(A, [8; -11; -3])` | `x = (2, 3, -1)`: row operations step by step to the reduced row echelon form, ranks (Rouché-Capelli) and comparison with NumPy |
+| `gauss(A)` | only the reduced row echelon form |
+| `det(A)`, `inv(A)`, `rank(A)` | determinant, inverse and rank |
+| `eigen([2 1; 1 2])` | table of eigenvalues, multiplicity and eigenvectors |
+| `A*B`, `A.T`, `A[0, 1]` | matrix product, transpose and element (indices start at 0) |
+
+- `[1 -2]` is two elements and `[1 - 2]` is one, as in MATLAB. A bracket with only commas (`[1, 2, 3]`) is still a list.
+- The unit goes after the matrix and is the same for all elements: `F = [10; 20] [kN]` or `F [kN] = [10; 20]`. With `K = [2 1; 1 3] [kN/m]`, `K**-1*F` comes out in m, `F [N]` changes the unit and `F[0]` is 10 kN. After a list (`[1, 2] [m]`), the unit is given to each element.
+- With `F = [10; 20] [kN]` and that `K`, `linear(K, F)` and `gauss(K, F)` give x in m, `inv(K)` comes out in m/kN, `det(K)` in kN²/m² and `eigen(K)` in kN/m. The steps of `gauss` use only the numbers; below the matrix it says which unit each thing is in.
+- `K.inv()`, `K.det()`, `K.pinv()`, `K.adjugate()`, `K.norm()`, `K.row(0)`, `K.col(0)` and `K.H` also keep the unit. The other SymPy methods (`K.eigenvals()`, `K.cofactor(0, 0)`, `K.applyfunc(...)`, `K.LUdecomposition()`…) give only the numbers; for eigenvalues, use `eigen(K)`. Matrices of temperatures go in K, not in °C.
+- If the system is underdetermined, `gauss` gives the general solution with parameters t₁, t₂…; if it is inconsistent, it says so.
+
+## Calculus
+
+| Type | Result |
+|---|---|
+| `diff(sin(x)*x, x)` | `x⋅cos(x) + sin(x)` |
+| `integrate(x^2*exp(-x), (x, 0, oo))` | `2` |
+| `antiderivative(1/x)` | `log(x)` |
+| `derivative(x^3, n=2)` | `6⋅x` |
+| `limit_at(sin(x)/x, 0)` | `1` (`side="+"` or `"-"` for one-sided limits) |
+| `integral(exp(-x), 0, inf)` | `1` (if there is no antiderivative, it uses `quad` and tells you) |
+| `trapezoid(x^2, 0, 1, n=4)` | the table xᵢ, f(xᵢ), multiplier and product, compared with `quad` |
+| `simpson([1, 2, 3], h=0.5)` | Simpson 1/3 with tabulated values (`simpson38` for 3/8) |
+
+`inf` works as an integration limit, the same as `oo`.
+
+## ODEs
+
+| Type | Result |
+|---|---|
+| `ode("y'' + 4*y = 0", "y(0)=1, y'(0)=0")` | `y(x) = cos(2⋅x)` |
+| `rk4(x + y, 0, 1, 0.1, 0.5)` | y' = x + y with y(0) = 1, step 0.1 up to x = 0.5: table with k₁…k₄ and error |
+| `rk4_sys("y' = z, z' = -4*y", 0, [1, 0], 0.1, 1)` | system of ODEs: table with the k of each unknown at each step |
+| `rk4_sys("y'' + 4*y = 0", 0, [1, 0], 0.1, 1)` | turns it into a system (y1 = y, y2 = y') and solves it the same way |
+
+The ODE methods all have the same form, `method(f, x0, y0, h, xf)`: `euler` (or `euler_exp`), `euler_imp`, `heun`, `rk2` (or `midpoint`) and `rk4`. For systems, `method("equations", x0, [y0, …], h, xf)`: `euler_sys`, `euler_imp_sys` and `rk4_sys`. The equations go in quotes, separated by commas; the exact solution is only looked for if the system is linear with constant coefficients.
+
+## Statistics
+
+Distributions (normal, t, χ² and F and their inverses), descriptive statistics, confidence intervals, hypothesis tests and least-squares fits. Intervals and tests accept the data or only its summary (mean, s, n).
+
+| Type | Result |
+|---|---|
+| `normal(1.96)` | `P(Z ≤ 1.96) = 0.975`, the right tail, two tails and the density (`mu=`, `sigma=` for another normal) |
+| `zq(0.975)`, `tq(0.975, 10)` | `1.96`, `2.2281`: the value with P(X ≤ q) = p (also `chi2q` and `fq`) |
+| `t_dist(2, 5)`, `chi2(3, 4)`, `f_dist(2, 3, 4)` | probabilities of t, χ² and F |
+| `describe([4.1, 3.9, 4.3, 4.0])` | n, mean, s, s², standard error, quartiles, minimum and maximum |
+| `ci_mean(data)` or `ci_mean(mean=4.1, s=0.2, n=10)` | confidence interval of the mean (z if you give `sigma=`, otherwise t); also `ci_proportion` and `ci_variance` |
+| `test_mean(data, mu0=4, alt='>')` | statistic, p-value, critical region and whether H₀ is rejected (`alpha=0.05`) |
+| `test_proportion`, `test_variance`, `test_two_means`, `test_two_variances` | the other tests (`equal_var=False` for Welch) |
+| `fit_linear([1 2.1; 2 3.9; 3 6.2; 4 7.8])` | `y = 1.94*x + 0.15`, m and b ± standard error, intervals, r and r² |
+| `fit_poly(x, y, degree=2)` | least-squares polynomial |
+| `fit_exp(x, y)`, `fit_power(x, y)` | y = a·e^(b·x) and y = a·x^b, linearizing ln y |
+| `fit('a*exp(-b*x) + c', x, y, p0=[4, 1, 1])` | any model, with `curve_fit` |
+| `fit_plot(f, file='fit.pdf')` | points and curve of the fit; `Ctrl+G` opens it in the viewer |
+| `d = columns('data.csv')` | reads the columns of a CSV: `d.t`, `d.T`… from the header, or `d.c0`, `d.c1`… |
+
+- Data go as a list (`[1, 2, 3]`), a row (`[1 2 3]`) or a column (`[1; 2; 3]`). In the fits you can paste a two-column matrix, x and y.
+- `alt` is `'two-sided'` (or `'≠'`), `'<'` or `'>'`; `conf=0.99` changes the confidence level.
+- `columns` accepts `,`, `;` or tab as separator; with `;` or tab, also the decimal comma.
+
+## Naval
+
+Hydrostatics from tabulated data, as in ship theory: waterplane, displaced volume by stations or by waterlines, and full hydrostatics from the table of offsets. Each result comes with the table of multipliers, products and sums of the chosen rule (Simpson 1/3, Simpson 3/8 or trapezoidal). The table of offsets is pasted as a matrix: `[0 0.9 1.2; 0 2.4 3.0; …]`.
+
+```
+"Table of offsets: rows = stations (from stern to bow), columns = waterlines (from the keel)"
+Y = [0 0.9 1.2; 0 2.4 3.0; 0 3.0 3.6; 0 2.6 3.2; 0 1.0 1.4]
+r = hydrostatics(Y, hx=10 [m], hz=1 [m])      ∇ = 324.89 m³, Δ = 333.01 t, KB = 1.2367 m, KM_T = 3.5407 m  (Simpson 1/3)
+r.kb                                          1.2367 m
+```
+
+| Type | Result |
+|---|---|
+| `waterplane([0 3 4 3 0], 10 [m])` | waterplane area A_F, center of flotation XF and moments of inertia I_T and I_L, with the Simpson table |
+| `sections_volume([0 8 12 9 0], 10 [m])` | displaced volume ∇ and LCB from the station areas (sectional area curve) |
+| `waterlines_volume([0 186 231], 1 [m])` | displaced volume ∇, KB and draft from the waterplane areas |
+| `hydrostatics(Y, hx=10 [m], hz=1 [m])` | all of the above from the table of offsets, plus Δ, BM, KM and TPC (`rho=1.025` in t/m³) |
+| `stability(r, kg=4.6 [m], heel=5)` | initial stability with the hydrostatics `r`: GM, GZ arm and righting moment for that heel in degrees (+ to starboard) |
+
+- `rule='simpson'` (Simpson 1/3, the default), `rule='3/8'` or `rule='trapezoid'`. If the number of intervals does not suit the rule, the error says at which station or waterline it fails.
+- `stability` uses GZ = GM·sin φ, which is only valid for small angles of heel: above 10° a warning appears.
+- `sextant naval` opens all this on a screen of its own, with the [3D hull](interface.md#naval-engineering).
+- x is measured from the aft perpendicular (the first station is at `x0`, 0 by default) and z from the keel (`z0`). Midship is the center of the stations and distances to it are positive toward the bow.
+- Half-breadths and areas go in m and m²; the steps accept units (`10 [m]`, `200 [cm]`) or a number in meters.
+
+## Spanish names
+
+Each function also has a Spanish name, and both always work. Functions that are not here have the same name in both languages.
+
+| English | Spanish | English | Spanish |
+|---|---|---|---|
+| `water` | `agua` | `describe` | `describir` |
+| `state` | `estado` | `ci_mean` | `ic_media` |
+| `table` | `tabla` | `ci_proportion` | `ic_proporcion` |
+| `diagram` | `diagrama` | `ci_variance` | `ic_varianza` |
+| `air` | `aire` | `test_mean` | `contraste_media` |
+| `mix` | `mezcla` | `test_proportion` | `contraste_proporcion` |
+| `process` | `proceso` | `test_variance` | `contraste_varianza` |
+| `coil` | `bateria` | `test_two_means` | `contraste_medias` |
+| `humidify` | `humidificar` | `test_two_variances` | `contraste_varianzas` |
+| `evaporative` | `evaporativo` | `fit_linear` | `ajuste_lineal` |
+| `supply` | `impulsion` | `fit_poly` | `ajuste_pol` |
+| `altitude` | `altitud` | `fit_exp` | `ajuste_exp` |
+| `antiderivative` | `primitiva` | `fit_power` | `ajuste_pot` |
+| `derivative` | `derivada` | `fit` | `ajuste` |
+| `limit_at` | `limite` | `fit_plot` | `grafica_ajuste` |
+| `trapezoid` | `trapecios` | `columns` | `columnas` |
+| `ode` | `edo` | `waterplane` | `flotacion` |
+| `midpoint` | `punto_medio` | `sections_volume` | `carena_cuadernas` |
+| `euler_sys` | `euler_sis` | `waterlines_volume` | `carena_flotaciones` |
+| `euler_imp_sys` | `euler_imp_sis` | `hydrostatics` | `hidrostaticas` |
+| `rk4_sys` | `rk4_sis` | `stability` | `estabilidad` |
+| `sweep` | `barrido` | `find_material` | `buscar_material` |
+| `rank` | `rango` | `stress_strain` | `tension_deformacion` |
+| `eigen` | `autovalores` | `reference` | `referencia` |
+| `t_dist` | `t_student` | `element` | `elemento` |
+| `f_dist` | `f_snedecor` | `ideal_gas` | `gas_ideal` |
+
+The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

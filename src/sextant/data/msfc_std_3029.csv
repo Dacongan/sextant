@@ -1,0 +1,35 @@
+property,alloy,temper,form,su_min,su_max,rating,note,table,page
+scc,AISI 1025|AISI 4130|AISI 4135|AISI 4340|AISI 8630|AISI 8740|4330V|4335V|D6AC|Hy-Tuf|0.40C 300M|0.42C 300M,,,,1241,3,,tabla I-A,30
+scc,AISI 4130|AISI 4135|AISI 4340|AISI 8630|AISI 8740|4330V|4335V|D6AC|Hy-Tuf|0.40C 300M|0.42C 300M,,,1241,1379,2,,tabla II-A,35
+scc,AISI 4130|AISI 4135|AISI 4340|AISI 8630|AISI 8740|4330V|4335V|D6AC|Hy-Tuf|0.40C 300M|0.42C 300M|5Cr-Mo-V,,,1379,,1,,tabla III-A,37
+scc,AISI 301 and Related|A-286|9Ni-4Co-0.20C,,,,,3,,tabla I-A,30
+scc,AM-355,SCT ?1000,,,,3,,tabla I-A,30
+scc,AM-350|AM-355,SCT ?850,,,,2,,tabla II-A,35
+scc,Custom 450|Custom 455|15-5PH,H1[01],,,,3,,tabla I-A,30
+scc,Custom 450|Custom 455|15-5PH,H9,,,,2,,tabla II-A,35
+scc,PH13-8Mo|17-4PH|9Ni-4Co-0.30C,,,,,2,,tabla II-A,35
+scc,PH15-7Mo|17-7PH,TH1050,,,,1,,tabla III-A,37
+scc,250 Maraging|280 Maraging,Maraged at 900,,,,1,,tabla III-A,37
+scc,5052|5454|6013|6061|6151|356.0|A356.0|359.0,,,,,3,,tabla I-B,31
+scc,5083|5086|5456,H11[1267]|H323|H343,,,,3,,tabla I-B,31
+scc,5083|5086|5456,O|H321|H3[2468],,,,2,,tabla II-C,36
+scc,2219,T[68],,,,3,,tabla I-B,31
+scc,2618|355.0|C355.0,T6,,,,3,,tabla I-B,31
+scc,7049|7049/7149|7050|7075|7475,T73,,,,3,,tabla I-B,31
+scc,2124,T8,Plate,,,2,,tabla II-C,36
+scc,7050|7175,T74|T76,,,,2,,tabla II-C,36
+scc,7075|7475,T76,,,,2,,tabla II-C,36
+scc,2014|2017,,,,,1,,tabla III-B,38
+scc,2024,T[34],,,,1,,tabla III-B,38
+scc,2024,T62,[Pp]late,,,1,,tabla III-B,38
+scc,2024,T8,Bar and rod,,,3,,tabla I-B,31
+scc,2024,T8,Plate|Extru,,,2,,tabla II-C,36
+scc,2024,T6,Bar and rod|Extru,,,2,,tabla II-C,36
+scc,7075|7175|7475,T6,,,,1,,tabla III-B,38
+scc,AZ31B|ZK60A,,,,,2,,tabla II-B,35
+scc,AZ61A,,,,,1,,tabla III-D,39
+scc,Copper Beryllium|C17200 Copper Beryllium,T[FH],,,,3,,tabla I-C,32
+scc,Hastelloy X|Inconel 718|Inconel X-750|René 41|Waspaloy,,,,,3,,tabla I-D,33
+scc,Inconel 600|Inconel 625,Annealed,,,,3,,tabla I-D,33
+scc,L-605|HS 188|Ti-5Al-2.5Sn|Ti-6Al-4V|Ti-10V-2Fe-3Al|Ti-13V-11Cr-3Al,,,,,3,,tabla I-E,34
+scc,MP35N|MP159,"Solution treated, cold drawn, and aged",,,,3,,tabla I-E,34

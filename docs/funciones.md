@@ -2,13 +2,21 @@
 
 Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja (o en `sextant calc "…"`). Aquí van por categorías, las mismas del menú `Ctrl+F`, que las escribe por ti.
 
+## Unidades
+
+`convert('kJ/kg', 'Btu/lb')` da el factor para multiplicar, como en EES, y `converttemp('C', 'F', 25)` pasa temperaturas. Ejemplos y lista de unidades en [Unidades](unidades.md#cambiar-de-unidad).
+
 ## Termodinámica
 
-`estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pestaña Termo.
+`estado`, `agua`, `sat`, `tabla` y `diagrama`: estados y saturación de cualquier fluido de CoolProp, tablas tipo Çengel y diagramas. Ejemplos en [Termodinámica en la Hoja](termodinamica.md#termodinámica-en-la-hoja). Para verlos sobre la campana, la pantalla de Termodinámica.
+
+## Gas ideal
+
+`gas_ideal('aire', T=300, P=1)`: estado de un gas ideal con cp variable, a partir de dos datos. Ejemplos, y cuándo vale, en [Gas ideal](termodinamica.md#gas-ideal).
 
 ## Psicrometría
 
-`aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](psicrometria.md#procesos). Para verlos en la carta, la pestaña Psicro.
+`aire`, `proceso`, `mezcla`, `impulsion`…: estados del aire húmedo y balances de sus procesos. Ejemplos en [Procesos](psicrometria.md#procesos). Para verlos en la carta, la pantalla de Psicrometría.
 
 ## Complejos
 
@@ -22,7 +30,8 @@ Todas las funciones de Sextant se usan escribiéndolas en una línea de la Hoja 
 
 - `conj` (conjugado), `re` e `im` (parte real e imaginaria).
 - Los ángulos de `pol` y `rect` van en **grados**.
-- `pol`, `rect`, `par`, `power` y `roots` admiten valores con unidad: `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA. El ángulo es siempre un número en grados.
+- `pol`, `rect`, `par`, `power` y `roots` admiten valores con unidad: `rect(230 [V], 30)` da el fasor en V, `pol(Z)` da el módulo en Ω y `power(U, I)` da S en VA. El ángulo que da `pol` es un número en grados.
+- En `rect`, el ángulo sin unidad son grados; con unidad, se convierte: `rect(230 [V], 30 [deg])` y `rect(230 [V], 0.5236 [rad])` dan 230 ∠ 30°. `atan` devuelve radianes sin unidad, así que dentro de `rect` lleva `[deg]` detrás: `rect(S, atan(Q/P) [deg])`.
 
 ### Electricidad
 
@@ -71,7 +80,9 @@ Las matrices se escriben como en MATLAB: `;` separa filas y un espacio o una com
 | `A*B`, `A.T`, `A[0, 1]` | producto de matrices, traspuesta y elemento (los índices empiezan en 0) |
 
 - `[1 -2]` son dos elementos y `[1 - 2]` uno, como en MATLAB. Un corchete solo con comas (`[1, 2, 3]`) sigue siendo una lista.
-- Las matrices no admiten unidades.
+- La unidad va detrás de la matriz y es la misma para todos los elementos: `F = [10; 20] [kN]` o `F [kN] = [10; 20]`. Con `K = [2 1; 1 3] [kN/m]`, `K**-1*F` sale en m, `F [N]` cambia de unidad y `F[0]` es 10 kN. Detrás de una lista (`[1, 2] [m]`), la unidad se pone a cada elemento.
+- Con `F = [10; 20] [kN]` y esa `K`, `linear(K, F)` y `gauss(K, F)` dan x en m, `inv(K)` sale en m/kN, `det(K)` en kN²/m² y `autovalores(K)` en kN/m. Los pasos de `gauss` van solo con los números; debajo de la matriz se dice en qué unidad está cada cosa.
+- `K.inv()`, `K.det()`, `K.pinv()`, `K.adjugate()`, `K.norm()`, `K.row(0)`, `K.col(0)` y `K.H` también conservan la unidad. Los demás métodos de SymPy (`K.eigenvals()`, `K.cofactor(0, 0)`, `K.applyfunc(...)`, `K.LUdecomposition()`…) dan solo los números; para los autovalores, usa `autovalores(K)`. Las matrices de temperaturas van en K, no en °C.
 - Si el sistema es indeterminado, `gauss` da la solución general con parámetros t₁, t₂…; si es incompatible, lo dice.
 
 ## Cálculo
@@ -141,7 +152,45 @@ r.kb                                           1.2367 m
 | `carena_cuadernas([0 8 12 9 0], 10 [m])` | volumen de carena ∇ y LCB con las áreas de las cuadernas (curva de áreas) |
 | `carena_flotaciones([0 186 231], 1 [m])` | volumen de carena ∇, KB y calado con las áreas de las flotaciones |
 | `hidrostaticas(Y, hx=10 [m], hz=1 [m])` | todo lo anterior desde la cartilla, más Δ, BM, KM y TPC (`rho=1.025` en t/m³) |
+| `estabilidad(r, kg=4.6 [m], heel=5)` | estabilidad inicial con las hidrostáticas `r`: GM, brazo GZ y momento adrizante para esa escora en grados (+ a estribor) |
 
 - `rule='simpson'` (Simpson 1/3, por defecto), `rule='3/8'` o `rule='trapecios'`. Si el número de intervalos no vale para la regla, el error dice en qué cuaderna o flotación falla.
+- `estabilidad` usa GZ = GM·sen φ, que solo vale para escoras pequeñas: por encima de 10° sale un aviso.
+- `sextant naval` abre todo esto en una pantalla propia, con el [casco en 3D](interfaz.md#ingeniería-naval).
 - x se mide desde la perpendicular de popa (la primera cuaderna está en `x0`, por defecto 0) y z desde la quilla (`z0`). La maestra es el centro de las cuadernas y las distancias a ella son positivas hacia proa.
 - Semimangas y áreas van en m y m²; los pasos aceptan unidades (`10 [m]`, `200 [cm]`) o un número en metros.
+
+## Nombres en inglés
+
+Cada función tiene también un nombre en inglés, y los dos valen siempre. Las que no están aquí se llaman igual en los dos idiomas.
+
+| Español | Inglés | Español | Inglés |
+|---|---|---|---|
+| `agua` | `water` | `describir` | `describe` |
+| `estado` | `state` | `ic_media` | `ci_mean` |
+| `tabla` | `table` | `ic_proporcion` | `ci_proportion` |
+| `diagrama` | `diagram` | `ic_varianza` | `ci_variance` |
+| `aire` | `air` | `contraste_media` | `test_mean` |
+| `mezcla` | `mix` | `contraste_proporcion` | `test_proportion` |
+| `proceso` | `process` | `contraste_varianza` | `test_variance` |
+| `bateria` | `coil` | `contraste_medias` | `test_two_means` |
+| `humidificar` | `humidify` | `contraste_varianzas` | `test_two_variances` |
+| `evaporativo` | `evaporative` | `ajuste_lineal` | `fit_linear` |
+| `impulsion` | `supply` | `ajuste_pol` | `fit_poly` |
+| `altitud` | `altitude` | `ajuste_exp` | `fit_exp` |
+| `primitiva` | `antiderivative` | `ajuste_pot` | `fit_power` |
+| `derivada` | `derivative` | `ajuste` | `fit` |
+| `limite` | `limit_at` | `grafica_ajuste` | `fit_plot` |
+| `trapecios` | `trapezoid` | `columnas` | `columns` |
+| `edo` | `ode` | `flotacion` | `waterplane` |
+| `punto_medio` | `midpoint` | `carena_cuadernas` | `sections_volume` |
+| `euler_sis` | `euler_sys` | `carena_flotaciones` | `waterlines_volume` |
+| `euler_imp_sis` | `euler_imp_sys` | `hidrostaticas` | `hydrostatics` |
+| `rk4_sis` | `rk4_sys` | `estabilidad` | `stability` |
+| `barrido` | `sweep` | `buscar_material` | `find_material` |
+| `rango` | `rank` | `tension_deformacion` | `stress_strain` |
+| `autovalores` | `eigen` | `referencia` | `reference` |
+| `t_student` | `t_dist` | `elemento` | `element` |
+| `f_snedecor` | `f_dist` | `gas_ideal` | `ideal_gas` |
+
+La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).

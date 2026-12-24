@@ -1,13 +1,16 @@
 import asyncio
 
 import pytest
+from conftest import wait_until
 
 from textual.app import App
-from textual.widgets import Input, Select, Static, TabbedContent, Tabs, TextArea
+from textual.widgets import (
+    Input, OptionList, Select, Static, TextArea,
+)
 
 from sextant import __version__
 from sextant.modules import calculus, odes, phasors
-from sextant.tui.app import SextantApp
+from sextant.tui.app import TOOLS, SextantApp
 from sextant.tui.module_tab import Datum, FunctionForm, public_functions
 
 
@@ -24,7 +27,7 @@ async def settle(pilot, app):
 
 
 async def started(pilot, app):
-    """Espera a que la app arranque: al abrir en Termo o Psicro pone el foco en la
+    """Espera a que la app arranque: al abrir en Termodinámica o Psicrometría pone el foco en la
     primera casilla tras el primer refresco, que en Windows puede tardar."""
     for _ in range(100):
         if isinstance(app.focused, Input):
@@ -37,18 +40,7 @@ def sheet_column(app) -> str:
     return str(app.query_one("#sheet-results", Static).render())
 
 
-def test_tabs_exist():
-    async def test():
-        app = SextantApp()
-        async with app.run_test():
-            tabs = app.query_one(TabbedContent)
-            labels = [str(tabs.get_tab(pane.id).label) for pane in tabs.query("TabPane")]
-            assert labels == ["Hoja", "Termo", "Psicro"]
-
-    run(test)
-
-
-# --- Pestaña Hoja ---
+# --- La Hoja ---
 
 def test_sheet_results_per_line_and_dependencies():
     async def test():
@@ -340,59 +332,102 @@ def test_str_params_are_quoted():
     run(test)
 
 
-def test_keyboard_tab_navigation():
+def tool(app) -> str:
+    """El nombre de la herramienta que se ve, o "hoja"."""
+    return next((name for name in TOOLS if app.is_screen_installed(name)
+                 and app.get_screen(name) is app.screen), "hoja")
+
+
+def test_esc_goes_back_to_the_sheet_and_the_tool_keeps_its_data():
     async def test():
         app = SextantApp()
-        async with app.run_test() as pilot:
-            tabs = app.query_one(TabbedContent)
-            await pilot.press("escape")
-            assert isinstance(app.focused, Tabs)
-            await pilot.press("2")
-            assert tabs.active == "thermo"
-            await pilot.press("right")
-            assert tabs.active == "psychro"
-            await pilot.press("1", "enter")
-            assert tabs.active == "hoja"
+        async with app.run_test(size=(160, 45)) as pilot:
+            await pilot.press("escape")                # en la Hoja no hace nada
             assert app.focused is app.query_one(TextArea)
-            await pilot.press("escape", "3", "down")
-            assert tabs.active == "psychro"
-            assert isinstance(app.focused, Input)
+            for name, view, boxes in (("thermo", "ThermoView", {"#prop1": "P=10", "#prop2": "T=300"}),
+                                      ("psychro", "PsychroView", {"#air1": "T=25", "#air2": "HR=50"})):
+                app.open_tool(name)
+                await started(pilot, app)
+                for box, value in boxes.items():
+                    app.screen.query_one(box, Input).value = value
+                app.screen.query_one(view).calculate()
+                await pilot.press("escape")
+                await pilot.pause()
+                assert tool(app) == "hoja" and app.focused is app.query_one(TextArea)
+                app.open_tool(name)
+                await pilot.pause()
+                assert len(app.screen.query_one(view).history) == 1
+                assert app.screen.query_one(list(boxes)[1], Input).value == list(boxes.values())[1]
+                assert isinstance(app.focused, Input)
 
     run(test)
 
 
-def test_numbers_in_inputs_do_not_switch_tabs():
+def test_a_tool_replaces_the_one_that_was_open():
     async def test():
         app = SextantApp()
-        async with app.run_test() as pilot:
-            await pilot.press("2", "3")
-            assert app.query_one(TabbedContent).active == "hoja"
-            assert app.query_one(TextArea).text == "23"
+        async with app.run_test(size=(160, 45)) as pilot:
+            for name in [*TOOLS, "thermo", "thermo"]:
+                app.open_tool(name)
+                await pilot.pause()
+                assert tool(app) == name and len(app.screen_stack) == 2
+            app.screen.query_one("ThermoView").action_export()   # y con otra pantalla encima
+            await pilot.pause()
+            assert len(app.screen_stack) == 3
+            app.open_tool("psychro")
+            await pilot.pause()
+            assert tool(app) == "psychro"
+            await pilot.press("escape")
+            await pilot.pause()
+            assert tool(app) == "hoja"
 
     run(test)
 
 
-# --- Pestaña Termo ---
+def test_a_tool_follows_a_resize_made_from_the_sheet():
+    async def test():
+        app = SextantApp("thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await started(pilot, app)
+            await pilot.press("escape")
+            await pilot.resize_terminal(80, 24)
+            await pilot.pause()
+            app.open_tool("thermo")
+            await pilot.pause()
+            assert app.screen.has_class("-short") and app.screen.has_class("-medium")
+            await assert_inside(pilot, "#thermo-inputs", "#thermo-diagram")
 
-async def open_thermo(pilot, app):
-    await pilot.press("escape", "2", "enter")
+    run(test)
+
+
+# --- Termodinámica ---
+
+async def open_from_palette(pilot, app, text: str) -> None:
+    """Ctrl+P, unas letras y Enter, como lo hace el usuario."""
+    await pilot.press("ctrl+p")
     await pilot.pause()
-    assert app.query_one(TabbedContent).active == "thermo"
+    await pilot.press(*text)
+    await wait_until(pilot, lambda: any(o.option_count for o in app.screen.query(OptionList)))
+    await pilot.pause(0.3)
+    await pilot.press("enter")
+    await pilot.pause()
 
 
-def test_thermo_tab_state_table_and_send_to_sheet():
+def test_thermo_state_table_and_send_to_sheet():
     from textual.widgets import DataTable
 
     async def test():
         app = SextantApp()
         async with app.run_test(size=(160, 45)) as pilot:
-            await open_thermo(pilot, app)
-            app.query_one("#prop1", Input).value = "P=10 bar"
-            app.query_one("#prop2", Input).value = "T=300 C"
-            app.query_one("#prop2", Input).focus()
+            await open_from_palette(pilot, app, "termod")
+            await started(pilot, app)
+            assert tool(app) == "thermo"
+            app.screen.query_one("#prop1", Input).value = "P=10 bar"
+            app.screen.query_one("#prop2", Input).value = "T=300 C"
+            app.screen.query_one("#prop2", Input).focus()
             await pilot.press("enter")
             await pilot.pause()
-            table = app.query_one("ThermoTab DataTable", DataTable)
+            table = app.screen.query_one("ThermoView DataTable", DataTable)
             assert table.get_row("h")[1] == "3051.6"
             # Enter en la tabla escribe en la Hoja la llamada que reproduce el estado.
             table.focus()
@@ -408,66 +443,67 @@ def test_thermo_tab_state_table_and_send_to_sheet():
     run(test)
 
 
-def test_thermo_tab_saturation_columns_and_diagrams():
+def test_thermo_saturation_columns_and_diagrams():
     from textual.widgets import DataTable, RadioSet
 
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
             await pilot.pause()
-            assert app.query_one(TabbedContent).active == "thermo"
-            app.query_one("#fluid", Input).value = "R134a"
-            app.query_one("#prop1", Input).value = "T=-10"
-            tab = app.query_one("ThermoTab")
+            assert tool(app) == "thermo"
+            app.screen.query_one("#fluid", Input).value = "R134a"
+            app.screen.query_one("#prop1", Input).value = "T=-10"
+            tab = app.screen.query_one("ThermoView")
             tab.calculate()
             await pilot.pause()
-            table = app.query_one("ThermoTab DataTable", DataTable)
+            table = app.screen.query_one("ThermoView DataTable", DataTable)
             assert len(table.columns) == 5
             assert table.get_row("T")[1] == "-10"
             for index in range(4):   # cada diagrama se dibuja sin errores
-                app.query_one(RadioSet).query("RadioButton")[index].value = True
+                app.screen.query_one(RadioSet).query("RadioButton")[index].value = True
                 await pilot.pause()
                 assert tab.diagram == ["T-s", "p-h", "P-v", "h-s"][index]
-                assert "Error" not in str(app.query_one("#message").render())
+                assert "Error" not in str(app.screen.query_one("#message").render())
 
     run(test)
 
 
-def test_thermo_tab_shows_errors():
+def test_thermo_shows_errors():
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
             await pilot.pause()
-            app.query_one("#prop1", Input).value = "P 10"
-            app.query_one("ThermoTab").calculate()
+            app.screen.query_one("#prop1", Input).value = "P 10"
+            app.screen.query_one("ThermoView").calculate()
             await pilot.pause()
-            assert "propiedad=valor" in str(app.query_one("#message").render())
-            assert app.query_one("ThermoTab").history == []
+            assert "propiedad=valor" in str(app.screen.query_one("#message").render())
+            assert app.screen.query_one("ThermoView").history == []
 
     run(test)
 
 
-def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
+def test_thermo_export_key_opens_viewer_with_file_box(tmp_path):
     from textual.widgets import DataTable
 
     from sextant.tui.plot_view import PlotScreen
 
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
             await started(pilot, app)
-            tab = app.query_one("ThermoTab")
+            tab = app.screen.query_one("ThermoView")
             for a, b in [("P=10", "T=300"), ("P=0.1", "x=0.9")]:
-                app.query_one("#prop1", Input).value = a
-                app.query_one("#prop2", Input).value = b
+                app.screen.query_one("#prop1", Input).value = a
+                app.screen.query_one("#prop2", Input).value = b
                 tab.calculate()
-            app.query_one("#fluid", Input).value = "R134a"
-            app.query_one("#prop1", Input).value = "T=0"
-            app.query_one("#prop2", Input).value = ""
+            app.screen.query_one("#fluid", Input).value = "R134a"
+            app.screen.query_one("#prop1", Input).value = "T=0"
+            app.screen.query_one("#prop2", Input).value = ""
             tab.calculate()   # otro fluido: no entra en el diagrama del agua
-            await pilot.pause()   # el cambio de la casilla se procesa antes de elegir el estado
+            # El cambio de la casilla se procesa antes de elegir el estado.
+            await wait_until(pilot, lambda: tab.fluid_timer is not None)
             tab.show(tab.history[0])
-            app.query_one("ThermoTab DataTable", DataTable).focus()
+            app.screen.query_one("ThermoView DataTable", DataTable).focus()
             await pilot.pause()   # el foco se aplica en diferido: sin esto, la «e» puede llegar antes
             await pilot.press("e")
             await pilot.pause()
@@ -488,19 +524,19 @@ def test_thermo_tab_export_key_opens_viewer_with_file_box(tmp_path):
     run(test)
 
 
-def test_thermo_tab_history_state_wins_over_a_pending_fluid_change(monkeypatch):
+def test_thermo_history_state_wins_over_a_pending_fluid_change(monkeypatch):
     # Un retardo largo: el temporizador sigue en marcha por lento que vaya el equipo.
-    monkeypatch.setattr("sextant.tui.thermo_tab.FLUID_DELAY", 60)
+    monkeypatch.setattr("sextant.tui.thermo_view.FLUID_DELAY", 60)
 
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
             await started(pilot, app)
-            tab = app.query_one("ThermoTab")
-            app.query_one("#prop1", Input).value = "P=10"
-            app.query_one("#prop2", Input).value = "T=300"
+            tab = app.screen.query_one("ThermoView")
+            app.screen.query_one("#prop1", Input).value = "P=10"
+            app.screen.query_one("#prop2", Input).value = "T=300"
             tab.calculate()
-            app.query_one("#fluid", Input).value = "R134a"
+            app.screen.query_one("#fluid", Input).value = "R134a"
             await pilot.pause()
             assert tab.fluid_timer is not None   # la campana del R134a, pendiente
             tab.show(tab.history[0])
@@ -510,14 +546,14 @@ def test_thermo_tab_history_state_wins_over_a_pending_fluid_change(monkeypatch):
     run(test)
 
 
-def test_thermo_tab_export_without_state_is_the_dome():
+def test_thermo_export_without_state_is_the_dome():
     from sextant.tui.plot_view import PlotScreen
 
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
             await started(pilot, app)
-            app.query_one("ThermoTab").action_export()
+            app.screen.query_one("ThermoView").action_export()
             await pilot.pause()
             assert isinstance(app.screen, PlotScreen)
             assert app.screen.plot.title == "Water · T-s · referencia IAPWS"
@@ -526,28 +562,28 @@ def test_thermo_tab_export_without_state_is_the_dome():
     run(test)
 
 
-# --- Pestaña Psicro ---
+# --- Psicrometría ---
 
-def test_psychro_tab_states_process_and_send_to_sheet():
+def test_psychro_states_process_and_send_to_sheet():
     from textual.widgets import Checkbox, DataTable
 
     async def test():
         app = SextantApp()
         async with app.run_test(size=(160, 45)) as pilot:
-            await pilot.press("escape", "3", "enter")
-            await pilot.pause()
-            assert app.query_one(TabbedContent).active == "psychro"
-            tab = app.query_one("PsychroTab")
+            await open_from_palette(pilot, app, "psicro")
+            await started(pilot, app)
+            assert tool(app) == "psychro"
+            tab = app.screen.query_one("PsychroView")
             for a, b in [("T=19", "W=12 g/kg"), ("T=26", "W=12 g/kg")]:
-                app.query_one("#air1", Input).value = a
-                app.query_one("#air2", Input).value = b
+                app.screen.query_one("#air1", Input).value = a
+                app.screen.query_one("#air2", Input).value = b
                 tab.calculate()
             await pilot.pause()
-            table = app.query_one("PsychroTab DataTable", DataTable)
+            table = app.screen.query_one("PsychroView DataTable", DataTable)
             assert table.get_row("T")[1] == "26"
-            process = str(app.query_one("#psychro-process").render())
+            process = str(app.screen.query_one("#psychro-process").render())
             assert "Proceso 1 → 2" in process and "SHF" in process
-            for box in app.query(Checkbox):   # cambiar las líneas no rompe el dibujo
+            for box in app.screen.query(Checkbox):   # cambiar las líneas no rompe el dibujo
                 box.value = not box.value
                 await pilot.pause()
             table.focus()
@@ -563,28 +599,28 @@ def test_psychro_tab_states_process_and_send_to_sheet():
     run(test)
 
 
-def test_psychro_tab_altitude_and_errors():
+def test_psychro_altitude_and_errors():
     async def test():
-        app = SextantApp(tab="psychro")
+        app = SextantApp("psychro")
         async with app.run_test(size=(160, 45)) as pilot:
             await started(pilot, app)
-            tab = app.query_one("PsychroTab")
-            app.query_one("#air1", Input).value = "T=25"
-            app.query_one("#air2", Input).value = "HR=50"
-            app.query_one("#air-pressure", Input).value = "altitud=1500"
+            tab = app.screen.query_one("PsychroView")
+            app.screen.query_one("#air1", Input).value = "T=25"
+            app.screen.query_one("#air2", Input).value = "HR=50"
+            app.screen.query_one("#air-pressure", Input).value = "altitud=1500"
             tab.calculate()
             await pilot.pause()
-            assert "84.55" in str(app.query_one("#psychro-title").render())
-            table = app.query_one("PsychroTab DataTable")
+            assert "84.55" in str(app.screen.query_one("#psychro-title").render())
+            table = app.screen.query_one("PsychroView DataTable")
             table.focus()
             await pilot.press("enter")
             await settle(pilot, app)
             assert "a1 = aire(T=25, HR=50, altitude=1500)" in app.query_one(TextArea).text
             assert app.session["a1"].P.to("kPa").magnitude == pytest.approx(84.56, abs=0.05)
-            app.query_one("#air-pressure", Input).value = "Z=3"
+            app.screen.query_one("#air-pressure", Input).value = "Z=3"
             tab.calculate()
             await pilot.pause()
-            assert "P=... o altitud" in str(app.query_one("#psychro-message").render())
+            assert "P=... o altitud" in str(app.screen.query_one("#psychro-message").render())
             assert len(tab.history) == 1
 
     run(test)
@@ -601,18 +637,10 @@ def test_signature_is_shown():
     run(test)
 
 
-# --- Orden de las pestañas y paleta de comandos ---
-
-def test_every_tab_module_declares_a_unique_tab_order():
-    from sextant.tui.app import discover_modules
-
-    modules = discover_modules()
-    orders = [m.TAB_ORDER for m in modules]   # AttributeError si alguno no lo declara
-    assert orders == sorted(orders) and len(set(orders)) == len(orders)
-
+# --- Menú de funciones y paleta de comandos ---
 
 def test_every_calculation_module_declares_a_menu_category():
-    """Todo módulo con funciones públicas sale en el menú Ctrl+F, tenga pestaña o no."""
+    """Todo módulo con funciones públicas sale en el menú Ctrl+F."""
     import importlib
     import pkgutil
 
@@ -629,52 +657,25 @@ def test_every_calculation_module_declares_a_menu_category():
         if public_functions(module):
             categories.append(module.CATEGORY)       # AttributeError si falta
             orders.append(module.CATEGORY_ORDER)
-    assert set(categories) == {"Termodinámica", "Psicrometría", "Complejos", "Sistemas",
-                               "Cálculo", "EDOs", "Estadística", "Naval", "Gráficas"}
+    assert set(categories) == {"Termodinámica", "Gas ideal", "Psicrometría", "Complejos", "Sistemas",
+                               "Cálculo", "EDOs", "Estadística", "Naval", "Materiales", "Química",
+                               "Gráficas"}
     assert len(set(categories)) == len(categories) and len(set(orders)) == len(orders)
 
 
-def test_tabs_follow_tab_order():
-    from sextant.tui.app import discover_modules, tab_id
-
+@pytest.mark.parametrize("line, shown", [
+    ("diagrama(estado('Water', P=10 [bar], T=300 [C]))", "Gráfica 2D: P = 10 bar"),
+    ("diagrama(fluid='agua')", "Gráfica 2D: Water · T-s"),   # ninguna curva tiene nombre
+])
+def test_sheet_detail_skips_unnamed_curves(line, shown):
     async def test():
         app = SextantApp()
-        async with app.run_test():
-            tabs = app.query_one(TabbedContent)
-            ids = [pane.id for pane in tabs.query("TabPane")]
-            labels = [str(tabs.get_tab(i).label) for i in ids]
-            assert ids == ["hoja"] + [tab_id(m) for m in discover_modules()]
-            assert labels == ["Hoja", "Termo", "Psicro"]
-
-    run(test)
-
-
-def test_number_keys_follow_tab_order():
-    async def test():
-        app = SextantApp()
-        async with app.run_test() as pilot:
-            tabs = app.query_one(TabbedContent)
-            panes = [pane.id for pane in tabs.query("TabPane")]
-            for n in range(1, min(len(panes), 9) + 1):
-                await pilot.press("escape", str(n))
-                assert tabs.active == panes[n - 1]
-
-    run(test)
-
-
-def test_command_palette_has_one_entry_per_tab():
-    async def test():
-        app = SextantApp()
-        async with app.run_test(size=(160, 45)) as pilot:
-            titles = [c.title for c in app.get_system_commands(app.screen)]
-            assert {"Pestaña Hoja", "Pestaña Termo", "Pestaña Psicro"} <= set(titles)
-            await pilot.press("ctrl+p")
-            await pilot.pause()
-            await pilot.press(*"Psicro")
-            await pilot.pause(0.5)
-            await pilot.press("enter")
-            await pilot.pause()
-            assert app.query_one(TabbedContent).active == "psychro"
+        async with app.run_test(size=(100, 40)) as pilot:
+            app.query_one(TextArea).load_text(line)
+            await settle(pilot, app)
+            detail = str(app.query_one("#sheet-detail-text").render()).splitlines()[0]
+            assert detail.startswith(shown)
+            assert ", ," not in detail and not detail.endswith(", ")
 
     run(test)
 
@@ -705,15 +706,87 @@ def test_sheet_ctrl_g_opens_plot_viewer_and_turns_3d(tmp_path):
 
             await pilot.press("down", "e")
             box = screen.query_one(Input)
-            assert box.has_class("visible") and box.value == "grafica.pdf"
+            assert screen.exporting and app.focused is box and box.value == "grafica.pdf"
             box.value = str(tmp_path / "vista.svg")
             await pilot.press("enter")
             await pilot.pause()
-            assert (tmp_path / "vista.svg").exists() and not box.has_class("visible")
+            assert (tmp_path / "vista.svg").exists() and not screen.exporting
 
             await pilot.press("escape")
             await pilot.pause()
             assert not isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
+def test_sheet_ctrl_g_draws_a_parametric_table():
+    from sextant.tui.plot_view import PlotScreen
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(100, 40)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("a = 3\nb = a^2\nbarrido(a, 0, 4, b, n=5)")
+            editor.move_cursor((2, 0))
+            await settle(pilot, app)
+            await pilot.press("ctrl+g")   # sin resolver aún no hay tabla: dice qué hacer
+            await pilot.pause()
+            assert not isinstance(app.screen, PlotScreen)
+            assert "se calcula con Ctrl+R" in str(app.query_one("#sheet-status").render())
+
+            await pilot.press("ctrl+r")
+            await settle(pilot, app)
+            assert "▸ tabla de 5 puntos" in sheet_column(app)
+            detail = str(app.query_one("#sheet-detail-text").render())
+            assert "Barrido de a: 5 puntos de 0 a 4" in detail and "Ctrl+G dibuja b" in detail
+            await pilot.press("ctrl+g")
+            await pilot.pause()
+            assert isinstance(app.screen, PlotScreen)
+
+    run(test)
+
+
+@pytest.mark.parametrize("size", [(60, 20), (120, 35)])
+def test_plot_viewer_exports_with_the_chosen_size_and_dpi(tmp_path, size):
+    import struct
+
+    def pixels(name):
+        return struct.unpack(">II", (tmp_path / name).read_bytes()[16:24])
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=size) as pilot:
+            app.query_one(TextArea).load_text("plot(sin(x), (x, 0, 3))")
+            await settle(pilot, app)
+            await pilot.press("ctrl+g")
+            await pilot.pause()
+            screen = app.screen
+            await pilot.press("e")
+            await pilot.pause()
+            for selector in ("#export Input", "#export-size", "#export-dpi"):
+                region = screen.query_one(selector).region
+                assert region.width >= 16 and screen.region.contains_region(region), selector
+            screen.query_one("#export-size", Select).value = "12x6"
+            screen.query_one("#export-dpi", Select).value = "150dpi"
+            screen.query_one(Input).value = str(tmp_path / "a.png")
+            await pilot.press("enter")
+            await pilot.pause()
+            assert pixels("a.png") == pytest.approx((709, 354), abs=1)
+            status = str(screen.query_one("#status", Static).render())
+            assert "\\includegraphics{a.png}" in status
+            # La medida escrita detrás del nombre manda sobre la del desplegable.
+            await pilot.press("e")
+            screen.query_one(Input).value = str(tmp_path / "b.png") + " 1x1"
+            await pilot.press("enter")
+            await pilot.pause()
+            assert pixels("b.png") == pytest.approx((709, 709), abs=1)
+            # Esc cierra primero las casillas y después el visor.
+            await pilot.press("e", "escape")
+            await pilot.pause()
+            assert app.screen is screen and not screen.exporting
+            await pilot.press("escape")
+            await pilot.pause()
+            assert app.screen is not screen
 
     run(test)
 
@@ -738,7 +811,7 @@ def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
             box.value = "mal.jpg"
             await pilot.press("enter")
             await pilot.pause()
-            assert "Formato" in str(screen.message) and box.has_class("visible")
+            assert "No entiendo «mal.jpg»" in str(screen.message) and screen.exporting
             await pilot.press("escape", "escape")
             await pilot.pause()
             assert not isinstance(app.screen, PlotScreen)
@@ -746,19 +819,19 @@ def test_plot_viewer_2d_ignores_turns_and_shows_export_errors():
     run(test)
 
 
-def test_psychro_tab_export_key_uses_states_at_the_same_pressure():
+def test_psychro_export_key_uses_states_at_the_same_pressure():
     from sextant.tui.plot_view import PlotScreen
 
     async def test():
-        app = SextantApp(tab="psychro")
+        app = SextantApp("psychro")
         async with app.run_test(size=(160, 45)) as pilot:
             await started(pilot, app)
-            tab = app.query_one("PsychroTab")
+            tab = app.screen.query_one("PsychroView")
             for a, b, where in [("T=30", "HR=50", ""), ("T=14", "HR=95", ""),
                                 ("T=20", "HR=50", "altitud=1500")]:
-                app.query_one("#air1", Input).value = a
-                app.query_one("#air2", Input).value = b
-                app.query_one("#air-pressure", Input).value = where
+                app.screen.query_one("#air1", Input).value = a
+                app.screen.query_one("#air2", Input).value = b
+                app.screen.query_one("#air-pressure", Input).value = where
                 tab.calculate()
             tab.show(tab.history[1])
             tab.action_export()
@@ -775,11 +848,27 @@ def test_optional_params_placeholder():
     import inspect
 
     from sextant.modules import stats
-    from sextant.tui.module_tab import _placeholder
+    from sextant.tui.module_tab import param_hint
 
     params = inspect.signature(stats.ci_mean).parameters.values()
-    assert [_placeholder(p) for p in params][:3] == [
-        "data  (list, opcional)", "conf  (float)", "sigma  (float, opcional)"]
+    assert [param_hint(p) for p in params][:3] == [
+        "lista de números, opcional", "0.95 por defecto · número", "número, opcional"]
+
+
+def test_every_menu_parameter_has_a_hint_in_spanish():
+    import inspect
+
+    from sextant.menu import catalog
+    from sextant.tui.function_menu import custom_form
+    from sextant.tui.module_tab import SEVERAL, TYPE_NAMES, VALUE_HINT, param_hint
+
+    known = [*TYPE_NAMES.values(), VALUE_HINT, SEVERAL]
+    for entries in catalog().values():
+        for name, func in entries:
+            assert len(name) <= 22, name   # con ancho medio, la lista lo cortaría
+            if custom_form(name) is None:
+                for param in inspect.signature(func).parameters.values():
+                    assert any(text in param_hint(param) for text in known), (name, param)
 
 
 # --- Menú de funciones (Ctrl+F) ---
@@ -857,7 +946,7 @@ def test_ctrl_f_on_an_empty_line_writes_there_and_esc_closes():
 
 
 def test_ctrl_f_thermo_form_state_property_and_saturation():
-    from sextant.tui.thermo_tab import ThermoForm
+    from sextant.tui.thermo_view import ThermoForm
 
     async def test():
         app = SextantApp()
@@ -892,8 +981,57 @@ def test_ctrl_f_thermo_form_state_property_and_saturation():
     run(test)
 
 
+def test_ctrl_f_ideal_gas_form():
+    from sextant.tui.thermo_view import IdealGasForm
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Gas ideal", "gas_ideal")
+            assert isinstance(form, IdealGasForm)
+            first, second = form.query(".value").results(Input)
+            first.value = "1"
+            with pytest.raises(ValueError, match="necesita dos datos"):   # no hay saturación
+                form.call()
+            second.value = "300"
+            await wait_preview(pilot, app)
+            assert form.call() == "gas_ideal('Air', P=1 [bar], T=300 [C])"
+            assert "gas ideal" in preview_text(app)
+            form.query_one("#form-output").value = "gamma"
+            first.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert app.query_one(TextArea).text == \
+                "gamma1 = gas_ideal('Air', P=1 [bar], T=300 [C]).gamma"
+            assert app.session["gamma1"] == pytest.approx(1.379, abs=0.001)
+
+    run(test)
+
+
+def test_ideal_gas_warning_in_the_menu_and_in_the_sheet():
+    from sextant.modules.ideal_gas import LIQUID
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Gas ideal", "gas_ideal")
+            form.query_one("#form-fluid").value = "agua"
+            form.query_one("#form-output").value = "h"
+            first, second = form.query(".value").results(Input)
+            first.value, second.value = "10", "20"
+            await wait_preview(pilot, app)
+            assert preview_text(app).startswith(f"⚠ {LIQUID}")
+            first.focus()
+            await pilot.press("enter")
+            await settle(pilot, app)
+            assert str(app.query_one("#sheet-results", Static).render()).startswith("⚠ h1 = 2538.7")
+            assert f"⚠ {LIQUID}" in str(app.query_one("#sheet-detail-text", Static).render())
+
+    run(test)
+
+
 def test_ctrl_f_psychro_form():
-    from sextant.tui.psychro_tab import PsychroForm
+    from sextant.tui.psychro_view import PsychroForm
 
     async def test():
         app = SextantApp()
@@ -966,7 +1104,7 @@ def test_catalog_filter_finds_by_name_spanish_and_r_number():
 async def open_catalog(pilot, app):
     from sextant.tui.fluid_catalog import FluidCatalog
 
-    await pilot.press("f4")
+    await pilot.press("ctrl+l")
     await pilot.pause()
     assert isinstance(app.screen, FluidCatalog)
     await app.screen.workers.wait_for_complete()
@@ -974,12 +1112,12 @@ async def open_catalog(pilot, app):
     return app.screen
 
 
-def test_catalog_in_thermo_tab_fills_the_fluid():
+def test_catalog_in_thermo_fills_the_fluid():
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(140, 45)) as pilot:
             await started(pilot, app)
-            fluid = app.query_one("#fluid", Input)
+            fluid = app.screen.query_one("#fluid", Input)
             fluid.focus()
             catalog = await open_catalog(pilot, app)
             # Abre con la sustancia actual marcada: «agua» es Water.
@@ -1024,88 +1162,88 @@ def test_catalog_arrows_and_button_in_function_menu():
 # --- Diagramas sin datos ---
 
 def plot_text(app, tab: str) -> str:
-    """Lo que dibuja el diagrama de una pestaña, como texto y sin colores."""
+    """Lo que dibuja el diagrama de una pantalla, como texto y sin colores."""
     import re
 
-    return re.sub(r"\x1b\[[0-9;]*m", "", app.query_one(f"{tab} PlotextPlot").plt.build())
+    return re.sub(r"\x1b\[[0-9;]*m", "", app.screen.query_one(f"{tab} PlotextPlot").plt.build())
 
 
 async def ready(pilot, app, tab: str):
-    """Espera a que la pestaña haya cargado CoolProp y dibujado su primer diagrama."""
+    """Espera a que la pantalla haya cargado CoolProp y dibujado su primer diagrama."""
     for _ in range(100):
-        if app.query_one(tab).ready:
+        if app.screen.query_one(tab).ready:
             break
         await pilot.pause(0.05)
     await pilot.pause()
 
 
-def test_thermo_tab_draws_the_dome_without_data():
+def test_thermo_draws_the_dome_without_data():
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
-            await ready(pilot, app, "ThermoTab")
-            text = plot_text(app, "ThermoTab")
+            await ready(pilot, app, "ThermoView")
+            text = plot_text(app, "ThermoView")
             assert "Water · T-s" in text
             assert "↑ T [°C]" in text and "s [kJ/kg·K] →" in text
             assert "300┤" in text and "200┤" in text   # marcas redondas
             # Otro fluido en la casilla: su campana al dejar de teclear.
-            app.query_one("#fluid", Input).value = "R134a"
+            app.screen.query_one("#fluid", Input).value = "R134a"
             await pilot.pause(0.6)
-            assert "R134a · T-s" in plot_text(app, "ThermoTab")
+            assert "R134a · T-s" in plot_text(app, "ThermoView")
             # Un nombre a medio escribir no da error ni borra la campana.
-            app.query_one("#fluid", Input).value = "amon"
+            app.screen.query_one("#fluid", Input).value = "amon"
             await pilot.pause(0.6)
-            assert "R134a · T-s" in plot_text(app, "ThermoTab")
-            assert "Error" not in str(app.query_one("#message").render())
+            assert "R134a · T-s" in plot_text(app, "ThermoView")
+            assert "Error" not in str(app.screen.query_one("#message").render())
             # Enter sin propiedades: la campana, sin error.
-            app.query_one("#fluid", Input).value = "amoniaco"
-            app.query_one("ThermoTab").calculate()
+            app.screen.query_one("#fluid", Input).value = "amoniaco"
+            app.screen.query_one("ThermoView").calculate()
             await pilot.pause()
-            assert "Ammonia · T-s" in plot_text(app, "ThermoTab")
-            assert app.query_one("ThermoTab").current is None
+            assert "Ammonia · T-s" in plot_text(app, "ThermoView")
+            assert app.screen.query_one("ThermoView").current is None
             # p-h: presión en escala log con potencias de 10.
-            app.query_one("ThermoTab").diagram = "p-h"
-            app.query_one("ThermoTab").draw()
-            text = plot_text(app, "ThermoTab")
+            app.screen.query_one("ThermoView").diagram = "p-h"
+            app.screen.query_one("ThermoView").draw()
+            text = plot_text(app, "ThermoView")
             assert "↑ P [bar]" in text and "h [kJ/kg] →" in text
             assert "10┤" in text and "100┤" in text
 
     run(test)
 
 
-def test_thermo_tab_state_of_another_fluid_is_not_drawn_on_the_dome():
+def test_thermo_state_of_another_fluid_is_not_drawn_on_the_dome():
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
-            await ready(pilot, app, "ThermoTab")
-            tab = app.query_one("ThermoTab")
-            app.query_one("#prop1", Input).value = "P=10 bar"
-            app.query_one("#prop2", Input).value = "T=300 C"
+            await ready(pilot, app, "ThermoView")
+            tab = app.screen.query_one("ThermoView")
+            app.screen.query_one("#prop1", Input).value = "P=10 bar"
+            app.screen.query_one("#prop2", Input).value = "T=300 C"
             tab.calculate()
             assert tab.shown_entry() is tab.current
-            app.query_one("#fluid", Input).value = "R134a"
+            app.screen.query_one("#fluid", Input).value = "R134a"
             await pilot.pause(0.6)
             # El diagrama pasa a la campana del R134a; la tabla sigue con el estado del agua.
-            assert tab.shown_entry() is None and "R134a · T-s" in plot_text(app, "ThermoTab")
-            assert "Water" in str(app.query_one("#title").render())
+            assert tab.shown_entry() is None and "R134a · T-s" in plot_text(app, "ThermoView")
+            assert "Water" in str(app.screen.query_one("#title").render())
 
     run(test)
 
 
-def test_psychro_tab_draws_the_chart_without_data():
+def test_psychro_draws_the_chart_without_data():
     async def test():
-        app = SextantApp(tab="psychro")
+        app = SextantApp("psychro")
         async with app.run_test(size=(160, 45)) as pilot:
-            await ready(pilot, app, "PsychroTab")
-            text = plot_text(app, "PsychroTab")
+            await ready(pilot, app, "PsychroView")
+            text = plot_text(app, "PsychroView")
             assert "P = 101.3 kPa" in text
             assert "↑ W [g/kg a.s.]" in text and "T seca [°C] →" in text
             # Altitud sin datos: el diagrama a esa presión.
-            app.query_one("#air-pressure", Input).value = "altitud=1500"
-            app.query_one("PsychroTab").calculate()
+            app.screen.query_one("#air-pressure", Input).value = "altitud=1500"
+            app.screen.query_one("PsychroView").calculate()
             await pilot.pause()
-            assert "P = 84.56 kPa" in plot_text(app, "PsychroTab")
-            assert app.query_one("PsychroTab").current is None
+            assert "P = 84.56 kPa" in plot_text(app, "PsychroView")
+            assert app.screen.query_one("PsychroView").current is None
 
     run(test)
 
@@ -1113,12 +1251,12 @@ def test_psychro_tab_draws_the_chart_without_data():
 def test_log_diagrams_can_be_redrawn_many_times():
     """plotext volvía a aplicar el log en cada redibujo: «expected a positive input»."""
     async def test():
-        app = SextantApp(tab="thermo")
+        app = SextantApp("thermo")
         async with app.run_test(size=(160, 45)) as pilot:
-            await ready(pilot, app, "ThermoTab")
-            tab = app.query_one("ThermoTab")
-            app.query_one("#prop1", Input).value = "P=10 bar"
-            app.query_one("#prop2", Input).value = "T=300 C"
+            await ready(pilot, app, "ThermoView")
+            tab = app.screen.query_one("ThermoView")
+            app.screen.query_one("#prop1", Input).value = "P=10 bar"
+            app.screen.query_one("#prop2", Input).value = "T=300 C"
             tab.calculate()
             for diagram in ("p-h", "P-v", "T-s", "P-v", "h-s", "p-h"):
                 tab.diagram = diagram
@@ -1129,7 +1267,7 @@ def test_log_diagrams_can_be_redrawn_many_times():
                 assert first == second
             await pilot.resize_terminal(120, 40)   # cambiar el tamaño redibuja
             await pilot.pause()
-            assert "10┤" in plot_text(app, "ThermoTab")
+            assert "10┤" in plot_text(app, "ThermoView")
 
     run(test)
 
@@ -1144,3 +1282,218 @@ def test_viewer_log_diagram_can_be_redrawn():
     draw(plotext, thermo.diagram(fluid="agua", diagram="P-v"))
     assert plotext.build() == plotext.build()
     plotext.clear_figure()
+
+
+# --- Tamaños de terminal ---
+
+SIZES = [(60, 20), (80, 24), (120, 35), (200, 55)]
+
+
+async def assert_inside(pilot, *selectors: str) -> None:
+    """Cada zona se ve entera: tiene tamaño y no se sale de la pantalla."""
+    def fits() -> bool:
+        screen = pilot.app.screen
+        regions = [screen.query_one(selector).region for selector in selectors]
+        return all(region.width > 10 and region.height > 2
+                   and screen.region.contains_region(region) for region in regions)
+
+    await wait_until(pilot, fits)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_function_menu_fits_the_terminal(size):
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=size) as pilot:
+            await open_menu(pilot, app, "Estadística", "contraste_medias")   # la de más casillas
+            menu = app.screen
+            await assert_inside(pilot, "#menu", "#menu-categories", "#menu-functions")
+            menu.query_one("#menu-functions").focus()
+            await pilot.press("enter")
+            await pilot.pause()
+            assert isinstance(app.focused, Input)
+            await assert_inside(pilot, "#menu", "#menu-form", ".preview-box")   # la vista previa, siempre
+            lists_visible = menu.query_one("#menu-functions").region.width > 0
+            assert lists_visible == (size[0] >= 72)
+            await pilot.press("escape")
+            await pilot.pause()
+            if size[0] < 72:   # estrecho: del formulario se vuelve a la lista
+                assert app.screen is menu and app.focused.id == "menu-functions"
+                await pilot.press("escape")
+                await pilot.pause()
+            assert app.screen is not menu
+
+    run(test)
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_fluid_catalog_fits_the_terminal(size):
+    async def test():
+        app = SextantApp("thermo")
+        async with app.run_test(size=size) as pilot:
+            await started(pilot, app)
+            app.screen.query_one("#fluid", Input).focus()
+            await open_catalog(pilot, app)
+            await assert_inside(pilot, "#catalog", "#catalog-list")
+
+    run(test)
+
+
+@pytest.mark.parametrize("size", SIZES)
+@pytest.mark.parametrize("tab, name, boxes, values", [
+    ("thermo", "ThermoView", ("#prop1", "#prop2"), ("P=10 bar", "T=300 C")),
+    ("psychro", "PsychroView", ("#air1", "#air2"), ("T=25", "HR=50")),
+])
+def test_thermo_and_psychro_fit_the_terminal(size, tab, name, boxes, values):
+    async def test():
+        app = SextantApp(tab)
+        async with app.run_test(size=size) as pilot:
+            await ready(pilot, app, name)
+            table, diagram = f"#{tab}-table", f"#{tab}-diagram"
+            await assert_inside(pilot, f"#{tab}-inputs", diagram)
+            for box, value in zip(boxes, values):
+                app.screen.query_one(box, Input).value = value
+            app.screen.query_one(name).calculate()
+            await pilot.pause()
+            await assert_inside(pilot, f"#{tab}-inputs", table)
+            if size[0] >= 116:   # caben los dos
+                await assert_inside(pilot, diagram)
+            else:                # solo uno: al calcular sale la tabla y Ctrl+T vuelve al diagrama
+                assert app.screen.query_one(diagram).region.width == 0
+                await pilot.press("ctrl+t")
+                await pilot.pause()
+                await assert_inside(pilot, diagram)
+                assert app.screen.query_one(table).region.width == 0
+
+    run(test)
+
+
+def test_long_results_do_not_push_the_lines_below():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(80, 24)) as pilot:
+            app.query_one(TextArea).load_text("e1 = estado('Water', P=10 [bar], T=300 [C])\nb = 2")
+            await settle(pilot, app)
+            strips = app.screen._compositor.render_strips()
+            row = next(line for line in ("".join(s.text for s in strip) for strip in strips)
+                       if "b = 2 " in line)
+            assert row.count("b = 2") == 2   # la línea y, a su lado, su resultado
+
+    run(test)
+
+
+def test_command_palette_is_in_spanish():
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            await pilot.press("ctrl+p")
+            await pilot.pause()
+            assert app.screen.query_one(Input).placeholder == "Buscar un comando…"
+            titles = [command.title for command in app.get_system_commands(app.screen_stack[0])]
+            assert {"Tema", "Teclas", "Captura", "Salir"} <= set(titles)
+
+    run(test)
+
+
+@pytest.mark.parametrize("size", [(130, 40), (80, 24), (60, 24)])
+def test_function_menu_search(size):
+    from sextant.tui.function_menu import FunctionMenu
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause()
+            await pilot.press("ctrl+f")
+            await wait_until(pilot, lambda: isinstance(app.screen, FunctionMenu)
+                             and app.focused is not None)
+            menu = app.screen
+            search = menu.query_one("#menu-search", Input)
+            await pilot.press(*"mezcla")         # desde las listas, sin ir antes al buscador
+            await wait_until(pilot, lambda: search.value == "mezcla")
+            assert [name for name, _ in menu.entries] == ["mezcla"]
+            await pilot.press("enter")
+            await wait_until(pilot, lambda: app.focused.id == "menu-functions")
+            await pilot.press("enter")
+            await wait_until(pilot, lambda: isinstance(app.focused, Input)
+                             and app.focused is not search)     # ya en su formulario
+            search.focus()
+            await pilot.press("escape")          # borra la búsqueda y vuelve a las categorías
+            await wait_until(pilot, lambda: menu.found is None
+                             and app.focused.id == "menu-categories")
+            assert len(menu.entries) == len(menu.menu[menu.categories[0]])
+            await pilot.press("escape")
+            await wait_until(pilot, lambda: app.screen is not menu)
+
+    run(test)
+
+
+def test_command_palette_starts_with_what_you_open():
+    app = SextantApp()
+
+    async def test():
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            titles = [c.title for c in app.get_system_commands(app.screen)]
+            assert titles[:6] == ["Termodinámica", "Psicrometría", "Materiales", "Tabla periódica",
+                                  "Ingeniería naval", "Tema"]
+            assert titles[-1] == "Salir"
+            await pilot.press("ctrl+p")
+            await wait_until(pilot, lambda: [o for o in app.screen.query(OptionList)
+                                             if o.option_count >= len(titles)])
+            shown = app.screen.query_one(OptionList)
+            first = [shown.get_option_at_index(i).hit.text for i in range(4)]
+            assert first == titles[:4]
+            await pilot.press("escape")
+            app.open_tool("thermo")
+            await pilot.pause()
+            # Desde una herramienta, lo primero es volver a la Hoja.
+            assert next(iter(app.get_system_commands(app.screen))).title == "Hoja"
+            await open_from_palette(pilot, app, "hoja")
+            assert tool(app) == "hoja"
+
+    run(test)
+
+
+def test_fluid_catalog_order_and_spanish_names():
+    from sextant.modules import thermo
+    from sextant.tui.fluid_catalog import sort_key
+
+    assert sorted(["HeavyWater", "Water"], key=sort_key) == ["Water", "HeavyWater"]
+    assert set(thermo.SPANISH_NAMES) <= {f for names in thermo.fluids().values() for f in names}
+    assert thermo.resolve("óxido de etileno") == "EthyleneOxide"
+
+
+def test_function_menu_keeps_what_is_written_when_resized():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            form = await open_menu(pilot, app, "Termodinámica", "estado")
+            form.query(".value").first(Input).value = "10"
+            for size in ((100, 30), (130, 40)):     # la lista cambia de formato
+                await pilot.resize_terminal(*size)
+                await wait_until(pilot, lambda: app.screen.size.width == size[0])
+                await pilot.pause(0.2)
+                assert app.screen.query(".value").first(Input).value == "10"
+                assert list(app.screen.query_one("#menu-form").children) == [form]
+
+    run(test)
+
+
+def test_function_menu_survives_fast_changes():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            await pilot.press("ctrl+f")
+            await wait_until(pilot, lambda: app.focused is not None
+                             and app.focused.id == "menu-categories")
+            menu = app.screen
+            functions = menu.query_one("#menu-functions", OptionList)
+            search = menu.query_one("#menu-search", Input)
+            for text in ("estado", "aire", "nadaquever", "media", "", "estado", "mezcla"):
+                search.value = text                 # sin esperar a que se monte cada formulario
+            await wait_until(pilot, lambda: functions.highlighted_option is not None
+                             and functions.highlighted_option.id == "mezcla"
+                             and [getattr(f, "name_in_sheet", None) for f in
+                                  menu.query_one("#menu-form").children] == ["mezcla"])
+
+    run(test)

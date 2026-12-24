@@ -97,14 +97,14 @@ def test_cli_theme_option(monkeypatch):
     import sextant.tui.app as tui
 
     calls = []
-    monkeypatch.setattr(tui, "run", lambda tab="hoja", path=None, theme=None:
-                        calls.append((tab, path, theme)))
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None:
+                        calls.append((tool, path, theme)))
     assert runner.invoke(cli, ["--theme", "ansi-dark"]).exit_code == 0
     assert runner.invoke(cli, ["--theme", "ansi-dark", "ciclo.sx"]).exit_code == 0
     assert runner.invoke(cli, ["--theme", "gruvbox", "thermo"]).exit_code == 0
     assert runner.invoke(cli, []).exit_code == 0
-    assert calls == [("hoja", None, "ansi-dark"), ("hoja", "ciclo.sx", "ansi-dark"),
-                     ("thermo", None, "gruvbox"), ("hoja", None, None)]
+    assert calls == [("", None, "ansi-dark"), ("", "ciclo.sx", "ansi-dark"),
+                     ("thermo", None, "gruvbox"), ("", None, None)]
 
 
 def test_cli_unknown_theme():
@@ -153,22 +153,24 @@ def test_palette_choice_is_saved_and_tabs_repaint(isolated_config):
 
 def test_thermo_and_psychro_draw_with_ansi_theme():
     async def test():
-        app = SextantApp(tab="thermo", theme="ansi-dark")
+        app = SextantApp("thermo", theme="ansi-dark")
         async with app.run_test(size=(160, 45)) as pilot:
             await pilot.pause()
-            app.query_one("#prop1", Input).value = "P=10 bar"
-            app.query_one("#prop2", Input).value = "T=300 C"
-            app.query_one("ThermoTab").calculate()
+            app.screen.query_one("#prop1", Input).value = "P=10 bar"
+            app.screen.query_one("#prop2", Input).value = "T=300 C"
+            app.screen.query_one("ThermoView").calculate()
             await pilot.pause()
-            assert "Error" not in str(app.query_one("#message").render())
-            assert app.query_one("ThermoTab PlotextPlot").theme == "clear"
+            assert "Error" not in str(app.screen.query_one("#message").render())
+            assert app.screen.query_one("ThermoView PlotextPlot").theme == "clear"
+            app.open_tool("psychro")
+            await pilot.pause()
             for air in ["T=25", "T=30"]:   # con dos estados sale el balance del proceso
-                app.query_one("#air1", Input).value = air
-                app.query_one("#air2", Input).value = "HR=50"
-                app.query_one("PsychroTab").calculate()
+                app.screen.query_one("#air1", Input).value = air
+                app.screen.query_one("#air2", Input).value = "HR=50"
+                app.screen.query_one("PsychroView").calculate()
                 await pilot.pause()
-            assert "Error" not in str(app.query_one("#psychro-message").render())
-            assert "Proceso 1 → 2" in str(app.query_one("#psychro-process").render())
+            assert "Error" not in str(app.screen.query_one("#psychro-message").render())
+            assert "Proceso 1 → 2" in str(app.screen.query_one("#psychro-process").render())
 
     run(test)
 

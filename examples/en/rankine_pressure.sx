@@ -1,0 +1,13 @@
+// sx-format: 1 · Sextant 0.13.0
+"Ideal Rankine: how the efficiency changes with the boiler pressure (Ctrl+R)"
+P_high = 30 [bar]
+P_low = 0.1 [bar]
+T_max = 350 [C]
+s1 = state('Water', P=P_low, x=0)
+s2 = state('Water', P=P_high, s=s1.s)
+s3 = state('Water', P=P_high, T=T_max)
+s4 = state('Water', P=P_low, s=s3.s)
+eta = ((s3.h - s4.h) - (s2.h - s1.h))/(s3.h - s2.h) [%]
+x_4 = s4.x [%]
+"Parametric table: with the cursor on the line, Ctrl+G plots it"
+sweep(P_high, 10 [bar], 100 [bar], eta, x_4, n=10)

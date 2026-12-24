@@ -5,11 +5,12 @@ import sys
 import pytest
 import sympy as sp
 
+from sextant.evaluator import evaluate
 from sextant.format import format_result
 from sextant.modules.odes import (
     explicit_euler, explicit_euler_system, rk4, rk4_system, solve_ode,
 )
-from sextant.modules.plot import VIEW, export, plot, project
+from sextant.modules.plot import VIEW, export, export_options, plot, project
 
 x, y, z = sp.symbols("x y z")
 
@@ -150,7 +151,7 @@ def test_export_with_y_axis_on_the_right():
 
 
 def test_export_bad_format(tmp_path):
-    with pytest.raises(ValueError, match="Formato"):
+    with pytest.raises(ValueError, match="No entiendo.*pdf"):
         plot(sp.sin(x), file=str(tmp_path / "g.jpg"))
 
 
@@ -249,3 +250,51 @@ def test_draw_guides_use_axes_color_and_keep_palette():
     first_plot = next(args for name, args, _ in calls if name == "plot")
     assert first_plot[1][0] == pytest.approx(-2.0)
     assert [args[0] for name, args, _ in calls if name == "text"] == ["1", "2"]
+
+
+# --- Tamaño y resolución para informes ---
+
+@pytest.mark.parametrize("text, name, size, dpi", [
+    ("g.pdf", "g.pdf", (12, 8), 300),
+    ("g.png 12x6 600dpi", "g.png", (12, 6), 600),
+    ("g.png 600 dpi 12 x 6 cm", "g.png", (12, 6), 600),
+    ("g.pdf 1x1", "g.pdf", (12, 12), 300),          # números pequeños: proporción
+    ("g.pdf 4x3", "g.pdf", (12, 9), 300),
+    ("g.pdf 16:9", "g.pdf", (12, 6.75), 300),
+    ("g.pdf 16x9", "g.pdf", (16, 9), 300),
+    ("g.svg 8,5×6", "g.svg", (8.5, 6), 300),
+    ("g.pdf 4x4cm", "g.pdf", (4, 4), 300),
+    ("g.pdf 5x3in", "g.pdf", (12.7, 7.62), 300),
+    ("C:/mis informes/gráfica 12x6.PDF 10x7", "C:/mis informes/gráfica 12x6.PDF", (10, 7), 300),
+])
+def test_export_options(text, name, size, dpi):
+    found = export_options(text)
+    assert found[0] == name and found[2] == dpi
+    assert found[1] == pytest.approx(size)
+
+
+@pytest.mark.parametrize("text, message", [
+    ("g.jpg", "No entiendo"), ("g.pdf grande", "No entiendo"), ("g.pdf 200x6", "entre 3 y 100"),
+    ("g.pdf 12x1", "entre 3 y 100"), ("g.pdf 0x0", "entre 3 y 100"), ("g.png 9999dpi", "entre 50 y 1200"),
+])
+def test_export_options_errors(text, message):
+    with pytest.raises(ValueError, match=message):
+        export_options(text)
+
+
+@pytest.mark.parametrize("code", ["plot(sin(x), cos(x), (x, 0, 6))", "plot(x*y, (x, -1, 1), (y, -1, 1))"])
+def test_png_has_exactly_the_requested_size(tmp_path, code):
+    import struct
+
+    path = export(evaluate(code, {}), f"{tmp_path / 'g.png'} 12x6 200dpi")
+    width, height = struct.unpack(">II", open(path, "rb").read()[16:24])   # cabecera del PNG
+    assert width == pytest.approx(12 / 2.54 * 200, abs=1)
+    assert height == pytest.approx(6 / 2.54 * 200, abs=1)
+
+
+@pytest.mark.filterwarnings("error")   # un signo sin letra («missing from font») es un aviso
+def test_unicode_names_are_drawn(tmp_path):
+    p = evaluate("plot(sin(x), (x, 0, 6))", {})
+    p.series[0].tex, p.tex_labels, p.title = "x₄₂", ["ṁ₁ [kg/s]", "η, ΔT₁ [°C]"], "Caudal · años"
+    assert export(p, str(tmp_path / "g.png"))
+    assert export(p, str(tmp_path / "g.pdf"))

@@ -1,0 +1,94 @@
+# How it works inside
+
+```mermaid
+flowchart TB
+    U(["You"]) --> CLI["<b>cli.py</b><br/>sextant calc · solve · thermo · table · psychro · units · plot"]
+    U --> TUI["<b>tui/</b><br/>the Sheet, Ctrl+F menu, plot viewer<br/>and Ctrl+P tools"]
+    TUI --> SH["<b>sheet.py · solver.py</b><br/>line-by-line Sheet and systems of equations"]
+    CLI --> SH
+    SH --> EV["<b>evaluator.py</b><br/>expressions, with a closed list of functions"]
+    CLI --> EV
+    CLI --> FMT["<b>format.py</b><br/>how each result is shown"]
+    TUI --> FMT
+    EV --> MOD
+    TUI --> MOD
+    subgraph MOD["modules/ · pure functions, no print and no interface"]
+        PH["phasors"]
+        SY["systems"]
+        CA["calculus"]
+        OD["odes"]
+        ST["stats"]
+        NA["naval"]
+        TH["thermo"]
+        PS["psychro"]
+        MA["materials"]
+        EL["elements"]
+        PL["plot"]
+        UN["units"]
+    end
+    PH --> L1[("cmath")]
+    SY --> L2[("SymPy · NumPy · SciPy")]
+    CA --> L2
+    OD --> L2
+    ST --> L2
+    NA --> CA
+    TH --> L3[("CoolProp")]
+    PS --> L3
+    MA --> L6[("data/*.csv")]
+    EL --> L6
+    PL --> L5[("matplotlib, when exporting")]
+    UN --> L4[("Pint")]
+```
+
+The ideas behind the code:
+
+1. **The maths is not programmed by hand.** It is done by libraries tested over many years: SymPy (symbolic), NumPy (numerical), CoolProp (thermodynamic properties) and Pint (units). Sextant is the interface layer, the shortcuts and the format.
+2. **Calculation and presentation are separate.** Each module in `modules/` is a file of pure functions: they receive data and return results. The interface and the command line call those same functions, so each calculation is written only once.
+3. **One module, one category.** Each module declares its category (`CATEGORY`, and `CATEGORY_ORDER` for its position) and its functions are used from the Sheet. The `Ctrl+F` menu generates its forms on its own, from the signature and description of each function. The `Ctrl+P` tools (Thermodynamics, Psychrometrics, Materials, Periodic table and Naval engineering) also have a screen of their own, registered in `TOOLS`, in `tui/app.py`.
+4. **Fast start.** SymPy, CoolProp and Pint are imported the first time they are needed, not on opening. The interface preloads them in the background while you start typing. Tests check that a simple calculation does not load SymPy and that importing the modules does not load CoolProp or Pint.
+5. **Only the terminal and only Python.** No browser or windows, and nothing to compile.
+6. **Two languages, one source.** In the code, each text the user sees is written in Spanish inside `tr(...)`, and its English version is in `english.py`. A test fails if one is missing. The data files are translated when they are read, without touching their figures.
+
+```
+src/sextant/
+├── cli.py              command line (Typer)
+├── evaluator.py        expressions: fast or symbolic mode and shortcuts
+├── names.py            English names of the functions
+├── sheet.py            Sheet: lines, units in brackets, dependencies and .sx files
+├── menu.py             function menu (Ctrl+F) and Tab completion
+├── solver.py           solves the equations of the Sheet: one unknown and systems by blocks
+├── sweep.py            parametric tables
+├── format.py           output: complex numbers in polar form, tables, units
+├── i18n.py             language: tr(...) and which language to use
+├── english.py          the texts in English
+├── data_english.py     the texts of the data files in English
+├── tui/                interface (Textual): app, theme, Sheet, plot viewer and tools
+└── modules/
+    ├── phasors.py      complex numbers and phasors
+    ├── systems.py      systems of equations
+    ├── thermo.py       states, saturation, dome and tables (CoolProp)
+    ├── psychro.py      moist air, processes and chart (CoolProp)
+    ├── calculus.py     antiderivatives, integrals, limits; trapezoidal rule and Simpson
+    ├── odes.py         ODEs: dsolve, Euler, Heun, midpoint and RK4
+    ├── plot.py         2D and 3D plots; export to PDF, SVG and PNG
+    ├── stats.py        distributions, intervals, tests and fits (SciPy)
+    ├── materials.py    metals, composites, ceramics, woods and polymers, filters, Ashby indices and diagrams
+    ├── elements.py     periodic table
+    ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal) and initial stability
+    └── units.py        units (Pint)
+```
+
+## Development
+
+```console
+git clone https://github.com/Dacongan/sextant
+cd sextant
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"
+pytest -q
+```
+
+- **Screenshots:** `python docs/capturas.py` opens the real app and saves each screen in `docs/capturas/`; with `--lang en`, in English in `docs/en/screenshots/`.
+- **Animated demo:** `vhs docs/en/demo.tape` (it needs [VHS](https://github.com/charmbracelet/vhs) and ttyd: `brew install vhs ttyd`; they are not Sextant dependencies). The Spanish one is `docs/demo.tape`.
+- **This documentation:** `mkdocs serve -f mkdocs.en.yml` opens it locally and `mkdocs build --strict -f mkdocs.en.yml` checks the links; without `-f`, the Spanish one. It is published on GitHub Pages when changes in `docs/` reach `main`.
+- **Adding a module:** see [CONTRIBUTING.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md).

@@ -15,6 +15,7 @@ exclude_docs: |
   *.py
   *.tape
   __pycache__/
+  /en/
 
 theme:
   name: material
@@ -40,6 +41,16 @@ theme:
     - content.code.copy
     - search.highlight
 
+extra:
+  # Selector de idioma: cada idioma tiene su configuración (mkdocs.yml y mkdocs.en.yml).
+  alternate:
+    - name: Español
+      link: /sextant/
+      lang: es
+    - name: English
+      link: /sextant/en/
+      lang: en
+
 nav:
   - Inicio: index.md
   - Instalación: instalacion.md
@@ -50,7 +61,8 @@ nav:
   - Termodinámica: termodinamica.md
   - Psicrometría: psicrometria.md
   - Unidades: unidades.md
-  - Validación frente a Çengel: validacion.md
+  - Materiales y tabla periódica: materiales.md
+  - Comprobado frente al NIST: validacion.md
   - Cómo funciona por dentro: arquitectura.md
   - Hoja de ruta: hoja-de-ruta.md
   - Créditos y licencia: creditos.md

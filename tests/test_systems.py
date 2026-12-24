@@ -6,6 +6,7 @@ import sympy as sp
 
 from sextant.format import format_result, short_result
 from sextant.modules.systems import det, eigen, gauss, inv, linear, numeric, rank, symbolic
+from sextant.modules.units import registry
 
 x, y = sp.symbols("x y")
 
@@ -180,3 +181,89 @@ def test_eigen_large_is_numeric():
     assert not r.exact
     assert r.values == pytest.approx([2, 3, 4, 5, 6])
     assert "numpy.linalg.eig" in format_result(r)
+
+
+# --- Matrices con unidad ---
+
+def q(value, unit):
+    """Número, lista o matriz con una unidad para todo."""
+    return registry().Quantity(sp.Matrix(value) if isinstance(value, list) else value, unit)
+
+
+K = [[2, 0], [0, 4]]
+
+
+def check(values, numbers, unit):
+    """Cada valor lleva justo esa unidad (sin convertir) y ese número."""
+    assert [v.units for v in values] == [registry().Unit(unit)] * len(numbers)
+    assert [complex(v.magnitude) for v in values] == pytest.approx(numbers)
+
+
+@pytest.mark.parametrize("solve", [linear, lambda A, b: gauss(A, b).solution])
+@pytest.mark.parametrize("A, b, numbers, unit", [
+    (q(K, "kN/m"), q([10, 20], "kN"), [5, 5], "m"),
+    (q(K, "kN/m"), q([10, 20], "N"), [0.005, 0.005], "m"),        # N y kN se simplifican
+    (q(K, "kN/m"), [10, 20], [5, 5], "m/kN"),
+    (K, q([10, 20], "kN"), [5, 5], "kN"),
+    (q(K, "kN/m"), [q(10, "kN"), q(20000, "N")], [5, 5], "m"),    # unidad en cada elemento
+])
+def test_solution_has_its_unit(solve, A, b, numbers, unit):
+    check(solve(A, b), numbers, unit)
+
+
+def test_solution_without_unit_when_they_cancel():
+    assert linear(q(K, "kN"), q([10, 20], "kN")) == [5, 5]
+    assert gauss(q(K, "kN"), q([10, 20], "kN")).solution == [5, 5]
+
+
+def test_complex_mesh_with_units():
+    # (3+4j) Ω · I = 10 V → I = 1.2 − 1.6j A
+    Z, V = q([[3 + 4 * sp.I]], "ohm"), q([10], "V")
+    current, = linear(Z, V)
+    assert current.to("A").magnitude == pytest.approx(1.2 - 1.6j)
+    assert format_result(gauss(Z, V)).startswith("x = (6/5 - 8j/5) A  (Gauss-Jordan)")
+
+
+def test_gauss_with_units_is_exact_and_says_the_units():
+    r = gauss(q([[3]], "kN/m"), q([1], "N"))
+    assert r.solution[0].magnitude == sp.Rational(1, 3000)
+    text = format_result(gauss(q(K, "kN/m"), q([10, 20], "kN")))
+    assert text.startswith("x = (5, 5) m  (Gauss-Jordan)")
+    assert "Unidades: A, kN/m; b, kN; x, m" in text
+    assert "x₁ = 5 m" in text and "error máximo = 0 m" in text
+    assert "b, sin unidad; x, m/kN" in format_result(gauss(q(K, "kN/m"), [10, 20]))
+    assert "Unidades" not in format_result(gauss(K, [10, 20]))
+
+
+def test_gauss_underdetermined_with_units():
+    r = gauss(q([[1, 2], [2, 4]], "kN/m"), q([1000, 2000], "N"))
+    t = r.params[0].magnitude
+    assert r.solution[0].magnitude == 1 - 2 * t   # el parámetro ya va en m: no se escala
+    assert "x₁ = (1 - 2·t₁) m" in format_result(r)
+
+
+def test_det_inv_rank_eigen_with_units():
+    A = q(K, "kN/m")
+    assert det(A) == registry().Quantity(8, "kN**2/m**2")
+    assert inv(A).units == registry().Unit("m/kN")
+    assert inv(A).magnitude == sp.Matrix([[sp.Rational(1, 2), 0], [0, sp.Rational(1, 4)]])
+    assert rank(A) == 2
+    check(eigen(A).values, [2, 4], "kN/m")
+    assert "2 kN/m" in format_result(eigen(A))
+    large = eigen(q(sp.diag(2, 3, 4, 5, 6).tolist(), "kN/m"))
+    check(large.values, [2, 3, 4, 5, 6], "kN/m")
+    assert "6 kN/m" in format_result(large)
+
+
+@pytest.mark.parametrize("function", [
+    inv, det, eigen, rank, lambda A: linear(A, [1, 2]), lambda A: gauss(A, [1, 2])])
+def test_celsius_matrix_is_an_error(function):
+    with pytest.raises(ValueError, match="temperaturas en K"):
+        function(q(K, "degC"))
+
+
+def test_list_units_must_match():
+    with pytest.raises(ValueError, match="hay kN y m"):
+        linear(K, [q(1, "kN"), q(2, "m")])
+    with pytest.raises(ValueError, match="ponla en todos"):
+        linear(K, [q(1, "kN"), 2])

@@ -29,6 +29,18 @@ def test_calc_invalid_expression():
     assert "Sintaxis no válida" in result.output
 
 
+def test_calc_and_solve_warn_when_the_ideal_gas_is_liquid(tmp_path):
+    warning = "⚠ el fluido real es líquido en estas condiciones: el modelo de gas ideal no vale"
+    path = tmp_path / "hoja.sx"
+    path.write_text("h1 = gas_ideal('agua', T=20 [C], P=10 [bar]).h\n", encoding="utf-8")
+    result = runner.invoke(app, ["calc", "gas_ideal('agua', T=20, P=10).h"])
+    assert result.exit_code == 0 and warning in " ".join(result.output.split())
+    result = runner.invoke(app, ["solve", str(path)])
+    assert result.exit_code == 0
+    assert warning.replace("⚠", "⚠ Línea 1:") in " ".join(result.output.split())
+    assert "⚠" not in runner.invoke(app, ["calc", "gas_ideal('aire', T=300 [K], P=1)"]).output
+
+
 def test_help_has_examples():
     result = runner.invoke(app, ["calc", "--help"])
     assert result.exit_code == 0
@@ -139,7 +151,7 @@ def test_sx_file_opens_the_sheet(monkeypatch):
     import sextant.tui.app as tui
 
     calls = []
-    monkeypatch.setattr(tui, "run", lambda tab="hoja", path=None, theme=None: calls.append(path))
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None: calls.append(path))
     assert runner.invoke(app, ["ciclo.sx"]).exit_code == 0
     assert runner.invoke(app, ["hoja", "otra.sx"]).exit_code == 0
     assert calls == ["ciclo.sx", "otra.sx"]
@@ -201,3 +213,29 @@ def test_solve_command_newer_format(tmp_path):
     assert result.exit_code == 0
     assert "Aviso:" in result.output and "usa el formato 2" in result.output
     assert "2" in result.output
+
+
+def test_units_command():
+    result = runner.invoke(app, ["units", "250 MPa", "ksi"])
+    assert result.exit_code == 0 and "36.259 ksi" in result.output
+    result = runner.invoke(app, ["unidades", "-40 C", "F"])
+    assert result.exit_code == 0 and "-40 °F" in result.output
+
+
+def test_units_command_errors():
+    result = runner.invoke(app, ["units", "250 MPa", "m"])
+    assert result.exit_code == 1 and "No se puede pasar" in result.output
+
+
+def test_naval_opens_its_screen(monkeypatch):
+    import sextant.tui.app as tui
+
+    calls = []
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None: calls.append(tool))
+    assert runner.invoke(app, ["naval"]).exit_code == 0
+    assert calls == ["naval"]
+
+
+def test_calc_accepts_units():
+    result = runner.invoke(app, ["calc", "3 [m] * 2 [kN]"])
+    assert result.exit_code == 0 and "6 kN·m" in result.output

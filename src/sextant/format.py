@@ -8,8 +8,12 @@ los formatea su archivo modules/<módulo>_format.py, y format_result() se los pa
 import cmath
 import importlib
 import math
+from decimal import Decimal
 import pkgutil
+import unicodedata
 from functools import cache
+
+from sextant.i18n import tr
 
 # Por debajo de esta fracción del módulo, una parte real o imaginaria se toma como 0
 # (así exp(j*pi) se ve como -1 y no como -1 + 1.2246e-16j).
@@ -107,6 +111,7 @@ def _sympy(value) -> str:
 
 # Unidades de Pint → como se escriben en clase. Las demás, con la abreviatura de Pint.
 UNIT_LABELS = {
+    "megapascal * meter ** 0.5": "MPa·m½",
     "degree_Celsius": "°C",
     "kilojoule / kilogram": "kJ/kg",
     "kilojoule / kelvin / kilogram": "kJ/kg·K",
@@ -116,6 +121,10 @@ UNIT_LABELS = {
     "pascal * second": "Pa·s",
     "watt / kelvin / meter": "W/m·K",
     "newton / meter": "N/m",
+    "watt / kelvin / meter ** 2": "W/m²·K",
+    "meter * newton": "N·m",
+    "kilonewton * meter": "kN·m",
+    "barril_petroleo": "bbl",
 }
 EMPTY = "—"
 
@@ -165,10 +174,27 @@ def electric(q):
     return q.to(PREFIXES[power] + target)
 
 
+def is_matrix(value) -> bool:
+    """True si es una matriz de SymPy."""
+    return is_sympy(value) and hasattr(value, "shape")
+
+
+def _matrix_text(matrix, unit: str) -> str:
+    """La matriz con la unidad a la derecha, en la fila del centro."""
+    blocks = []
+    for block in _sympy(matrix).split("\n≈\n"):   # la exacta y, si hace falta, la decimal
+        lines = block.splitlines()
+        lines[len(lines) // 2] += f" {unit}"
+        blocks.append("\n".join(lines).rstrip())
+    return "\n≈\n".join(blocks)
+
+
 def quantity_text(q) -> str:
     """Cantidad con su unidad de clase: 3051.6 kJ/kg"""
     q = electric(q)
     magnitude = q.magnitude
+    if is_matrix(magnitude):
+        return _matrix_text(magnitude, unit_label(q.units))
     if isinstance(magnitude, complex):
         text = _complex(magnitude)
         text = f"({text})" if "∠" in text else text   # sin parte imaginaria, sin paréntesis
@@ -191,12 +217,51 @@ def unit_of(value) -> str:
     return unit_label(value.units) if is_quantity(value) else ""
 
 
+def _width(text: str) -> int:
+    """Casillas que ocupa el texto: el punto de Q̇ va encima de la letra y no cuenta."""
+    return sum(not unicodedata.combining(char) for char in text)
+
+
 def columns(rows: list, right: bool = False) -> str:
     """Tabla de texto con columnas alineadas (a la derecha si son números)."""
-    widths = [max(len(row[i]) for row in rows) for i in range(len(rows[0]))]
-    align = str.rjust if right else str.ljust
+    widths = [max(_width(row[i]) for row in rows) for i in range(len(rows[0]))]
+
+    def align(text, width):
+        gap = " " * (width - _width(text))
+        return gap + text if right else text + gap
+
     return "\n".join("  ".join(align(text, w) for text, w in zip(row, widths)).rstrip()
                      for row in rows)
+
+
+# --- Tablas paramétricas (sweep.py) ---
+
+SWEEP_TITLE = tr("Barrido de {}: {} puntos de {} a {}")
+SWEEP_SHORT = tr("▸ tabla de {} puntos")
+SWEEP_FAILED = tr("⚠ Puntos sin solución: {} de {}")
+
+
+def is_sweep_table(value) -> bool:
+    """True si el valor es la tabla de un barrido(...)."""
+    return hasattr(value, "sweep") and hasattr(value, "columns")
+
+
+def _sweep_table(table) -> str:
+    """Título, nombres, unidades y una fila por punto; debajo, los que no tienen solución."""
+    x = table.columns[0]
+    title = SWEEP_TITLE.format(pretty_name(x.label), len(x.values), cell(x.values[0]),
+                               f"{cell(x.values[-1])} {x.unit}".rstrip())
+    names = [pretty_label(c.label) for c in table.columns]
+    rows = [names, [c.unit for c in table.columns]]
+    rows += [[cell(v) for v in row] for row in zip(*(c.values for c in table.columns))]
+    text = f"{title}\n\n{columns(rows, right=True)}"
+    if table.failed:
+        text += "\n\n" + SWEEP_FAILED.format(len(table.failed), len(x.values))
+        for point, reason in table.failed:
+            text += f"\n  {pretty_name(x.label)} = {format_result(point)}: {reason}"
+    if table.file:
+        text += "\n\n" + tr("Guardado en {}", table.file)
+    return text
 
 
 # --- Reparto a los módulos ---
@@ -217,12 +282,16 @@ def format_result(value) -> str:
         return ""
     if type(value).__module__ == "numpy" and hasattr(value, "tolist"):
         value = value.tolist()
+    if is_quantity(value) and getattr(value.magnitude, "ndim", 0):
+        value = list(value)   # [1, 2]*(3 [m]): Pint lo guarda como un array de NumPy
     if is_quantity(value):
         return quantity_text(value)
     if isinstance(value, bool):
         return str(value)
     if isinstance(value, int):
-        return str(value)
+        # Más de 100 bits (unas 30 cifras): en notación científica. Python se niega a
+        # escribir un entero de más de 4300 cifras.
+        return str(value) if value.bit_length() <= 100 else f"{Decimal(value):.5g}"
     if isinstance(value, float):
         return number(value)
     if isinstance(value, complex):
@@ -236,6 +305,8 @@ def format_result(value) -> str:
     if isinstance(value, dict):
         items = [f"{k}: {format_result(v)}" for k, v in value.items()]
         return "{" + ", ".join(items) + "}"
+    if is_sweep_table(value):
+        return _sweep_table(value)
     # Un resultado propio de un módulo: lo formatea el primer *_format.py que lo reconoce.
     for formatter in module_formatters():
         text = formatter(value)
@@ -254,11 +325,19 @@ def is_plot(value) -> bool:
 def short_result(value) -> str:
     """El resultado en una sola línea: el valor, o el título si es una tabla."""
     if is_plot(value):
-        return f"▸ gráfica {value.dim}D"
+        return tr("▸ gráfica {}D", value.dim)
+    if is_sweep_table(value):
+        return SWEEP_SHORT.format(len(value.columns[0].values))
     text = format_result(value)
     lines = text.splitlines()
     if len(lines) <= 1:
         return text
+    if is_quantity(value) and is_matrix(value.magnitude):
+        import sympy as sp
+
+        q = electric(value)
+        rows = sp.sstr(_round_floats(q.magnitude).tolist(), full_prec=False)
+        return f"Matrix({rows}) {unit_label(q.units)}".rstrip()
     if is_sympy(value):
         # El pretty print ocupa varias líneas: vale más la aproximación o la forma en texto.
         last = lines[-1]
@@ -299,8 +378,6 @@ def name_parts(name: str) -> tuple[str, str]:
       aparte, a tamaño normal: la Hoja lo pinta en tenue y el texto plano le pone guion bajo.
     Solo cambia cómo se ve: en la Hoja y en los .sx el nombre sigue siendo el mismo.
     """
-    import unicodedata
-
     parts = name.split("_")
     if "" in parts:
         return name, ""   # _x, x_, a__b: se dejan como están
@@ -319,3 +396,8 @@ def pretty_name(name: str) -> str:
     """Nombre en texto plano (errores, notas): Q_dot_in → Q̇_in, T_1 → T₁, eta_th → η_th."""
     base, tail = name_parts(name)
     return f"{base}_{tail}" if tail else base
+
+
+def pretty_label(text: str) -> str:
+    """Un nombre de variable, con formato (eta → η); una expresión (e4.x, W/Q), tal cual."""
+    return pretty_name(text) if text.isidentifier() else text

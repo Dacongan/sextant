@@ -1,7 +1,7 @@
 """Catálogo de sustancias de Termo: buscador arriba y fluidos por grupos debajo.
 
-Lo abren el botón «Catálogo» o F4 en la casilla de la sustancia, tanto en la
-pestaña Termo como en el formulario de estado del menú de funciones (Ctrl+F).
+Lo abren el botón «Catálogo» o Ctrl+L en la casilla de la sustancia, tanto en la
+pantalla de Termodinámica como en el formulario de estado del menú de funciones (Ctrl+F).
 Qué fluidos hay y en qué grupo va cada uno lo decide modules/thermo.py.
 """
 
@@ -13,15 +13,16 @@ from textual.screen import ModalScreen
 from textual.widgets import Button, Input, OptionList, Static
 from textual.widgets.option_list import Option
 
+from sextant.i18n import tr
 from sextant.modules import thermo
 
-TITLE = "Catálogo de sustancias"
-SEARCH = "Busca: agua, amoniaco, R744, metano…"
-HINT = "Escribe para filtrar · ↑↓ elegir · Enter elige · Esc cierra"
-LOADING = "Cargando las sustancias de CoolProp…"
-NOTHING_FOUND = "Ninguna sustancia coincide con «{}»"
+TITLE = tr("Catálogo de sustancias")
+SEARCH = tr("Busca: agua, amoniaco, R744, metano…")
+HINT = tr("Escribe para filtrar · ↑↓ elegir · Enter elige · Esc cierra")
+LOADING = tr("Cargando las sustancias de CoolProp…")
+NOTHING_FOUND = tr("Ninguna sustancia coincide con «{}»")
 GROUP = "{} ({})"
-BUTTON = "Catálogo"
+BUTTON = tr("Catálogo")
 
 
 def search_keys() -> dict[str, set[str]]:
@@ -44,9 +45,9 @@ def filter_fluids(groups: dict[str, list[str]], keys: dict[str, set[str]],
     return found
 
 
-def sort_key(fluid: str) -> str:
-    """Orden alfabético por lo que se ve («agua · Water»), sin tildes ni mayúsculas."""
-    return thermo._without_accents(thermo.fluid_label(fluid)).lower()
+def sort_key(fluid: str) -> list[str]:
+    """Orden alfabético por lo que se ve, sin tildes ni mayúsculas: «agua» antes que «agua pesada»."""
+    return thermo._without_accents(thermo.fluid_label(fluid)).lower().split(" · ")
 
 
 class FluidCatalog(ModalScreen):
@@ -54,16 +55,19 @@ class FluidCatalog(ModalScreen):
 
     DEFAULT_CSS = """
     FluidCatalog { align: center middle; }
-    FluidCatalog #catalog { width: 72; height: 85%; border: round $accent;
-                            background: $background; border-title-color: $accent; }
-    FluidCatalog #catalog-list { height: 1fr; border: none; background: $background; }
-    FluidCatalog #catalog-list > .option-list--option-highlighted {
-        background: $accent 40%; text-style: bold; }
-    FluidCatalog #catalog-hint { height: 1; padding: 0 1; color: $secondary; }
+    FluidCatalog #catalog { width: 72; max-width: 100%; height: 85%; border: round $accent;
+                            background: $background; border-title-color: $accent;
+                            border-title-style: bold; }
+    FluidCatalog.-short #catalog { height: 100%; }
+    FluidCatalog #catalog-search { margin: 0 1 1 1; width: 1fr; }
+    FluidCatalog #catalog-list { height: 1fr; border: none; background: $background;
+                                 scrollbar-size-vertical: 1; }
+    FluidCatalog #catalog-hint { height: 1; padding: 0 1; color: $secondary;
+                                 text-wrap: nowrap; text-overflow: ellipsis; }
     """
 
     BINDINGS = [
-        Binding("escape", "close", "Cerrar"),
+        Binding("escape", "close", tr("Cerrar")),
         Binding("down", "move('down')", show=False),
         Binding("up", "move('up')", show=False),
     ]
@@ -78,7 +82,7 @@ class FluidCatalog(ModalScreen):
     def compose(self) -> ComposeResult:
         with Vertical(id="catalog") as box:
             box.border_title = TITLE
-            yield Input(placeholder=SEARCH, id="catalog-search")
+            yield Input(placeholder=SEARCH, id="catalog-search", compact=True)
             yield OptionList(Option(LOADING, disabled=True), id="catalog-list")
             yield Static(Text(HINT), id="catalog-hint")
 
@@ -148,7 +152,7 @@ class FluidCatalog(ModalScreen):
 
 
 class FluidField(Horizontal):
-    """Casilla de la sustancia con el botón del catálogo al lado; F4 también lo abre."""
+    """Casilla de la sustancia con el botón del catálogo al lado; Ctrl+L también lo abre."""
 
     DEFAULT_CSS = """
     FluidField { height: auto; }
@@ -156,10 +160,10 @@ class FluidField(Horizontal):
     FluidField .catalog-button { width: 12; min-width: 12; margin: 0 0 0 1; }
     """
 
-    BINDINGS = [Binding("f4", "catalog", BUTTON)]
+    BINDINGS = [Binding("ctrl+l", "catalog", BUTTON), Binding("f4", "catalog", show=False)]
 
     def __init__(self, field: Input) -> None:
-        super().__init__(field, Button(BUTTON, classes="catalog-button"))
+        super().__init__(field, Button(BUTTON, classes="catalog-button", compact=True))
         self.field = field
 
     def on_button_pressed(self, event: Button.Pressed) -> None:

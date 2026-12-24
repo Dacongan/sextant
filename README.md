@@ -9,17 +9,15 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 0.9.1" src="https://img.shields.io/badge/version-0.9.1-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 0.17.0" src="https://img.shields.io/badge/version-0.17.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
-  <a href="https://dacongan.github.io/sextant/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
+  <a href="https://dacongan.github.io/sextant/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
 </p>
 
 <p align="center"><a href="https://github.com/Dacongan/sextant/blob/main/README.es.md">Leer en español</a></p>
 
-> **UI currently in Spanish; English UI planned for v1.1.** Function names such as `estado`, `aire` or `diagrama` are Spanish too. This README and the [example](https://github.com/Dacongan/sextant#example-an-ideal-rankine-cycle) explain what each one does.
-
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/demo.gif" alt="Demo: an ideal Rankine cycle written in any order in the Sheet tab, solved with Ctrl+R, then its T-s diagram opened in the viewer and exported to ts.pdf" width="100%">
+  <img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/demo.gif" alt="Demo: an ideal Rankine cycle written in any order in the Sheet, solved with Ctrl+R, then its T-s diagram opened in the viewer and exported to ts.pdf" width="100%">
 </p>
 
 Sextant is a calculator for engineering work in the terminal: quick lookups (the enthalpy of steam at 10 bar and 300 °C, the water condensed in a cooling coil) and heavier calculations (a system of equations with thermodynamic properties inside). The maths is done by established libraries (SymPy, NumPy/SciPy, CoolProp, Pint); Sextant provides the interface, the shortcuts and textbook-style output.
@@ -33,10 +31,10 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 | Equations in any order, solved by blocks | Yes | Yes |
 | Unit checking of each equation | Yes | Yes |
 | Real-fluid properties (steam, refrigerants) | Yes (CoolProp, 240 fluids) | Yes |
-| Property functions beyond real fluids and moist air (ideal gas, incompressibles, solids) | No | Yes |
+| Property functions beyond real fluids and moist air (ideal gas, incompressibles, solids) | Partial (ideal gas) | Yes |
 | Moist-air properties and processes | Yes | Yes |
 | Complex unknowns (AC circuits) | Yes | Yes |
-| Parametric tables | No (planned for v1.1) | Yes |
+| Parametric tables | Yes (one variable, `sweep`) | Yes |
 | Optimization | No | Yes |
 | Uncertainty propagation | No | Yes |
 | Arrays and `Duplicate` loops | Partial (matrices, no `Duplicate`) | Yes |
@@ -50,10 +48,10 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 
 ## Quick start
 
-You need **Python 3.11 or later** and [pipx](https://pipx.pypa.io). Nothing needs compiling: every dependency, CoolProp included, ships as a prebuilt wheel. The package is called `sextant-eng` because `sextant` on PyPI is a different program; the command is still `sextant`. Tests run on Linux, macOS and Windows.
+You need **Python 3.11 or later** and [pipx](https://pipx.pypa.io). Nothing needs compiling: every dependency, CoolProp included, ships as a prebuilt wheel. Tests run on Linux, macOS and Windows.
 
 ```console
-pipx install sextant-eng
+pipx install git+https://github.com/Dacongan/sextant
 ```
 
 ```console
@@ -61,8 +59,8 @@ $ sextant calc "(3+4j)*(2-1j)"
 10 + 5j  =  11.180 ∠ 26.57°
 
 $ sextant thermo water P=10bar T=300C
-Water · vapor sobrecalentado · referencia IAPWS
-         valor  unidad
+Water · superheated vapor · reference IAPWS
+         value  unit
 T          300  °C
 P           10  bar
 h       3051.6  kJ/kg
@@ -72,107 +70,124 @@ s       7.1246  kJ/kg·K
 
 | Command | What it does |
 |---|---|
-| `sextant` (or `sx`) | opens the interface on the Sheet tab |
+| `sextant` (or `sx`) | opens the interface on the Sheet; `Ctrl+P` opens the tools |
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
-| `sextant thermo`, `sextant psychro` | open the Termo or Psicro tab |
+| `sextant thermo`, `sextant psychro` | open the Thermodynamics or Psychrometrics screen |
+| `sextant materials` | materials catalog: alloys, composites, ceramics, woods and polymers, with filters, their source, Ashby charts and stress-strain curve |
+| `sextant materials 7075-T6` | the data of one material |
+| `sextant elements` | periodic table, 18 or 32 columns |
+| `sextant naval` | naval architecture screen: shaded 3D hull with K, B, G and M, hydrostatics and stability |
+| `sextant units "250 MPa" ksi` | converts units |
 | `sextant --help` | help; every command has examples (`sextant thermo --help`) |
 
 In the interface, **Ctrl+R** solves the sheet, **Ctrl+F** opens the function menu (each function with a form and a live preview), **Ctrl+G** opens the plot on the current line and **Ctrl+S** saves.
+
+Sextant works in **English and Spanish**. It follows the language of your system; to change it, use `Ctrl+P` → *Language* or `sextant --lang en`. Functions have a name in each language (`state` and `estado`) and both always work, so sheets can be shared.
 
 ## Gallery
 
 <table>
   <tr>
-    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/hoja.svg" alt="Sheet tab: lines of a steam turbine and an AC circuit, each result on the right and the full table of the current line below"></td>
-    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/sistemas.svg" alt="Sheet solved with Ctrl+R: a turbine written out of order and two complex mesh currents, with the solution table, the blocks and the residuals"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/sheet.svg" alt="The Sheet: lines of a steam turbine and an AC circuit, each result on the right and the full table of the current line below"></td>
+    <td width="50%"><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/systems.svg" alt="Sheet solved with Ctrl+R: a turbine written out of order and two complex mesh currents, with the solution table, the blocks and the residuals"></td>
   </tr>
   <tr>
     <td><b>Sheet.</b> Each line is evaluated as you type, with units in brackets (<code>P1 = 10 [bar]</code>). Below, the full result of the current line.</td>
     <td><b>Solver.</b> Ctrl+R solves the whole sheet as a system, in any order and by blocks, with complex unknowns and property calls inside the equations.</td>
   </tr>
   <tr>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/termo.svg" alt="Termo tab: water saturation dome on a T-s diagram, three numbered states and the property table"></td>
-    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/psicro.svg" alt="Psicro tab: psychrometric chart with relative-humidity and enthalpy lines, four states joined by processes and the balance of the last process"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/thermo.svg" alt="Thermodynamics: water saturation dome on a T-s diagram, three numbered states and the property table"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/psychro.svg" alt="Psychrometrics: psychrometric chart with relative-humidity and enthalpy lines, four states joined by processes and the balance of the last process"></td>
   </tr>
   <tr>
-    <td><b>Termo.</b> Any two properties of any CoolProp fluid, the state on T-s, p-h, P-v or h-s diagrams, and saturation tables in f, g and fg columns.</td>
-    <td><b>Psicro.</b> Moist-air states and processes on the psychrometric chart, with sensible, latent and total heat per kg of dry air.</td>
+    <td><b>Thermodynamics.</b> Any two properties of any CoolProp fluid, the state on T-s, p-h, P-v or h-s diagrams, and saturation tables in f, g and fg columns.</td>
+    <td><b>Psychrometrics.</b> Moist-air states and processes on the psychrometric chart, with sensible, latent and total heat per kg of dry air.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/materials.svg" alt="Materials catalog with 7075 aluminum selected: list by family, data with their source, Ashby chart and stress-strain curve"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/periodic-table.svg" alt="Periodic table with iron selected, its properties and its last orbital"></td>
+  </tr>
+  <tr>
+    <td><b>Materials.</b> About a hundred aerospace alloys, 39 composites, 52 ceramics, 194 woods and 70 polymers, each value with its source, with filters (strength, seawater corrosion…), Ashby charts, rankings and an approximate stress-strain curve.</td>
+    <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
   </tr>
 </table>
 
 ## Example: an ideal Rankine cycle
 
-[`examples/rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine.sx) is the sheet from the demo. The equations come before the data, in no particular order; text in double quotes is a comment. `estado('Water', P=…, s=…)` is a water state from two properties, and `e3.h` its enthalpy.
+[`examples/en/rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine.sx) is the sheet from the demo. The equations come before the data, in no particular order; text in double quotes is a comment. `state('Water', P=…, s=…)` is a water state from two properties, and `s3.h` its enthalpy.
 
 ```
-"Ciclo Rankine ideal, escrito en cualquier orden: Ctrl+R lo resuelve"
-eta = W_neto/Q_in [%]
-W_neto = m*((e3.h - e4.h) - (e2.h - e1.h))
-Q_in = m*(e3.h - e2.h) [MW]
-e4 = estado('Water', P=P_baja, s=e3.s)
-e2 = estado('Water', P=P_alta, s=e1.s)
-e3 = estado('Water', P=P_alta, T=T_max)
-e1 = estado('Water', P=P_baja, x=0)
-"Datos"
-W_neto = 50 [MW]
-P_alta = 30 [bar]
+"Ideal Rankine cycle, written in any order: Ctrl+R solves it"
+eta = W_net/Q_in [%]
+W_net = m*((s3.h - s4.h) - (s2.h - s1.h))
+Q_in = m*(s3.h - s2.h) [MW]
+s4 = state('Water', P=P_low, s=s3.s)
+s2 = state('Water', P=P_high, s=s1.s)
+s3 = state('Water', P=P_high, T=T_max)
+s1 = state('Water', P=P_low, x=0)
+"Data"
+W_net = 50 [MW]
+P_high = 30 [bar]
 T_max = 350 [C]
-P_baja = 0.1 [bar]
-"Resultados"
+P_low = 0.1 [bar]
+"Results"
 m [kg/s]
-e4.x
-diagrama(e1, e2, e3, e4)
+s4.x
+diagram(s1, s2, s3, s4)
 ```
 
-`sextant solve examples/rankine.sx` gives the thermal efficiency, the heat input, the steam mass flow and the turbine exit quality (the list of blocks is left out here):
+`sextant solve examples/en/rankine.sx` gives the thermal efficiency, the heat input, the steam mass flow and the turbine exit quality (the list of blocks is left out here):
 
 ```
-Solución de examples/rankine.sx
-variable  valor
-eta       33.443 %
-W_neto    50 MW
-Q_in      149.51 MW
+Solution of examples/en/rankine.sx
+variable  value
+η         33.443 %
+Wnet      50 MW
+Qin       149.51 MW
 m         51.179 kg/s
-e3        Water · vapor sobrecalentado · referencia IAPWS …
-e4        Water · mezcla saturada · referencia IAPWS …
-e2        Water · líquido comprimido · referencia IAPWS …
-e1        Water · líquido saturado · referencia IAPWS …
-P_baja    0.1 bar
-P_alta    30 bar
-T_max     350 °C
+s3        Water · superheated vapor · reference IAPWS …
+s4        Water · saturated mixture · reference IAPWS …
+s2        Water · compressed liquid · reference IAPWS …
+s1        Water · saturated liquid · reference IAPWS …
+Plow      0.1 bar
+Phigh     30 bar
+Tmax      350 °C
 
-Otras líneas:
+Other lines:
    15  m [kg/s]  →  51.179 kg/s
-   16  e4.x  →  0.81281
-   17  diagrama(e1, e2, e3, e4)  →  ▸ gráfica 2D
+   16  s4.x  →  0.81281
+   17  diagram(s1, s2, s3, s4)  →  ▸ 2D plot
 ...
-11 incógnitas en 11 bloques · residuo máximo 9.9e-16 (línea 3)
+11 unknowns in 11 blocks · maximum residual 1.4e-16 (line 3)
 ```
 
-More sheets in [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): an air-conditioning process with its psychrometric chart ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), an AC circuit with phasors in Ω, A and kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)) and the hydrostatics of a barge from its table of offsets ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)). The tests open every one of them.
+More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air Brayton cycle as an ideal gas ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)) and the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)). The tests open every one of them.
 
-## Validation against Çengel
+## Checked against NIST
 
-The tests compare results with tables and solved examples from Çengel and Boles, *Termodinámica*. Some of them:
+The tests compare the results with the [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), which is public. Each value comes from the query linked in its row (24 December 2026):
 
-| Check | Edition | Page | Sextant | Book |
-|---|---|---|---|---|
-| Water at 1 MPa and 300 °C: h (Table A-6) |  |  | 3051.6 kJ/kg | 3051.6 kJ/kg |
-| Saturated water at 10 bar: T (A-5) |  |  | 179.88 °C | 179.88 °C |
-| Saturated water at 100 °C: P (A-4) |  |  | 101.42 kPa | 101.42 kPa |
-| Water at 5 MPa and 20 °C: h (A-7) |  |  | 88.61 kJ/kg | 88.61 kJ/kg |
-| Saturated R134a at −10 °C: hg (A-11) |  |  | 244.52 kJ/kg | 244.51 kJ/kg |
-| Cooling coil, ex. 14-8: condensed water |  |  | 0.131 kg/min | 0.131 kg/min |
-| Cooling coil, ex. 14-8: heat removed |  |  | 512 kJ/min | 511 kJ/min |
-| Mixing of airstreams, ex. 14-10: T and RH |  |  | 18.9 °C, 89 % | 19.0 °C, 89 % |
+| Property | State | NIST | Sextant | Relative error | URL |
+|---|---|---|---|---|---|
+| Water: h | 10 bar, 300 °C | 3051.6324 kJ/kg | 3051.6324 kJ/kg | < 0.00001 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=8&P=10&TLow=200&THigh=300&TInc=100&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
+| Water: saturation T | 10 bar | 179.87801 °C | 179.87801 °C | < 0.00001 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatT&Digits=8&PLow=10&PHigh=10&PInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
+| Water: saturation P | 100 °C | 101.41800 kPa | 101.41800 kPa | < 0.00001 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=SatP&Digits=8&TLow=100&THigh=100&TInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
+| Water: h | 50 bar, 20 °C | 88.606939 kJ/kg | 88.606939 kJ/kg | < 0.00001 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7732185&Type=IsoBar&Digits=8&P=50&TLow=20&THigh=20&TInc=1&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
+| R134a: h of the saturated vapor | −10 °C, ASHRAE reference | 244.52054 kJ/kg | 244.52087 kJ/kg | 0.00013 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C811972&Type=SatP&Digits=8&TLow=-10&THigh=-10&TInc=1&RefState=ASH&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
+| N₂, ideal gas: h | 300 K, 100 Pa | 311.41709 kJ/kg | 311.41731 kJ/kg | 0.00007 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7727379&Type=IsoBar&Digits=8&P=0.001&TLow=26.85&THigh=726.85&TInc=700&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
+| N₂, ideal gas: h | 1000 K, 100 Pa | 1075.6541 kJ/kg | 1075.6541 kJ/kg | < 0.00001 % | [query](https://webbook.nist.gov/cgi/fluid.cgi?Action=Data&Wide=on&ID=C7727379&Type=IsoBar&Digits=8&P=0.001&TLow=26.85&THigh=726.85&TInc=700&RefState=DEF&TUnit=C&PUnit=bar&DUnit=kg%2Fm3&HUnit=kJ%2Fkg&WUnit=m%2Fs&VisUnit=uPa*s&STUnit=N%2Fm) |
 
-The small differences in psychrometrics come from Çengel treating air as an ideal gas, while CoolProp uses a real-gas model.
+- The nearly exact matches are expected: CoolProp and NIST use the same reference formulations (IAPWS-95 for water), so the table checks that Sextant uses CoolProp correctly (units, references, inputs), not the physics.
+- The NIST WebBook does not include air or humid air. The ideal gas is checked with N₂, comparing `ideal_gas` with the NIST real gas at 100 Pa, where the two agree; air uses the CoolProp model.
+- Psychrometrics is checked with mass and energy balances in the tests.
+- For refrigerants, enthalpy depends on the reference state: NIST is asked for the same one Sextant uses, ASHRAE.
 
 ## Documentation
 
-The full reference is at **[dacongan.github.io/sextant](https://dacongan.github.io/sextant/)** (in Spanish for now, like the interface): every function by category, thermodynamics, psychrometrics, units, the keyboard and how the code is organised.
+The full reference is at **[dacongan.github.io/sextant/en](https://dacongan.github.io/sextant/en/)**: every function by category, thermodynamics, psychrometrics, units, the keyboard and how the code is organized.
 
 - [Contributing](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md): how to add a module.
-- **Citing:** use [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff) (GitHub shows it as “Cite this repository”). A Zenodo DOI will come with v1.0.
+- **Citing:** a `CITATION.cff` file with a Zenodo DOI will come with v1.0. Until then, please cite the repository URL.
 - **License:** [MIT](https://github.com/Dacongan/sextant/blob/main/LICENSE). Made by David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)). Thermodynamic properties by [CoolProp](http://www.coolprop.org) (Bell et al., 2014, *Ind. Eng. Chem. Res.* 53(6), 2498–2508).

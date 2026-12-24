@@ -1,0 +1,17 @@
+// sx-format: 1 · Sextant 0.13.0
+"Hydrostatics of a barge from its table of offsets (half-breadths)"
+"Rows: stations from stern to bow, every 10 m. Columns: waterlines from the keel, every 1 m"
+Y = [0 1.2 1.8; 2.5 3.6 4.0; 3.8 4.5 4.8; 4.0 4.8 5.0; 3.8 4.5 4.8; 2.4 3.4 3.9; 0 0.8 1.4]
+H = hydrostatics(Y, hx=10 [m], hz=1 [m])
+"Results at the design waterline (the last column)"
+H.volume
+H.displacement
+H.kb
+H.bmt
+H.kmt
+H.lcb_mid
+H.tpc
+H.area
+"The design waterline alone, with Simpson 3/8: 6 intervals, a multiple of 3"
+F = waterplane([1.8 4.0 4.8 5.0 4.8 3.9 1.4], 10 [m], rule='3/8')
+F.area
