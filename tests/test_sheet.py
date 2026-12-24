@@ -733,3 +733,9 @@ def test_table_step_with_unit():
     for step in ("10", "10 [K]", "10 [C]"):
         results, _ = evaluate_sheet(f"t = tabla('Water', 'satT', 10 [C], 50 [C], {step})")
         assert [round(T.magnitude) for T in results[0].value.T] == [10, 20, 30, 40, 50]
+
+
+def test_odd_newlines_are_normal_ones(tmp_path):
+    path = tmp_path / "a.sx"
+    path.write_bytes("a = 1\x0cb = 2\u2028c = 3\r\n".encode())
+    assert read_sheet(path)[0] == "a = 1\nb = 2\nc = 3\n"   # como los deja el editor
