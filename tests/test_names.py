@@ -24,6 +24,7 @@ def test_english_names_exist_and_are_new():
 
 @pytest.mark.parametrize("english, spanish", [
     ("state('Water', P=10 [bar], T=300 [C]).h", "estado('Water', P=10 [bar], T=300 [C]).h"),
+    ("ideal_gas('Air', P=1 [bar], T=300 [K]).h", "gas_ideal('Air', P=1 [bar], T=300 [K]).h"),
     ("air(T=25 [C], RH=50).W", "aire(T=25 [C], HR=50).W"),
     ("air(T=25 [C], RH=50).RH", "aire(T=25 [C], HR=50).HR"),
     ("air(T=25 [C], RH=50).RH [%]", "aire(T=25 [C], HR=50).HR [%]"),

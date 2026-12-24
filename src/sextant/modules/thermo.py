@@ -561,13 +561,16 @@ def _diagram_result(diagram: str, fluid: str, reference: str, ref: str, points: 
         series.append(SimpleNamespace(kind="points", label="", tex="", xs=[p[0] for p in xy],
                                       ys=[p[1] for p in xy], style="dots"))
     x_key, y_key = AXES[diagram]
+    title = tr("{} · {} · referencia {}", fluid, diagram, reference)
+    if any(hasattr(st, "ideal") for st in points):   # la campana y las isolíneas son del fluido real
+        title = tr("{} · {} · referencia {} · con estados de gas ideal", fluid, diagram, reference)
     result = SimpleNamespace(
         dim=2, view=None, file="", series=series,
         labels=(AXIS_LABELS[x_key][0], AXIS_LABELS[y_key][0]),
         tex_labels=(AXIS_LABELS[x_key][1], AXIS_LABELS[y_key][1]),
         xscale="log" if diagram == "P-v" else "linear",
         yscale="log" if diagram in ("p-h", "P-v") else "linear",
-        title=tr("{} · {} · referencia {}", fluid, diagram, reference),
+        title=title,
         texts=[(str(i), x, y) for i, (x, y) in enumerate(xy, start=1)],
     )
     if file:

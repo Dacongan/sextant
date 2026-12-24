@@ -11,6 +11,7 @@ from sextant.i18n import language
 # Nombre en inglés → atajo de evaluator.SHORTCUTS.
 ENGLISH_NAMES = {
     "water": "agua", "state": "estado", "table": "tabla", "diagram": "diagrama",
+    "ideal_gas": "gas_ideal",
     "air": "aire", "mix": "mezcla", "process": "proceso", "coil": "bateria",
     "humidify": "humidificar", "evaporative": "evaporativo", "supply": "impulsion",
     "altitude": "altitud",

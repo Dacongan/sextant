@@ -224,6 +224,15 @@ def test_diagram_shortcut(tmp_path):
 
 
 
+def test_diagram_says_when_there_are_ideal_gas_states():
+    s = {}
+    calc("e1 = gas_ideal('aire', T=300, P=1)", s)
+    calc("e2 = estado('aire', T=400, P=5)", s)
+    for call in ("diagrama(e1)", "diagrama(e1, e2, 'p-h')"):
+        assert calc(call, s).title.endswith("con estados de gas ideal")
+    assert "gas ideal" not in calc("diagrama(e2)", s).title
+
+
 def test_diagram_shortcut_without_states():
     s = {}
     d = calc("diagrama('p-h', fluid='R134a')", s)

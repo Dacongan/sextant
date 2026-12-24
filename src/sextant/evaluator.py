@@ -21,8 +21,8 @@ import warnings
 
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
-from sextant.modules import (calculus, elements, materials, naval, odes, phasors, plot, psychro, stats, systems, thermo,
-                             units)
+from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
+                             systems, thermo, units)
 from sextant.names import to_spanish
 
 
@@ -103,6 +103,7 @@ SHORTCUTS = {
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
     "linear": systems.linear,
     "agua": water, "estado": thermo.state, "sat": sat, "tabla": thermo.table,
+    "gas_ideal": ideal_gas.ideal_gas,
     "aire": psychro.air, "mezcla": psychro.mix, "proceso": psychro.process,
     "sensible": psychro.sensible, "bateria": psychro.cooling_coil,
     "humidificar": psychro.steam, "evaporativo": psychro.evaporative,
