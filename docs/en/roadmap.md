@@ -25,4 +25,4 @@
 
 The numerical methods taught in class (Euler, RK4, Simpson, Gauss-Jordan…) are programmed by hand on purpose, to show the table of steps, and each one is compared with the reference library, giving the error.
 
-What has changed in each version is in the [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). From v1.0 on, any change that breaks `.sx` sheets or shortcut names is announced there and raises the major version.
+What has changed in each version is in the [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). From v1.0 on, features are frozen: something new is added only if a course or a user asks for it (in the [issues](https://github.com/Dacongan/sextant/issues)). Any change that breaks `.sx` sheets or shortcut names is announced in the CHANGELOG and raises the major version.

@@ -10,6 +10,12 @@
 - Anyone who knows basic Python should be able to read the code. Do not use classes where a function is enough, or abstractions "just in case".
 - The code is written in Spanish (comments, commits and the texts the user sees) with English names for functions and variables. If you do not speak Spanish, open the pull request in English and we will sort out the texts together.
 
+## New features
+
+From v1.0 on, features are frozen: something new is added only if a course or a user asks for it. Before writing code, open an [issue](https://github.com/Dacongan/sextant/issues) and say what you need it for. Bug fixes need none of this.
+
+A change that breaks `.sx` sheets or shortcut names raises the major version and is announced in `CHANGELOG.md`.
+
 ## Adding a module
 
 1. Create a branch: `git checkout -b mod/<module>`.
