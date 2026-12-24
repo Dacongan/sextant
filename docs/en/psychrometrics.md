@@ -52,7 +52,7 @@ They are calculated in the Sheet. A flow without a unit is in kg/s of dry air. W
 | `supply(air(T=24, RH=50), 10, 3, 14)` | supply air at 14 °C for 10 kW sensible and 3 kW latent |
 | `altitude(1500)` | atmospheric pressure at 1500 m |
 
-For instance, example 14-8 from Çengel (air at 30 °C and 80 % that leaves saturated at 14 °C):
+For instance, air at 30 °C and 80 % that leaves saturated at 14 °C:
 
 ```console
 $ sextant calc 'process(air(T=30, RH=80), air(T=14, RH=100), "10 m^3/min")'

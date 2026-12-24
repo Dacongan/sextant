@@ -12,7 +12,7 @@
 - [x] **v0.7** Systems of equations in the Sheet with `Ctrl+R`, in any order and by blocks, as in EES: initial values, limits, checked units, complex unknowns and thermodynamics inside the equations; `sextant solve sheet.sx`.
 - [x] **v0.7.1** Electricity: `[VAr]`, `[F]` as farad, simplified electrical units (`V/Ω` → A) and `conj`, `re`, `im`.
 - [x] **v0.8** Interface: three tabs (Sheet, Thermo and Psychro), function menu with `Ctrl+F`, completion with `Tab` and format version in `.sx` files.
-- [x] **v0.9** Quality and documentation: tests on Linux, macOS and Windows, phasors with units, README in English, example sheets and validation against Çengel.
+- [x] **v0.9** Quality and documentation: tests on Linux, macOS and Windows, phasors with units, README in English, example sheets and validation.
 - [x] **v0.10** Naval engineering in 3D (`sextant naval`), parametric tables in the Sheet (`sweep`), matrices with units and more engineering units.
 - [x] **v0.11** Materials (metals from MIL-HDBK-5J, Ashby indices and diagrams) and periodic table with orbitals.
 - [x] **v0.12** Composites and ceramics, materials catalog with filters (tension, corrosion…) and stress-strain curve; keys for Mac, function search and errors explained in plain words.

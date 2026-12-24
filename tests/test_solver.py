@@ -82,7 +82,7 @@ P2 = 0.1 [bar]
 W = m*(h1 - h2) [kW]
 h1 = estado('Water', P=P1, T=T1).h
 3 [MW] = m*(h1 - h2)""")
-    assert m(r.values["h1"], "kJ/kg") == pytest.approx(3051.6, abs=0.5)   # Çengel A-6
+    assert m(r.values["h1"], "kJ/kg") == pytest.approx(3051.6324, rel=1e-5)   # NIST, ver test_validation.py
     assert m(r.values["W"], "kW") == pytest.approx(3000)
     assert m(r.values["m"], "kg/s") == pytest.approx(3000 / m(r.values["h1"] - r.values["h2"],
                                                              "kJ/kg"))

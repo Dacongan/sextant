@@ -12,7 +12,7 @@
 - [x] **v0.7** Sistemas de ecuaciones en la Hoja con `Ctrl+R`, en cualquier orden y por bloques, como en EES: valores iniciales, límites, unidades comprobadas, incógnitas complejas y termo dentro de las ecuaciones; `sextant solve hoja.sx`.
 - [x] **v0.7.1** Electricidad: `[VAr]`, `[F]` como faradio, unidades eléctricas simplificadas (`V/Ω` → A) y `conj`, `re`, `im`.
 - [x] **v0.8** Interfaz: tres pestañas (Hoja, Termo y Psicro), menú de funciones con `Ctrl+F`, autocompletado con `Tab` y versión del formato en los `.sx`.
-- [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación frente a Çengel.
+- [x] **v0.9** Calidad y documentación: tests en Linux, macOS y Windows, fasores con unidades, README en inglés, hojas de ejemplo y validación.
 - [x] **v0.10** Ingeniería naval en 3D (`sextant naval`), tablas paramétricas en la Hoja (`barrido`), matrices con unidades y más unidades de ingeniería.
 - [x] **v0.11** Materiales (metales del MIL-HDBK-5J, índices y diagramas de Ashby) y tabla periódica con orbitales.
 - [x] **v0.12** Compuestos y cerámicas, catálogo de materiales con filtros (tracción, corrosión…) y curva de tensión-deformación; teclas para Mac, buscador de funciones y errores explicados en español.

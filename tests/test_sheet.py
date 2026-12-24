@@ -482,7 +482,7 @@ m [kg/h]
 
 def test_solve_sheet_rankine_in_any_order():
     results, session, report = solve_sheet(RANKINE)
-    assert session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6, abs=0.5)   # Çengel A-6
+    assert session["h1"].to("kJ/kg").magnitude == pytest.approx(3051.6324, rel=1e-5)   # NIST, ver test_validation.py
     assert session["W"].to("kW").magnitude == pytest.approx(3000)
     assert results[1].kind == "solved" and results[1].target == "h2"
     assert results[8].target == "m" and "resuelve m · despejada" in results[8].note
