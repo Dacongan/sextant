@@ -21,6 +21,7 @@ Versión candidata: se publica para probar la instalación desde PyPI antes de l
 
 ### Corregido
 - Si falta matplotlib al exportar una gráfica, el mensaje da un comando que sirve en cualquier ordenador: `pipx install --force sextant-eng`.
+- En Windows, guardar la salida en un archivo o pasarla a otro programa (`sextant thermo ... > salida.txt`) ya no falla con símbolos como γ, ρ o ∠: la salida va siempre en UTF-8.
 
 ### In English
 
@@ -37,6 +38,7 @@ Release candidate: published to test the installation from PyPI before 1.0.0.
 
 **Fixed**
 - If matplotlib is missing when exporting a plot, the message gives a command that works on any computer: `pipx install --force sextant-eng`.
+- On Windows, saving the output to a file or sending it to another program (`sextant thermo ... > output.txt`) no longer fails with symbols such as γ, ρ or ∠: the output is always UTF-8.
 
 ## [0.17.0] - 2026-12-24
 

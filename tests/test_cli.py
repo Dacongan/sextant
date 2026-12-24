@@ -1,5 +1,11 @@
+import io
+import os
+import subprocess
+import sys
+
 from typer.testing import CliRunner
 
+from sextant import cli
 from sextant.cli import app
 
 runner = CliRunner()
@@ -239,3 +245,28 @@ def test_naval_opens_its_screen(monkeypatch):
 def test_calc_accepts_units():
     result = runner.invoke(app, ["calc", "3 [m] * 2 [kN]"])
     assert result.exit_code == 0 and "6 kN·m" in result.output
+
+
+# --- Salida a un archivo o a otro programa en Windows (cp1252 en vez de UTF-8) ---
+
+def run_with_cp1252(code):
+    return subprocess.run([sys.executable, "-c", code], capture_output=True,
+                          env={**os.environ, "PYTHONIOENCODING": "cp1252"})
+
+
+def test_output_is_utf8_even_with_cp1252():
+    result = run_with_cp1252("from sextant.cli import app; "
+                             "app(['thermo', 'Water', 'P=10bar', 'T=300C'])")
+    assert result.returncode == 0, result.stderr.decode("utf-8", "replace")
+    assert "γ" in result.stdout.decode("utf-8")
+
+
+def test_importing_the_cli_does_not_change_the_streams():
+    result = run_with_cp1252("import sys, sextant.cli; print(sys.stdout.encoding, sys.stderr.encoding)")
+    assert result.stdout.split() == [b"cp1252", b"cp1252"]
+
+
+def test_utf8_output_ignores_streams_that_cannot_change(monkeypatch):
+    monkeypatch.setattr(sys, "stdout", None)
+    monkeypatch.setattr(sys, "stderr", io.StringIO())
+    cli._utf8_output()

@@ -1,5 +1,7 @@
 """Línea de comandos: `sextant` abre la TUI y `sextant calc "<expr>"` responde al momento."""
 
+import sys
+
 import typer
 from rich.console import Console
 from rich.markup import escape
@@ -52,6 +54,13 @@ error_console = Console(stderr=True, highlight=False)
 session_theme: str | None = None   # el tema de --theme: vale solo para esta sesión
 
 
+def _utf8_output() -> None:
+    """En Windows, la salida a un archivo o a otro programa no admite γ, ρ ni ∠ si no es UTF-8."""
+    for stream in (sys.stdout, sys.stderr):
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
+
+
 @app.callback(invoke_without_command=True)
 def main(
     ctx: typer.Context,
@@ -63,6 +72,7 @@ def main(
 ) -> None:
     """Sin subcomando abre la interfaz en la Hoja."""
     global session_theme
+    _utf8_output()
     if version:
         console.print(SIGNATURE, markup=False)
         raise typer.Exit()
