@@ -19,6 +19,7 @@
 - [x] **v0.13** Everything in English and Spanish: interface, command line, function names, data and documentation.
 - [x] **v0.14** Woods and high-performance polymers in the materials catalog.
 - [x] **v0.15** Interface without tabs: the full-screen Sheet, and the tools in `Ctrl+P`.
+- [x] **v0.16** 56 common plastics in the materials catalog.
 - [ ] **v1.0** Release on PyPI as `sextant-eng`.
 - [ ] **v1.1** Ideal gas.
 

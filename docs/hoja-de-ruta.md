@@ -19,6 +19,7 @@
 - [x] **v0.13** Todo en español y en inglés: interfaz, línea de comandos, nombres de función, datos y documentación.
 - [x] **v0.14** Maderas y polímeros de altas prestaciones en el catálogo de materiales.
 - [x] **v0.15** Interfaz sin pestañas: la Hoja a pantalla completa y las herramientas en `Ctrl+P`.
+- [x] **v0.16** 56 plásticos comunes en el catálogo de materiales.
 - [ ] **v1.0** Publicación en PyPI como `sextant-eng`.
 - [ ] **v1.1** Gas ideal.
 
