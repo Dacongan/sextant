@@ -1043,9 +1043,9 @@ ENGLISH = {
     "Las EDOs se dibujan en 2D: no las mezcles con superficies":
         "ODEs are drawn in 2D: do not mix them with surfaces",
     "Para exportar hace falta matplotlib y no está instalado. Reinstala Sextant con: pipx "
-    "install -e --force ~/Developer/Projects/sextant":
+    "install --force sextant-eng":
         "Exporting needs matplotlib and it is not installed. Reinstall Sextant with: pipx "
-        "install -e --force ~/Developer/Projects/sextant",
+        "install --force sextant-eng",
 
     # --- modules/plot_format.py ---
     "\nGuardada en {}": "\nSaved to {}",
