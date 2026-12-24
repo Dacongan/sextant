@@ -9,14 +9,15 @@ Propiedades (y nombre en los filtros y en los índices):
     compresión, Ss rotura a cortante [MPa] · el alargamiento [%] · t_min, t_max espesor [mm]
     Solo compuestos: Scu rotura a compresión, ILSS cortante interlaminar [MPa] · temp [°C]
     Solo cerámicas: KIC tenacidad a la fractura [MPa·m^½]; ahí Su es la resistencia a flexión
-    St lo que aguanta a tracción [MPa]: Sy en los metales y Su en los compuestos (en las
-    cerámicas no hay dato: solo se ensayan a flexión)
+    St lo que aguanta a tracción [MPa]: Sy en los metales y Su en los compuestos y en los
+    plásticos sin Sy (en las cerámicas no hay dato: solo se ensayan a flexión)
     sea corrosión general en agua de mar, de 0 (muy mala) a 5 (inerte) · fresh lo mismo en agua
     dulce · scc resistencia al agrietamiento en agua salada: 1 baja, 2 media, 3 alta
 Textos: alloy, family, temper, form, basis (A, B, S o media), direction (L, LT, ST o T; en un
 compuesto, 1 en la fibra y 2 transversal) y wet (sí o no: probeta con humedad).
 
-Un dato que falta en la fuente queda vacío (None): nunca se completa.
+Si la fuente da un rango, las columnas E_min y E_max (y las de RANGED) lo guardan, y E es el
+punto medio. Un dato que falta en la fuente queda vacío (None): nunca se completa.
 """
 
 import ast
@@ -45,6 +46,7 @@ UNITS = {"E": "GPa", "G": "GPa", "nu": "", "rho": "kg/m^3", "Sy": "MPa", "Su": "
          "el": "percent",
          "t_min": "mm", "t_max": "mm", "temp": "degC", "St": "MPa", "sea": "", "scc": "",
          "fresh": ""}
+RANGED = ("E", "rho", "Su", "Scu", "el")     # las que pueden llevar su rango en _min y _max
 CORROSION = ("whoi_4_72", "msfc_std_3029", "remr_em_cr_1_5")   # fuentes de sea, scc y fresh
 TEXTS = ("alloy", "family", "temper", "form", "basis", "direction", "wet")
 ROOM = (20, 26)     # temperatura ambiente [°C]: los ensayos la dan entre 70 y 75 °F
@@ -68,6 +70,7 @@ TRANSLATED = ("family", "alloy", "temper", "form", "detail", "basis", "wet", "ki
               "page")
 CERAMIC, WOOD, MINIMUM = data_text("Cerámica"), data_text("Madera"), data_text("mínimo")
 POLYMER, MEAN, YES = data_text("Polímero"), data_text("media"), data_text("sí")
+PLAIN_RESIN = data_text("sin refuerzo")
 
 
 # --- Lectura de los CSV ---
@@ -85,7 +88,7 @@ def _row(raw: dict, path: Path, line: int, translate) -> dict:
             row[name] = translate(row[name])
     for name in TEXTS:
         row.setdefault(name, "")
-    for name in UNITS:
+    for name in [*UNITS, *(f"{name}{end}" for name in RANGED for end in ("_min", "_max"))]:
         text = row.get(name, "")
         try:
             row[name] = float(text) if text else None
@@ -134,7 +137,8 @@ def _load(user_folder: Path) -> tuple[list[dict], dict]:
         for line, raw in enumerate(_read(path), start=2):
             row = _row(raw, path, line, data_text) | {"source_id": name}
             row["St"] = (None if is_ceramic(row) or is_wood(row) else
-                         row["Su"] if is_composite(row) else row["Sy"])
+                         row["Su"] if is_composite(row) or (is_polymer(row) and not row["Sy"])
+                         else row["Sy"])
             if language() == "es" and row.get("common"):
                 row["temper"] = row["common"]       # «White oak · roble blanco americano»
             rows.append(_with_corrosion(row))
@@ -262,11 +266,36 @@ def _matches(row: dict, name: str) -> bool:
         names = [_plain(word) for text in (*both(row["alloy"]), row.get("common", ""))
                  for word in text.split()]
         names += [_plain(temper) for temper in both(row["temper"])]
-        names += [_plain(short) for short in re.findall(r"\((\w+)\)", row["temper"])]    # (PEI)
+        names += _short_names(row)
         return (any(text.startswith(words[0]) for text in names)
                 and all(word in "".join(names) for word in words))
     no_tow = re.sub(r" [\d.]+k(?=[ /])", "", row["alloy"])
     return any(_is_named(row, alloy, _plain(name)) for alloy in {row["alloy"], no_tow})
+
+
+def _short_names(row: dict) -> list[str]:
+    """Lo que va entre paréntesis: «nailon 6 (PA6, poliamida 6)» → pa6 y poliamida6."""
+    return [_plain(short) for group in re.findall(r"\(([^)]+)\)", row["temper"])
+            for short in group.split(",")]
+
+
+def _plastics(name: str) -> list[dict]:
+    """Todos los grados del plástico que se llama justo así: «PP», «PA6», «nailon 6»."""
+    found = []
+    for row in filter(is_polymer, _rows()):
+        spanish_and_english = [temper.partition("(")[0] for temper in both(row["temper"])]
+        names = (*both(row["alloy"]), *spanish_and_english, *_short_names(row))
+        if _plain(name) in map(_plain, names):
+            found.append(row)
+    return found
+
+
+def _basic(rows: list[dict], name: str) -> list[dict]:
+    """De un plástico, el grado que se llama justo así («PP») o, si no, los que van sin refuerzo."""
+    if not all(is_polymer(row) for row in rows):
+        return rows
+    return ([row for row in rows if _plain(name) in map(_plain, both(row["alloy"]))]
+            or [row for row in rows if row["form"] == PLAIN_RESIN] or rows)
 
 
 def _is_named(row: dict, alloy: str, wanted: str) -> bool:
@@ -292,7 +321,9 @@ def _search(name: str) -> list[dict]:
               product(both(row["alloy"]), both(row["temper"]))]]
     if whole:       # el nombre completo, con su tratamiento
         return whole
-    exact = [row for row in rows 
+    if plastics := _plastics(name):
+        return plastics
+    exact = [row for row in rows
              if any(_plain(name).startswith(_plain(alloy)) for alloy in both(row["alloy"]))]
     return exact or rows
 
@@ -421,7 +452,7 @@ def material(name: str, form: str = "", t: float | None = None, basis: str = "",
     given = {"basis": basis, "direction": direction, "wet": wet, "temp": temp is not None}
     rows = [row for group in _groups(rows).values()
             for row in _usual(group, [key for key, value in given.items() if value])]
-    return card(_worst(rows), variants)
+    return card(_worst(_basic(rows, name)), variants)
 
 
 def _worst(rows: list[dict]) -> dict:
@@ -462,7 +493,7 @@ def rank(index: str, where: str = "", top: int = 10, name: str = "") -> SimpleNa
     shown = best[:top]
     kinds = {row.get("kind", "") for _, row in shown}
     return SimpleNamespace(index=_shown(index), where=where, names=names, ranking=shown,
-                           total=len(best), mixed=len(kinds) > 1,
+                           total=len(best), mixed=len(kinds) > 1 and MINIMUM in kinds,
                            references=_references([row for _, row in shown], where))
 
 
@@ -618,6 +649,8 @@ def stress_strain(item, file: str = "") -> SimpleNamespace:
     if is_wood(row):
         raise ValueError(tr("De las maderas no hay curva: a flexión dejan de ser lineales antes de "
                             "romperse y el manual no da ese tramo"))
+    if is_polymer(row) and not row["Sy"]:
+        raise ValueError(tr("Sin curva: la fuente de «{}» no da el límite elástico", name))
     if not row["E"] or not (row["Su"] if is_brittle(row) else row["Sy"]):
         raise ValueError(tr("«{}» no tiene los datos de la curva (E y resistencia)", name))
     strains, stresses, marks, shape = _curve(row)
@@ -692,7 +725,7 @@ def browse(text: str = "") -> list[SimpleNamespace]:
     if re.search("[<>=]", text):
         found = _pool(_rows(), text)
     else:
-        found = _in_family(text) or _search(text)
+        found = _plastics(text) or _in_family(text) or _search(text)
     wanted = _groups(found)
     return [SimpleNamespace(alloy=key[1], temper=key[2], family=rows[0]["family"] or tr("Otros"),
                             rows=rows, usual=_worst(_usual(wanted[key], [])))

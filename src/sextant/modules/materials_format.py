@@ -7,7 +7,7 @@ from types import SimpleNamespace
 from sextant.format import EMPTY, cell, columns, number, quantity_text
 from sextant.i18n import tr
 from sextant.modules.materials import (
-    MEAN, MINIMUM as MINIMUM_KIND, UNITS, YES, is_ceramic, is_composite, is_polymer, is_wood,
+    MEAN, MINIMUM as MINIMUM_KIND, RANGED, UNITS, YES, is_ceramic, is_composite, is_polymer, is_wood,
     reference,
 )
 
@@ -19,12 +19,13 @@ LABELS = [
     ("KIC", tr("Tenacidad a la fractura KIC")), ("el", tr("Alargamiento el")),
 ]
 FLEXURE = tr("Resistencia a flexión Su")        # en las cerámicas y las maderas
+TENSILE = tr("Resistencia a tracción Su")       # en los plásticos: en el límite elástico o en la rotura
 CRUSH = tr("Compresión perpendicular Sc")       # en las maderas, hasta el límite elástico
 # Propiedades que una clase de material no tiene: solo salen si la fuente da el dato.
 NOT_IN_METALS = ("Scu", "ILSS", "KIC")
 NOT_IN_COMPOSITES = ("Sy", "Sc", "KIC")
 NOT_IN_CERAMICS = ("Sy", "Sc", "Ss", "ILSS", "el")
-NOT_IN_POLYMERS = ("G", "nu", "Su", "Sc", "Ss", "Scu", "ILSS", "KIC")
+NOT_IN_POLYMERS = ("G", "nu", "Sy", "Su", "Sc", "Ss", "Scu", "ILSS", "KIC")
 NOT_IN_WOODS = ("G", "nu", "Sy", "Sc", "ILSS", "KIC", "el")
 DIRECTIONS = {"1": tr("1: la de la fibra (en un tejido, la urdimbre)"),
               "2": tr("2: transversal a la fibra (en un tejido, la trama)")}
@@ -61,6 +62,11 @@ WOOD = tr("Las maderas son medias de probetas pequeñas, sin nudos ni defectos: 
 POLYMER = tr("Los datos de los plásticos son típicos y salen casi todos de catálogos de "
              "fabricantes: cambian con el grado, el proceso, la temperatura y la velocidad de "
              "carga. Bajo carga mantenida, el plástico cede con el tiempo.")
+PLASTIC = tr("De los plásticos comunes el manual da rangos: el valor es el punto medio, calculado, y "
+             "en la ficha va el rango entre paréntesis. Su es la resistencia a tracción, que puede "
+             "ser la del límite elástico o la de rotura.")
+OLD_700 = tr("El MIL-HDBK-700A es de 1975 y no dice de dónde salen sus valores: sirven para comparar y "
+             "preseleccionar; para calcular, usa la hoja técnica del fabricante.")
 WOOD_VARIANTS = tr("Hay {} datos que encajan; acota con form (origen), direction o wet (en verde).")
 SIMILAR = tr("Hay {} materiales que encajan con ese nombre; escribe el nombre completo.")
 CONDITIONS = tr("Hay {} ensayos que encajan; acota con direction, temp, wet o basis.")
@@ -94,7 +100,7 @@ def warnings(rows) -> list[str]:
     out += [CERAMIC] if any(is_ceramic(row) for row in rows) else []
     # Estos hablan de una fuente concreta: no valen para los materiales del usuario.
     about = (("mil_hdbk_5j", OLD), ("mil_hdbk_17_2f", OLD_17), ("wood_handbook", WOOD),
-             ("nasa_tm_89104", POLYMER))
+             ("nasa_tm_89104", POLYMER), ("mil_hdbk_700a", PLASTIC), ("mil_hdbk_700a", OLD_700))
     return out + [text for source, text in about
                   if any(row["source_id"] == source for row in rows)]
 
@@ -147,11 +153,18 @@ def value_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
               NOT_IN_POLYMERS if is_polymer(m.row) else
               NOT_IN_COMPOSITES if is_composite(m.row) else NOT_IN_METALS)
     labels = dict(LABELS) | ({"Su": FLEXURE} if flexure else {}) | (
-        {"Sc": CRUSH} if is_wood(m.row) else {})
+        {"Sc": CRUSH} if is_wood(m.row) else {"Su": TENSILE} if is_polymer(m.row) else {})
     return [(label, EMPTY if getattr(m, name) is None else quantity_text(getattr(m, name))
-             if UNITS[name] else number(getattr(m, name)))
+             + _limits(m.row, name) if UNITS[name] else number(getattr(m, name)))
             for name, label in labels.items()
             if name not in hidden or getattr(m, name) is not None]
+
+
+def _limits(row, name: str) -> str:
+    """El rango que da la fuente: « (1.10–1.55)», en las unidades del valor."""
+    if name not in RANGED or row.get(f"{name}_min") is None:
+        return ""
+    return f" ({number(row[f'{name}_min'])}–{number(row[f'{name}_max'])})"
 
 
 def corrosion_rows(m: SimpleNamespace) -> list[tuple[str, str]]:
