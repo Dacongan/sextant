@@ -16,7 +16,8 @@ Datos:
 - **Curva de tensión-deformación:** Ramberg, W. y Osgood, W. R., *Description of Stress-Strain Curves by Three Parameters*, NACA TN-902, 1943.
 - **Cerámicas:** National Institute of Standards and Technology, NISTIR 6853 (2002), NISTIR 6153 (1998) y J. Res. NIST 105, 709 (2000); NASA/TM-2002-211821 y NASA/TM-2000-210026.
 - **Maderas:** Forest Products Laboratory, U.S. Department of Agriculture, *Wood Handbook. Wood as an Engineering Material*, FPL-GTR-190, 2010.
-- **Polímeros:** N. J. Johnston y P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987.
+- **Plásticos comunes:** U.S. Department of Defense, *Military Standardization Handbook: Plastics*, MIL-HDBK-700A, 1975.
+- **Polímeros de altas prestaciones:** N. J. Johnston y P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987.
 
 - **Corrosión:** S. C. Dexter, *Handbook of Oceanographic Engineering Materials, Volume I*, WHOI-4-72, 1972; NASA, MSFC-STD-3029 Rev. A, 2005; U.S. Army Corps of Engineers, REMR Technical Note EM-CR-1.5, 1988.
 
