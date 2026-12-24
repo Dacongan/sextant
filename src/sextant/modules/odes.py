@@ -3,9 +3,8 @@
 solve_ode() resuelve de forma exacta una EDO escrita como en clase: "y'' + 4*y = 0".
 
 Los métodos numéricos (Euler explícito e implícito, Heun, punto medio y RK4) se
-hacen a mano a propósito (principio 2 de CLAUDE.md): el objetivo es ver la tabla de
-pasos. Resuelven y' = f(x, y) con y(x0) = y0 y comparan cada paso con solve_ivp y,
-si dsolve la encuentra, con la solución exacta.
+hacen a mano para ver la tabla de pasos. Resuelven y' = f(x, y) con y(x0) = y0 y
+comparan cada paso con solve_ivp y, si dsolve la encuentra, con la solución exacta.
 
 f es una expresión de SymPy en x e y ("x + y", "-50*y"). En lugar de x se puede
 usar otra variable independiente (t, por ejemplo) si es la única que aparece.

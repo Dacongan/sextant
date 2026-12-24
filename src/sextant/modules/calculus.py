@@ -5,8 +5,8 @@ Las funciones reciben expresiones de SymPy: en la Hoja, "x**2*sin(x)"
 ya llega así porque x es un símbolo. Si no se dice la variable, se usa la única
 que aparece en la expresión (o x si hay varias o ninguna).
 
-Las reglas de integración se hacen a mano a propósito (principio 2 de CLAUDE.md):
-el objetivo es ver la tabla de pasos. Se comparan con scipy.integrate.quad.
+Las reglas de integración se hacen a mano para ver la tabla de pasos. Se comparan
+con scipy.integrate.quad.
 SymPy y SciPy se importan en diferido.
 """
 
