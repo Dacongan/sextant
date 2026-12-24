@@ -156,6 +156,9 @@ def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -
         for n, r in shown:
             text = f"✗ {r.error}" if r.error is not None else short_result(r.value)
             console.print(f"  {n:>3}  {r.code}  →  {text}", markup=False)
+    for n, r in enumerate(results, 1):
+        if r.warning:
+            console.print(tr("⚠ Línea {}: {}", n, r.warning), style="yellow", markup=False)
     for _, r in shown:
         if is_sweep_table(r.value):   # la tabla de un barrido(...), entera
             console.print(f"\n{format_result(r.value)}", markup=False)
@@ -180,16 +183,19 @@ CALC_EXAMPLES = tr(
 
 def calc(expr: str = typer.Argument(..., help=tr("Expresión a evaluar, entre comillas."))) -> None:
     """Evalúa una expresión y muestra el resultado."""
-    from sextant.evaluator import error_text, evaluate
+    from sextant.evaluator import error_text, evaluate, result_warning
     from sextant.format import format_result
     from sextant.sheet import replace_units
 
     try:
         value = evaluate(replace_units(expr), {})
+        warning = result_warning(replace_units(expr), value, {})
     except Exception as error:
         error_console.print(f"[red]Error:[/red] {escape(error_text(error))}")
         raise typer.Exit(1)
     console.print(format_result(value), markup=False)
+    if warning:
+        console.print(f"⚠ {warning}", style="yellow", markup=False)
 
 
 app.command("calc", context_settings={"ignore_unknown_options": True},

@@ -29,6 +29,18 @@ def test_calc_invalid_expression():
     assert "Sintaxis no válida" in result.output
 
 
+def test_calc_and_solve_warn_when_the_ideal_gas_is_liquid(tmp_path):
+    warning = "⚠ el fluido real es líquido en estas condiciones: el modelo de gas ideal no vale"
+    path = tmp_path / "hoja.sx"
+    path.write_text("h1 = gas_ideal('agua', T=20 [C], P=10 [bar]).h\n", encoding="utf-8")
+    result = runner.invoke(app, ["calc", "gas_ideal('agua', T=20, P=10).h"])
+    assert result.exit_code == 0 and warning in " ".join(result.output.split())
+    result = runner.invoke(app, ["solve", str(path)])
+    assert result.exit_code == 0
+    assert warning.replace("⚠", "⚠ Línea 1:") in " ".join(result.output.split())
+    assert "⚠" not in runner.invoke(app, ["calc", "gas_ideal('aire', T=300 [K], P=1)"]).output
+
+
 def test_help_has_examples():
     result = runner.invoke(app, ["calc", "--help"])
     assert result.exit_code == 0

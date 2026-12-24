@@ -8,6 +8,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Añadido
 - **Gas ideal con cp variable**: `gas_ideal('aire', T=300, P=1)` da T, P, h, s, v, u, cp, cv, γ, R, ρ y c a partir de dos datos. Funciona en la Hoja, en las ecuaciones de `Ctrl+R`, en el menú `Ctrl+F` y en `sextant calc`.
+- Aviso cuando el fluido real es líquido y el modelo de gas ideal no vale, por ejemplo con agua a 20 °C y 10 bar.
 - `diagrama(...)` admite estados de gas ideal. La campana y las isolíneas siguen siendo las del fluido real, y el título lo avisa.
 - Hoja de ejemplo `brayton.sx`: ciclo Brayton de aire con rendimientos isentrópicos.
 
@@ -15,6 +16,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Added**
 - **Ideal gas with variable cp**: `ideal_gas('air', T=300, P=1)` gives T, P, h, s, v, u, cp, cv, γ, R, ρ and c from two data. It works in the Sheet, in `Ctrl+R` equations, in the `Ctrl+F` menu and in `sextant calc`.
+- A warning when the real fluid is liquid and the ideal-gas model does not apply, for example with water at 20 °C and 10 bar.
 - `diagram(...)` accepts ideal-gas states. The dome and the isolines are still those of the real fluid, and the title says so.
 - Example sheet `brayton.sx`: air Brayton cycle with isentropic efficiencies.
 

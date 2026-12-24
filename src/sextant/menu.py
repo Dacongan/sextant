@@ -14,7 +14,7 @@ import re
 import sys
 import unicodedata
 
-from sextant.evaluator import SHORTCUTS, evaluate
+from sextant.evaluator import SHORTCUTS, evaluate, result_warning
 from sextant.i18n import tr
 from sextant.names import ENGLISH_NAMES, shown_name
 from sextant.sheet import replace_units, split_comment
@@ -161,6 +161,12 @@ def preview(call: str, session: dict):
     """Valor de la llamada como lo calcularía la Hoja, sin cambiar la sesión."""
     code, _ = split_comment(call)
     return evaluate(replace_units(code), dict(session))
+
+
+def preview_warning(call: str, value, session: dict) -> str | None:
+    """El aviso que daría la Hoja con esa llamada, o None."""
+    code, _ = split_comment(call)
+    return result_warning(replace_units(code), value, session)
 
 
 def sheet_names() -> list[str]:

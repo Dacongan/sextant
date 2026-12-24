@@ -25,7 +25,9 @@ from types import SimpleNamespace
 from typing import NamedTuple
 
 from sextant import __version__
-from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
+from sextant.evaluator import (
+    error_text, evaluate, matrices, raw_strings, reserved_names, result_warning,
+)
 from sextant.format import pretty_name, short_result
 from sextant.i18n import tr
 from sextant.names import used_names
@@ -66,6 +68,7 @@ class LineResult(NamedTuple):
     # None (línea normal), "guess" (T2 ~ 300 [C]), "limits" (0 <= x2 <= 1),
     # "system" (espera a Ctrl+R) o "solved" (ecuación resuelta con Ctrl+R).
     kind: str | None = None
+    warning: str | None = None   # el resultado no es de fiar: «el fluido real es líquido...»
 
 
 # --- Comentarios ---
@@ -469,22 +472,25 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         old = previous.get(key)
         if old is not None and old[0].keys() == inputs.keys() and all(
                 old[0][name] is inputs[name] for name in inputs):
-            target, value, error, note = old[1:]
+            target, value, error, note, warning = old[1:]
         else:
-            value, error, note = None, None, None
+            value, error, note, warning = None, None, None, None
             try:
                 if sides is None:
                     value = evaluate(python, dict(session))
+                    warning = result_warning(python, value, session)
                 else:
                     found_names = set(unknowns(sides[0], session) + unknowns(sides[1], session))
                     name = found_names.pop() if len(found_names) == 1 else None
                     target, value, note = solve_equation(*sides, session, guesses.get(name),
                                                          limits.get(name))
+                    warning = result_warning(f"({sides[0]}, {sides[1]})", value,
+                                             session | {target: value})
             except Exception as exc:
                 error = error_text(exc) + _unit_hint(line_code, exc)
                 if sides is not None:
                     target = None
-        cache_now[key] = (inputs, target, value, error, note)
+        cache_now[key] = (inputs, target, value, error, note, warning)
 
         kind = None
         if error is not None:
@@ -502,7 +508,7 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
             if target:
                 session[target] = value
             session["ans"] = value
-        results.append(LineResult(code, comment, target, value, error, note, kind))
+        results.append(LineResult(code, comment, target, value, error, note, kind, warning))
 
     # Los límites se comprueban con el valor final de su variable, si lo tiene.
     for i, result in enumerate(results):
@@ -556,6 +562,7 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     session = dict(report.values)
     blocks = {line: (block, method) for block, block_lines, method in report.blocks
               for line in block_lines}
+    both_sides = {number: f"({left}, {right})" for number, left, right in equations}
     results = []
     for number, (code, comment, found, sides) in enumerate(parts, 1):
         if not code:
@@ -568,7 +575,9 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
             name = report.solved[number]
             block, method = blocks[number]
             note = tr("resuelve {} · {}", name, block_text(block, method))
-            results.append(LineResult(code, comment, name, session[name], note=note, kind="solved"))
+            warning = result_warning(both_sides[number], session[name], report.values)
+            results.append(LineResult(code, comment, name, session[name], note=note, kind="solved",
+                                      warning=warning))
         elif is_sweep(code):
             try:
                 table = run_sweep(parse_sweep(replace_units(code)), equations, report.values,
@@ -579,11 +588,12 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
         else:
             try:
                 value = evaluate(replace_units(code), dict(session))
+                warning = result_warning(replace_units(code), value, session)
             except Exception as exc:
                 results.append(LineResult(code, comment, None, error=error_text(exc)))
                 continue
             session["ans"] = value
-            results.append(LineResult(code, comment, None, value))
+            results.append(LineResult(code, comment, None, value, warning=warning))
     return results, session, report
 
 
