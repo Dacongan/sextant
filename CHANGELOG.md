@@ -332,7 +332,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v0.17.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/Dacongan/sextant/compare/v0.17.0...v1.0.0
 [0.17.0]: https://github.com/Dacongan/sextant/compare/v0.16.0...v0.17.0
 [0.16.0]: https://github.com/Dacongan/sextant/compare/v0.15.0...v0.16.0
 [0.15.0]: https://github.com/Dacongan/sextant/compare/v0.14.0...v0.15.0
