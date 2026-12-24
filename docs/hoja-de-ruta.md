@@ -25,4 +25,4 @@
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programarán a mano a propósito, para enseñar la tabla de pasos, y cada uno se comparará con la librería de referencia indicando el error.
 
-Lo que ha cambiado en cada versión está en el [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). Desde la v1.0, cualquier cambio que rompa hojas `.sx` o nombres de atajos se anuncia allí y sube la versión mayor.
+Lo que ha cambiado en cada versión está en el [CHANGELOG](https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md). Desde la v1.0, las funciones están congeladas: solo se añade algo nuevo si lo pide una asignatura o un usuario (en los [issues](https://github.com/Dacongan/sextant/issues)). Cualquier cambio que rompa hojas `.sx` o nombres de atajos se anuncia en el CHANGELOG y sube la versión mayor.

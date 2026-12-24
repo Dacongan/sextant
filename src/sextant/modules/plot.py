@@ -303,7 +303,7 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         from matplotlib.figure import Figure
     except ImportError:
         raise ValueError(tr("Para exportar hace falta matplotlib y no está instalado. Reinstala "
-                            "Sextant con: pipx install -e --force ~/Developer/Projects/sextant")) from None
+                            "Sextant con: pipx install --force sextant-eng")) from None
 
     path.parent.mkdir(parents=True, exist_ok=True)
     with matplotlib.rc_context(PAPER_STYLE):

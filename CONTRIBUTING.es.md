@@ -9,6 +9,12 @@
 - Las matemáticas no se programan a mano: se usan SymPy, NumPy, SciPy, CoolProp y Pint.
 - El código debe poder leerlo cualquiera que sepa Python básico. No uses clases si basta una función, ni abstracciones "por si acaso".
 
+## Funciones nuevas
+
+Desde la v1.0, las funciones están congeladas: solo se añade algo nuevo si lo pide una asignatura o un usuario. Antes de escribir código, abre un [issue](https://github.com/Dacongan/sextant/issues) y cuenta para qué lo necesitas. Las correcciones de fallos no necesitan nada de esto.
+
+Un cambio que rompa hojas `.sx` o nombres de atajos sube la versión mayor y se avisa en el `CHANGELOG.md`.
+
 ## Añadir un módulo
 
 1. Crea una rama: `git checkout -b mod/<módulo>`.

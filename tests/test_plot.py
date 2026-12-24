@@ -166,7 +166,7 @@ def test_export_without_matplotlib_says_how_to_reinstall(tmp_path, monkeypatch):
     # None en sys.modules hace que "import matplotlib.figure" falle como si no estuviera.
     monkeypatch.setitem(sys.modules, "matplotlib.figure", None)
     p = plot(sp.sin(x), (x, 0, 1))
-    with pytest.raises(ValueError, match="matplotlib.*pipx install -e --force"):
+    with pytest.raises(ValueError, match="matplotlib.*pipx install --force sextant-eng"):
         export(p, str(tmp_path / "g.pdf"))
     assert not (tmp_path / "g.pdf").exists()
 

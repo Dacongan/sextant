@@ -134,6 +134,7 @@ def test_readme_badge_shows_the_current_version():
     root = Path(__file__).parent.parent
     assert f'alt="Version {__version__}"' in (root / "README.md").read_text(encoding="utf-8")
     assert f'alt="Versión {__version__}"' in (root / "README.es.md").read_text(encoding="utf-8")
+    assert f"\nversion: {__version__}\n" in (root / "CITATION.cff").read_text(encoding="utf-8")
 
 
 def test_calc_plot_as_text():
