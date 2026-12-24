@@ -5,7 +5,7 @@ on:
     branches: [main, "core/**", "mod/**", "docs/**"]
   pull_request:
   workflow_dispatch:
-  workflow_call:  # lo usa publicar.yml
+  workflow_call:  # lo usa publish.yml
 
 concurrency:
   group: tests-${{ github.ref }}
