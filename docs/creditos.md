@@ -25,4 +25,12 @@ Datos:
 
 Los valores de comprobación salen del [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), NIST Standard Reference Database Number 69. La consulta de cada uno está en [Comprobado frente al NIST](validacion.md).
 
+## Cómo citar Sextant
+
+> Conesa Pagán, D. (2026). *Sextant* [Software]. Zenodo. [https://doi.org/10.5281/zenodo.25615117](https://doi.org/10.5281/zenodo.25615117)
+
+Ese DOI lleva siempre a la última versión. Indica también la versión que usaste (`sextant --version`). Los mismos datos están en [`CITATION.cff`](https://github.com/Dacongan/sextant/blob/main/CITATION.cff), y GitHub los da en formato APA y BibTeX con el botón «Cite this repository».
+
+## Licencia
+
 **Licencia MIT.** Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
