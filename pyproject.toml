@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sextant-eng"  # «sextant» está cogido en PyPI; el paquete que se importa sigue siendo sextant
 dynamic = ["version"]
-description = "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, phasors and numerical methods"
+description = "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, materials and numerical methods"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -13,10 +13,11 @@ requires-python = ">=3.11"
 authors = [{ name = "David Conesa Pagán" }]
 keywords = ["engineering", "calculator", "thermodynamics", "psychrometrics", "equation-solver", "units", "terminal", "tui"]
 classifiers = [
-    "Development Status :: 4 - Beta",
+    "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Education",
     "Intended Audience :: Science/Research",
+    "Natural Language :: English",
     "Natural Language :: Spanish",
     "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
@@ -37,7 +38,7 @@ dependencies = [
 
 [project.urls]
 Homepage = "https://github.com/Dacongan/sextant"
-Documentation = "https://dacongan.github.io/sextant/"
+Documentation = "https://dacongan.github.io/sextant/en/"
 Changelog = "https://github.com/Dacongan/sextant/blob/main/CHANGELOG.md"
 Repository = "https://github.com/Dacongan/sextant"
 Issues = "https://github.com/Dacongan/sextant/issues"
@@ -55,8 +56,11 @@ path = "src/sextant/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["src/sextant"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"examples" = "sextant/examples"  # las hojas de ejemplo van dentro del paquete
+
 [tool.hatch.build.targets.sdist]
-include = ["src/sextant", "CHANGELOG.md", "CITATION.cff"]
+include = ["src/sextant", "examples", "CHANGELOG.md", "CITATION.cff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
