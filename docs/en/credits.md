@@ -21,6 +21,6 @@ Data:
 - **Corrosion:** S. C. Dexter, *Handbook of Oceanographic Engineering Materials, Volume I*, WHOI-4-72, 1972; NASA, MSFC-STD-3029 Rev. A, 2005; U.S. Army Corps of Engineers, REMR Technical Note EM-CR-1.5, 1988.
 - **Selection indices:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6th ed.
 
-The check values come from Çengel, Y. A. and Boles, M. A., *Thermodynamics*.
+The check values come from the [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), NIST Standard Reference Database Number 69. The query for each one is in [Checked against NIST](validation.md).
 
 **MIT license.** Made by David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).

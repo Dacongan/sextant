@@ -6,6 +6,14 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Cambiado
+- La validación compara ahora con el NIST Chemistry WebBook, que es público, en lugar de con Çengel. Cada valor lleva la URL exacta de su consulta, y el gas ideal se comprueba con nitrógeno.
+
+### In English
+
+**Changed**
+- Validation now compares with the NIST Chemistry WebBook, which is public, instead of with Çengel. Each value carries the exact URL of its query, and the ideal gas is checked with nitrogen.
+
 ## [0.17.0] - 2026-12-24
 
 ### Añadido

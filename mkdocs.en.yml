@@ -59,7 +59,7 @@ nav:
   - Psychrometrics: psychrometrics.md
   - Units: units.md
   - Materials and periodic table: materials.md
-  - Validation against Çengel: validation.md
+  - Checked against NIST: validation.md
   - How it works inside: architecture.md
   - Roadmap: roadmap.md
   - Credits and license: credits.md

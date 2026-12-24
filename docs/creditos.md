@@ -23,6 +23,6 @@ Datos:
 
 - **Índices de selección:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6.ª ed.
 
-Los valores de comprobación salen de Çengel, Y. A. y Boles, M. A., *Termodinámica*.
+Los valores de comprobación salen del [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), NIST Standard Reference Database Number 69. La consulta de cada uno está en [Comprobado frente al NIST](validacion.md).
 
 **Licencia MIT.** Hecho por David Conesa Pagán ([@Dacongan](https://github.com/Dacongan)).
