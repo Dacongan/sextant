@@ -51,6 +51,7 @@ Y `sextant`, sin nada más, abre la interfaz completa.
 sextant                              # abre la interfaz en la Hoja
 sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
 sextant solve ciclo.sx               # resuelve la hoja como sistema, sin abrir la interfaz
+sextant latex ciclo.sx               # exporta la hoja a LaTeX (ciclo.tex)
 sextant thermo                       # abre la interfaz en Termodinámica
 sextant psychro                      # abre la interfaz en Psicrometría
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor

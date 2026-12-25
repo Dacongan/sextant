@@ -117,6 +117,7 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `Ctrl+R` (en la Hoja) | ▶ Resolver: resuelve la hoja entera como sistema de ecuaciones |
 | `Ctrl+O` (en la Hoja) | abre un `.sx`; si hay cambios sin guardar, pregunta antes |
 | `Ctrl+G` (en la Hoja) | abre en el visor la gráfica de la línea del cursor, también la de una tabla paramétrica (`barrido`) |
+| `Ctrl+L` (en la Hoja) | exporta la hoja a LaTeX, como fragmento o como documento completo |
 | `Ctrl+F` (en la Hoja) | menú de funciones: elige una, rellena su formulario y `Enter` la escribe en la Hoja |
 | `Tab` (en la Hoja, tras el principio de un nombre) | completa el nombre de la función y enseña sus argumentos |
 | `Enter` sobre la tabla (Termodinámica, Psicrometría) | envía el estado a la Hoja |

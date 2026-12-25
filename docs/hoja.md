@@ -160,6 +160,31 @@ barrido(P_alta, 10 [bar], 100 [bar], eta, x_4, n=10)      → ▸ tabla de 10 pu
 
 La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx) barre la presión de la caldera de un ciclo Rankine.
 
+## Exportar a LaTeX
+
+`Ctrl+L` en la Hoja, o `sextant latex ciclo.sx` en la terminal, escribe la hoja en un archivo `.tex`. También está en `Ctrl+P`. Hay dos formas:
+
+- **Fragmento**: para incluirlo con `\input{ciclo}` en tu documento. Su primer comentario dice qué necesita tu preámbulo.
+- **Documento completo** (`--document`): listo para compilar, con coma decimal si Sextant está en español y con punto si está en inglés.
+
+| En la Hoja | En LaTeX |
+|---|---|
+| `P = V^2/R [kW]` | la fórmula tal como la escribiste, sin simplificar, y su resultado con la unidad |
+| `V = 230 ± 2 [V]` | (230 ± 2) V; los resultados, redondeados según su incertidumbre |
+| `"comentario"` | texto |
+| una hoja resuelta con `Ctrl+R` | las ecuaciones y, al final, una tabla con la solución |
+| `barrido(...)` | la tabla y su gráfica |
+| gráficas y diagramas | `ciclo-1.pdf`, `ciclo-2.pdf`…, al lado del `.tex` y ya incluidos |
+
+- **Paquetes**: `amsmath`, `booktabs`, `graphicx` y `siunitx` (de 2021 o posterior). Con `pdflatex`, también `\usepackage[T1]{fontenc}`.
+- **Coma o punto**: en un fragmento, todos los números siguen a tu documento. Se fija con `\sisetup{output-decimal-marker={,}}`. Las gráficas llevan siempre punto.
+- **En una subcarpeta**: si el fragmento y sus gráficas están en `hojas/`, pon `\graphicspath{{hojas/}}` en el preámbulo.
+- **Si hace falta `Ctrl+R`**, la hoja se resuelve antes de exportarla.
+- **No sobrescribe nada sin permiso**, ni el `.tex` ni las gráficas: la Hoja pregunta y la terminal pide `--force`. Si cambias algo a mano en el `.tex`, exporta después con otro nombre (`-o otro.tex`).
+- **Si alguna línea tiene un error**, no se exporta, y el mensaje dice cuál.
+- **Los resultados largos salen resumidos** en una línea: un estado, los pasos de `gauss`, la tabla de `rk4`… Un comentario en el `.tex` lo avisa. Para que salga un valor, pídelo en la hoja: `e1.h`.
+- `P1` y `P_1` salen iguales, P₁. Si la hoja usa los dos, el segundo se deja como lo escribiste.
+
 ## Modo rápido y modo simbólico
 
 Sextant elige el modo según lo que escribas:

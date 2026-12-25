@@ -75,6 +75,7 @@ s       7.1246  kJ/kg·K
 | `sextant` (o `sx`) | abre la interfaz en la Hoja; con `Ctrl+P`, las herramientas |
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
+| `sextant latex ciclo.sx` | exporta una hoja a LaTeX: fórmulas, resultados y gráficas |
 | `sextant thermo`, `sextant psychro` | abren la pantalla de Termodinámica o de Psicrometría |
 | `sextant materials` | catálogo de materiales: aleaciones, compuestos, cerámicas, maderas y polímeros, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |
 | `sextant materials 7075-T6` | los datos de un material |
@@ -83,7 +84,7 @@ s       7.1246  kJ/kg·K
 | `sextant units "250 MPa" ksi` | cambia de unidad |
 | `sextant --help` | ayuda; cada comando trae ejemplos (`sextant thermo --help`) |
 
-En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funciones (cada una con su formulario y la vista previa del resultado), **Ctrl+G** abre la gráfica de la línea del cursor y **Ctrl+S** guarda.
+En la interfaz, **Ctrl+R** resuelve la hoja, **Ctrl+F** abre el menú de funciones (cada una con su formulario y la vista previa del resultado), **Ctrl+G** abre la gráfica de la línea del cursor, **Ctrl+L** exporta la hoja a LaTeX y **Ctrl+S** guarda.
 
 Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; para cambiarlo, usa `Ctrl+P` → *Idioma* o `sextant --lang es`. Las funciones tienen un nombre en cada idioma (`estado` y `state`) y los dos valen siempre, así que las hojas se pueden compartir.
 
