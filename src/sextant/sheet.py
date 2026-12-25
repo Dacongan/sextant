@@ -15,6 +15,8 @@ Sintaxis de una línea:
 - Sistemas (Ctrl+R, solve_sheet): todas las líneas con «=» son ecuaciones, en
   cualquier orden. `T2 ~ 300 [C]` da el valor inicial de T2 y `0 <= x2 <= 1`
   sus límites (también de un solo lado: `x2 >= 0`).
+- Incertidumbres: `V = 230 ± 2 [V]` (o `+/-`) en un dato; se propagan a lo que dependa
+  de él, al escribir y con Ctrl+R. Ver uncertainty.py.
 - Tablas paramétricas (con Ctrl+R): `barrido(P1, 1 [bar], 9 [bar], eta)`. Ver sweep.py.
 """
 
@@ -28,7 +30,7 @@ from sextant import __version__
 from sextant.evaluator import (
     error_text, evaluate, matrices, raw_strings, reserved_names, result_warning,
 )
-from sextant.format import pretty_name, short_result
+from sextant.format import is_plot, is_sweep_table, pretty_name, short_result
 from sextant.i18n import tr
 from sextant.names import used_names
 from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
@@ -37,6 +39,9 @@ from sextant.solver import (
     split_equation, system_unknowns, unknowns,
 )
 from sextant.sweep import is_sweep, parse_sweep, run_sweep
+from sextant.uncertainty import (
+    combine, datum_line, has_plus_minus, parse_datum, uncertain_text,
+)
 
 # «nombre =» al principio de la línea (y no «==»).
 ASSIGNMENT = re.compile(r"^\s*[A-Za-z_]\w*\s*=(?!=)")
@@ -69,6 +74,16 @@ class LineResult(NamedTuple):
     # "system" (espera a Ctrl+R) o "solved" (ecuación resuelta con Ctrl+R).
     kind: str | None = None
     warning: str | None = None   # el resultado no es de fiar: «el fluido real es líquido...»
+    # Si depende de un dato con ±: lo que da uncertainty.combine (u, parts, note...).
+    uncertainty: SimpleNamespace | None = None
+
+
+def result_text(result: LineResult) -> str:
+    """El resultado en una línea, con su incertidumbre si la tiene: '1058 ± 28 W'."""
+    found = result.uncertainty
+    if found is None or found.u is None:
+        return short_result(result.value)
+    return uncertain_text(found, written=found.written)
 
 
 # --- Comentarios ---
@@ -418,24 +433,50 @@ MISSING = object()   # marca de «esta variable aún no existía»
 def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResult], dict]:
     """Evalúa todas las líneas en orden. Devuelve un resultado por línea y la sesión.
 
-    `cache` guarda los resultados de la pasada anterior. Una línea solo se vuelve
-    a calcular si cambia su texto o alguna de las variables que usa, así que un
-    rk4 o un agua(...) que no han cambiado no se repiten al escribir otra línea.
+    `cache` guarda los resultados de la vez anterior. Con datos ± se evalúa la hoja y,
+    después, dos veces más por cada dato (ver uncertainty.py); la caché tiene una parte
+    para cada una de esas pasadas.
+    """
+    cache = {} if cache is None else cache
+    lines = text.splitlines()
+    plain, data, errors = _plain_lines(lines)
+    results, session, nominal, uses = _evaluate_lines(plain, [cache.get("nominal", {})])
+    passes = {"nominal": nominal}
+    if data or errors:
+        shifted = {}
+        for i, sign, moved in _shifted_lines(plain, data, results):
+            key = (data[i].name, sign)
+            # Lo que no depende del dato se toma de la pasada normal, sin repetirlo.
+            found, _, passes[key], _ = _evaluate_lines(moved, [nominal, cache.get(key, {})])
+            shifted[i, sign] = found
+        results = _add_uncertainty(results, lines, data, errors, shifted,
+                                   _dependent_lines(results, uses, data))
+    cache.clear()
+    cache.update(passes)
+    return results, session
+
+
+def _evaluate_lines(lines: list[str], caches: list[dict]) -> tuple[list[LineResult], dict,
+                                                                  dict, list[set]]:
+    """Una pasada: resultados, sesión, caché nueva y los nombres que usa cada línea.
+
+    Una línea solo se vuelve a calcular si cambia su texto o alguna de las variables que
+    usa, así que un rk4 o un agua(...) que no han cambiado no se repiten al escribir otra
+    línea. Se busca en las cachés por orden; no se modifican.
 
     Una línea que falla porque le falta una variable que sale en otra línea
     (definida más abajo, o incógnita de varias ecuaciones) se marca como
     "system": la resuelve Ctrl+R (solve_sheet).
     """
-    cache = {} if cache is None else cache
-    previous, cache_now = dict(cache), {}
+    cache_now = {}
     session: dict = {}
     results = []
-    lines = text.splitlines()
+    uses = [set() for _ in lines]
     bounds, guesses, limits = _bounds(lines)
     mentions = None   # se cuentan solo si alguna línea falla
     failed = set()    # variables cuyas líneas han dado un error de verdad
 
-    for line, found in zip(lines, bounds):
+    for i, (line, found) in enumerate(zip(lines, bounds)):
         code, comment = split_comment(line)
         if not code:
             results.append(LineResult(code, comment, None))
@@ -464,14 +505,16 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         else:
             python = " = ".join(sides)
             used = line_names(sides[0])[1] | line_names(sides[1])[1]
+        uses[i] = used
         # Si cambia el valor inicial o los límites de una incógnita, se vuelve a despejar.
         extra = [(n, guesses.get(n), limits.get(n)) for n in sorted(used)
                  if n in guesses or n in limits]
         key = python + (repr(extra) if extra else "")
         inputs = {name: session.get(name, MISSING) for name in used}
-        old = previous.get(key)
-        if old is not None and old[0].keys() == inputs.keys() and all(
-                old[0][name] is inputs[name] for name in inputs):
+        old = next((entry for entry in (cache.get(key) for cache in caches)
+                    if entry is not None and entry[0].keys() == inputs.keys()
+                    and all(entry[0][name] is inputs[name] for name in inputs)), None)
+        if old is not None:
             target, value, error, note, warning = old[1:]
         else:
             value, error, note, warning = None, None, None, None
@@ -515,9 +558,87 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
         if result.kind == "limits":
             results[i] = result._replace(note=check_limits(result.target, result.value, session))
 
-    cache.clear()
-    cache.update(cache_now)
-    return results, session
+    return results, session, cache_now, uses
+
+
+# --- Datos con incertidumbre: V = 230 ± 2 [V] (ver uncertainty.py) ---
+
+def _plain_lines(lines: list[str]) -> tuple[list[str], dict, dict]:
+    """La hoja sin los ±, los datos {fila: dato} y los ± mal escritos {fila: error}.
+
+    'V = 230 ± 2 [V]' queda en 'V = 230 [V]', y una línea con un error, vacía.
+    """
+    plain, data, errors = [], {}, {}
+    for i, line in enumerate(lines):
+        code, _ = split_comment(line)
+        if has_plus_minus(code):
+            try:
+                data[i] = parse_datum(code)
+                line = datum_line(data[i])
+            except Exception as error:
+                errors[i], line = error_text(error), ""
+        plain.append(line)
+    return plain, data, errors
+
+
+def _shifted_lines(plain: list[str], data: dict, results: list[LineResult]):
+    """(fila, signo, hoja con ese dato movido) para cada dato, hacia arriba y hacia abajo.
+
+    Sin las líneas que ya fallan ni las gráficas y tablas de un barrido: con file='g.pdf'
+    guardarían en el archivo la gráfica del dato movido.
+    """
+    kept = ["" if r.error is not None or is_plot(r.value) or is_sweep_table(r.value) else line
+            for line, r in zip(plain, results)]
+    for i, datum in data.items():
+        if results[i].error is None:
+            for sign in (1, -1):
+                yield i, sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:]
+
+
+def _dependent_lines(results: list[LineResult], uses: list[set], data: dict,
+                     names: set | None = None) -> set[int]:
+    """Filas cuyo resultado depende de algún dato con ±, leyendo la hoja de arriba abajo.
+
+    `names`: variables que ya se sabe que dependen (con Ctrl+R, las del sistema).
+    """
+    names, rows = set(names or ()), set()
+    for i, result in enumerate(results):
+        if result.error is not None or result.value is None or result.kind in ("guess", "limits"):
+            continue
+        depends = i in data or bool(uses[i] & names)
+        if depends:
+            rows.add(i)
+        for name in {result.target, "ans"} - {None}:
+            (names.add if depends else names.discard)(name)
+    return rows
+
+
+def _add_uncertainty(results: list[LineResult], lines: list[str], data: dict, errors: dict,
+                     shifted: dict, rows: set[int]) -> list[LineResult]:
+    """Los resultados con su incertidumbre, y las líneas con ± tal como se escribieron.
+
+    shifted: {(fila del dato, signo): resultados con el dato movido, o None si falla}.
+    """
+    def value(i, sign, row):
+        found = shifted[i, sign]
+        return None if found is None or found[row].error is not None else found[row].value
+
+    results = list(results)
+    for i in data.keys() | errors.keys():
+        code, comment = split_comment(lines[i])
+        results[i] = results[i]._replace(code=code, comment=comment,
+                                         error=errors.get(i, results[i].error))
+    moved = [i for i in data if (i, 1) in shifted]
+    for row in rows:
+        result = results[row]
+        if is_plot(result.value) or is_sweep_table(result.value):
+            continue
+        found = combine(result.value, [(data[i].name, value(i, 1, row), value(i, -1, row))
+                                       for i in moved])
+        found.written = row in data
+        warnings = [text for text in (result.warning, found.warning) if text]
+        results[row] = result._replace(uncertainty=found, warning=" · ".join(warnings) or None)
+    return results
 
 
 # --- Resolver la hoja como sistema (Ctrl+R) ---
@@ -528,11 +649,49 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     Cada línea con «=» es una ecuación; `T2 ~ 300 [C]` da un valor inicial y
     `0 <= x2 <= 1` unos límites. Las líneas sin «=» se evalúan después, con la
     solución. Devuelve un resultado por línea, la sesión y el informe de
-    solver.solve_system (values, solved, blocks, residuals).
+    solver.solve_system (values, solved, blocks, residuals) con uncertainties
+    {variable: su incertidumbre}, que está vacío si la hoja no tiene datos con ±.
     Si no se puede resolver: ValueError, con error.line si se sabe la línea.
     """
     lines = text.splitlines()
+    plain, data, errors = _plain_lines(lines)
+    for i, message in errors.items():
+        raise line_error(i + 1, message)
+    results, session, report, uses = _solve_lines(plain)
+    report.uncertainties = {}
+    if not data:
+        return results, session, report
+
+    shifted = {}
+    for i, sign, moved in _shifted_lines(plain, data, results):
+        shifted[i, sign] = None   # si no hay solución con el dato movido
+        for near in (report.values, None):   # primero, desde la solución, que está cerca
+            try:
+                shifted[i, sign] = _solve_lines(moved, near)[0]
+                break
+            except ValueError:
+                pass
+    # Una incógnita depende de un dato si su bloque usa el dato u otra que dependa de él.
+    names = set()
+    for block, block_lines, _ in report.blocks:
+        if any(line - 1 in data or uses[line - 1] & names for line in block_lines):
+            names |= set(block)
+    results = _add_uncertainty(results, lines, data, errors, shifted,
+                               _dependent_lines(results, uses, data, names))
+    report.uncertainties = {r.target: r.uncertainty for r in results
+                            if r.kind == "solved" and r.uncertainty is not None}
+    return results, session, report
+
+
+def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
+        list[LineResult], dict, SimpleNamespace, list[set]]:
+    """Resuelve la hoja una vez: resultados, sesión, informe y los nombres que usa cada línea.
+
+    near: valores de los que partir en lugar de los iniciales de la hoja.
+    """
     bounds, guesses, limits = _bounds(lines)
+    if near is not None:
+        guesses = {name: near[name] for name in guesses if name in near}
     equations, parts = [], []
     for number, (line, found) in enumerate(zip(lines, bounds), 1):
         code, comment = split_comment(line)
@@ -563,6 +722,8 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     blocks = {line: (block, method) for block, block_lines, method in report.blocks
               for line in block_lines}
     both_sides = {number: f"({left}, {right})" for number, left, right in equations}
+    uses = [line_names(both_sides.get(number, replace_units(code)))[1] if code else set()
+            for number, (code, *_) in enumerate(parts, 1)]
     results = []
     for number, (code, comment, found, sides) in enumerate(parts, 1):
         if not code:
@@ -594,7 +755,7 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
                 continue
             session["ans"] = value
             results.append(LineResult(code, comment, None, value, warning=warning))
-    return results, session, report
+    return results, session, report, uses
 
 
 def block_text(names: list[str], method: str) -> str:
@@ -609,7 +770,12 @@ def solution_rows(report: SimpleNamespace) -> list[tuple[str, str]]:
 
     La variable va tal cual se escribe (Q_dot_in): la Hoja y la CLI la muestran con name_parts.
     """
-    return [(name, short_result(value)) for name, value in report.values.items()]
+    def text(name, value):
+        found = report.uncertainties.get(name)
+        return (short_result(value) if found is None or found.u is None
+                else uncertain_text(found, written=found.written))
+
+    return [(name, text(name, value)) for name, value in report.values.items()]
 
 
 def block_rows(report: SimpleNamespace) -> list[str]:
@@ -691,7 +857,9 @@ def find_assignment(text: str, expr: str) -> str | None:
 # «sx-format» no se traduce. Un archivo sin cabecera es de la versión 1. La
 # cabecera no llega al editor: read_sheet la quita y write_sheet la vuelve a poner.
 
-SX_FORMAT = 1   # versión del formato que escribe y lee este Sextant
+# Versión más nueva del formato que lee este Sextant. La 2 añade los datos con ±; una hoja
+# sin ellos se guarda con la 1, para que se abra sin avisos en un Sextant anterior.
+SX_FORMAT = 2
 
 HEADER = "// sx-format: {} · Sextant {}"
 HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
@@ -701,7 +869,12 @@ ODD_NEWLINES = re.compile("[\v\f\x1c-\x1e\x85\u2028\u2029]")
 
 NEWER_FORMAT = tr("Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: "
                 "puede que algunas líneas no funcionen. Actualiza Sextant. "
-                "Si la guardas, se guardará con el formato {}.")
+                "Si la guardas, se guardará con un formato anterior.")
+
+
+def sheet_format(text: str) -> int:
+    """La versión del formato que necesita la hoja: 2 si tiene algún ±; si no, 1."""
+    return 2 if any(has_plus_minus(split_comment(line)[0]) for line in text.splitlines()) else 1
 
 
 def split_header(text: str) -> tuple[str, int]:
@@ -729,7 +902,7 @@ def write_sheet(path: str | Path, text: str) -> Path:
     """Guarda la hoja en un archivo .sx con su cabecera (añade la extensión si falta)."""
     path = sheet_path(path)
     text, _ = split_header(text)   # una cabecera pegada en el editor no se duplica
-    header = HEADER.format(SX_FORMAT, __version__)
+    header = HEADER.format(sheet_format(text), __version__)
     body = text if text.endswith("\n") or not text else text + "\n"
     # newline="\n": el mismo archivo en Windows, macOS y Linux.
     path.write_text(f"{header}\n{body}", encoding="utf-8", newline="\n")
@@ -740,4 +913,4 @@ def newer_format_warning(version: int) -> str | None:
     """Aviso si la hoja es de un formato más nuevo que el de este Sextant; si no, None."""
     if version <= SX_FORMAT:
         return None
-    return NEWER_FORMAT.format(version, __version__, SX_FORMAT, SX_FORMAT)
+    return NEWER_FORMAT.format(version, __version__, SX_FORMAT)

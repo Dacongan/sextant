@@ -32,9 +32,10 @@ from sextant.i18n import tr
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
-    read_sheet, sheet_path, solution_rows, solution_summary, solve_sheet, write_sheet,
+    read_sheet, result_text, sheet_path, solution_rows, solution_summary, solve_sheet, write_sheet,
 )
 from sextant.sweep import is_sweep
+from sextant.uncertainty import part_rows
 from sextant.tui.dialogs import Dialog
 from sextant.tui.theme import text_colors
 
@@ -62,6 +63,7 @@ HELP = tr(
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
+    "V = 230 ± 2 [V]   dato con incertidumbre (también con +/-)\n"
     "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
     "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
     "barrido(P1, 1 [bar], 9 [bar], eta)   tabla paramétrica (con Ctrl+R; Ctrl+G la dibuja)\n"
@@ -272,7 +274,7 @@ class SheetTab(Vertical):
                 if result.target:   # «Q̇in = 12.5 kW»; también «P2 = …» si la resuelve «3 [MW] = m*(h1 - h2)»
                     line.append_text(name_text(result.target))
                     line.append(" = ")
-                line.append(short_result(result.value))
+                line.append(result_text(result))
                 if result.note is not None and result.kind is None:   # que se vea qué se ha despejado
                     line.append(tr("  ⚠ despejada"), style=c["active"])   # el nombre ya va delante
             else:
@@ -315,11 +317,15 @@ class SheetTab(Vertical):
             text = Text(style=c["data"])
             if result.warning:   # arriba: debajo de una tabla larga no se vería
                 text.append(f"⚠ {result.warning}\n\n", style=c["error"])
-            value = format_result(result.value)
+            found = result.uncertainty
+            value = (format_result(result.value) if found is None or found.u is None
+                     else result_text(result))
             if result.target:   # «P1 = 10 bar»; un resultado de varias líneas va debajo
                 text.append_text(name_text(result.target))
                 text.append(" =\n" if "\n" in value else " = ")
             text.append(value)
+            if found is not None:
+                text.append_text(self.uncertainty_text(found))
             if is_sweep_table(result.value):
                 names = ", ".join(s.label for s in result.value.plot.series)
                 text.append(f"\n\n{SWEEP_PLOT.format(names)}", style=c["active"])
@@ -334,6 +340,24 @@ class SheetTab(Vertical):
                 text.append("\n\n")
             text.append(self.solution_text())
         self.query_one("#sheet-detail-text", Static).update(text)
+
+    def uncertainty_text(self, found) -> Text:
+        """Lo que aporta cada dato a la incertidumbre, o por qué no se calcula."""
+        c = text_colors(self.app)
+        if found.note:
+            return Text(f"\n\n{found.note}", style=c["dim"])
+        if found.written or not found.parts:
+            return Text()
+        rows = [(name_text(name), part, share) for name, part, share in part_rows(found)]
+        width = max(cell_len(name.plain) for name, _, _ in rows)
+        size = max(cell_len(part) for _, part, _ in rows)
+        text = Text(tr("\n\nLo que aporta cada dato a la incertidumbre:"), style=c["dim"])
+        for name, part, share in rows:
+            line = Text("\n  ", style=c["data"])
+            line.append_text(name)
+            line.append(" " * (width - cell_len(name.plain)) + f"   ± {part:<{size}}   {share:>5}")
+            text.append_text(line)
+        return text
 
     def solution_text(self) -> Text:
         """Tabla de la solución, los bloques en orden y el resumen de residuos."""

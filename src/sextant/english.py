@@ -409,9 +409,9 @@ ENGLISH = {
     "⚠ por encima de {:g} en la línea {}": "⚠ above {:g} on line {}",
     "⚠ por encima de {:g} en las líneas {}": "⚠ above {:g} on lines {}",
     "Esta hoja usa el formato {} y este Sextant {} solo lee hasta el {}: puede que algunas "
-    "líneas no funcionen. Actualiza Sextant. Si la guardas, se guardará con el formato {}.":
+    "líneas no funcionen. Actualiza Sextant. Si la guardas, se guardará con un formato anterior.":
         "This sheet uses format {} and this Sextant {} only reads up to {}: some lines may not "
-        "work. Update Sextant. If you save it, it will be saved in format {}.",
+        "work. Update Sextant. If you save it, it will be saved in an older format.",
 
     # --- solver.py ---
     "directa": "direct",
@@ -1442,6 +1442,30 @@ ENGLISH = {
     "No entiendo «{}»: escribe un número y su unidad, como 250 MPa":
         '"{}" is not understood: write a number and its unit, such as 250 MPa',
 
+    # --- uncertainty.py ---
+    "± va solo en un dato con nombre y con números: V = 230 ± 2 [V]. Después, usa V en las "
+    "demás líneas":
+        "± only goes in a named value written with numbers: V = 230 ± 2 [V]. Then use V in the "
+        "other lines",
+    "La incertidumbre no puede ser negativa": "The uncertainty cannot be negative",
+    "Un % de una temperatura en °C o °F no tiene sentido: escribe la incertidumbre en grados, "
+    "como 25 ± 0.5 [C]":
+        "A % of a temperature in °C or °F makes no sense: write the uncertainty in degrees, "
+        "like 25 ± 0.5 [C]",
+    "La incertidumbre solo se calcula para números reales: pide uno, como e1.h o abs(Z)":
+        "The uncertainty is only calculated for real numbers: ask for one, like e1.h or abs(Z)",
+    "sin incertidumbre: al variar {} no hay resultado":
+        "no uncertainty: there is no result when {} varies",
+    "al variar {} solo hay resultado hacia un lado: la incertidumbre es orientativa":
+        "when {} varies there is only a result on one side: the uncertainty is approximate",
+    "el resultado no varía en línea recta con {} en ese margen: la incertidumbre es orientativa":
+        "the result does not vary in a straight line with {} over that range: the uncertainty is "
+        "approximate",
+    "\n\nLo que aporta cada dato a la incertidumbre:":
+        "\n\nWhat each value contributes to the uncertainty:",
+    "\nLo que aporta cada dato a la incertidumbre:":
+        "\nWhat each value contributes to the uncertainty:",
+
     # --- recovery.py ---
     "no se puede bloquear un archivo en {}": "cannot lock a file in {}",
     "El archivo ya no existe: al guardar se vuelve a crear.":
@@ -1760,6 +1784,7 @@ ENGLISH = {
     "P1 = 10 [bar]   asigna (unidades entre corchetes)\n"
     "W = m*(h1 - h2) [kJ]   la unidad del final se aplica a todo\n"
     "P_1 * V_1 [m^3] = W_12   despeja la única incógnita (el corchete pegado es su unidad)\n"
+    "V = 230 ± 2 [V]   dato con incertidumbre (también con +/-)\n"
     "Ctrl+R o F2 resuelve la hoja como sistema: ecuaciones en cualquier orden (⧗ sistema)\n"
     "T2 ~ 300 [C]   valor inicial · 0 <= x2 <= 1  o  x2 >= 0   límites\n"
     "barrido(P1, 1 [bar], 9 [bar], eta)   tabla paramétrica (con Ctrl+R; Ctrl+G la dibuja)\n"
@@ -1771,6 +1796,7 @@ ENGLISH = {
         "W = m*(h1 - h2) [kJ]   the final unit applies to everything\n"
         "P_1 * V_1 [m^3] = W_12   solves for the only unknown (the bracket next to it is its "
         "unit)\n"
+        "V = 230 ± 2 [V]   value with uncertainty (+/- also works)\n"
         "Ctrl+R or F2 solves the sheet as a system: equations in any order (⧗ system)\n"
         "T2 ~ 300 [C]   initial value · 0 <= x2 <= 1  or  x2 >= 0   limits\n"
         "sweep(P1, 1 [bar], 9 [bar], eta)   parametric table (with Ctrl+R; Ctrl+G plots it)\n"

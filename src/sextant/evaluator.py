@@ -24,6 +24,7 @@ from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
                              systems, thermo, units)
 from sextant.names import to_spanish
+from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, has_plus_minus
 
 
 def water(**props):
@@ -474,6 +475,8 @@ def evaluate(expr: str, session: dict) -> object:
         try:
             tree = ast.parse(text, mode="exec")
         except SyntaxError:
+            if has_plus_minus(text):
+                raise ValueError(PLUS_MINUS_USAGE) from None
             raise ValueError(tr("Sintaxis no válida")) from None
         to_spanish(tree)
         target, value_node = _check(tree)

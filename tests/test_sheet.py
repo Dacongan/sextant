@@ -214,7 +214,7 @@ def test_sx_newer_format_warns(tmp_path):
     text, version = read_sheet(path)
     assert (text, version) == ("a = 1\n", 3)
     warning = newer_format_warning(version)
-    assert "usa el formato 3" in warning and "solo lee hasta el 1" in warning
+    assert "usa el formato 3" in warning and "solo lee hasta el 2" in warning
     assert newer_format_warning(1) is None
 
 

@@ -20,7 +20,7 @@ from uuid import uuid4
 
 from sextant import config
 from sextant.i18n import tr
-from sextant.sheet import SX_FORMAT, read_sheet
+from sextant.sheet import read_sheet, sheet_format
 
 
 class Copy(NamedTuple):
@@ -79,7 +79,7 @@ def copy_file(lock: BinaryIO) -> Path:
 def write_copy(lock: BinaryIO, path: Path | None, text: str, saved: str) -> None:
     """Guarda la copia: primero en un archivo aparte, que después sustituye al anterior."""
     data = {"path": str(path.absolute()) if path else None, "text": text, "saved": saved,
-            "format": SX_FORMAT, "time": time.time()}
+            "format": sheet_format(text), "time": time.time()}
     file = copy_file(lock)
     new = file.with_suffix(".tmp")
     new.write_text(json.dumps(data), encoding="utf-8")
