@@ -57,6 +57,7 @@ src/sextant/
 ├── menu.py             menú de funciones (Ctrl+F) y autocompletado con Tab
 ├── solver.py           resuelve las ecuaciones de la Hoja: despeje y sistemas por bloques
 ├── uncertainty.py      incertidumbres: V = 230 ± 2 [V]
+├── latex.py            la hoja en LaTeX: sextant latex y Ctrl+L
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── i18n.py             idioma: tr(...) y qué idioma se usa
 ├── names.py            nombres de las funciones en inglés

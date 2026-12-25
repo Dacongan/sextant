@@ -8,6 +8,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Añadido
 - Incertidumbres en la Hoja: `V = 230 ± 2 [V]` (o `+/-`, y también `230 [V] ± 1 [%]`). Se propagan a lo que dependa de ese dato, al escribir, con `Ctrl+R` y con `sextant solve`: `P = 1058 ± 28 W`. El panel de abajo dice cuánto aporta cada dato, y un aviso (⚠) sale cuando la incertidumbre es solo orientativa.
+- Exportar la hoja a LaTeX con `Ctrl+L` o `sextant latex hoja.sx`, como fragmento para `\input` o como documento completo (`--document`): cada fórmula como se escribió, con su resultado y su unidad, la solución de `Ctrl+R` en una tabla y las gráficas en PDF. No sobrescribe nada sin preguntar (en la terminal, `--force`).
 - Hoja de ejemplo `ensayo_bomba.sx`: rendimiento de una bomba con la incertidumbre de cada medida.
 
 ### Cambiado
@@ -17,6 +18,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Added**
 - Uncertainties in the Sheet: `V = 230 ± 2 [V]` (or `+/-`, and also `230 [V] ± 1 [%]`). They are propagated to whatever depends on that value, while typing, with `Ctrl+R` and with `sextant solve`: `P = 1058 ± 28 W`. The panel below says what each value contributes, and a warning (⚠) appears when the uncertainty is only approximate.
+- Exporting the sheet to LaTeX with `Ctrl+L` or `sextant latex sheet.sx`, as a fragment for `\input` or as a complete document (`--document`): each formula as it was written, with its result and unit, the `Ctrl+R` solution in a table and the plots as PDF. Nothing is overwritten without asking (in the terminal, `--force`).
 - Example sheet `pump_test.sx`: efficiency of a pump with the uncertainty of each measurement.
 
 **Changed**

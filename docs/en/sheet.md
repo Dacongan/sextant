@@ -160,6 +160,31 @@ sweep(P_high, 10 [bar], 100 [bar], eta, x_4, n=10)      → ▸ table of 10 poin
 
 The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx) sweeps the boiler pressure of a Rankine cycle.
 
+## Exporting to LaTeX
+
+`Ctrl+L` in the Sheet, or `sextant latex cycle.sx` in the terminal, writes the sheet to a `.tex` file. It is also in `Ctrl+P`. There are two forms:
+
+- **Fragment**: to include it with `\input{cycle}` in your document. Its first comment says what your preamble needs.
+- **Complete document** (`--document`): ready to compile, with a decimal point if Sextant is in English and a comma if it is in Spanish.
+
+| In the Sheet | In LaTeX |
+|---|---|
+| `P = V^2/R [kW]` | the formula as you wrote it, not simplified, and its result with the unit |
+| `V = 230 ± 2 [V]` | (230 ± 2) V; the results, rounded according to their uncertainty |
+| `"comment"` | text |
+| a sheet solved with `Ctrl+R` | the equations and, at the end, a table with the solution |
+| `sweep(...)` | the table and its plot |
+| plots and diagrams | `cycle-1.pdf`, `cycle-2.pdf`…, next to the `.tex` and already included |
+
+- **Packages**: `amsmath`, `booktabs`, `graphicx` and `siunitx` (from 2021 or later). With `pdflatex`, also `\usepackage[T1]{fontenc}`.
+- **Comma or point**: in a fragment, every number follows your document. Set it with `\sisetup{output-decimal-marker={.}}`. The plots always use a point.
+- **In a subfolder**: if the fragment and its plots are in `sheets/`, put `\graphicspath{{sheets/}}` in the preamble.
+- **If it needs `Ctrl+R`**, the sheet is solved before exporting it.
+- **Nothing is overwritten without permission**, neither the `.tex` nor the plots: the Sheet asks and the terminal wants `--force`. If you edit the `.tex` by hand, export later with another name (`-o other.tex`).
+- **If a line has an error**, nothing is exported, and the message says which one.
+- **Long results are summarized** in one line: a state, the steps of `gauss`, the table of `rk4`… A comment in the `.tex` says so. To show a value, ask for it in the sheet: `e1.h`.
+- `P1` and `P_1` look the same, P₁. If the sheet uses both, the second one is left as you wrote it.
+
 ## Fast mode and symbolic mode
 
 Sextant picks the mode from what you write:

@@ -75,6 +75,7 @@ s       7.1246  kJ/kg·K
 | `sextant` (or `sx`) | opens the interface on the Sheet; `Ctrl+P` opens the tools |
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
+| `sextant latex cycle.sx` | exports a sheet to LaTeX: formulas, results and plots |
 | `sextant thermo`, `sextant psychro` | open the Thermodynamics or Psychrometrics screen |
 | `sextant materials` | materials catalog: alloys, composites, ceramics, woods and polymers, with filters, their source, Ashby charts and stress-strain curve |
 | `sextant materials 7075-T6` | the data of one material |
@@ -83,7 +84,7 @@ s       7.1246  kJ/kg·K
 | `sextant units "250 MPa" ksi` | converts units |
 | `sextant --help` | help; every command has examples (`sextant thermo --help`) |
 
-In the interface, **Ctrl+R** solves the sheet, **Ctrl+F** opens the function menu (each function with a form and a live preview), **Ctrl+G** opens the plot on the current line and **Ctrl+S** saves.
+In the interface, **Ctrl+R** solves the sheet, **Ctrl+F** opens the function menu (each function with a form and a live preview), **Ctrl+G** opens the plot on the current line, **Ctrl+L** exports the sheet to LaTeX and **Ctrl+S** saves.
 
 Sextant works in **English and Spanish**. It follows the language of your system; to change it, use `Ctrl+P` → *Language* or `sextant --lang en`. Functions have a name in each language (`state` and `estado`) and both always work, so sheets can be shared.
 

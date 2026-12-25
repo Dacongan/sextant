@@ -50,6 +50,7 @@ And `sextant` on its own opens the full interface.
 sextant                              # opens the interface on the Sheet
 sextant cycle.sx                     # opens that sheet (or: sextant sheet cycle.sx)
 sextant solve cycle.sx               # solves the sheet as a system, without opening the interface
+sextant latex cycle.sx               # exports the sheet to LaTeX (cycle.tex)
 sextant thermo                       # opens the interface on Thermodynamics
 sextant psychro                      # opens the interface on Psychrometrics
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # opens a plot in the viewer

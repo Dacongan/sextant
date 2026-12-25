@@ -115,6 +115,7 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 | `Ctrl+R` (in the Sheet) | ▶ Solve: solves the whole sheet as a system of equations |
 | `Ctrl+O` (in the Sheet) | opens an `.sx`; if there are unsaved changes, it asks first |
 | `Ctrl+G` (in the Sheet) | opens the plot of the cursor line in the viewer, also that of a parametric table (`sweep`) |
+| `Ctrl+L` (in the Sheet) | exports the sheet to LaTeX, as a fragment or as a complete document |
 | `Ctrl+F` (in the Sheet) | function menu: pick one, fill in its form and `Enter` writes it in the Sheet |
 | `Tab` (in the Sheet, after the start of a name) | completes the name of the function and shows its arguments |
 | `Enter` on the table (Thermodynamics, Psychrometrics) | sends the state to the Sheet |
