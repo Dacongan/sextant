@@ -178,7 +178,7 @@ Para cada escora se busca la flotación inclinada que mantiene el desplazamiento
 - **La última flotación de la cartilla se toma como cubierta**, estanca y sin arrufo. El resultado avisa de la escora a la que se moja: desde ahí, la curva solo vale si de verdad es la cubierta. No cuentan las superestructuras.
 - El barco no cambia de trimado al escorar.
 - Entre flotaciones, el costado sigue una curva suave que pasa por todos los puntos de la cartilla. Por eso el volumen y el GM pueden diferir un poco de los de `hidrostaticas`, que integra también en altura con la regla elegida.
-- Los criterios son los generales del [Código IS 2008 de la OMI, resolución MSC.267(85), parte A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). No entran el ángulo de inundación (si es menor de 40°, las áreas llegan solo hasta él) ni el criterio meteorológico. El KG tiene que llevar ya la corrección por superficies libres. Es una comprobación orientativa: no sustituye al estudio de estabilidad del buque.
+- Los criterios son los generales del [Código IS 2008 de la OMI, resolución MSC.267(85), parte A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). **Sextant no conoce el ángulo de inundación**: si es menor de 40°, las áreas de 0° a 40° y de 30° a 40° se cuentan solo hasta él, y un criterio que aquí cumple puede no cumplir. Tampoco entra el criterio meteorológico. El KG tiene que llevar ya la corrección por superficies libres. Es una comprobación orientativa: no sustituye al estudio de estabilidad del buque.
 
 ## Nombres en inglés
 

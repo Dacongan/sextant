@@ -132,8 +132,10 @@ def _stability(r: SimpleNamespace) -> str:
 
 DECK_WARNING = tr("Aviso: a {} el agua llega al borde de la última flotación de la cartilla. Desde "
                   "ahí la curva solo vale si esa flotación es la cubierta.")
-IMO_NOTE = tr("Los criterios son los generales. Aquí no entran el ángulo de inundación, las "
-              "superficies libres (van en el KG) ni el criterio meteorológico.")
+FLOODING_WARNING = tr("Aviso: Sextant no conoce el ángulo de inundación. Si es menor de 40°, las áreas "
+                      "hasta 40° se cuentan solo hasta él, y lo que aquí cumple puede no cumplir.")
+IMO_NOTE = tr("Los criterios son los generales. Aquí no entran las superficies libres (van en el KG) "
+              "ni el criterio meteorológico.")
 
 
 def _righting_curve(r: SimpleNamespace) -> str:
@@ -168,7 +170,7 @@ def _righting_curve(r: SimpleNamespace) -> str:
     lines = [summary, columns(table, right=True), "", columns(results), "", columns(criteria)]
     if r.deck is not None:
         lines += ["", DECK_WARNING.format(quantity_text(r.deck))]
-    return "\n".join([*lines, "", IMO_NOTE, f"{IMO_CODE}: {IMO_URL}"])
+    return "\n".join([*lines, "", FLOODING_WARNING, IMO_NOTE, f"{IMO_CODE}: {IMO_URL}"])
 
 
 FORMATS = {"flotacion": _waterplane, "cuadernas": _sections, "flotaciones": _waterlines,

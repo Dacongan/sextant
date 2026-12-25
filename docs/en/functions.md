@@ -178,7 +178,7 @@ For each heel, it finds the inclined waterline that keeps the displacement const
 - **The last waterline of the table is taken as the deck**, watertight and without sheer. The result says at what heel it gets wet: from there on, the curve only holds if it really is the deck. Superstructures do not count.
 - The ship does not change trim as it heels.
 - Between waterlines, the side follows a smooth curve through every point of the table. That is why the volume and GM can differ slightly from those of `hydrostatics`, which also integrates vertically with the chosen rule.
-- The criteria are the general ones of the [IMO 2008 IS Code, resolution MSC.267(85), part A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). The down-flooding angle (if it is below 40°, the areas only go up to it) and the weather criterion are not included. KG must already include the free surface correction. This is an indicative check: it does not replace the ship's stability booklet.
+- The criteria are the general ones of the [IMO 2008 IS Code, resolution MSC.267(85), part A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). **Sextant does not know the down-flooding angle**: if it is below 40°, the areas from 0° to 40° and from 30° to 40° only count up to it, and a criterion that passes here may not pass. The weather criterion is not included either. KG must already include the free surface correction. This is an indicative check: it does not replace the ship's stability booklet.
 
 ## Spanish names
 

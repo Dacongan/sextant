@@ -324,6 +324,7 @@ def test_imo_criteria():
     assert bad[-1][-1] is False                      # GM = 0.1 m
     text = format_result(naval.righting_curve(PONTOON, 10, 2, DRAFT, 30))
     assert "NO cumple" in text and "MSC.267(85)" in text and "imo.org" in text
+    assert "no conoce el ángulo de inundación" in text
 
 
 def test_curve_warns_about_the_deck():

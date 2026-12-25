@@ -959,10 +959,14 @@ ENGLISH = {
     "solo vale si esa flotación es la cubierta.":
         "Warning: at {} the water reaches the edge of the last waterline of the table of offsets. "
         "From there on, the curve only holds if that waterline is the deck.",
-    "Los criterios son los generales. Aquí no entran el ángulo de inundación, las superficies "
-    "libres (van en el KG) ni el criterio meteorológico.":
-        "These are the general criteria. The down-flooding angle, free surfaces (they go in KG) "
-        "and the weather criterion are not included here.",
+    "Aviso: Sextant no conoce el ángulo de inundación. Si es menor de 40°, las áreas hasta 40° se "
+    "cuentan solo hasta él, y lo que aquí cumple puede no cumplir.":
+        "Warning: Sextant does not know the down-flooding angle. If it is below 40°, the areas up "
+        "to 40° only count up to it, and what passes here may not pass.",
+    "Los criterios son los generales. Aquí no entran las superficies libres (van en el KG) ni el "
+    "criterio meteorológico.":
+        "These are the general criteria. Free surfaces (they go in KG) and the weather criterion "
+        "are not included here.",
     "no se anula antes de 90°": "does not vanish before 90°",
     "GM = {}, sin brazo adrizante entre 0° y 90°": "GM = {}, no righting arm between 0° and 90°",
     "GZ máx. = {} a {}, anulación: {}, GM = {}": "max. GZ = {} at {}, vanishing: {}, GM = {}",
