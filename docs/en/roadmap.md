@@ -23,7 +23,7 @@
 - [x] **v0.17** Ideal gas with variable cp, with a warning when the real fluid is liquid, and an example Brayton cycle.
 - [x] **v1.0** Release on PyPI as `sextant-eng`, `CITATION.cff` and feature freeze.
 - [x] **v1.0.1** The Sheet warns before losing changes and keeps a recovery copy.
-- [ ] **v1.1** Uncertainties in the Sheet (`230 ± 2 [V]`), exporting a sheet to LaTeX and the GZ stability curve at large angles.
+- [x] **v1.1** Uncertainties in the Sheet (`230 ± 2 [V]`), exporting a sheet to LaTeX and the GZ stability curve at large angles.
 
 The numerical methods taught in class (Euler, RK4, Simpson, Gauss-Jordan…) are programmed by hand on purpose, to show the table of steps, and each one is compared with the reference library, giving the error.
 
