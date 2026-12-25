@@ -4,6 +4,24 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Desde la v1.0**, cualquier cambio que rompa hojas `.sx` guardadas o que cambie el nombre de un atajo se anuncia aquí, en una sección «Incompatible», y sube la versión mayor (2.0, 3.0…). Antes de la v1.0, la interfaz y los atajos todavía podían cambiar entre versiones.
 
+## [Sin publicar]
+
+### Añadido
+- Incertidumbres en la Hoja: `V = 230 ± 2 [V]` (o `+/-`, y también `230 [V] ± 1 [%]`). Se propagan a lo que dependa de ese dato, al escribir, con `Ctrl+R` y con `sextant solve`: `P = 1058 ± 28 W`. El panel de abajo dice cuánto aporta cada dato, y un aviso (⚠) sale cuando la incertidumbre es solo orientativa.
+- Hoja de ejemplo `ensayo_bomba.sx`: rendimiento de una bomba con la incertidumbre de cada medida.
+
+### Cambiado
+- Las hojas con `±` se guardan con la versión 2 del formato `.sx`, y Sextant 1.0.1 y anteriores avisan al abrirlas. Las demás siguen con la 1.
+
+### In English
+
+**Added**
+- Uncertainties in the Sheet: `V = 230 ± 2 [V]` (or `+/-`, and also `230 [V] ± 1 [%]`). They are propagated to whatever depends on that value, while typing, with `Ctrl+R` and with `sextant solve`: `P = 1058 ± 28 W`. The panel below says what each value contributes, and a warning (⚠) appears when the uncertainty is only approximate.
+- Example sheet `pump_test.sx`: efficiency of a pump with the uncertainty of each measurement.
+
+**Changed**
+- Sheets with `±` are saved with version 2 of the `.sx` format, and Sextant 1.0.1 and earlier warn when opening them. The others stay with version 1.
+
 ## [1.0.1] - 2026-12-25
 
 ### Añadido

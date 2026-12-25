@@ -36,6 +36,7 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 | Moist-air properties and processes | Yes | Yes |
 | Complex unknowns (AC circuits) | Yes | Yes |
 | Parametric tables | Yes (one variable, `sweep`) | Yes |
+| Uncertainty propagation | Yes (`230 ± 2 [V]`) | Yes |
 | Optimization | No | Yes |
 | Uncertainty propagation | No | Yes |
 | Arrays and `Duplicate` loops | Partial (matrices, no `Duplicate`) | Yes |

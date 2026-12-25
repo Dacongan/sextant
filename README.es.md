@@ -36,6 +36,7 @@ La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchar
 | Propiedades y procesos del aire húmedo | Sí | Sí |
 | Incógnitas complejas (circuitos en alterna) | Sí | Sí |
 | Tablas paramétricas | Sí (de un dato, `barrido`) | Sí |
+| Propagación de incertidumbres | Sí (`230 ± 2 [V]`) | Sí |
 | Optimización | No | Sí |
 | Propagación de incertidumbres | No | Sí |
 | Arrays y bucles `Duplicate` | Parcial (matrices, sin `Duplicate`) | Sí |

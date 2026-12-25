@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from sextant.format import format_result, is_plot
-from sextant.sheet import evaluate_sheet, read_sheet, solve_sheet
+from sextant.sheet import evaluate_sheet, read_sheet, sheet_format, solve_sheet
 
 EXAMPLES = sorted((Path(__file__).parent.parent / "examples").rglob("*.sx"))
 
@@ -17,7 +17,7 @@ def test_there_are_examples():
 @pytest.mark.parametrize("path", EXAMPLES, ids=lambda p: f"{p.parent.name}/{p.name}")
 def test_example_sheet_has_no_errors(path):
     text, version = read_sheet(path)
-    assert version == 1
+    assert version == sheet_format(text)
     results, _ = evaluate_sheet(text)
     if any(r.kind == "system" for r in results):
         # Hoja con ecuaciones: en vivo solo faltan las del sistema, y Ctrl+R lo resuelve.
@@ -36,7 +36,8 @@ def test_example_sheet_solves_with_ctrl_r(path):
 
 # Las hojas en inglés calculan lo mismo que las españolas.
 PAIRS = {"rankine": "rankine", "rankine_pressure": "rankine_presion", "phasors": "fasores",
-         "brayton": "brayton", "air_conditioning": "climatizacion", "hydrostatics": "hidrostatica"}
+         "brayton": "brayton", "air_conditioning": "climatizacion", "hydrostatics": "hidrostatica",
+         "pump_test": "ensayo_bomba"}
 
 
 @pytest.mark.parametrize("english, spanish", PAIRS.items())
