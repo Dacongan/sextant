@@ -130,8 +130,8 @@ class PlotScreen(Screen):
 
     @property
     def exporting(self) -> bool:
-        """True mientras se ven las casillas de exportar."""
-        return self.query_one("#export").has_class("visible")
+        """True mientras se ven las casillas de exportar. Al cerrarse el visor ya no están."""
+        return bool(self.query("#export.visible"))
 
     def check_action(self, action: str, parameters: tuple) -> bool:
         """Con las casillas abiertas, las flechas y las letras son para ellas."""

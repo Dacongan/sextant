@@ -14,6 +14,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `Ctrl+O` con cambios sin guardar pregunta también, en lugar de perderlos.
 - Guardar una hoja nueva con el nombre de un archivo que ya existe lo sobrescribía sin preguntar.
 - Una hoja con saltos de página u otros saltos de línea poco comunes salía con cambios sin guardar nada más abrirla.
+- Cambiar de herramienta con el visor de gráficas abierto podía cerrar Sextant con un error.
 
 ### In English
 
@@ -25,6 +26,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `Ctrl+O` with unsaved changes also asks, instead of losing them.
 - Saving a new sheet with the name of an existing file overwrote it without asking.
 - A sheet with page breaks or other unusual line breaks showed unsaved changes as soon as it was opened.
+- Switching tools with the plot viewer open could close Sextant with an error.
 
 ## [1.0.0] - 2026-12-24
 
