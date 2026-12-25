@@ -153,12 +153,32 @@ r.kb                                          1.2367 m
 | `waterlines_volume([0 186 231], 1 [m])` | displaced volume ∇, KB and draft from the waterplane areas |
 | `hydrostatics(Y, hx=10 [m], hz=1 [m])` | all of the above from the table of offsets, plus Δ, BM, KM and TPC (`rho=1.025` in t/m³) |
 | `stability(r, kg=4.6 [m], heel=5)` | initial stability with the hydrostatics `r`: GM, GZ arm and righting moment for that heel in degrees (+ to starboard) |
+| `gz_curve(Y, hx=8 [m], hz=1.5 [m], T=6 [m], kg=6.2 [m])` | GZ curve from 0° to 90°: maximum GZ, angle of vanishing stability, areas under the curve and IMO criteria |
+| `gz_diagram(G, file='gz.pdf')` | plot of the curve `G`, which can be exported to PDF, SVG or PNG |
 
 - `rule='simpson'` (Simpson 1/3, the default), `rule='3/8'` or `rule='trapezoid'`. If the number of intervals does not suit the rule, the error says at which station or waterline it fails.
-- `stability` uses GZ = GM·sin φ, which is only valid for small angles of heel: above 10° a warning appears.
+- `stability` uses GZ = GM·sin φ, which is only valid for small angles of heel: above 10° a warning appears. For large angles there is [`gz_curve`](#gz-curve-at-large-angles).
 - `sextant naval` opens all this on a screen of its own, with the [3D hull](interface.md#naval-engineering).
 - x is measured from the aft perpendicular (the first station is at `x0`, 0 by default) and z from the keel (`z0`). Midship is the center of the stations and distances to it are positive toward the bow.
 - Half-breadths and areas go in m and m²; the steps accept units (`10 [m]`, `200 [cm]`) or a number in meters.
+
+### GZ curve at large angles
+
+```
+G = gz_curve(Y, hx=8 [m], hz=1.5 [m], T=6 [m], kg=6.2 [m])
+G.gz_max                                      0.51871 m
+G.vanish                                      56.987 deg
+gz_diagram(G)                                 ▸ 2D plot
+```
+
+The table of offsets `Y` must go **up to the deck**, with rows for the stations and columns for the waterlines from the keel. The draft `T` is given separately and can be any value below the last waterline. The sheet [`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx) has the complete example.
+
+For each heel, it finds the inclined waterline that keeps the displacement constant, and GZ = y_B·cos φ + (z_B − KG)·sin φ. The result has `gm`, `gz_max`, `heel_max` (heel at the maximum), `vanish` (angle of vanishing stability), `loll` (angle of loll if GM < 0), `deck` (heel at which the deck gets wet), `area30`, `area40`, `area30_40` and `area_total` (up to the vanishing angle).
+
+- **The last waterline of the table is taken as the deck**, watertight and without sheer. The result says at what heel it gets wet: from there on, the curve only holds if it really is the deck. Superstructures do not count.
+- The ship does not change trim as it heels.
+- Between waterlines, the side follows a smooth curve through every point of the table. That is why the volume and GM can differ slightly from those of `hydrostatics`, which also integrates vertically with the chosen rule.
+- The criteria are the general ones of the [IMO 2008 IS Code, resolution MSC.267(85), part A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). The down-flooding angle (if it is below 40°, the areas only go up to it) and the weather criterion are not included. KG must already include the free surface correction. This is an indicative check: it does not replace the ship's stability booklet.
 
 ## Spanish names
 
@@ -192,5 +212,6 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `eigen` | `autovalores` | `reference` | `referencia` |
 | `t_dist` | `t_student` | `element` | `elemento` |
 | `f_dist` | `f_snedecor` | `ideal_gas` | `gas_ideal` |
+| `gz_curve` | `curva_gz` | `gz_diagram` | `diagrama_gz` |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

@@ -908,6 +908,28 @@ ENGLISH = {
         "Initial stability from KG: GM, righting arm GZ and righting moment for a heel in "
         "degrees",
     "Calado": "Draft",
+    "Primero calcula G = curva_gz(...) y pásale G a diagrama_gz":
+        "First calculate G = gz_curve(...) and pass G to gz_diagram",
+    "El calado debe estar entre 0 y {} m, la última flotación de la cartilla: por encima del "
+    "calado hacen falta semimangas hasta la cubierta":
+        "The draft must be between 0 and {} m, the last waterline of the table of offsets: "
+        "half-breadths are needed above the draft, up to the deck",
+    "Código IS 2008 de la OMI, resolución MSC.267(85), parte A, 2.2":
+        "IMO 2008 IS Code, resolution MSC.267(85), part A, 2.2",
+    "Curva GZ de 0° a 90° con la cartilla hasta la cubierta, el calado T y el KG":
+        "GZ curve from 0° to 90° from the table of offsets up to the deck, the draft T and KG",
+    "El volumen es cero: revisa la cartilla y el calado":
+        "The volume is zero: check the table of offsets and the draft",
+    "Área de 0° a 30°": "Area from 0° to 30°",
+    "Área de 0° a 40°": "Area from 0° to 40°",
+    "Área de 30° a 40°": "Area from 30° to 40°",
+    "GZ máximo a 30° o más": "Maximum GZ at 30° or more",
+    "Escora del GZ máximo": "Heel at maximum GZ",
+    "GM inicial": "Initial GM",
+    'Gráfica de la curva GZ con su máximo y su anulación; file="gz.pdf" la exporta':
+        'Plot of the GZ curve with its maximum and its vanishing angle; file="gz.pdf" exports it',
+    "GZ máx.": "max. GZ",
+    "anulación": "vanishing",
 
     # --- modules/naval_format.py ---
     "XF = Σf(M) / Σf(A) = {} desde popa ({} desde la maestra, + hacia proa)":
@@ -933,6 +955,26 @@ ENGLISH = {
     "Aviso: GZ = GM·sen φ solo vale para escoras pequeñas (hasta {}°)":
         "Warning: GZ = GM·sin φ only holds for small heel angles (up to {}°)",
     "Escora φ (+ a estribor)": "Heel φ (+ to starboard)",
+    "Aviso: a {} el agua llega al borde de la última flotación de la cartilla. Desde ahí la curva "
+    "solo vale si esa flotación es la cubierta.":
+        "Warning: at {} the water reaches the edge of the last waterline of the table of offsets. "
+        "From there on, the curve only holds if that waterline is the deck.",
+    "Los criterios son los generales. Aquí no entran el ángulo de inundación, las superficies "
+    "libres (van en el KG) ni el criterio meteorológico.":
+        "These are the general criteria. The down-flooding angle, free surfaces (they go in KG) "
+        "and the weather criterion are not included here.",
+    "no se anula antes de 90°": "does not vanish before 90°",
+    "GM = {}, sin brazo adrizante entre 0° y 90°": "GM = {}, no righting arm between 0° and 90°",
+    "GZ máx. = {} a {}, anulación: {}, GM = {}": "max. GZ = {} at {}, vanishing: {}, GM = {}",
+    "Desplazamiento Δ": "Displacement Δ",
+    "Escora de equilibrio (GM < 0)": "Angle of loll (GM < 0)",
+    "GZ máximo": "Maximum GZ",
+    "Ángulo de anulación": "Angle of vanishing stability",
+    "Área hasta la anulación": "Area up to the vanishing angle",
+    "Criterio de la OMI": "IMO criterion",
+    "mínimo": "minimum",
+    "cumple": "met",
+    "NO cumple": "NOT met",
     "GZ = GM_T·sen φ": "GZ = GM_T·sin φ",
     "Momento adrizante = Δ·GZ": "Righting moment = Δ·GZ",
 

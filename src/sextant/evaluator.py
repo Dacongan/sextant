@@ -135,6 +135,7 @@ SHORTCUTS = {
     "flotacion": naval.waterplane, "carena_cuadernas": naval.sections_volume,
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
     "estabilidad": naval.stability,
+    "curva_gz": naval.righting_curve, "diagrama_gz": naval.righting_plot,
     "material": materials.material, "buscar_material": materials.find,
     "ranking": materials.rank, "indices": materials.indices, "ashby": materials.ashby,
     "tension_deformacion": materials.stress_strain,

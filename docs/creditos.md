@@ -22,6 +22,7 @@ Datos:
 - **Corrosión:** S. C. Dexter, *Handbook of Oceanographic Engineering Materials, Volume I*, WHOI-4-72, 1972; NASA, MSFC-STD-3029 Rev. A, 2005; U.S. Army Corps of Engineers, REMR Technical Note EM-CR-1.5, 1988.
 
 - **Índices de selección:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6.ª ed.
+- **Criterios de estabilidad:** Organización Marítima Internacional, *International Code on Intact Stability, 2008*, [resolución MSC.267(85)](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>), parte A, 2.2.
 
 Los valores de comprobación salen del [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), NIST Standard Reference Database Number 69. La consulta de cada uno está en [Comprobado frente al NIST](validacion.md).
 

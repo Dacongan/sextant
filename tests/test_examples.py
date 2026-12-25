@@ -37,7 +37,7 @@ def test_example_sheet_solves_with_ctrl_r(path):
 # Las hojas en inglés calculan lo mismo que las españolas.
 PAIRS = {"rankine": "rankine", "rankine_pressure": "rankine_presion", "phasors": "fasores",
          "brayton": "brayton", "air_conditioning": "climatizacion", "hydrostatics": "hidrostatica",
-         "pump_test": "ensayo_bomba"}
+         "pump_test": "ensayo_bomba", "stability": "estabilidad"}
 
 
 @pytest.mark.parametrize("english, spanish", PAIRS.items())

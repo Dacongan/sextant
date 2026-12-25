@@ -96,7 +96,7 @@ Se marcan K (quilla), B (centro de carena), G (centro de gravedad), M (metacentr
 
 - El **plano de formas** (`2`) sigue la disposición europea: proa a la derecha y cuadernas numeradas desde popa, que es la 0. Tiene las tres vistas: longitudinal (con las longitudinales L1, L2…), horizontal (líneas de agua, con su altura en metros) y transversal (caja de cuadernas, con popa a la izquierda y proa a la derecha). El título dice cuánto se acorta la eslora. Las líneas de agua (`4`) y las longitudinales (`5`), en grande, van partidas en popa (arriba) y proa (abajo) para que el casco casi no se deforme.
 - El casco en 3D se dibuja a escala, con las formas suavizadas entre los puntos de la cartilla. Los cálculos usan solo los puntos.
-- GZ = GM·sen φ solo vale para escoras pequeñas: por encima de 10° sale un aviso. El barco se supone sin trimado.
+- GZ = GM·sen φ solo vale para escoras pequeñas: por encima de 10° sale un aviso, y para eso está [`curva_gz`](funciones.md#curva-gz-a-grandes-ángulos) en la Hoja. El barco se supone sin trimado.
 - Con los temas ANSI el casco sale solo con líneas.
 
 ## Tamaño de la terminal
