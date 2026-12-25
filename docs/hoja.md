@@ -20,6 +20,7 @@ Para empezar con una hoja completa, abre una de las [hojas de ejemplo](index.md#
 | `T2 ~ 300 [C]` | valor inicial de T2 para resolver el sistema |
 | `0 <= x2 <= 1`, `x2 >= 0` | límites de x2 |
 | `barrido(P1, 1 [bar], 9 [bar], eta)` | [tabla paramétrica](#tablas-paramétricas-barrido): resuelve la hoja para varios valores de P1 |
+| `V = 230 ± 2 [V]` o `V = 230 +/- 2 [V]` | dato con [incertidumbre](#incertidumbres), que se propaga a los resultados |
 
 - Como las unidades solo van entre corchetes, `m`, `s`, `h`, `g`, `V`, `A`, `t` o `K` se pueden usar como variables sin chocar con metro, segundo, hora, gramo, voltio, amperio, tonelada o kelvin.
 - **Temperaturas:** `[C]`, `[ºC]` y `[°C]` son temperaturas absolutas en °C, así que `10 [C]` es 283,15 K. **Un salto de temperatura (ΔT) se escribe en `[K]`**: `dT = 10 [K]`. Dentro de una unidad compuesta, la C sí es un salto: `[kJ/kg·C]` es lo mismo que `[kJ/kg·K]`. En cambio, `[F]` es faradio; Fahrenheit se escribe `[ºF]` o `[°F]`.
@@ -107,6 +108,38 @@ P2 [kPa]                                → 14.117 kPa
 - Debajo salen la tabla de la solución, los bloques en orden y el residuo máximo. Si algo falla, la línea se marca en rojo y el pie dice por qué. Al volver a escribir, la hoja vuelve al cálculo en vivo.
 - En un sistema, `x`, `y`, `z`, `t` y `s` son incógnitas como cualquier otra variable, no símbolos de SymPy.
 - **Desde la terminal**: `sextant solve ciclo.sx` (o `sextant resolver ciclo.sx`) muestra la solución sin abrir la interfaz.
+
+## Incertidumbres
+
+Un dato medido se escribe con su incertidumbre, y Sextant la propaga a todo lo que depende de él, mientras escribes y con `Ctrl+R`:
+
+```
+V = 230 ± 2 [V]             → V = 230 ± 2 V
+R = 50 ± 1 [ohm]            → R = 50 ± 1 Ω
+P = V^2/R [W]               → P = 1058 ± 28 W
+```
+
+Con el cursor en la línea de `P`, el panel de abajo dice cuánto aporta cada dato: R, ± 21 W (57 %); V, ± 18 W (43 %). Para mejorar el resultado, lo que más ayuda es medir mejor R.
+
+| Escribe | Es |
+|---|---|
+| `V = 230 ± 2 [V]`, `V = (230 ± 2) [V]` o `V [V] = 230 ± 2` | 230 V, con ± 2 V |
+| `V = 230 +/- 2 [V]` | lo mismo, sin buscar el signo ± en el teclado |
+| `V = 230 [V] ± 1 [%]` | el 1 % del valor: ± 2.3 V |
+| `L = 2 [m] ± 5 [mm]` | cada número con su unidad |
+| `T1 = 25 ± 0.5 [C]` | 25 °C, con ± 0.5 °C |
+
+- **`±` solo va en un dato**, en una línea `nombre = número ± número`. En las demás se usa la variable. Ojo con `+-`: `230 +- 2` es una resta y da 228.
+- **Un solo corchete al final es de los dos números**: `230 ± 1 [%]` es 230 % con ± 1 %. Si el valor ya va en %, `50 [%] ± 2 [%]` va de 48 % a 52 %.
+- **Cómo se calcula**: la hoja se repite con cada dato en su valor más u y menos u. La mitad de la diferencia es lo que aporta ese dato, y las aportaciones se suman en cuadratura: u² = u₁² + u₂² + … Es el método numérico de la guía [GUM](https://www.bipm.org/en/committees/jc/jcgm/publications) (JCGM 100:2008, apartado 5.1.3), y vale para cualquier función, también las de CoolProp y los sistemas de ecuaciones.
+- **Los datos tienen que ser independientes.** Si dos medidas comparten error (el mismo termómetro mal calibrado), el resultado no vale. En cambio, una variable que sale varias veces se trata bien: `V - V` da 0 ± 0.
+- **Todas las ± tienen que significar lo mismo**: todas incertidumbres típicas, o todas con el mismo nivel de confianza. El resultado sale en ese mismo sentido.
+- **Redondeo**: la incertidumbre sale con 2 cifras significativas, y el valor, con los mismos decimales. Con números muy grandes o muy pequeños, con exponente: `(1.235 ± 0.012)e6`. Por dentro no se redondea nada.
+- **Avisos (⚠)**: si el resultado es muy curvo en ese margen (`x^2` con `x = 0 ± 1`) o solo existe hacia un lado (un título que pasaría de 1), la incertidumbre es orientativa.
+- Solo la llevan los **números reales**. Un estado, una matriz o un complejo salen sin ella; pide un número: `e1.h`, `abs(Z)`. Las gráficas y `barrido(...)` usan el valor central.
+- Una hoja con `±` se guarda con la versión 2 del formato `.sx`: Sextant 1.0.1 y anteriores avisan al abrirla y no entienden esas líneas. Las demás hojas no cambian.
+
+La hoja de ejemplo [`ensayo_bomba.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ensayo_bomba.sx) calcula el rendimiento de una bomba a partir de cinco medidas.
 
 ## Tablas paramétricas (barrido)
 

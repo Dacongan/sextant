@@ -20,6 +20,7 @@ To start from a complete sheet, open one of the [example sheets](index.md#exampl
 | `T2 ~ 300 [C]` | initial value of T2 for solving the system |
 | `0 <= x2 <= 1`, `x2 >= 0` | limits of x2 |
 | `sweep(P1, 1 [bar], 9 [bar], eta)` | [parametric table](#parametric-tables-sweep): solves the sheet for several values of P1 |
+| `V = 230 ± 2 [V]` or `V = 230 +/- 2 [V]` | value with [uncertainty](#uncertainties), propagated to the results |
 
 - Since units only go in brackets, `m`, `s`, `h`, `g`, `V`, `A`, `t` or `K` can be variables without clashing with meter, second, hour, gram, volt, ampere, tonne or kelvin.
 - **Temperatures:** `[C]`, `[ºC]` and `[°C]` are absolute temperatures in °C, so `10 [C]` is 283.15 K. **A temperature difference (ΔT) is written in `[K]`**: `dT = 10 [K]`. Inside a compound unit, C is a difference: `[kJ/kg·C]` is the same as `[kJ/kg·K]`. On the other hand, `[F]` is farad; Fahrenheit is written `[ºF]` or `[°F]`.
@@ -107,6 +108,38 @@ P2 [kPa]                                → 14.117 kPa
 - Below are the solution table, the blocks in order and the maximum residual. If something fails, the line is marked in red and the footer says why. When you type again, the sheet goes back to live calculation.
 - In a system, `x`, `y`, `z`, `t` and `s` are unknowns like any other variable, not SymPy symbols.
 - **From the terminal**: `sextant solve cycle.sx` shows the solution without opening the interface.
+
+## Uncertainties
+
+A measured value is written with its uncertainty, and Sextant propagates it to everything that depends on it, while you type and with `Ctrl+R`:
+
+```
+V = 230 ± 2 [V]             → V = 230 ± 2 V
+R = 50 ± 1 [ohm]            → R = 50 ± 1 Ω
+P = V^2/R [W]               → P = 1058 ± 28 W
+```
+
+With the cursor on the line of `P`, the panel below says what each value contributes: R, ± 21 W (57 %); V, ± 18 W (43 %). To improve the result, what helps most is measuring R better.
+
+| Write | It is |
+|---|---|
+| `V = 230 ± 2 [V]`, `V = (230 ± 2) [V]` or `V [V] = 230 ± 2` | 230 V, with ± 2 V |
+| `V = 230 +/- 2 [V]` | the same, without looking for the ± sign on the keyboard |
+| `V = 230 [V] ± 1 [%]` | 1 % of the value: ± 2.3 V |
+| `L = 2 [m] ± 5 [mm]` | each number with its unit |
+| `T1 = 25 ± 0.5 [C]` | 25 °C, with ± 0.5 °C |
+
+- **`±` only goes in an input value**, on a line `name = number ± number`. The other lines use the variable. Careful with `+-`: `230 +- 2` is a subtraction and gives 228.
+- **A single bracket at the end belongs to both numbers**: `230 ± 1 [%]` is 230 % with ± 1 %. If the value is already in %, `50 [%] ± 2 [%]` goes from 48 % to 52 %.
+- **How it is calculated**: the sheet is repeated with each input at its value plus u and minus u. Half the difference is what that input contributes, and the contributions add up in quadrature: u² = u₁² + u₂² + … This is the numerical method of the [GUM](https://www.bipm.org/en/committees/jc/jcgm/publications) guide (JCGM 100:2008, clause 5.1.3), and it works for any function, including those of CoolProp and systems of equations.
+- **The inputs have to be independent.** If two measurements share an error (the same badly calibrated thermometer), the result is not valid. A variable that appears several times, however, is handled well: `V - V` gives 0 ± 0.
+- **Every ± has to mean the same thing**: all standard uncertainties, or all with the same confidence level. The result has that same meaning.
+- **Rounding**: the uncertainty has 2 significant figures, and the value, the same decimals. Very large or very small numbers use an exponent: `(1.235 ± 0.012)e6`. Nothing is rounded internally.
+- **Warnings (⚠)**: if the result is strongly curved over that range (`x^2` with `x = 0 ± 1`) or only exists on one side (a quality that would go above 1), the uncertainty is approximate.
+- Only **real numbers** have it. A state, a matrix or a complex number come out without it; ask for a number: `e1.h`, `abs(Z)`. Plots and `sweep(...)` use the central value.
+- A sheet with `±` is saved with version 2 of the `.sx` format: Sextant 1.0.1 and earlier warn when opening it and do not understand those lines. Other sheets do not change.
+
+The example sheet [`pump_test.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/pump_test.sx) calculates the efficiency of a pump from five measurements.
 
 ## Parametric tables (sweep)
 

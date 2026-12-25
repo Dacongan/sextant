@@ -58,6 +58,7 @@ src/sextant/
 ├── menu.py             function menu (Ctrl+F) and Tab completion
 ├── solver.py           solves the equations of the Sheet: one unknown and systems by blocks
 ├── sweep.py            parametric tables
+├── uncertainty.py      uncertainties: V = 230 ± 2 [V]
 ├── format.py           output: complex numbers in polar form, tables, units
 ├── i18n.py             language: tr(...) and which language to use
 ├── english.py          the texts in English

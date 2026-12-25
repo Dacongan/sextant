@@ -1,0 +1,13 @@
+// sx-format: 2 · Sextant 1.1.0
+"Pump test: efficiency with the uncertainty of each measurement (made-up values)"
+"Measurements"
+dP = 1.85 ± 0.02 [bar]  "differential pressure gauge"
+Q = 12.4 ± 0.2 [m^3/h]  "flow meter"
+U = 230 [V] ± 1 [%]  "voltmeter: 1 % of the reading"
+I = 4.6 ± 0.05 [A]
+pf = 0.86 ± 0.01
+"Power"
+W_dot_h = Q*dP [W]
+W_dot_e = U*I*pf [W]
+"Efficiency: the panel below shows which measurement is worth improving"
+eta = W_dot_h/W_dot_e [%]

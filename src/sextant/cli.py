@@ -129,10 +129,12 @@ def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -
 
     from rich.text import Text
 
-    from sextant.format import format_result, is_sweep_table, name_parts, short_result
+    from sextant.format import format_result, is_sweep_table, name_parts, pretty_name
     from sextant.sheet import (
-        block_rows, newer_format_warning, read_sheet, solution_rows, solution_summary, solve_sheet,
+        block_rows, newer_format_warning, read_sheet, result_text, solution_rows,
+        solution_summary, solve_sheet,
     )
+    from sextant.uncertainty import part_rows
 
     try:
         text, version = read_sheet(path)
@@ -164,8 +166,15 @@ def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -
     if shown:   # las líneas sin «=» se evalúan con la solución: «m [kg/h]»
         console.print(tr("\nOtras líneas:"), markup=False)
         for n, r in shown:
-            text = f"✗ {r.error}" if r.error is not None else short_result(r.value)
+            text = f"✗ {r.error}" if r.error is not None else result_text(r)
             console.print(f"  {n:>3}  {r.code}  →  {text}", markup=False)
+    parts = [(r.target or r.code, part_rows(r.uncertainty)) for r in results
+             if r.uncertainty is not None and not r.uncertainty.written and r.uncertainty.parts]
+    if parts:   # de dónde sale cada ±: «P: R 57 % · V 43 %»
+        console.print(tr("\nLo que aporta cada dato a la incertidumbre:"), markup=False)
+        for name, rows in parts:
+            shares = " · ".join(f"{pretty_name(datum)} {share}" for datum, _, share in rows)
+            console.print(f"  {pretty_name(name)}: {shares}", markup=False)
     for n, r in enumerate(results, 1):
         if r.warning:
             console.print(tr("⚠ Línea {}: {}", n, r.warning), style="yellow", markup=False)

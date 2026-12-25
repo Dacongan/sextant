@@ -214,11 +214,11 @@ def test_solve_command_errors(tmp_path):
 
 def test_solve_command_newer_format(tmp_path):
     path = tmp_path / "futura.sx"
-    path.write_text("// sx-format: 2 · Sextant 9.0.0\nx + 1 = 3\n", encoding="utf-8")
+    path.write_text("// sx-format: 3 · Sextant 9.0.0\nx + 1 = 3\n", encoding="utf-8")
     result = runner.invoke(app, ["solve", str(path)])
     assert result.exit_code == 0
-    assert "Aviso:" in result.output and "usa el formato 2" in result.output
-    assert "2" in result.output
+    assert "Aviso:" in result.output and "usa el formato 3" in result.output
+    assert "solo lee hasta el 2" in result.output
 
 
 def test_units_command():

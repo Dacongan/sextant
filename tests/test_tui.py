@@ -86,12 +86,12 @@ def test_sheet_detail_shows_full_result_of_cursor_line():
 def test_sheet_warns_on_newer_format_at_start(tmp_path):
     async def test():
         path = tmp_path / "futura.sx"
-        path.write_text("// sx-format: 2 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
+        path.write_text("// sx-format: 3 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
         app = SextantApp(path=str(path))
         async with app.run_test(size=(120, 40)) as pilot:
             await settle(pilot, app)
             assert app.query_one(TextArea).text == "a = 1\n"
-            assert "usa el formato 2" in str(app.query_one("#sheet-status").render())
+            assert "usa el formato 3" in str(app.query_one("#sheet-status").render())
 
     run(test)
 
@@ -146,13 +146,13 @@ def test_sheet_save_and_open(tmp_path):
             assert app.focused is app.query_one(TextArea)
 
             newer = tmp_path / "nueva-version.sx"
-            newer.write_text("// sx-format: 2 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
+            newer.write_text("// sx-format: 3 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
             await pilot.press("ctrl+o")
             app.query_one("#sheet-file", Input).value = str(newer)
             await pilot.press("enter")
             await settle(pilot, app)
             assert app.query_one(TextArea).text == "a = 1\n"   # la cabecera no se ve
-            assert "usa el formato 2" in str(app.query_one("#sheet-status").render())
+            assert "usa el formato 3" in str(app.query_one("#sheet-status").render())
 
     run(test)
 
@@ -175,6 +175,39 @@ def test_sheet_marks_solved_equations_and_ctrl_r_recalculates():
             await pilot.pause()
             assert "⚠ despejada V₁" in str(app.query_one("#sheet-detail-text").render())
             assert any(b.description == "▶ Resolver" for b in tab.BINDINGS)
+
+    run(test)
+
+
+def test_sheet_uncertainty_column_and_contributions():
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=(140, 45)) as pilot:
+            editor = app.query_one(TextArea)
+            editor.load_text("V = 230 ± 2 [V]\nR_1 = 50 +/- 1 [ohm]\nP = V^2/R_1 [W]\nZ = rect(V, 30)")
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines()[:3] == ["V = 230 ± 2 V", "R₁ = 50 ± 1 Ω",
+                                                          "P = 1058 ± 28 W"]
+
+            def detail():
+                return str(app.query_one("#sheet-detail-text", Static).render())
+
+            editor.move_cursor((2, 0))
+            await pilot.pause()
+            assert "P = 1058 ± 28 W" in detail() and "Lo que aporta cada dato" in detail()
+            assert "R₁   ± 21 W    57 %" in detail() and "V    ± 18 W    43 %" in detail()
+            editor.move_cursor((0, 0))      # un dato no se aporta a sí mismo
+            await pilot.pause()
+            assert "Lo que aporta" not in detail()
+            editor.move_cursor((3, 0))
+            await pilot.pause()
+            assert "pide uno, como e1.h o abs(Z)" in detail()
+
+            await pilot.press("ctrl+r")
+            await app.workers.wait_for_complete()
+            await pilot.pause()
+            assert sheet_column(app).splitlines()[2] == "P = 1058 ± 28 W"
+            assert "P   =  1058 ± 28 W" in detail()
 
     run(test)
 

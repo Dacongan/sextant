@@ -1,0 +1,13 @@
+// sx-format: 2 · Sextant 1.1.0
+"Ensayo de una bomba: rendimiento con la incertidumbre de cada medida (datos inventados)"
+"Medidas"
+dP = 1.85 ± 0.02 [bar]  "manómetro diferencial"
+Q = 12.4 ± 0.2 [m^3/h]  "caudalímetro"
+U = 230 [V] ± 1 [%]  "voltímetro: 1 % de la lectura"
+I = 4.6 ± 0.05 [A]
+fp = 0.86 ± 0.01
+"Potencias"
+W_dot_h = Q*dP [W]
+W_dot_e = U*I*fp [W]
+"Rendimiento: el panel de abajo dice qué medida conviene mejorar"
+eta = W_dot_h/W_dot_e [%]

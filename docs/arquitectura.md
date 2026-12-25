@@ -56,6 +56,7 @@ src/sextant/
 ├── sheet.py            Hoja: líneas, unidades entre corchetes, dependencias y archivos .sx
 ├── menu.py             menú de funciones (Ctrl+F) y autocompletado con Tab
 ├── solver.py           resuelve las ecuaciones de la Hoja: despeje y sistemas por bloques
+├── uncertainty.py      incertidumbres: V = 230 ± 2 [V]
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── i18n.py             idioma: tr(...) y qué idioma se usa
 ├── names.py            nombres de las funciones en inglés

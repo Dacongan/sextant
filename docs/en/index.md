@@ -77,6 +77,7 @@ Sheet functions have a name in each language, such as `state` and `estado`, and 
 | [`rankine.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine.sx) | ideal Rankine cycle written in any order; `Ctrl+R` solves it (or `sextant solve examples/en/rankine.sx`) |
 | [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx) | parametric table: efficiency and turbine exit quality against boiler pressure |
 | [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx) | air Brayton cycle as an ideal gas with variable cp, with isentropic efficiencies and T-s diagram |
+| [`pump_test.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/pump_test.sx) | pump test: efficiency with the uncertainty of each measurement |
 | [`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx) | mixing of outdoor and return air, cooling coil and reheating, with its psychrometric chart |
 | [`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx) | AC circuit with impedances in Ω, currents in A and powers in kW, kVAr and kVA |
 | [`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx) | hydrostatics of a barge from its table of offsets (volume, Δ, KB, BM, KM, TPC) |
