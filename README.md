@@ -38,7 +38,6 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 | Parametric tables | Yes (one variable, `sweep`) | Yes |
 | Uncertainty propagation | Yes (`230 ± 2 [V]`) | Yes |
 | Optimization | No | Yes |
-| Uncertainty propagation | No | Yes |
 | Arrays and `Duplicate` loops | Partial (matrices, no `Duplicate`) | Yes |
 | Diagram window (schematic with inputs and results) | No | Yes |
 | Free | Yes | No |
@@ -166,7 +165,7 @@ Other lines:
 11 unknowns in 11 blocks · maximum residual 1.4e-16 (line 3)
 ```
 
-More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air Brayton cycle as an ideal gas ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)), the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)) and the GZ curve of a ship at large angles ([`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx)). The tests open every one of them.
+More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air Brayton cycle as an ideal gas ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)), the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)), the GZ curve of a ship at large angles ([`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx)) and the test of a pump with the uncertainty of each measurement ([`pump_test.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/pump_test.sx)). The tests open every one of them.
 
 ## Checked against NIST
 
