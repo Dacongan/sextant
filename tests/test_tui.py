@@ -384,6 +384,22 @@ def test_a_tool_replaces_the_one_that_was_open():
     run(test)
 
 
+def test_a_closed_plot_viewer_still_answers_the_footer():
+    """El pie puede consultar las teclas del visor cuando ya se han quitado sus casillas."""
+    async def test():
+        app = SextantApp("thermo")
+        async with app.run_test(size=(160, 45)) as pilot:
+            await started(pilot, app)
+            app.screen.query_one("ThermoView").action_export()
+            await pilot.pause()
+            viewer = app.screen
+            app.open_tool("psychro")
+            await wait_until(pilot, lambda: not viewer.query("#export"))
+            assert viewer.check_action("turn", ()) and not viewer.exporting
+
+    run(test)
+
+
 def test_a_tool_follows_a_resize_made_from_the_sheet():
     async def test():
         app = SextantApp("thermo")
