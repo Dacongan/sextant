@@ -162,6 +162,8 @@ class SextantApp(App):
             yield SystemCommand(tr("Hoja"), tr("Volver a la Hoja"), self.close_tools)
         for name, (title, help_text) in TOOLS.items():
             yield SystemCommand(title, help_text, partial(self.open_tool, name))
+        yield SystemCommand(tr("Exportar a LaTeX"), tr("Guardar la hoja en un archivo .tex, con sus gráficas"),
+                            self.export_latex)
         yield SystemCommand(tr("Tema"), tr("Cambiar los colores de la interfaz"), self.action_change_theme)
         # Los dos idiomas, para encontrarlo aunque no se entienda el que está puesto.
         yield SystemCommand("Idioma · Language: Español", tr("Abrir Sextant en español"),
@@ -213,6 +215,11 @@ class SextantApp(App):
         if self.screen is not self.get_screen(name):
             self.close_tools()
             self.push_screen(name)
+
+    def export_latex(self) -> None:
+        """Ctrl+P → Exportar a LaTeX: lo mismo que Ctrl+L en la Hoja."""
+        self.close_tools()
+        self.query_one(SheetTab).action_latex()
 
     def close_tools(self) -> None:
         """Vuelve a la Hoja: cierra todo lo que haya encima."""

@@ -30,6 +30,7 @@ app = typer.Typer(
         "  sextant                         abre la interfaz en la Hoja\n\n"
         "  sextant ciclo.sx                abre esa hoja (alias: sextant hoja ciclo.sx)\n\n"
         "  sextant solve ciclo.sx          resuelve la hoja como sistema (alias: resolver)\n\n"
+        "  sextant latex ciclo.sx          exporta la hoja a LaTeX (ciclo.tex)\n\n"
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
@@ -189,6 +190,57 @@ def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -
 
 app.command("solve", help=tr(solve.__doc__), epilog=SOLVE_EXAMPLES)(solve)
 app.command("resolver", hidden=True, help=tr(solve.__doc__), epilog=SOLVE_EXAMPLES)(solve)
+
+
+LATEX_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    "  sextant latex ciclo.sx               ciclo.tex, para incluirlo con \\input en tu documento\n\n"
+    "  sextant latex ciclo.sx --document    un documento completo, listo para compilar\n\n"
+    "  sextant latex ciclo.sx -o cap2.tex   con otro nombre\n\n"
+    "Las gráficas se guardan al lado, en PDF: ciclo-1.pdf, ciclo-2.pdf…\n"
+    "Si la hoja necesita Ctrl+R, se resuelve antes. Lo que ya existe no se sobrescribe sin --force."
+)
+
+
+def latex(
+    path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja.")),
+    output: str = typer.Option(None, "--output", "-o", help=tr("Archivo .tex (si no, el nombre de la hoja).")),
+    document: bool = typer.Option(False, "--document", "-d",
+                                  help=tr("Un documento completo, en lugar de un fragmento.")),
+    force: bool = typer.Option(False, "--force", "-f", help=tr("Sobrescribe los archivos que ya existan.")),
+) -> None:
+    """Exporta una hoja .sx a LaTeX, con sus gráficas en PDF."""
+    from pathlib import Path
+
+    from sextant.latex import exported_text, prepare_export, write_export
+    from sextant.sheet import newer_format_warning, read_sheet
+
+    try:
+        text, version = read_sheet(path)
+    except (OSError, ValueError) as error:   # ValueError: no es texto UTF-8
+        reason = NOT_FOUND if isinstance(error, FileNotFoundError) else \
+            getattr(error, "strerror", None) or str(error)
+        error_console.print(tr("[red]Error:[/red] no se pudo abrir {}: {}",
+                               escape(path), escape(reason)))
+        raise typer.Exit(1)
+    warning = newer_format_warning(version)
+    if warning:
+        error_console.print(tr("[yellow]Aviso:[/yellow] {}", escape(warning)))
+    try:
+        export = prepare_export(text, output or Path(path).with_suffix(".tex"), document,
+                                source=Path(path).name)
+        write_export(export, overwrite=force)
+    except FileExistsError as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(tr("Con --force se sobrescriben."))
+        raise typer.Exit(1)
+    except (OSError, ValueError) as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(exported_text(export), markup=False)
+
+
+app.command("latex", help=tr(latex.__doc__), epilog=LATEX_EXAMPLES)(latex)
 
 
 CALC_EXAMPLES = tr(

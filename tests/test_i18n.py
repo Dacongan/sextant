@@ -17,6 +17,7 @@ from sextant.config import load_config, save_config
 from sextant.data_english import PIECES, WORDS
 from sextant.english import ENGLISH
 from sextant.evaluator import SHORTCUTS
+from sextant.latex import SPANISH_BABEL
 from sextant.menu import label
 
 SOURCE = Path(sextant.__file__).parent
@@ -59,7 +60,8 @@ def test_every_text_has_a_translation():
 SPANISH = re.compile(r"[áéíóúñ¿«»]|\b(de|la|el|los|las|con|sin|por|para|que|una|del|hay|más|es|"
                      r"no|solo|se)\b", re.IGNORECASE)
 NOT_FOR_USERS = {"sin", "x^2*sin(x)", "es", "Español", "Idioma · Language: Español", "el", "el [%]",
-                 "David Conesa Pagán", "Cerámica", "Polímero", "mínimo", "sí", "sin refuerzo"}
+                 "David Conesa Pagán", "Cerámica", "Polímero", "mínimo", "sí", "sin refuerzo",
+                 SPANISH_BABEL}
 
 
 def test_no_text_without_tr():
@@ -79,7 +81,7 @@ def test_no_text_without_tr():
             elif isinstance(node, (ast.Assign, ast.AnnAssign)):
                 targets = node.targets if isinstance(node, ast.Assign) else [node.target]
                 names = {getattr(target, "id", "") for target in targets}
-                if names & {"CSS", "DEFAULT_CSS", "SPANISH_NAMES", "NEW_UNITS"}:
+                if names & {"CSS", "DEFAULT_CSS", "SPANISH_NAMES", "NEW_UNITS", "T1_CHARS"}:
                     known |= {id(part) for part in ast.walk(node.value)}
         found += [f"{path.name}:{node.lineno}: {node.value}" for node in ast.walk(tree)
                   if isinstance(node, ast.Constant) and isinstance(node.value, str)

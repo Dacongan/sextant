@@ -1483,8 +1483,8 @@ def test_command_palette_starts_with_what_you_open():
         async with app.run_test() as pilot:
             await pilot.pause()
             titles = [c.title for c in app.get_system_commands(app.screen)]
-            assert titles[:6] == ["Termodinámica", "Psicrometría", "Materiales", "Tabla periódica",
-                                  "Ingeniería naval", "Tema"]
+            assert titles[:7] == ["Termodinámica", "Psicrometría", "Materiales", "Tabla periódica",
+                                  "Ingeniería naval", "Exportar a LaTeX", "Tema"]
             assert titles[-1] == "Salir"
             await pilot.press("ctrl+p")
             await wait_until(pilot, lambda: [o for o in app.screen.query(OptionList)

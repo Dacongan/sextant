@@ -29,6 +29,7 @@ from sextant.format import (
 )
 from sextant import recovery
 from sextant.i18n import tr
+from sextant.latex import exported_text, prepare_export, write_export
 from sextant.menu import common_prefix, completions, signature_hint
 from sextant.sheet import (
     block_rows, evaluate_sheet, find_assignment, free_name, limits_text, newer_format_warning,
@@ -53,6 +54,8 @@ NOT_A_PLOT = tr("Esta línea no es una gráfica")
 SWEEP_NOT_SOLVED = tr("La tabla paramétrica se calcula con Ctrl+R; después, Ctrl+G la dibuja")
 SAVE_AS = tr("Guardar como: escribe el archivo y pulsa Enter · Esc cancela")
 OPEN_FILE = tr("Abrir: escribe el archivo y pulsa Enter · Esc cancela")
+EXPORT_AS = tr("Exportar a LaTeX: escribe el archivo .tex y pulsa Enter · Esc cancela")
+EXPORT_FAILED = tr("No se pudo exportar: {}")
 NO_COPY = tr("⚠ sin copia de recuperación: {}")
 GUESS_DETAIL = tr("Valor inicial de {}:")
 GUESS_HELP = tr("Solo se usa al resolver: es el punto de partida del método numérico.")
@@ -69,7 +72,8 @@ HELP = tr(
     "barrido(P1, 1 [bar], 9 [bar], eta)   tabla paramétrica (con Ctrl+R; Ctrl+G la dibuja)\n"
     '"comentario"  o  // comentario   ·   texto entre comillas simples: \'R134a\'\n'
     "Ctrl+F menú de funciones · Tab completa el nombre de una función\n"
-    "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea"
+    "Ctrl+S guarda · Ctrl+O abre un .sx · Ctrl+G abre la gráfica de la línea\n"
+    "Ctrl+L exporta la hoja a LaTeX"
 )
 
 
@@ -106,6 +110,7 @@ class SheetTab(Vertical):
         Binding("ctrl+s", "save", tr("Guardar")),
         Binding("ctrl+o", "ask('open')", tr("Abrir")),
         Binding("ctrl+g", "plot", tr("Gráfica")),
+        Binding("ctrl+l", "latex", "LaTeX"),
         Binding("tab", "complete", show=False),
         Binding("escape", "cancel", show=False),
     ]
@@ -130,7 +135,8 @@ class SheetTab(Vertical):
         self.report = None        # informe de la última resolución (Ctrl+R); None al editar
         self.generation = 0       # número de la última pasada pedida
         self.timer = None
-        self.asking = ""          # "save" u "open" mientras se pide un archivo
+        self.asking = ""          # "save", "open" o "latex" mientras se pide un archivo
+        self.document = False     # al exportar a LaTeX: documento completo o fragmento
         self.hint = ""            # aviso que se enseña tras el próximo cambio del texto
         self.after_save = None    # lo que hay que hacer al guardar: salir o abrir otra hoja
         self.lock = None          # bloqueo de la copia de recuperación; None si no hay copia
@@ -513,6 +519,9 @@ class SheetTab(Vertical):
             return
         if self.asking == "save":
             self.save_as(path)
+        elif self.asking == "latex":
+            self.close_box()
+            self.export(path)
         else:
             self.confirm_changes(partial(self.open, path), tr("Abrir sin guardar"))
 
@@ -591,6 +600,70 @@ class SheetTab(Vertical):
     def close_box(self) -> None:
         self.query_one("#sheet-file", Input).remove_class("visible")
         self.editor.focus()
+
+    # --- Exportar a LaTeX ---
+
+    def action_latex(self) -> None:
+        """Ctrl+L: pregunta qué se quiere y, después, el nombre del archivo."""
+        def answer(choice: str | None) -> None:
+            if choice not in ("fragment", "document"):
+                return
+            self.document = choice == "document"
+            self.after_save = None
+            self.asking = "latex"
+            box = self.query_one("#sheet-file", Input)
+            box.value = str(self.path.with_suffix(".tex")) if self.path else tr("hoja.tex")
+            box.placeholder = tr("Exportar a...")
+            box.add_class("visible")
+            box.focus()
+            self.show_status(EXPORT_AS, "active")
+
+        self.app.push_screen(Dialog(tr("Exportar la hoja a LaTeX"), tr(
+            "Fragmento: para incluirlo con \\input en tu documento.\n"
+            "Documento completo: listo para compilar.\n"
+            "Las gráficas se guardan al lado, en PDF."), {
+                "fragment": tr("Fragmento"), "document": tr("Documento completo"),
+                "cancel": tr("Cancelar")}), answer)
+
+    def export(self, path: str) -> None:
+        """Prepara la exportación en un hilo: si hace falta, resuelve antes la hoja."""
+        self.show_status(tr("exportando…"), "active")
+        source = self.path.name if self.path else ""
+        solved = self.report is not None    # con Ctrl+R, sale también la tabla de la solución
+        self.run_export(partial(prepare_export, self.editor.text, path, self.document, solved, source),
+                        self.confirm_export)
+
+    def run_export(self, work: Callable, then: Callable) -> None:
+        """Hace `work` en un hilo y llama a `then` con lo que devuelve; si falla, lo dice abajo."""
+        def run() -> None:
+            try:
+                result = work()
+            except (OSError, ValueError) as error:
+                message = EXPORT_FAILED.format(" ".join(str(error).split()))
+                self.app.call_from_thread(self.show_status, message, "error")
+            else:
+                self.app.call_from_thread(then, result)
+
+        self.run_worker(run, thread=True, group="latex")
+
+    def confirm_export(self, export) -> None:
+        """Escribe los archivos; si alguno ya existe, pregunta antes."""
+        def write() -> None:
+            self.run_export(partial(write_export, export, overwrite=bool(export.existing)),
+                            lambda _: self.show_status(exported_text(export), "data"))
+
+        def answer(choice: str | None) -> None:
+            if choice == "overwrite":
+                write()
+            else:
+                self.show_status(tr("no se ha exportado"), "active")
+
+        if not export.existing:
+            write()
+            return
+        self.app.push_screen(Dialog(tr("Ya existen estos archivos"),
+                                    "\n".join(map(str, export.existing)), {
+            "cancel": tr("Cancelar"), "overwrite": tr("Sobrescribir")}), answer)
 
     # --- Copia de recuperación ---
 
