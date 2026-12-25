@@ -9,7 +9,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 1.0.1" src="https://img.shields.io/badge/versi%C3%B3n-1.0.1-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 1.1.0" src="https://img.shields.io/badge/versi%C3%B3n-1.1.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -38,7 +38,6 @@ La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchar
 | Tablas paramétricas | Sí (de un dato, `barrido`) | Sí |
 | Propagación de incertidumbres | Sí (`230 ± 2 [V]`) | Sí |
 | Optimización | No | Sí |
-| Propagación de incertidumbres | No | Sí |
 | Arrays y bucles `Duplicate` | Parcial (matrices, sin `Duplicate`) | Sí |
 | Ventana de diagramas (esquema con datos y resultados) | No | Sí |
 | Gratis | Sí | No |
@@ -166,7 +165,7 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 1.4e-16 (línea 3)
 ```
 
-Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), un ciclo Brayton de aire como gas ideal ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)), las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)) y la curva GZ de un buque a grandes ángulos ([`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx)). Los tests abren cada una de ellas.
+Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), un ciclo Brayton de aire como gas ideal ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)), las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)), la curva GZ de un buque a grandes ángulos ([`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx)) y el ensayo de una bomba con la incertidumbre de cada medida ([`ensayo_bomba.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ensayo_bomba.sx)). Los tests abren cada una de ellas.
 
 ## Comprobado frente al NIST
 
