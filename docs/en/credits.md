@@ -20,6 +20,7 @@ Data:
 - **High-performance polymers:** N. J. Johnston and P. M. Hergenrother, *High Performance Thermoplastics: A Review of Neat Resin and Composite Properties*, NASA TM-89104, 1987.
 - **Corrosion:** S. C. Dexter, *Handbook of Oceanographic Engineering Materials, Volume I*, WHOI-4-72, 1972; NASA, MSFC-STD-3029 Rev. A, 2005; U.S. Army Corps of Engineers, REMR Technical Note EM-CR-1.5, 1988.
 - **Selection indices:** Ashby, M. F., *Materials Selection in Mechanical Design*, 6th ed.
+- **Stability criteria:** International Maritime Organization, *International Code on Intact Stability, 2008*, [resolution MSC.267(85)](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>), part A, 2.2.
 
 The check values come from the [NIST Chemistry WebBook](https://webbook.nist.gov/chemistry/fluid/), NIST Standard Reference Database Number 69. The query for each one is in [Checked against NIST](validation.md).
 

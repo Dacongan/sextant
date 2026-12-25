@@ -10,6 +10,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Incertidumbres en la Hoja: `V = 230 ± 2 [V]` (o `+/-`, y también `230 [V] ± 1 [%]`). Se propagan a lo que dependa de ese dato, al escribir, con `Ctrl+R` y con `sextant solve`: `P = 1058 ± 28 W`. El panel de abajo dice cuánto aporta cada dato, y un aviso (⚠) sale cuando la incertidumbre es solo orientativa.
 - Exportar la hoja a LaTeX con `Ctrl+L` o `sextant latex hoja.sx`, como fragmento para `\input` o como documento completo (`--document`): cada fórmula como se escribió, con su resultado y su unidad, la solución de `Ctrl+R` en una tabla y las gráficas en PDF. No sobrescribe nada sin preguntar (en la terminal, `--force`).
 - Hoja de ejemplo `ensayo_bomba.sx`: rendimiento de una bomba con la incertidumbre de cada medida.
+- Curva GZ a grandes ángulos: `curva_gz(Y, hx=8 [m], hz=1.5 [m], T=6 [m], kg=6.2 [m])`, desde la cartilla hasta la cubierta y con desplazamiento constante. Da el GZ máximo, el ángulo de anulación, las áreas bajo la curva y los criterios generales de la OMI (MSC.267(85)). `diagrama_gz(G)` la dibuja y la exporta.
+- Hoja de ejemplo `estabilidad.sx`: curva GZ de un buque, también con GM negativo.
 
 ### Cambiado
 - Las hojas con `±` se guardan con la versión 2 del formato `.sx`, y Sextant 1.0.1 y anteriores avisan al abrirlas. Las demás siguen con la 1.
@@ -20,6 +22,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Uncertainties in the Sheet: `V = 230 ± 2 [V]` (or `+/-`, and also `230 [V] ± 1 [%]`). They are propagated to whatever depends on that value, while typing, with `Ctrl+R` and with `sextant solve`: `P = 1058 ± 28 W`. The panel below says what each value contributes, and a warning (⚠) appears when the uncertainty is only approximate.
 - Exporting the sheet to LaTeX with `Ctrl+L` or `sextant latex sheet.sx`, as a fragment for `\input` or as a complete document (`--document`): each formula as it was written, with its result and unit, the `Ctrl+R` solution in a table and the plots as PDF. Nothing is overwritten without asking (in the terminal, `--force`).
 - Example sheet `pump_test.sx`: efficiency of a pump with the uncertainty of each measurement.
+- GZ curve at large angles: `gz_curve(Y, hx=8 [m], hz=1.5 [m], T=6 [m], kg=6.2 [m])`, from the table of offsets up to the deck and at constant displacement. It gives the maximum GZ, the angle of vanishing stability, the areas under the curve and the general IMO criteria (MSC.267(85)). `gz_diagram(G)` plots and exports it.
+- Example sheet `stability.sx`: GZ curve of a ship, also with negative GM.
 
 **Changed**
 - Sheets with `±` are saved with version 2 of the `.sx` format, and Sextant 1.0.1 and earlier warn when opening them. The others stay with version 1.

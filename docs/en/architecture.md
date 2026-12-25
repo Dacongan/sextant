@@ -76,7 +76,7 @@ src/sextant/
     ├── stats.py        distributions, intervals, tests and fits (SciPy)
     ├── materials.py    metals, composites, ceramics, woods and polymers, filters, Ashby indices and diagrams
     ├── elements.py     periodic table
-    ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal) and initial stability
+    ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal), initial stability and GZ curve
     └── units.py        units (Pint)
 ```
 

@@ -94,7 +94,7 @@ K (keel), B (center of buoyancy), G (center of gravity), M (metacenter) and F (c
 
 - The **lines plan** (`2`) follows the European layout: bow on the right and stations numbered from the stern, which is 0. It has the three views: sheer plan (with buttocks L1, L2…), half-breadth plan (waterlines, with their height in meters) and body plan (stern on the left and bow on the right). The title says how much the length is shortened. The half-breadth plan (`4`) and the sheer plan (`5`), when large, are split into stern (top) and bow (bottom) so that the hull is hardly distorted.
 - The 3D hull is drawn to scale, with the shapes smoothed between the points of the table of offsets. The calculations use only the points.
-- GZ = GM·sin φ is only valid for small angles of heel: above 10° a warning appears. The ship is assumed to have no trim.
+- GZ = GM·sin φ is only valid for small angles of heel: above 10° a warning appears, and [`gz_curve`](functions.md#gz-curve-at-large-angles) in the Sheet covers that. The ship is assumed to have no trim.
 - With ANSI themes the hull is drawn with lines only.
 
 ## Terminal size

@@ -83,5 +83,6 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | [`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx) | mezcla de aire exterior y de retorno, batería de frío y recalentamiento, con su diagrama psicrométrico |
 | [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
+| [`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx) | curva GZ a grandes ángulos de un buque, con su gráfica, y qué pasa si el GM es negativo |
 
 Las mismas hojas en inglés están en [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en). Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.
