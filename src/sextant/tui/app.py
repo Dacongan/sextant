@@ -29,6 +29,7 @@ TOOLS = {
     "materials": (tr("Materiales"), tr("Catálogo con ficha, diagrama de Ashby y curva σ-ε")),
     "elements": (tr("Tabla periódica"), tr("Los 118 elementos y sus propiedades")),
     "naval": (tr("Ingeniería naval"), tr("Casco en 3D, hidrostáticas y estabilidad")),
+    "circuits": (tr("Circuitos"), tr("Dibujar un circuito y copiar su código circuitikz")),
 }
 
 
@@ -46,6 +47,9 @@ def tool_screen(name: str) -> Screen:
     if name == "elements":
         from sextant.tui.elements_view import ElementsScreen
         return ElementsScreen()
+    if name == "circuits":
+        from sextant.tui.circuit_view import CircuitScreen
+        return CircuitScreen()
     from sextant.tui.naval_view import NavalScreen
     return NavalScreen()
 
@@ -186,7 +190,20 @@ class SextantApp(App):
 
     async def action_quit(self) -> None:
         """Sale de Sextant (Ctrl+Q y Ctrl+P → Salir); con cambios sin guardar, pregunta antes."""
-        self.query_one(SheetTab).confirm_changes(self.leave, tr("Salir sin guardar"))
+        def sheet() -> None:
+            self.query_one(SheetTab).confirm_changes(self.leave, tr("Salir sin guardar"))
+
+        def answer(choice: str | None) -> None:
+            if choice == "discard":
+                sheet()
+
+        # De momento un circuito no se puede guardar: solo queda el código que se haya copiado.
+        if self.is_screen_installed("circuits") and self.get_screen("circuits").circuit.elements:
+            self.push_screen(Dialog(tr("El circuito se va a perder"),
+                                    tr("Todavía no se puede guardar. Si te hace falta, copia antes su código con Ctrl+L."),
+                                    {"cancel": tr("Cancelar"), "discard": tr("Salir y perderlo")}), answer)
+        else:
+            sheet()
 
     def leave(self) -> None:
         self.query_one(SheetTab).drop_copy()

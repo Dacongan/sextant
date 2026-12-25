@@ -104,6 +104,22 @@ def plot_colors(app) -> dict:
     return result
 
 
+def cell_tones(app) -> tuple[dict, tuple]:
+    """Los colores como los quiere ship_render (un entero RGB), y la paleta de los que son ANSI."""
+    theme, palette = colors(app), []
+
+    def tone(color):
+        if is_ansi(color):
+            palette.append(rich_color(color))
+            return -1 - len(palette)
+        r, g, b = Color.parse(color).rgb
+        return r << 16 | g << 8 | b
+
+    tones = {role: tone(theme[role]) for role in ("data", "active", "dim", "faint", "error")}
+    tones.update({i: tone(color) for i, color in enumerate(theme["series"])})
+    return tones, tuple(palette)
+
+
 def plotext_theme(app) -> str:
     """Tema de los PlotextPlot: "auto" sigue al de la app; con los ANSI, "clear".
 

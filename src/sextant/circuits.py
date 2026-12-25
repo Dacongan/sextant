@@ -119,12 +119,12 @@ def _same(a: Point, b: Point) -> bool:
     return math.dist(a, b) < TOLERANCE
 
 
-def _inside(point: Point, start: Point, end: Point) -> bool:
+def inside(point: Point, start: Point, end: Point) -> bool:
     """True si el punto está en el segmento, pero no en sus extremos."""
-    return not _same(point, start) and not _same(point, end) and _distance(point, start, end) < TOLERANCE
+    return not _same(point, start) and not _same(point, end) and distance(point, start, end) < TOLERANCE
 
 
-def _distance(point: Point, start: Point, end: Point) -> float:
+def distance(point: Point, start: Point, end: Point) -> float:
     """Distancia de un punto a un segmento."""
     dx, dy = end[0] - start[0], end[1] - start[1]
     along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy)
@@ -241,6 +241,7 @@ def check(circuit: Circuit) -> None:
         for other in circuit.elements:
             if other is not element and other.kind != "wire":
                 _check_not_on(element, other, circuit)
+                _check_not_over(element, other, circuit)
 
 
 def _check_not_on(element: Branch | Device, other: Branch | Device, circuit: Circuit) -> None:
@@ -248,10 +249,18 @@ def _check_not_on(element: Branch | Device, other: Branch | Device, circuit: Cir
     for point in _ends(element, circuit):
         if any(_same(point, end) for end in _ends(other, circuit)):
             continue
-        if _on_body(point, other) if isinstance(other, Device) else _inside(point, *_ends(other, circuit)):
+        if _on_body(point, other) if isinstance(other, Device) else inside(point, *_ends(other, circuit)):
             raise ValueError(tr("{}: acaba en {}, encima de {}, y ahí no conecta. Llévalo a uno de sus "
                                 "terminales: {}", describe(element), _point_text(point), describe(other),
                                 ", ".join(map(_point_text, _ends(other, circuit)))))
+
+
+def _check_not_over(element: Branch | Device, other: Branch | Device, circuit: Circuit) -> None:
+    """Un cable u otro elemento a lo largo de `other` lo dejaría en corto o en paralelo, sin que se vea."""
+    if isinstance(element, Branch) and isinstance(other, Branch):
+        ends = _ends(element, circuit)
+        if all(distance(point, *ends) < TOLERANCE for point in _ends(other, circuit)):
+            raise ValueError(tr("{}: pasa por encima de {} y lo tapa", describe(element), describe(other)))
 
 
 # --- Conexiones ---
@@ -278,7 +287,7 @@ def nodes(circuit: Circuit) -> list[list[Point]]:
     for element in circuit.elements:
         if element.kind == "wire":
             start, end = _ends(element, circuit)
-            join([start, end] + [point for point in ends if _inside(point, start, end)])
+            join([start, end] + [point for point in ends if inside(point, start, end)])
     return groups
 
 
@@ -289,6 +298,11 @@ def junctions(circuit: Circuit) -> list[Point]:
     o un terminal dibujado no hace falta otro.
     """
     check(circuit)
+    return dots(circuit)
+
+
+def dots(circuit: Circuit) -> list[Point]:
+    """Lo mismo que junctions, sin revisar el circuito: el editor lo dibuja también a medias."""
     ends = [point for element in circuit.elements for point in _ends(element, circuit)]
     drawn = [element.at for element in circuit.elements
              if isinstance(element, Device) and element.kind in ("node", "terminal")]
@@ -296,7 +310,7 @@ def junctions(circuit: Circuit) -> list[Point]:
     for point in ends:
         if any(_same(point, other) for other in found + drawn):
             continue
-        crossing = any(_inside(point, *_ends(e, circuit)) for e in circuit.elements if e.kind == "wire")
+        crossing = any(inside(point, *_ends(e, circuit)) for e in circuit.elements if e.kind == "wire")
         if crossing or sum(_same(point, other) for other in ends) >= 3:
             found.append(point)
     return found
@@ -463,10 +477,10 @@ def picture_latex(circuit: Circuit) -> str:
             lines += _branch_latex(element, tikz_name, circuit, used)
         else:
             devices += _device_latex(element, tikz_name, used)
-    dots = [f"\\node[circ] at {_tex_point(point)} {{}};" for point in junctions(circuit)]
+    marks = [f"\\node[circ] at {_tex_point(point)} {{}};" for point in junctions(circuit)]
     style = ",\n".join("    " + line.format(resistors=circuit.resistors, inductors=circuit.inductors)
                        for line in STYLE)
-    body = "".join(f"  {line}\n" for line in lines + dots + devices)
+    body = "".join(f"  {line}\n" for line in lines + marks + devices)
     return ("\\begingroup\n" + "".join(f"{line}\n" for line in RESET)
             + f"\\begin{{circuitikz}}[\n{style}]\n{body}\\end{{circuitikz}}\n\\endgroup\n")
 

@@ -36,7 +36,7 @@ from sextant.modules.units import quantity
 from sextant.sheet import bracket_units
 from sextant.tui import lines_plan, ship_render
 from sextant.tui.module_tab import one_panel
-from sextant.tui.theme import (colors, is_ansi, plot_colors, plotext_theme, rich_color,
+from sextant.tui.theme import (cell_tones, colors, is_ansi, plot_colors, plotext_theme, rich_color,
                                text_colors)
 
 # Casco de ejemplo, inventado: 96 × 16 m, 13 cuadernas cada 8 m y flotaciones cada 1.5 m
@@ -602,19 +602,7 @@ class NavalScreen(Screen):
         return max(size.width, 10), max(size.height, 5)
 
     def tones(self) -> tuple:
-        """Colores del tema como los quiere ship_render, y la paleta de los que son ANSI."""
-        theme, palette = colors(self.app), []
-
-        def tone(color):
-            if is_ansi(color):
-                palette.append(rich_color(color))
-                return -1 - len(palette)
-            r, g, b = Color.parse(color).rgb
-            return r << 16 | g << 8 | b
-
-        tones = {role: tone(theme[role]) for role in ("data", "active", "dim", "faint", "error")}
-        tones.update({i: tone(color) for i, color in enumerate(theme["series"])})
-        return tones, tuple(palette)
+        return cell_tones(self.app)
 
     def show_cells(self, cells, palette: tuple) -> None:
         self.query_one(ShipCanvas).show(cells, palette,

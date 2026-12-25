@@ -1,0 +1,372 @@
+"""Tests del editor de circuitos (tui/circuit_view.py)."""
+
+import asyncio
+import shutil
+import subprocess
+import sys
+from types import SimpleNamespace
+
+import pytest
+from textual.widgets import Input, Static
+
+from sextant.circuits import Branch, Circuit, circuit_latex, nodes
+from sextant.tui import circuit_view
+from sextant.tui.app import SextantApp
+from sextant.tui.circuit_draw import SCALES, View
+from sextant.tui.circuit_view import CircuitCanvas, CircuitForm, CircuitScreen
+from sextant.tui.dialogs import Dialog
+from sextant.tui.sheet_tab import SheetTab
+
+KEYS = {(1, 0): "right", (-1, 0): "left", (0, 1): "up", (0, -1): "down"}
+LOOP = Circuit([
+    Branch("voltage source", (0, 0), (0, 3), "V_1"),
+    Branch("resistor", (0, 3), (3, 3), "R_1"),
+    Branch("wire", (3, 3), (3, 0)),
+    Branch("wire", (3, 0), (0, 0)),
+])
+
+
+@pytest.fixture(autouse=True)
+def copied(monkeypatch) -> list[str]:
+    """Lo que se copia, sin tocar el portapapeles del ordenador."""
+    texts = []
+    monkeypatch.setattr(circuit_view, "to_clipboard", lambda app, text: texts.append(text) or True)
+    return texts
+
+
+def run_circuit(steps, size=(120, 40), theme="sextant"):
+    """Abre el editor y ejecuta steps(app, screen, pilot)."""
+    async def test():
+        app = SextantApp("circuits", theme=theme)
+        async with app.run_test(size=size) as pilot:
+            await pilot.pause()
+            screen = app.screen
+            assert isinstance(screen, CircuitScreen)
+            await steps(app, screen, pilot)
+    asyncio.run(test())
+
+
+async def go(pilot, screen, point) -> None:
+    """Lleva el cursor a un punto con las flechas."""
+    for axis in (0, 1):
+        while point[axis] != screen.cursor[axis]:
+            way = 1 if point[axis] > screen.cursor[axis] else -1
+            await pilot.press(KEYS[(way, 0) if axis == 0 else (0, way)])
+
+
+def at(screen, point) -> dict:
+    """Dónde pulsar con el ratón para dar en un punto del plano."""
+    return {"widget": CircuitCanvas, "offset": screen.view().cell(point)}
+
+
+async def drag(pilot, screen, start, end) -> None:
+    await pilot.mouse_down(**at(screen, start))
+    await pilot.hover(**at(screen, end))
+    await pilot.mouse_up(**at(screen, end))
+
+
+def text_of(screen, name: str) -> str:
+    return str(screen.query_one(f"#circuit-{name}", Static).render())
+
+
+def drawing(screen) -> str:
+    cells = screen.query_one(CircuitCanvas).cells
+    return "\n".join("".join(map(chr, row)) for row in cells.chars)
+
+
+def test_draw_a_circuit_with_the_keyboard(copied):
+    async def steps(app, screen, pilot):
+        for key, start, end in (("v", (0, 0), (0, 3)), ("r", (0, 3), (3, 3)), ("c", (3, 3), (0, 0))):
+            await pilot.press(key)
+            await go(pilot, screen, start)
+            await pilot.press("enter")
+            await go(pilot, screen, end)
+            await pilot.press("enter")
+        assert screen.circuit == LOOP and len(nodes(screen.circuit)) == 2
+        assert "V₁" in drawing(screen) and "R₁" in drawing(screen)
+        await pilot.press("ctrl+l")
+        assert copied == [circuit_latex(LOOP)]
+        assert "Código copiado al portapapeles" in text_of(screen, "message")
+    run_circuit(steps)
+
+
+def test_draw_the_same_circuit_with_the_mouse():
+    async def steps(app, screen, pilot):
+        await pilot.press("v")
+        await drag(pilot, screen, (0, 0), (0, 3))
+        await pilot.press("r")
+        await drag(pilot, screen, (0, 3), (3, 3))
+        await pilot.press("c")                       # con dos clics sueltos, en lugar de arrastrar
+        await pilot.click(**at(screen, (3, 3)))
+        assert screen.start == (3, 3)
+        await pilot.click(**at(screen, (0, 0)))
+        assert screen.circuit == LOOP
+        await pilot.press("escape")
+        await drag(pilot, screen, (1.5, 3), (1.5, 4))        # por el centro, se mueve
+        assert screen.circuit.elements[1][1:3] == ((0, 4), (3, 4))
+        assert len(nodes(screen.circuit)) == 2
+        await drag(pilot, screen, (3, 4), (5, 4))            # por un extremo, se alarga
+        assert screen.circuit.elements[1][1:3] == ((0, 4), (5, 4))
+        await pilot.click(**at(screen, (2.5, 4)), times=2)
+        assert isinstance(app.screen, CircuitForm)
+    run_circuit(steps)
+
+
+def test_a_click_does_not_change_anything():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        screen.action_fit()
+        for point in ((1.5, 3), (0, 3), (3, 0), (1.5, 1.5)):
+            await pilot.click(**at(screen, point))
+        assert screen.circuit is LOOP and not screen.past and screen.picked is None
+    run_circuit(steps)
+
+
+def test_status_line_says_the_tool_and_what_enter_does():
+    async def steps(app, screen, pilot):
+        assert "Seleccionar · Enter: nada" in text_of(screen, "status")
+        assert "Pulsa c" in text_of(screen, "message")
+        await pilot.press("c")
+        assert "Cable con codo · Enter: poner el primer extremo en (0, 0)" in text_of(screen, "status")
+        await pilot.press("l")
+        assert "Cable recto" in text_of(screen, "status")
+        await pilot.press("I")
+        assert "Fuente de corriente alterna" in text_of(screen, "status")
+        await pilot.press("r", "enter", "right", "right", "right", "right")
+        assert "Resistencia · Enter: acabarlo en (2, 0)" in text_of(screen, "status")
+        await pilot.press("enter", "escape", "tab")
+        assert "Seleccionar · Enter: cambiar los datos de R_1" in text_of(screen, "status")
+        await pilot.press("m")
+        assert "Mover R_1 · Enter: dejarlo aquí" in text_of(screen, "status")
+        await pilot.press("escape", "e")
+        assert "Alargar R_1 · Enter" in text_of(screen, "status")
+    run_circuit(steps)
+
+
+def test_esc_cancels_then_drops_the_tool_then_leaves():
+    async def steps(app, screen, pilot):
+        await pilot.press("r", "enter", "right")
+        await pilot.press("escape")
+        assert screen.start is None and screen.tool == "resistor"
+        await pilot.press("escape")
+        assert screen.tool is None and app.screen is screen
+        await pilot.press("escape")
+        assert app.screen is not screen
+        app.open_tool("circuits")
+        await pilot.pause()
+        assert app.screen is screen
+    run_circuit(steps)
+
+
+def test_too_short_is_refused():
+    async def steps(app, screen, pilot):
+        await pilot.press("r", "enter", "right", "right")
+        assert "demasiado corto" in text_of(screen, "message")
+        await pilot.press("enter")
+        assert not screen.circuit.elements and screen.start == (0, 0)      # sigue a medias
+        await pilot.press("right", "enter")
+        assert screen.circuit.elements == [Branch("resistor", (0, 0), (1.5, 0), "R_1")]
+        assert not text_of(screen, "message").strip()
+        await drag(pilot, screen, (0, 2), (1, 2))                          # con el ratón, no se pone
+        assert len(screen.circuit.elements) == 1 and screen.start is None
+        assert "demasiado corto" in text_of(screen, "message")
+    run_circuit(steps)
+
+
+def test_move_stretch_rotate_swap_delete_and_undo():
+    async def steps(app, screen, pilot):
+        screen.circuit = Circuit([Branch("voltage source", (0, 0), (2, 0), "V_1")])
+        seen = [screen.circuit]
+        ends = lambda: screen.circuit.elements[0][1:3]
+        await pilot.press("tab", "m", "up", "up")
+        assert screen.circuit is seen[0]                   # hasta Enter no cambia
+        await pilot.press("enter")
+        assert ends() == ((0, 1), (2, 1))
+        seen.append(screen.circuit)
+        await pilot.press("e", "right", "enter")
+        assert ends() == ((0, 1), (2.5, 1))
+        seen.append(screen.circuit)
+        await pilot.press("e", "e", "left", "enter")       # e otra vez: el otro extremo
+        assert ends() == ((-0.5, 1), (2.5, 1))
+        seen.append(screen.circuit)
+        await pilot.press("g")
+        assert ends() == ((-0.5, 1), (-0.5, 4))
+        seen.append(screen.circuit)
+        await pilot.press("x")
+        assert ends() == ((-0.5, 4), (-0.5, 1))
+        seen.append(screen.circuit)
+        await pilot.press("backspace")
+        assert not screen.circuit.elements
+        for circuit in reversed(seen):
+            await pilot.press("ctrl+z")
+            assert screen.circuit == circuit
+        await pilot.press("ctrl+z")
+        assert "nada que deshacer" in text_of(screen, "message")
+        for circuit in [*seen[1:], Circuit([])]:
+            await pilot.press("ctrl+y")
+            assert screen.circuit == circuit
+        await pilot.press("ctrl+y")
+        assert "nada que rehacer" in text_of(screen, "message")
+    run_circuit(steps)
+
+
+def test_tab_goes_through_the_elements():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        picked = []
+        for _ in range(5):
+            await pilot.press("tab")
+            picked.append(screen.picked)
+            assert screen.cursor == LOOP.elements[screen.picked].end
+        assert picked == [0, 1, 2, 3, 0]
+        await pilot.press("shift+tab")
+        assert screen.picked == 3
+    run_circuit(steps)
+
+
+def test_edit_the_data_of_an_element():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        await pilot.press("tab", "tab", "enter")
+        form = app.screen
+        assert isinstance(form, CircuitForm) and form.query_one("#name", Input).value == "R_1"
+        form.query_one("#value", Input).value = "10 [V]"
+        await pilot.press("enter")
+        assert app.screen is form and "unidad" in str(form.query_one("#form-message", Static).render())
+        form.query_one("#value", Input).value = "10 [Ω]"
+        form.query_one("#current", Input).value = "I_1"
+        await pilot.press("enter")
+        await pilot.pause()
+        assert screen.circuit.elements[1] == LOOP.elements[1]._replace(value="10 [Ω]", current="I_1")
+        assert "R₁ = 10 Ω" in drawing(screen) and "I₁" in drawing(screen)
+        await pilot.press("tab", "enter")                  # un cable solo lleva su corriente
+        assert [box.id for box in app.screen.query(Input)] == ["current"]
+        await pilot.press("escape")
+        assert app.screen is screen and len(screen.past) == 1
+    run_circuit(steps)
+
+
+def test_a_wrong_circuit_can_be_edited_but_not_copied(copied):
+    async def steps(app, screen, pilot):
+        await pilot.press("ctrl+l")
+        assert "No se ha copiado: el circuito está vacío" in text_of(screen, "message")
+        twice = [LOOP.elements[1], LOOP.elements[1]._replace(start=(0, 5), end=(3, 5))]
+        screen.circuit = Circuit(twice)
+        await pilot.press("tab")
+        assert "Hay dos elementos que se llaman R_1" in text_of(screen, "message")
+        await pilot.press("ctrl+l")
+        assert not copied and "No se ha copiado: Hay dos" in text_of(screen, "message")
+        await pilot.press("m", "down", "enter")
+        assert screen.circuit.elements[0].start == (0, 2.5)
+    run_circuit(steps)
+
+
+def test_the_view_follows_the_cursor_and_fits():
+    async def steps(app, screen, pilot):
+        for way, count in (((1, 0), 30), ((0, 1), 25), ((-1, 0), 60), ((0, -1), 50)):
+            for _ in range(count):
+                screen.action_go(*way)
+                column, row = screen.view().cell(screen.cursor)
+                assert 0 < column < screen.view().columns - 1 and 0 < row < screen.view().rows - 1
+        screen.circuit = Circuit([Branch("wire", (-20, -5), (20, -5)), Branch("wire", (20, -5), (20, 9))])
+        await pilot.press("f")
+        for point in ((-20, -5), (20, 9)):
+            column, row = screen.view().cell(point)
+            assert 0 <= column < screen.view().columns and 0 <= row < screen.view().rows
+        screen.circuit = LOOP
+        await pilot.press("f")
+        assert screen.scale > 8
+    run_circuit(steps)
+
+
+def test_zoom_keeps_the_point_under_the_mouse():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        screen.show()
+        column, row = screen.view().cell((3, 3))
+        for step in (1, 1, 1, 1, -1, -1, -1, -1, -1, -1):
+            screen.zoom(step, column, row)
+            found = screen.view().cell((3, 3))
+            assert abs(found[0] - column) <= screen.scale / 2 and abs(found[1] - row) <= screen.scale / 4
+        assert screen.scale == SCALES[0]
+    run_circuit(steps)
+
+
+@pytest.mark.parametrize("scale", SCALES[1:])
+def test_every_grid_point_can_be_clicked(scale):
+    view = View(1.5, -2, scale, 101, 33)
+    for x in range(-4, 9):
+        for y in range(-10, 4):
+            column, row = view.cell((x / 2, y / 2))
+            assert view.point(column, row) == (x / 2, y / 2)
+
+
+@pytest.mark.parametrize("theme", ["ansi-dark", "textual-light"])
+@pytest.mark.parametrize("size", [(80, 24), (200, 60)])
+def test_other_themes_and_sizes(theme, size):
+    async def steps(app, screen, pilot):
+        screen.circuit = Circuit([*LOOP.elements, *(
+            Branch(kind, (5 + k, 0), (5 + k, 3), f"Q_{k}", voltage="U", current="I")
+            for k, kind in enumerate(("resistor", "voltage source", "ac voltage source", "current source",
+                                      "ac current source")))])
+        for key in ("f", "plus", "plus", "minus", "minus", "minus", "minus", "tab", "e"):
+            await pilot.press(key)
+        await pilot.pause()
+        app.export_screenshot()
+        assert text_of(screen, "status")
+    run_circuit(steps, size, theme)
+
+
+def test_quitting_asks_before_losing_the_circuit(monkeypatch):
+    async def steps(app, screen, pilot):
+        left = []
+        monkeypatch.setattr(app, "leave", lambda: left.append(True))
+        await pilot.press("ctrl+q")
+        assert left == [True]                              # vacío: no hay nada que perder
+        screen.circuit = LOOP
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+        assert isinstance(app.screen, Dialog) and len(left) == 1
+        await pilot.press("enter")                         # Cancelar
+        await pilot.pause()
+        assert app.screen is screen and len(left) == 1
+        await pilot.press("ctrl+q")
+        await pilot.pause()
+        await pilot.press("right", "enter")
+        await pilot.pause()
+        assert len(left) == 2
+        app.query_one(SheetTab)
+    run_circuit(steps)
+
+
+@pytest.mark.parametrize("system, code, sure", [("darwin", 0, True), ("darwin", 1, False), ("linux", 0, False)])
+def test_clipboard(monkeypatch, system, code, sure):
+    """En macOS, además de la terminal, pbcopy: es el único que confirma que se ha copiado."""
+    monkeypatch.undo()
+    sent, calls = [], []
+
+    def run(command, input, **_):
+        calls.append((command, input.decode("utf-8")))
+        return SimpleNamespace(returncode=code)
+
+    monkeypatch.setattr(sys, "platform", system)
+    monkeypatch.setattr(subprocess, "run", run)
+    assert circuit_view.to_clipboard(SimpleNamespace(copy_to_clipboard=sent.append), "10 Ω") is sure
+    assert sent == ["10 Ω"] and calls == ([(["pbcopy"], "10 Ω")] if system == "darwin" else [])
+
+
+@pytest.mark.skipif(shutil.which("pdflatex") is None, reason="sin LaTeX instalado")
+def test_the_copied_code_compiles(tmp_path, copied):
+    async def steps(app, screen, pilot):
+        for k, key in enumerate("rvViIc"):
+            await pilot.press(key)
+            await drag(pilot, screen, (k - 3, 0), (k - 3 + k % 2, 3))
+        await pilot.press("escape", "tab", "m", "left", "down", "enter", "ctrl+l")
+        assert len(screen.circuit.elements) >= 6
+    run_circuit(steps)
+    (code,) = copied
+    (tmp_path / "c.tex").write_text("\\documentclass{article}\n\\usepackage{amsmath, siunitx, circuitikz}\n"
+                                    "\\begin{document}\n" + code + "\\end{document}\n", encoding="utf-8")
+    result = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "c.tex"], cwd=tmp_path,
+                            stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
+    assert result.returncode == 0, result.stdout.decode("utf-8", "replace")[-800:]
