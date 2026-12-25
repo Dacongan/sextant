@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 from sextant.format import cell, columns, quantity_text
 from sextant.i18n import tr
-from sextant.modules.naval import SMALL_HEEL
+from sextant.modules.naval import IMO_CODE, IMO_URL, SMALL_HEEL
 
 
 def _signed(q) -> str:
@@ -130,8 +130,50 @@ def _stability(r: SimpleNamespace) -> str:
     return "\n".join(lines)
 
 
+DECK_WARNING = tr("Aviso: a {} el agua llega al borde de la última flotación de la cartilla. Desde "
+                  "ahí la curva solo vale si esa flotación es la cubierta.")
+IMO_NOTE = tr("Los criterios son los generales. Aquí no entran el ángulo de inundación, las "
+              "superficies libres (van en el KG) ni el criterio meteorológico.")
+
+
+def _righting_curve(r: SimpleNamespace) -> str:
+    unstable = r.gz_max.magnitude <= 0
+    never = tr("no se anula antes de 90°")
+    vanish = quantity_text(r.vanish) if r.vanish is not None else never
+    if unstable:
+        summary = tr("GM = {}, sin brazo adrizante entre 0° y 90°", quantity_text(r.gm))
+    else:
+        summary = tr("GZ máx. = {} a {}, anulación: {}, GM = {}", quantity_text(r.gz_max),
+                     quantity_text(r.heel_max), vanish, quantity_text(r.gm))
+    table = [["φ [°]", "GZ [m]"]] + [[str(heel), cell(arm)] for heel, arm in r.rows]
+    results = [
+        [tr("Calado T"), quantity_text(r.draft)],
+        ["KG", quantity_text(r.kg)],
+        [tr("Volumen de carena ∇"), quantity_text(r.volume)],
+        [tr("Desplazamiento Δ"), quantity_text(r.displacement)],
+        [tr("GM inicial"), quantity_text(r.gm)],
+    ]
+    if r.loll is not None:
+        results.append([tr("Escora de equilibrio (GM < 0)"), quantity_text(r.loll)])
+    if not unstable:
+        results += [[tr("GZ máximo"), quantity_text(r.gz_max)],
+                    [tr("Escora del GZ máximo"), quantity_text(r.heel_max)],
+                    [tr("Ángulo de anulación"), vanish]]
+    if r.area_total is not None:
+        results.append([tr("Área hasta la anulación"), quantity_text(r.area_total)])
+    criteria = [[tr("Criterio de la OMI"), tr("valor"), tr("mínimo"), ""]]
+    criteria += [[name, quantity_text(value), quantity_text(least),
+                  tr("cumple") if fine else tr("NO cumple")]
+                 for name, value, least, fine in r.criteria]
+    lines = [summary, columns(table, right=True), "", columns(results), "", columns(criteria)]
+    if r.deck is not None:
+        lines += ["", DECK_WARNING.format(quantity_text(r.deck))]
+    return "\n".join([*lines, "", IMO_NOTE, f"{IMO_CODE}: {IMO_URL}"])
+
+
 FORMATS = {"flotacion": _waterplane, "cuadernas": _sections, "flotaciones": _waterlines,
-           "hidrostaticas": _hydrostatics, "estabilidad": _stability}
+           "hidrostaticas": _hydrostatics, "estabilidad": _stability,
+           "curva_gz": _righting_curve}
 
 
 def format_result(value) -> str | None:

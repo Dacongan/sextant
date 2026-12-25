@@ -32,6 +32,14 @@ SMALL_HEEL = 10   # grados: hasta aquí vale la estabilidad inicial, GZ = GM·se
 NEED_HYDROSTATICS = tr("Primero calcula H = hidrostaticas(...) y pásale H a estabilidad")
 DRAFT_NOT_FOUND = tr("El calado debe coincidir con una flotación de la cartilla: {} m")
 BAD_HEEL = tr("La escora debe estar entre −90° y 90°")
+NEED_CURVE = tr("Primero calcula G = curva_gz(...) y pásale G a diagrama_gz")
+NO_FREEBOARD = tr("El calado debe estar entre 0 y {} m, la última flotación de la cartilla: por "
+                  "encima del calado hacen falta semimangas hasta la cubierta")
+FINE = 120        # tramos en altura de cada cuaderna para la curva GZ
+TABLE_STEP = 10   # grados entre las filas de la tabla de la curva GZ
+IMO_CODE = tr("Código IS 2008 de la OMI, resolución MSC.267(85), parte A, 2.2")
+IMO_URL = ("https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/"
+           "MSCResolutions/MSC.267(85).pdf")
 
 
 # --- Datos de entrada ---
@@ -220,6 +228,182 @@ def stability(H: SimpleNamespace, kg: float, heel: float = 0) -> SimpleNamespace
         displacement=H.displacement, moment=H.displacement * gz,   # en t·m
         small=abs(angle) <= SMALL_HEEL,
     )
+
+
+# --- Estabilidad a grandes ángulos: la curva GZ ---
+
+def righting_curve(offsets: "list[list[float]]", hx: float, hz: float, T: float, kg: float,
+                   rule: str = "simpson", rho: float = 1.025) -> SimpleNamespace:
+    """Curva GZ de 0° a 90° con la cartilla hasta la cubierta, el calado T y el KG"""
+    import numpy as np
+    from scipy.interpolate import CubicSpline
+    from scipy.optimize import brentq
+
+    ship = hull(offsets, hx, hz, T)
+    kg = _metres(kg, "KG")
+    if not 0 < ship.draft < ship.top:
+        raise ValueError(NO_FREEBOARD.format(f"{ship.top:g}"))
+    form = fair(ship, along=1, upwards=FINE)   # suavizada solo en altura
+    y, z = _contours(form)
+    weights = _weights(len(ship.xs), _metres(hx, "hx"), rule)
+
+    def carried(angle: float, level: float) -> tuple[float, float]:
+        """Volumen sumergido y su momento con esa escora (en radianes) y esa flotación."""
+        areas, moments = _under_water(y * np.cos(angle) + z * np.sin(angle),
+                                      z * np.cos(angle) - y * np.sin(angle) - level)
+        return float(weights @ areas), float(weights @ moments)
+
+    volume, _ = carried(0, ship.draft)
+    if volume <= 0:
+        raise ValueError(tr("El volumen es cero: revisa la cartilla y el calado"))
+
+    def level(angle: float) -> float:
+        """Altura de la flotación que mantiene el desplazamiento con esa escora."""
+        heights = z * np.cos(angle) - y * np.sin(angle)
+        return brentq(lambda value: carried(angle, value)[0] - volume,
+                      heights.min(), heights.max(), xtol=1e-10)
+
+    def arm(angle: float) -> float:
+        """GZ = y_B·cos φ + (z_B − KG)·sen φ, con el barco sin trimado."""
+        return carried(angle, level(angle))[1] / volume - kg * np.sin(angle)
+
+    def deck_height(angle: float) -> float:
+        """Lo que le falta al borde de la cubierta para tocar el agua."""
+        return ship.top * np.cos(angle) - form.y[:, -1].max() * np.sin(angle) - level(angle)
+
+    degrees = list(range(91))
+    angles = np.radians(degrees)
+    arms = [0.0] + [_clean(float(arm(a)), ship.beam) for a in angles[1:]]
+    curve = CubicSpline(angles, arms)
+
+    # GM = KB + BM − KG, con las mismas formas que la curva.
+    at_draft = np.array([np.interp(ship.draft, form.z, row) for row in form.y])
+    bm = float(weights @ (2 / 3 * at_draft ** 3)) / volume
+    gm = _clean(_centre_height(form, weights, ship.draft, volume) + bm - kg, ship.top)
+
+    slope = curve.derivative()
+    tops = [a for a in (0.0, *slope.roots(extrapolate=False), angles[-1]) if np.isfinite(a)]
+    highest = max(tops, key=curve)
+    zeros = [a for a in curve.roots(extrapolate=False) if np.isfinite(a) and a > 1e-3]
+    loll = next((a for a in zeros if slope(a) > 0), None) if gm < 0 else None
+    vanish = next((a for a in zeros if slope(a) < 0), None)
+    dry = [deck_height(a) for a in angles]
+    wet = next((i for i, height in enumerate(dry) if height <= 0), None)
+    deck = None if wet is None else brentq(deck_height, angles[wet - 1], angles[wet])
+
+    def area(start: float, end: float):
+        return Q_(float(curve.integrate(radians(start), radians(end))), "m*rad")
+
+    def in_degrees(angle):
+        return None if angle is None else Q_(float(np.degrees(angle)), "degree")
+
+    result = SimpleNamespace(
+        naval="curva_gz", rule_name=_rule_name(rule), draft=Q_(ship.draft, "m"), kg=Q_(kg, "m"),
+        volume=Q_(volume, "m^3"),
+        displacement=(quantity(rho, "t/m^3") * Q_(volume, "m^3")).to("t"),
+        gm=Q_(gm, "m"), heels=degrees, arms=arms, rows=list(zip(degrees, arms))[::TABLE_STEP],
+        gz_max=Q_(float(curve(highest)), "m"), heel_max=in_degrees(highest),
+        loll=in_degrees(loll), vanish=in_degrees(vanish), deck=in_degrees(deck),
+        area30=area(0, 30), area40=area(0, 40), area30_40=area(30, 40),
+        area_total=None if vanish is None else area(0, np.degrees(vanish)))
+    result.criteria = _imo_criteria(result)
+    return result
+
+
+def _contours(form: SimpleNamespace) -> tuple:
+    """Contorno de cada cuaderna, con los dos costados: matrices y, z (una fila por cuaderna)."""
+    import numpy as np
+
+    heights = np.broadcast_to(form.z, form.y.shape)
+    return (np.hstack([form.y, -form.y[:, ::-1]]), np.hstack([heights, heights[:, ::-1]]))
+
+
+def _under_water(u, w) -> tuple:
+    """Área sumergida de cada cuaderna y su momento ∫u dA, con el contorno en ejes del mar.
+
+    u es horizontal, hacia la banda que se hunde, y w la altura sobre el agua. Por el teorema
+    de Green, área = |∮w du| y momento = |∮u·w du|. El tramo que cierra la parte sumergida va
+    por la superficie, donde w = 0: no aporta nada y no hace falta construirlo.
+    """
+    import numpy as np
+
+    u2, w2 = np.roll(u, -1, axis=1), np.roll(w, -1, axis=1)
+    crosses = u + (u2 - u) * w / np.where(w == w2, 1, w - w2)   # donde el lado corta el agua
+    a = np.where((w > 0) & (w2 < 0), crosses, u)
+    b = np.where((w < 0) & (w2 > 0), crosses, u2)
+    p, q = np.minimum(w, 0), np.minimum(w2, 0)
+    area = ((b - a) * (p + q) / 2).sum(axis=1)
+    moment = ((b - a) * (2 * a * p + a * q + b * p + 2 * b * q) / 6).sum(axis=1)
+    sign = np.where(area < 0, -1, 1)   # según el sentido en que se recorre el contorno
+    return area * sign, moment * sign
+
+
+def _weights(n: int, h: float, rule: str):
+    """Lo que multiplica a cada cuaderna en la regla: el resultado de integrar un 1 en ella."""
+    import numpy as np
+
+    return np.array([_integral([float(i == k) for i in range(n)], h, 0, rule, tr("Cuadernas")).value
+                     for k in range(n)])
+
+
+def _rule_name(rule: str) -> str:
+    """Nombre de la regla para enseñarlo: Simpson 1/3, Simpson 3/8 o Trapecios."""
+    return _integral([0.0] * 7, 1, 0, rule, tr("Cuadernas")).rule
+
+
+def _centre_height(form: SimpleNamespace, weights, draft: float, volume: float) -> float:
+    """KB con el barco adrizado: ∫z·2y dz de cada cuaderna hasta el calado, entre el volumen."""
+    import numpy as np
+
+    z = np.append(form.z[form.z < draft], draft)
+    y = np.array([np.interp(z, form.z, row) for row in form.y])
+    a, b, p, q = z[:-1], z[1:], y[:, :-1], y[:, 1:]
+    moments = ((b - a) * (2 * a * p + a * q + b * p + 2 * b * q) / 3).sum(axis=1)
+    return float(weights @ moments) / volume
+
+
+def _imo_criteria(r: SimpleNamespace) -> list[tuple]:
+    """Criterios generales de la OMI (IMO_CODE): (nombre, valor, mínimo, si lo cumple)."""
+    late = [arm for heel, arm in zip(r.heels, r.arms) if heel >= 30]
+    if r.heel_max.magnitude >= 30:
+        late.append(r.gz_max.magnitude)
+    limits = [
+        (tr("Área de 0° a 30°"), r.area30, Q_(0.055, "m*rad")),
+        (tr("Área de 0° a 40°"), r.area40, Q_(0.09, "m*rad")),
+        (tr("Área de 30° a 40°"), r.area30_40, Q_(0.03, "m*rad")),
+        (tr("GZ máximo a 30° o más"), Q_(max(late), "m"), Q_(0.2, "m")),
+        (tr("Escora del GZ máximo"), r.heel_max, Q_(25, "degree")),
+        (tr("GM inicial"), r.gm, Q_(0.15, "m")),
+    ]
+    return [(name, value, least, bool(value >= least)) for name, value, least in limits]
+
+
+def righting_plot(G: SimpleNamespace, file: str = "") -> SimpleNamespace:
+    """Gráfica de la curva GZ con su máximo y su anulación; file="gz.pdf" la exporta"""
+    if getattr(G, "naval", None) != "curva_gz":
+        raise ValueError(NEED_CURVE)
+    low, high = min(G.arms), max(G.gz_max.magnitude, 0)
+    room = 0.2 * (high - low or 1)
+    # Nombre, punto y altura del nombre: a distinta altura, para que no se pisen.
+    marks = [(tr("GZ máx."), G.heel_max.magnitude, G.gz_max.magnitude, 0.6 * room)]
+    if G.vanish is not None:
+        marks.append((tr("anulación"), G.vanish.magnitude, 0.0, 0.1 * room))
+    result = SimpleNamespace(
+        dim=2, view=None, file="",
+        labels=("φ [°]", "GZ [m]"), tex_labels=(r"$\varphi$ [°]", "$GZ$ [m]"),
+        series=[SimpleNamespace(kind="line", style="guide", label="", tex="", xs=[0, 90], ys=[0, 0]),
+                SimpleNamespace(kind="line", style="main", label="", tex="",
+                                xs=[float(heel) for heel in G.heels], ys=list(G.arms)),
+                SimpleNamespace(kind="points", style="dots", label="", tex="",
+                                xs=[x for _, x, _, _ in marks], ys=[v for _, _, v, _ in marks])],
+        texts=[(name, x, v + above) for name, x, v, above in marks],
+        xlim=(0.0, 90.0), ylim=(low - room if low < 0 else 0.0, high + room),
+        title=f"GZ · T = {G.draft.magnitude:g} m · KG = {G.kg.magnitude:g} m")
+    if file:
+        from sextant.modules.plot import export
+
+        result.file = export(result, file)
+    return result
 
 
 # --- Geometría para dibujar el barco: puntos (x, y, z) en metros ---

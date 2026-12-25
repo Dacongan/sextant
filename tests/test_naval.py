@@ -226,6 +226,150 @@ def test_format_stability():
     assert "GZ = " in text and "Aviso" in text
 
 
+# --- Curva GZ a grandes ángulos ---
+
+# Pontón de 100 × 20 m, puntal 12 m y calado 6 m: la cubierta y el pantoque se mojan a la vez.
+DEPTH, DRAFT = 12, 6
+PONTOON = [[B / 2] * 7 for _ in range(11)]
+BM = B ** 2 / (12 * DRAFT)
+
+
+def degrees(q) -> float:
+    return m(q, "degree")
+
+
+@pytest.mark.parametrize("rule", ["simpson", "trapecios"])
+def test_pontoon_follows_the_wall_sided_formula(rule):
+    r = naval.righting_curve(PONTOON, 10, 2, DRAFT, 7, rule=rule)
+    gm = DRAFT / 2 + BM - 7
+    assert m(r.gm, "m") == pytest.approx(gm)
+    assert m(r.volume, "m^3") == pytest.approx(L * B * DRAFT)
+    assert m(r.displacement, "t") == pytest.approx(1.025 * L * B * DRAFT)
+    assert degrees(r.deck) == pytest.approx(math.degrees(math.atan(6 / 10)))
+    for heel in range(int(degrees(r.deck)) + 1):   # hasta que se moja la cubierta
+        a = math.radians(heel)
+        assert r.arms[heel] == pytest.approx(
+            math.sin(a) * (gm + BM * math.tan(a) ** 2 / 2), abs=1e-9)
+
+
+def test_pontoon_on_its_side():
+    # A 90° y con medio volumen sumergido, B queda a medio puntal: GZ = D/2 − KG.
+    for kg in (4, 7):
+        arms = naval.righting_curve(PONTOON, 10, 2, DRAFT, kg).arms
+        assert arms[90] == pytest.approx(DEPTH / 2 - kg)
+
+
+def test_small_angles_agree_with_initial_stability():
+    hull = [[0.5, 2, 3, 3.4, 3.5], [1, 3, 4, 4.5, 4.7], [0.2, 1, 2, 2.6, 3]]
+    curve = naval.righting_curve(hull, 10, 1, 2, 2)
+    H = naval.hydrostatics(naval.below_draft(hull, 1, 2), 10, 1)
+    # El volumen y el GM difieren un poco: en altura, uno va con Simpson y el otro no.
+    assert m(curve.volume, "m^3") == pytest.approx(m(H.volume, "m^3"), rel=0.01)
+    assert m(curve.gm, "m") == pytest.approx(m(naval.stability(H, 2).gm, "m"), rel=0.02)
+    for heel in (1, 2):
+        assert curve.arms[heel] == pytest.approx(
+            m(curve.gm, "m") * math.sin(math.radians(heel)), rel=0.01)
+
+
+def test_displacement_is_the_same_at_every_heel():
+    # Casco en V con y = z: la parte sumergida es un triángulo de área T² con el vértice en la
+    # quilla. Con KG = 0, GZ es la distancia de la quilla a la vertical de su centro.
+    r = naval.righting_curve([[0, 1, 2, 3, 4, 5, 6]] * 3, 10, 1, 2, 0)
+    assert m(r.volume, "m^3") == pytest.approx(20 * 2 ** 2)
+    for heel in (5, 15, 25):
+        low, high = (1 / math.tan(math.radians(45 + sign * heel)) for sign in (-1, 1))
+        height = math.sqrt(2 * 2 ** 2 / (low + high))      # de la quilla al agua
+        assert heel < degrees(r.deck)
+        assert r.arms[heel] == pytest.approx(height * (low - high) / 3)
+
+
+def test_angle_of_loll():
+    # GM < 0 en un pontón: se queda quieto donde tan²φ = −2·GM/BM.
+    kg = DRAFT / 2 + BM + 0.2
+    r = naval.righting_curve(PONTOON, 10, 2, DRAFT, kg)
+    assert m(r.gm, "m") == pytest.approx(-0.2)
+    assert degrees(r.loll) == pytest.approx(math.degrees(math.atan(math.sqrt(0.4 / BM))), abs=1e-3)
+    assert degrees(r.vanish) > degrees(r.loll)
+    assert "Escora de equilibrio" in format_result(r)
+
+
+def test_maximum_vanishing_angle_and_areas():
+    r = naval.righting_curve(PONTOON, 10, 2, DRAFT, 7)
+    assert r.loll is None
+    assert m(r.gz_max, "m") >= max(r.arms) and 39 < degrees(r.heel_max) < 41
+    assert r.arms[75] > 0 > r.arms[76] and 75 < degrees(r.vanish) < 76
+    # Área exacta de la fórmula de costados verticales entre 0 y 30°.
+    gm, a = m(r.gm, "m"), math.radians(30)
+    x = sympy.Symbol("x")
+    exact = sympy.integrate(sympy.sin(x) * (gm + BM * sympy.tan(x) ** 2 / 2), (x, 0, a))
+    assert m(r.area30, "m*rad") == pytest.approx(float(exact), rel=1e-5)
+    assert m(r.area30 + r.area30_40, "m*rad") == pytest.approx(m(r.area40, "m*rad"))
+
+
+def test_curve_without_vanishing_angle_or_without_righting_arm():
+    low = naval.righting_curve(PONTOON, 10, 2, DRAFT, 1)
+    assert low.vanish is None and low.area_total is None
+    assert "no se anula antes de 90°" in format_result(low)
+    high = naval.righting_curve(PONTOON, 10, 2, DRAFT, 30)
+    assert high.loll is None and m(high.gz_max, "m") == 0
+    assert "sin brazo adrizante" in short_result(high)
+
+
+def test_imo_criteria():
+    # MSC.267(85), parte A, 2.2: 0.055, 0.09 y 0.03 m·rad, 0.2 m, 25° y 0.15 m.
+    good = naval.righting_curve(PONTOON, 10, 2, DRAFT, 7).criteria
+    assert [least.magnitude for _, _, least, _ in good] == [0.055, 0.09, 0.03, 0.2, 25, 0.15]
+    assert all(fine for *_, fine in good)
+    bad = naval.righting_curve(PONTOON, 10, 2, DRAFT, DRAFT / 2 + BM - 0.1).criteria
+    assert bad[-1][-1] is False                      # GM = 0.1 m
+    text = format_result(naval.righting_curve(PONTOON, 10, 2, DRAFT, 30))
+    assert "NO cumple" in text and "MSC.267(85)" in text and "imo.org" in text
+
+
+def test_curve_warns_about_the_deck():
+    assert "solo vale si esa flotación es la cubierta" in format_result(
+        naval.righting_curve(PONTOON, 10, 2, DRAFT, 7))
+
+
+@pytest.mark.parametrize("draft", [0, -1, 12, 15])
+def test_curve_needs_freeboard(draft):
+    with pytest.raises(ValueError, match="entre 0 y 12 m"):
+        naval.righting_curve(PONTOON, 10, 2, draft, 7)
+
+
+def test_curve_accepts_units_and_any_draft():
+    r = naval.righting_curve(sympy.Matrix(PONTOON), Q_(10, "m"), "200 cm", "550 cm", Q_(7, "m"))
+    assert m(r.volume, "m^3") == pytest.approx(L * B * 5.5)
+    with pytest.raises(ValueError, match="KG"):
+        naval.righting_curve(PONTOON, 10, 2, DRAFT, "6 kg")
+    with pytest.raises(ValueError, match="Cuadernas"):
+        naval.righting_curve(PONTOON[:-1], 10, 2, DRAFT, 7)      # Simpson 1/3 con n impar
+    with pytest.raises(ValueError, match="volumen es cero"):
+        naval.righting_curve([[0, 0, 0, 1]] * 3, 10, 1, 2, 1)
+
+
+def test_righting_plot(tmp_path):
+    r = naval.righting_curve(PONTOON, 10, 2, DRAFT, 7)
+    p = naval.righting_plot(r, str(tmp_path / "gz.pdf"))
+    assert (tmp_path / "gz.pdf").read_bytes().startswith(b"%PDF")
+    assert [name for name, _, _ in p.texts] == ["GZ máx.", "anulación"]
+    assert len(p.series[1].xs) == 91 and "anulación" in format_result(p)
+    with pytest.raises(ValueError, match="curva_gz"):
+        naval.righting_plot(naval.stability(naval.hydrostatics(BARGE, 10, 2), 6))
+
+
+def test_curve_in_the_sheet_with_uncertainty_in_both_languages():
+    from sextant.sheet import evaluate_sheet, result_text
+
+    text = ("Y = [10 10 10 10 10 10 10; 10 10 10 10 10 10 10; 10 10 10 10 10 10 10]\n"
+            "KG = 7.0 ± 0.1 [m]\n"
+            "G = {}(Y, hx=50 [m], hz=2 [m], T=6 [m], kg=KG)\nG.gm")
+    for name in ("curva_gz", "gz_curve"):
+        results, _ = evaluate_sheet(text.format(name))
+        assert [r.error for r in results if r.error] == []
+        assert "1.56 ± 0.10 m" in result_text(results[3])   # GM = KM − KG
+
+
 # --- Formas para los planos ---
 
 def test_fair_goes_through_the_offsets():

@@ -30,7 +30,7 @@ ENGLISH_NAMES = {
     "columns": "columnas",
     "waterplane": "flotacion", "sections_volume": "carena_cuadernas",
     "waterlines_volume": "carena_flotaciones", "hydrostatics": "hidrostaticas",
-    "stability": "estabilidad",
+    "stability": "estabilidad", "gz_curve": "curva_gz", "gz_diagram": "diagrama_gz",
     "find_material": "buscar_material", "stress_strain": "tension_deformacion",
     "reference": "referencia", "element": "elemento",
 }
