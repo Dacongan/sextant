@@ -345,6 +345,44 @@ def test_duplicate_a_group_with_the_keyboard():
     run_circuit(steps)
 
 
+def test_exact_angle_and_a_wire_to_the_loose_end():
+    async def steps(app, screen, pilot):
+        screen.circuit = Circuit([Branch("resistor", (0, 0), (3, 0), "R_1")])
+        await go(pilot, screen, (0, 0))
+        await pilot.press("right", "left", "a")
+        box = screen.query_one("#circuit-file", Input)
+        assert box.value == "0" and "R_1" in str(box.border_title)
+        box.value = "treinta"
+        await pilot.press("enter")
+        assert "número de grados" in text_of(screen, "message") and len(screen.past) == 0
+        box.value = "30°"
+        await pilot.press("enter")
+        tip = screen.circuit.elements[0].end
+        assert tip == (2.598076211, 1.5) and screen.cursor == (0, 0) and not screen.asking
+        await pilot.press("tab")
+        assert screen.cursor == tip
+        await pilot.press("c", "enter", "right", "right", "enter", "escape")
+        assert Branch("wire", tip, (3.5, 1.5)) in screen.circuit.elements
+        assert nodes(screen.circuit)                           # el circuito vale, y el cable conecta
+        assert len(nodes(screen.circuit)) == 2
+        await pilot.press("c")                                 # con el ratón, el mismo extremo
+        await pilot.click(**at(screen, tip))
+        assert screen.start == tip
+        await pilot.press("escape", "escape", "ctrl+a", "a")
+        assert "de uno en uno" in text_of(screen, "message") and not screen.asking
+    run_circuit(steps)
+
+
+def test_what_is_held_by_the_middle_moves_in_steps():
+    """Un elemento cogido por la mitad no se sale de la cuadrícula al pasar cerca de un extremo suelto."""
+    async def steps(app, screen, pilot):
+        screen.circuit = Circuit([Branch("resistor", (0, 0), (2.598076211, 1.5), "R_1"),
+                                  Branch("resistor", (0, 3), (3, 3), "R_2")])
+        await drag(pilot, screen, (1.5, 3), (2.598, 1.5))
+        assert screen.circuit.elements[1].start == (1, 1.5)
+    run_circuit(steps)
+
+
 def test_a_box_with_the_mouse():
     async def steps(app, screen, pilot):
         screen.circuit = LOOP

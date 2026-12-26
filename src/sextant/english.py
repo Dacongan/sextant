@@ -2093,6 +2093,13 @@ ENGLISH = {
         "Group of {} · Enter: nothing, there is no element here · Esc: drop the group · {}",
     "Eso se hace de uno en uno: Esc suelta el grupo": "That is done one at a time: Esc drops the group",
     "Duplicar": "Duplicate",
+    "Ángulo": "Angle",
+    "Ángulo de {}, en grados": "Angle of {}, in degrees",
+    "Gira alrededor de ({}, {}) sin cambiar su longitud. 0 es hacia la derecha, y crece en sentido antihorario · "
+    "Enter: girar · Esc: cancelar":
+        "It turns around ({}, {}) and keeps its length. 0 points right, and it grows counterclockwise · "
+        "Enter: turn · Esc: cancel",
+    "Escribe un número de grados, como 30 o 22.5": "Type a number of degrees, like 30 or 22.5",
     "Al grupo": "To group",
     "Todo": "All",
     "Cable": "Wire",

@@ -4,7 +4,8 @@ Cada función recibe un Circuit y devuelve otro nuevo, junto con el puesto del e
 con los puestos, si es un grupo: deshacer es volver al circuito anterior. Mover y girar no desconectan nunca: los cables se
 estiran y, si hace falta, aparece uno nuevo. Alargar sí suelta el extremo que se mueve.
 
-De momento solo hay elementos de dos terminales (Branch) entre puntos de la cuadrícula.
+De momento solo hay elementos de dos terminales (Branch). Van entre puntos de la cuadrícula, salvo
+los girados con un ángulo exacto: el extremo que queda suelto es también un punto al que ir.
 """
 
 import heapq
@@ -13,7 +14,7 @@ import re
 from collections.abc import Callable, Sequence
 
 from sextant.circuits import (
-    KINDS, Branch, Circuit, Device, End, Point, check, describe, distance, inside, position,
+    KINDS, TOLERANCE, Branch, Circuit, Device, End, Point, check, describe, distance, inside, position, turn,
 )
 from sextant.i18n import tr
 
@@ -38,8 +39,32 @@ def snap(point: Point) -> Point:
 
 
 def _exact(point: Point) -> Point:
-    """Sin los restos de los redondeos (0.30000000000000004): dos extremos iguales siguen siéndolo."""
-    return tuple(round(value, 9) + 0.0 for value in point)
+    """Sin los restos de los redondeos: (0.30000000000000004, 2.999999999) → (0.3, 3.0)"""
+    return tuple(near if abs(value - near) < TOLERANCE else round(value, 9) for value, near in zip(point, snap(point)))
+
+
+def loose_ends(circuit: Circuit, skip: set[int] = frozenset()) -> list[Point]:
+    """Los extremos que no están en la cuadrícula, sin los de los elementos `skip`."""
+    return [p for k, e in enumerate(circuit.elements) if k not in skip and isinstance(e, Branch)
+            for p in (e.start, e.end) if not isinstance(p, str) and p != snap(p)]
+
+
+def hook(circuit: Circuit, point: Point, skip: set[int] = frozenset()) -> Point:
+    """El punto de la cuadrícula o el extremo suelto más cercano: donde se engancha el ratón."""
+    return min([snap(point), *loose_ends(circuit, skip)], key=lambda p: math.dist(p, point))
+
+
+def step(circuit: Circuit, point: Point, dx: int, dy: int, skip: set[int] = frozenset()) -> Point:
+    """A dónde lleva una flecha: al punto siguiente de la cuadrícula o a un extremo suelto que haya antes."""
+    axis, way = (0, dx) if dx else (1, dy)
+    lines = point[axis] / GRID
+    line = (math.floor(lines) + 1 if way > 0 else math.ceil(lines) - 1) * GRID
+    before = [p for p in loose_ends(circuit, skip) if abs(p[1 - axis] - point[1 - axis]) <= GRID / 2
+              and 0 < (p[axis] - point[axis]) * way <= (line - point[axis]) * way]
+    if before:
+        return min(before, key=lambda p: abs(p[axis] - point[axis]))
+    side = snap(point)[1 - axis]
+    return (side, line) if axis else (line, side)
 
 
 def find(circuit: Circuit, point: Point, reach: float, first: int | None = None) -> int | None:
@@ -112,10 +137,17 @@ def _best(paths: list[list[Point]], others: list[Branch]) -> list[Point]:
 def _around(start: Point, end: Point, others: list[Branch]) -> list[Point] | None:
     """El camino más corto por la cuadrícula que no toca nada (Dijkstra), o None si no lo hay.
 
-    Solo puede cruzar otro cable de frente. Cada giro cuenta como un rodeo de 1 cm.
+    Solo puede cruzar otro cable de frente. Cada giro cuenta como un rodeo de 1 cm. A las líneas de
+    la cuadrícula se añaden las que pasan por los extremos sueltos.
     """
     ends = {point for e in others for point in (e.start, e.end)}
-    low, high = ([pick(start[k], end[k]) + side * DETOUR for k in (0, 1)] for pick, side in ((min, -1), (max, 1)))
+    lines = []
+    for k in (0, 1):
+        low, high = min(start[k], end[k]) - DETOUR, max(start[k], end[k]) + DETOUR
+        grid = {n * GRID for n in range(math.ceil(low / GRID), math.floor(high / GRID) + 1)}
+        lines.append(sorted(grid | {p[k] for p in (start, end, *ends) if low <= p[k] <= high}))
+    after = [dict(zip(line, line[1:])) for line in lines]
+    before = [dict(zip(line[1:], line)) for line in lines]
     waiting, seen = [(0.0, [start], (0.0, 0.0))], set()
     while waiting:
         cost, path, way = heapq.heappop(waiting)
@@ -126,16 +158,17 @@ def _around(start: Point, end: Point, others: list[Branch]) -> list[Point] | Non
             continue
         seen.add((here, way))
         under = [] if here == start else [e for e in others if _touches(here, e)]
-        for dx, dy in ((GRID, 0), (0, GRID), (-GRID, 0), (0, -GRID)):
-            there = here[0] + dx, here[1] + dy
+        for dx, dy in ((1, 0), (0, 1), (-1, 0), (0, -1)):
+            along = (after if dx + dy > 0 else before)[0 if dx else 1].get(here[0 if dx else 1])
             turning = way not in ((dx, dy), (0, 0))
-            if under and turning or not all(low[k] <= there[k] <= high[k] for k in (0, 1)):
+            if along is None or under and turning:
                 continue
+            there = (along, here[1]) if dx else (here[0], along)
             if there != end and (there in ends or any(
                     _touches(there, e) and (e.kind != "wire" or not _side(e.start, e.end, (e.start[0] + dx, e.start[1] + dy)))
                     for e in others)):
                 continue
-            heapq.heappush(waiting, (cost + GRID + turning, [*path, there], (dx, dy)))
+            heapq.heappush(waiting, (cost + math.dist(here, there) + turning, [*path, there], (dx, dy)))
     return None
 
 
@@ -202,8 +235,18 @@ def _finish(circuit: Circuit, elements: list[Branch | None], picked: set[int]) -
 
 
 def _without_gaps(circuit: Circuit, elements: list, picked: set[int]) -> tuple[Circuit, set[int]]:
-    """Quita los huecos (None) de los elementos que ya no están."""
-    return circuit._replace(elements=[e for e in elements if e]), {k - elements[:k].count(None) for k in picked}
+    """Quita los huecos (None) de los elementos que ya no están y junta los extremos casi iguales."""
+    kept = circuit._replace(elements=[e for e in elements if e])
+    seen: list[Point] = []
+    same = {}
+    for point in loose_ends(kept):
+        same[point] = next((p for p in seen if math.dist(p, point) < TOLERANCE), point)
+        seen.append(same[point])
+    if any(old != new for old, new in same.items()):
+        kept = kept._replace(elements=[
+            e if isinstance(e, Device) else e._replace(start=same.get(e.start, e.start), end=same.get(e.end, e.end))
+            for e in kept.elements])
+    return kept, {k - elements[:k].count(None) for k in picked}
 
 
 def _only(circuit: Circuit, picked: set[int]) -> tuple[Circuit, int]:
@@ -268,6 +311,24 @@ def rotate_group(circuit: Circuit, picked: set[int], pivot: Point) -> tuple[Circ
     return _change(circuit, picked, lambda point: (pivot[0] - (point[1] - pivot[1]), pivot[1] + (point[0] - pivot[0])))
 
 
+def angle_of(element: Branch) -> float:
+    """El ángulo de `start` a `end`, en grados, de 0 a 360 y en sentido antihorario."""
+    (x1, y1), (x2, y2) = element.start, element.end
+    return round(math.degrees(math.atan2(y2 - y1, x2 - x1)), 6) % 360
+
+
+def turn_to(circuit: Circuit, index: int, pivot: Point, angle: float) -> tuple[Circuit, int]:
+    """Gira un elemento alrededor de uno de sus extremos hasta un ángulo exacto, sin cambiar su longitud."""
+    (x1, y1), (x2, y2) = circuit.elements[index].start, circuit.elements[index].end
+    away = angle - math.degrees(math.atan2(y2 - y1, x2 - x1))
+
+    def turned(point: Point) -> Point:
+        x, y = turn((point[0] - pivot[0], point[1] - pivot[1]), away)
+        return pivot[0] + x, pivot[1] + y
+
+    return _only(*_change(circuit, {index}, turned))
+
+
 def centre(circuit: Circuit, picked: set[int]) -> Point:
     """El centro de un grupo, ajustado a la cuadrícula.
 
@@ -305,7 +366,7 @@ def duplicate(circuit: Circuit, picked: set[int], dx: float, dy: float) -> tuple
             name, _, terminal = end.partition(".")
             return f"{names[name]}.{terminal}"
         x, y = position(end, circuit)
-        return x + dx, y + dy
+        return _exact((x + dx, y + dy))
 
     elements, copies = list(circuit.elements), []
     for e in originals:

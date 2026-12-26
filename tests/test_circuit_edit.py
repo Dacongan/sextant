@@ -6,7 +6,8 @@ import random
 import pytest
 
 from sextant.circuit_edit import (
-    add, centre, delete, duplicate, find, in_box, move, move_group, rotate, rotate_group, snap, stretch, swap,
+    add, angle_of, centre, delete, duplicate, find, hook, in_box, move, move_group, rotate, rotate_group, snap,
+    step, stretch, swap, turn_to,
 )
 from sextant.circuits import Branch, Circuit, Device, check, nodes
 
@@ -315,6 +316,72 @@ def test_groups_never_disconnect():
                 for b in before:
                     assert before[a] != before[b] or after[a] == after[b], (seed, group, a, b)
     assert checked > 250 and exact > 50
+
+
+# --- Ángulo exacto ---
+
+TIP = (2.598076211, 1.5)      # 3 cm a 30°
+
+
+def test_exact_angle():
+    circuit, _ = turn_to(Circuit([R._replace(end=(3, 0))]), 0, (0, 0), 30)
+    assert circuit.elements == [R._replace(end=TIP)]
+    assert angle_of(circuit.elements[0]) == pytest.approx(30, abs=1e-5)
+    back, _ = turn_to(circuit, 0, (0, 0), 0)
+    assert back.elements == [R._replace(end=(3, 0))]                # de vuelta en la cuadrícula, sin restos
+    other, _ = turn_to(Circuit([R._replace(end=(3, 0))]), 0, (3, 0), 90)    # alrededor de su extremo final
+    assert other.elements == [R._replace(start=(3, -3), end=(3, 0))]
+    for angle in (-45, 405, 720.5):
+        turned, _ = turn_to(circuit, 0, (0, 0), angle)
+        assert math.dist(*turned.elements[0][1:3]) == pytest.approx(3)
+        assert angle_of(turned.elements[0]) == pytest.approx(angle % 360, abs=1e-5)
+
+
+def test_exact_angle_takes_its_wires():
+    circuit = Circuit([R._replace(end=(3, 0)), wire((3, 0), (6, 0)), wire((6, 0), (6, -2))])
+    turned, _ = turn_to(circuit, 0, (0, 0), 30)
+    assert turned.elements[0].end == TIP and len(nodes(turned)) == 2
+
+
+def test_the_cursor_goes_to_loose_ends():
+    circuit = Circuit([R._replace(end=TIP)])
+    assert step(circuit, (2.5, 1.5), 1, 0) == TIP and step(circuit, TIP, 1, 0) == (3, 1.5)
+    assert step(circuit, (3, 1.5), -1, 0) == TIP and step(circuit, TIP, -1, 0) == (2.5, 1.5)
+    assert step(circuit, (2.5, 1), 0, 1) == TIP and step(circuit, TIP, 0, 1) == (2.5, 2)
+    assert step(circuit, (2.5, 1.5), 1, 0, skip={0}) == (3, 1.5)
+    assert step(circuit, (0, 0), 1, 0) == (0.5, 0) and step(circuit, (0, 0), 0, -1) == (0, -0.5)
+    assert hook(circuit, (2.6, 1.45)) == TIP and hook(circuit, (2.52, 1.5)) == (2.5, 1.5)
+
+
+def test_a_wire_from_a_loose_end():
+    circuit = Circuit([R._replace(end=TIP), Branch("resistor", (3, 0), (3, 3), "R_2")])
+    joined, _ = add(circuit, "wire", TIP, (5, 1))                   # rodea R_2, y conecta de verdad
+    assert len(nodes(joined)) == 4
+    assert all(a[0] == b[0] or a[1] == b[1] for a, b in map(tuple, wires(joined)))
+
+
+def test_exact_angles_never_disconnect():
+    checked = 0
+    for seed in range(120):
+        chance = random.Random(5000 + seed)
+        circuit = random_circuit(chance)
+        count = len(circuit.elements)
+        for _ in range(3):
+            before, k = together(circuit), chance.randrange(count)
+            element = circuit.elements[k]
+            if chance.random() < 0.5:
+                circuit, _ = turn_to(circuit, k, chance.choice([element.start, element.end]), chance.uniform(0, 360))
+            else:
+                group = {k, chance.randrange(count)}
+                circuit, _ = move_group(circuit, group, chance.randint(-4, 4) / 2, chance.uniform(-2, 2))
+            count = len(circuit.elements)
+            try:
+                after = together(circuit)
+            except ValueError:            # ha caído encima de otro: el editor lo avisa
+                break
+            checked += 1
+            assert all(before[a] != before[b] or after[a] == after[b] for a in before for b in before), seed
+    assert checked > 150
 
 
 def test_find_and_snap():

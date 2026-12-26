@@ -25,8 +25,8 @@ from textual.widgets import Footer, Input, Label, Select, Static
 
 from sextant import recovery
 from sextant.circuit_edit import (
-    GRID, add, centre, check_editable, delete, duplicate, find, flip_label, in_box, move_group, replace,
-    rotate, rotate_group, snap, stretch, swap,
+    GRID, add, angle_of, centre, check_editable, delete, duplicate, find, flip_label, hook, in_box, move_group,
+    replace, rotate, rotate_group, snap, step, stretch, swap, turn_to,
 )
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Point, check, circuit_latex, describe
@@ -152,6 +152,7 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("m", "screen.grab('move')", tr("Mover")),
         Binding("e", "screen.grab('stretch')", tr("Alargar")),
         Binding("g", "screen.rotate", tr("Girar")),
+        Binding("a", "screen.angle", tr("Ángulo")),
         Binding("d", "screen.duplicate", tr("Duplicar")),
         Binding("x", "screen.swap", tr("Invertir")),
         Binding("o", "screen.flip_label", tr("Texto al otro lado")),
@@ -246,7 +247,7 @@ class CircuitScreen(Screen):
         self.path: Path | None = None
         self.saved = START                    # el circuito que hay en el archivo
         self.disk = ""                        # y su texto, para saber si lo cambia otro programa
-        self.asking = ""                      # "save" u "open" mientras se pide un archivo
+        self.asking = ""                      # "save", "open" o "angle" mientras se escribe abajo
         self.after_save: Callable[[], None] | None = None    # al guardar: salir o abrir otro
         self.lock = None                      # bloqueo de la copia de recuperación; None si no hay
         self.copy_error = ""                  # por qué no se puede escribir la copia
@@ -451,13 +452,18 @@ class CircuitScreen(Screen):
     def ask_file(self, mode: str) -> None:
         """Pide el nombre del archivo en la casilla de abajo."""
         self.cancel()
-        self.asking = mode
+        self.ask(mode, tr("Guardar como") if mode == "save" else tr("Abrir"),
+                 str(self.path) if self.path else tr("circuito.sxc"),
+                 tr("Escribe el archivo y pulsa Enter · Esc cancela"))
+
+    def ask(self, what: str, title: str, value: str, note: str) -> None:
+        """Abre la casilla de abajo para escribir un dato."""
+        self.asking = what
         box = self.query_one("#circuit-file", Input)
-        box.value = str(self.path) if self.path else tr("circuito.sxc")
-        box.border_title = tr("Guardar como") if mode == "save" else tr("Abrir")
+        box.value, box.border_title = value, title
         box.add_class("visible")
         box.focus()
-        self.note = tr("Escribe el archivo y pulsa Enter · Esc cancela"), "data"
+        self.note = note, "data"
         self.show()
 
     def close_box(self) -> None:
@@ -470,7 +476,9 @@ class CircuitScreen(Screen):
         name = event.value.strip()
         if not name:
             return
-        if self.asking == "save":
+        if self.asking == "angle":
+            self.turn_to(name)
+        elif self.asking == "save":
             path = circuit_path(name)
             if path.exists():
                 self.ask_overwrite(path, tr("Ese archivo ya existe"))
@@ -626,11 +634,30 @@ class CircuitScreen(Screen):
 
     def action_go(self, dx: int, dy: int) -> None:
         self.note = None
-        self.cursor = self.cursor[0] + dx * GRID, self.cursor[1] + dy * GRID
+        if self.keeps_step():
+            self.cursor = self.cursor[0] + dx * GRID, self.cursor[1] + dy * GRID
+        else:
+            self.cursor = step(self.circuit, self.cursor, dx, dy, self.held())
         if not self.tool and not self.job:
             self.picked = find(self.circuit, self.cursor, GRID / 5, self.picked)
         self.follow()
         self.show()
+
+    def held(self) -> set[int]:
+        """Lo que se está moviendo: el cursor no se engancha a sus propios extremos."""
+        return self.chosen() if self.job in ("move", "stretch") else set()
+
+    def keeps_step(self) -> bool:
+        """True si se mueve algo cogido por la mitad: va de paso en paso, para no sacarlo de la cuadrícula."""
+        return self.job in ("move", "copy") and self.grabbed not in [
+            p for k in self.chosen() for p in (self.circuit.elements[k].start, self.circuit.elements[k].end)]
+
+    def aim(self, point: Point) -> Point:
+        """El punto al que lleva el ratón."""
+        if self.keeps_step():
+            away = snap((point[0] - self.grabbed[0], point[1] - self.grabbed[1]))
+            return self.grabbed[0] + away[0], self.grabbed[1] + away[1]
+        return hook(self.circuit, point, self.held())
 
     def action_next(self, step: int) -> None:
         """Tab: el elemento siguiente, con el cursor en su extremo final."""
@@ -725,13 +752,43 @@ class CircuitScreen(Screen):
             self.turning = self.circuit, self.marked, pivot
             self.show()
         elif self.ready(single=True):
-            element = self.circuit.elements[self.picked]
-            pivot = min(element.end, element.start, key=lambda end: math.dist(end, self.cursor))
+            pivot = self.pivot()
             circuit, index = rotate(self.circuit, self.picked, pivot)
             self.commit(circuit, {index})
             self.cursor = pivot
             self.follow()
             self.show()
+
+    def pivot(self) -> Point:
+        """El extremo del elemento elegido más cercano al cursor."""
+        element = self.circuit.elements[self.picked]
+        return min(element.end, element.start, key=lambda end: math.dist(end, self.cursor))
+
+    def action_angle(self) -> None:
+        """a: pide el ángulo exacto del elemento."""
+        if self.ready(single=True):
+            element = self.circuit.elements[self.picked]
+            x, y = self.pivot()
+            self.ask("angle", tr("Ángulo de {}, en grados", describe(element)), f"{angle_of(element):g}",
+                     tr("Gira alrededor de ({}, {}) sin cambiar su longitud. 0 es hacia la derecha, y crece en "
+                        "sentido antihorario · Enter: girar · Esc: cancelar", f"{x:g}", f"{y:g}"))
+
+    def turn_to(self, text: str) -> None:
+        try:
+            angle = float(text.replace(",", ".").removesuffix("°"))
+            if not math.isfinite(angle):
+                raise ValueError
+        except ValueError:
+            self.note = tr("Escribe un número de grados, como 30 o 22.5"), "error"
+            self.show()
+            return
+        pivot = self.pivot()
+        circuit, index = turn_to(self.circuit, self.picked, pivot, angle)
+        self.commit(circuit, {index})
+        self.cursor, self.note = pivot, None
+        self.close_box()
+        self.follow()
+        self.show()
 
     def action_swap(self) -> None:
         if self.ready(single=True):
@@ -816,7 +873,7 @@ class CircuitScreen(Screen):
         """Botón apretado: primer extremo de un elemento, elegir lo que haya debajo o empezar un recuadro."""
         self.note = None
         point = self.view().point(column, row)
-        self.cursor = snap(point)
+        self.cursor = self.aim(point)
         if self.tool:
             self.pressed = "place"
             if self.start is None:
@@ -843,16 +900,18 @@ class CircuitScreen(Screen):
         if not (self.tool or self.job or held and self.pressed):
             return
         point = self.view().point(column, row)
-        cursor = snap(point)
         if self.pressed == "box":
-            self.box, self.cursor = (self.from_point, point), cursor
+            self.box, self.cursor = (self.from_point, point), snap(point)
             self.choose(in_box(self.circuit, *self.box))
             self.show()
             return
+        if held and self.pressed in ("move", "stretch") and not self.job:
+            if hook(self.circuit, point) == self.cursor:
+                return                        # todavía es un clic
+            self.take(self.pressed, self.from_point)
+        cursor = self.aim(point)
         if cursor == self.cursor:
             return
-        if held and self.pressed in ("move", "stretch") and not self.job:
-            self.take(self.pressed, self.from_point)
         self.note, self.cursor = None, cursor
         if held:                              # sin botón, el dibujo no se desplaza solo
             self.follow()
