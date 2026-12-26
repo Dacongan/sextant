@@ -36,7 +36,8 @@ from sextant.circuit_edit import (
     touched, turn_to,
 )
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
-from sextant.circuit_solver import FrequencyError, solve
+from sextant.circuit_solver import FrequencyError, labels
+from sextant.circuit_unknown import solve_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Device, Point, check, circuit_latex, describe, state_of
 from sextant.i18n import tr
 from sextant.preview import compile_pdf, open_file
@@ -1086,7 +1087,7 @@ class CircuitScreen(Screen):
         try:
             if not self.circuit.elements:
                 raise ValueError(tr("el circuito está vacío"))
-            solve(self.circuit)
+            solve_circuit(self.circuit)
         except FrequencyError:
             pass                          # se escribe allí
         except ValueError as error:
@@ -1095,7 +1096,10 @@ class CircuitScreen(Screen):
             return
         self.note = None
         self.show()
-        self.app.push_screen(CircuitResults(self.circuit, self.new_frequency))
+        picked = self.circuit.elements[self.picked] if self.picked is not None else None
+        load = labels(self.circuit)[self.picked] if isinstance(picked, Branch) and picked.kind != "wire" else ""
+        self.app.push_screen(CircuitResults(self.circuit, self.new_frequency, load,
+                                            str(self.path.with_suffix("")) if self.path else ""))
 
     def new_frequency(self, circuit: Circuit) -> None:
         self.commit(circuit, self.chosen())

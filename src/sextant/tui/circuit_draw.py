@@ -11,7 +11,7 @@ from typing import NamedTuple
 from sextant.circuit_edit import GRID, ends, snap
 from sextant.circuit_shapes import CONTACT, RADIUS, Part, circle, parts
 from sextant.circuits import (
-    KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, dots, local, state_of, turn, upright,
+    KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, datum_text, dots, local, place, state_of, turn, upright,
 )
 from sextant.format import pretty_name
 from sextant.tui import ship_render
@@ -85,6 +85,27 @@ def number_nodes(cells, view: View, nodes: list[list[Point]], tone: int) -> None
             ship_render.write(cells, text, x, y, tone)
 
 
+def write_values(cells, view: View, circuit: Circuit, values: list[tuple[int, str, str]], tone: int) -> int:
+    """Escribe la tensión o la corriente de cada elemento a su lado: (elemento, texto, signo o flecha).
+
+    Lo que no cabe sin pisar nada se deja sin escribir. Devuelve cuántos son.
+    """
+    missing = 0
+    for k, text, mark in values:
+        element = circuit.elements[k]
+        text = f" {mark}{text} "          # con aire alrededor, para que no se pegue a nada
+        middle = view.cell(element.at if isinstance(element, Device) else place(element, [(0, 0)])[0])
+        reach = max(3, round(view.scale * 0.6))
+        spots = [(middle[0] + dx, middle[1] + dy) for away in range(1, reach + 1) for dy in (away, -away, 0)
+                 for dx in (-(len(text) // 2), away, -away - len(text) + 1)]
+        free = next(((x, y) for x, y in spots if 0 <= y < view.rows and 0 <= x <= view.columns - len(text)
+                     and all(chr(c) in " ·" for c in cells.chars[y, x:x + len(text)])), None)
+        if free:
+            ship_render.write(cells, text, *free, tone)
+        missing += free is None
+    return missing
+
+
 def _arrow(points: list[Point], size: float = 0.17) -> list[list[Point]]:
     """Una línea acabada en flecha."""
     (x1, y1), (x2, y2) = points[-2:]
@@ -150,14 +171,6 @@ def _lines(symbol_parts: list[Part]) -> list[list[Point]]:
         elif part.what in ("R", "L"):
             lines += strokes(Branch({"R": "resistor", "L": "inductor"}[part.what], *part.points))
     return lines
-
-
-def place(element: Branch, points: list[Point]) -> list[Point]:
-    """Lleva unos puntos, dados respecto al centro del elemento y en su dirección, al plano."""
-    (x1, y1), (x2, y2) = element.start, element.end
-    length = math.dist(element.start, element.end) or 1
-    cos, sin = (x2 - x1) / length, (y2 - y1) / length
-    return [((x1 + x2) / 2 + x * cos - y * sin, (y1 + y2) / 2 + x * sin + y * cos) for x, y in points]
 
 
 def strokes(element: Branch | Device) -> list[list[Point]]:
@@ -248,6 +261,12 @@ def _label(element: Branch | Device, detail: bool) -> str:
     return (", " if element.kind in ("npn", "transformer") else " = ").join(text)
 
 
+def _named(element: Branch, what: str) -> str:
+    """La tensión o la corriente, con su dato si lo lleva: 'U_R = 12 V'"""
+    value = getattr(element, f"{what}_value").replace("[", "").replace("]", "")
+    return datum_text(pretty_name(getattr(element, what)), value)
+
+
 def _device_texts(cells, view: View, element: Device, tone: int) -> None:
     """El nombre de un símbolo, en el mismo lado que en circuitikz y sin pisarlo."""
     text = _label(element, view.scale >= DETAIL)
@@ -310,7 +329,7 @@ def _texts(cells, view: View, element: Branch, tone: int) -> None:
             _beside(cells, view, element, plus * (half + 0.1), -0.3 * side, "+", tone)
             _beside(cells, view, element, -plus * (half + 0.1), -0.3 * side, "−", tone)
         if element.voltage:
-            _beside(cells, view, element, 0, other, pretty_name(element.voltage), tone)
+            _beside(cells, view, element, 0, other, _named(element, "voltage"), tone)
     if element.current:
         way = -1 if element.current_reversed else 1
         dx, dy = (way * (b - a) for a, b in zip(element.start, element.end))
@@ -318,4 +337,4 @@ def _texts(cells, view: View, element: Branch, tone: int) -> None:
         reach = math.dist(element.start, element.end) / 2
         along = out * (half + reach) / 2 if half else 0
         _write(cells, view, place(element, [(along, 0)])[0], arrow, tone)
-        _beside(cells, view, element, along, -0.5 * side if half else 0.5, pretty_name(element.current), tone)
+        _beside(cells, view, element, along, -0.5 * side if half else 0.5, _named(element, "current"), tone)
