@@ -47,7 +47,7 @@ Choose an element with a click, with `Tab` or by moving the cursor over it. Its 
 | | `Ctrl+Z` · `Ctrl+Y` | undo · redo |
 | wheel | `+` `-` · `f` | zoom · fit the whole circuit on the screen |
 
-After moving, rotating, stretching or duplicating, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
+After moving, rotating, stretching, duplicating or placing a wire, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
 
 ### Several at once
 

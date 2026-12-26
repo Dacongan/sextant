@@ -613,3 +613,20 @@ def test_a_move_that_joins_something_else_is_red_and_is_not_done():
         await pilot.press("left", "enter")                     # y un paso más allá, sí
         assert screen.circuit.elements[0].start == (-1.5, 1) and screen.job is None
     run_circuit(steps)
+
+
+def test_a_wire_that_passes_over_something_else_is_not_placed():
+    async def steps(app, screen, pilot):
+        screen.circuit = before = Circuit([
+            Branch("resistor", (2 * k, 0), (2 * k, -2), f"R_{k + 1}") for k in range(3)])
+        await pilot.press("c", "l")                            # recto
+        await go(pilot, screen, (0, 0))
+        await pilot.press("enter")
+        await go(pilot, screen, (4, 0))
+        assert "Así, R_1 se uniría con R_2" in text_of(screen, "message")
+        await pilot.press("enter")
+        assert screen.circuit is before and not screen.past and screen.start == (0, 0)
+        assert "Así, R_1 se uniría con R_2" in text_of(screen, "message")
+        await pilot.press("l", "enter")                        # con codo, lo rodea
+        assert len(screen.past) == 1 and len(nodes(screen.circuit)) == 5
+    run_circuit(steps)

@@ -47,7 +47,7 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | | `Ctrl+Z` · `Ctrl+Y` | deshacer · rehacer |
 | rueda | `+` `-` · `f` | zoom · encajar el circuito entero en la pantalla |
 
-Después de mover, girar, alargar o duplicar, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
+Después de mover, girar, alargar, duplicar o poner un cable, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
 
 ### Varios a la vez
 

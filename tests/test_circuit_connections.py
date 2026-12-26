@@ -5,9 +5,9 @@ import random
 import pytest
 from test_circuit_edit import random_circuit, together
 
-from sextant.circuit_connections import check_connections
-from sextant.circuit_edit import centre, duplicate, insert, move, move_group, put, rotate, rotate_group, stretch, turn_to
-from sextant.circuits import Branch, Circuit, Device, nodes
+from sextant.circuit_connections import check_connections, check_wire
+from sextant.circuit_edit import add, centre, ends, duplicate, insert, move, move_group, put, rotate, rotate_group, stretch, turn_to
+from sextant.circuits import Branch, Circuit, Device, inside, nodes
 
 
 def wire(start, end) -> Branch:
@@ -165,3 +165,67 @@ def test_symbols_and_grounds():
     check_connections(circuit, {5}, after, {now})
     copy, new = duplicate(circuit, {5}, 2, 0)     # otra tierra: el mismo nudo
     check_connections(circuit, {5}, copy, new, copied=True)
+
+
+# --- Un cable nuevo ---
+
+# Los que, buscados entre 12 000, habrían unido algo al pasar.
+CROSSING = [693, 784, 1204, 1313, 1921, 3015, 3463, 4032, 6390, 7369, 8396, 9293, 9408, 9707]
+
+def groups_of(circuit: Circuit) -> set[frozenset]:
+    """Los nudos, cada uno con los extremos de `circuit` que une: {(elemento, extremo), ...}"""
+    names = {(k, n): p for k, e in enumerate(circuit.elements) for n, p in enumerate(ends(e))}
+    return {frozenset(name for name, p in names.items() if p in group) for group in nodes(circuit)}
+
+
+def test_random_wires_join_only_what_they_touch_at_their_ends():
+    """Se compara con los nudos de antes, juntando a mano los de los dos extremos del cable."""
+    good = refused = 0
+    for seed in [*range(500), *CROSSING]:
+        chance = random.Random(20_000 + seed)
+        circuit = random_circuit(chance)
+        spots = [p for e in circuit.elements for p in ends(e)] + [(chance.randint(0, 12) / 2, chance.randint(0, 10) / 2)]
+        start, end = chance.choice(spots), chance.choice(spots)
+        if start == end:
+            continue
+        after, _ = add(circuit, "wire", start, end, chance.random() < 0.3)
+        try:
+            after_groups = nodes(after)
+        except ValueError:                # pasa por encima de un elemento: el editor lo avisa
+            continue
+        met = {name for name in groups_of(circuit) for k, n in name for tip in (start, end)
+               if tip == ends(circuit.elements[k])[n]
+               or circuit.elements[k].kind == "wire" and inside(tip, *ends(circuit.elements[k]))}
+        expected = groups_of(circuit) - met | {frozenset().union(*met)}
+        points = [{ends(circuit.elements[k])[n] for k, n in group} for group in expected - {frozenset()}]
+
+        def net(point):
+            """En qué nudo de `after` está un punto, también a mitad de un cable."""
+            near = [point] + [e.start for e in after.elements if e.kind == "wire" and inside(point, e.start, e.end)]
+            return next(n for n, group in enumerate(after_groups) if any(p in group for p in near))
+        found = [{net(p) for p in group} for group in points]
+        right = all(len(nets) == 1 for nets in found) and len(set.union(*found)) == len(found)
+        if right:
+            good += 1
+            check_wire(circuit, after, start, end)
+        else:
+            refused += 1
+            with pytest.raises(ValueError, match="se uniría con|quedaría en corto"):
+                check_wire(circuit, after, start, end)
+    assert good > 200 and refused >= len(CROSSING)
+
+
+def test_a_straight_wire_over_a_terminal():
+    circuit = Circuit([resistor((0, 0), (0, -2)), resistor((2, 0), (2, -2), 2), resistor((4, 0), (4, -2), 3)])
+    over, _ = add(circuit, "wire", (0, 0), (4, 0), straight=True)
+    with pytest.raises(ValueError, match="Así, R_1 se uniría con R_2"):
+        check_wire(circuit, over, (0, 0), (4, 0))
+    around, _ = add(circuit, "wire", (0, 0), (4, 0))      # con codo, lo rodea
+    check_wire(circuit, around, (0, 0), (4, 0))
+    assert len(nodes(around)) == 5
+
+
+def test_a_wire_can_short_what_it_is_drawn_to():
+    after, _ = add(LOOP, "wire", (0, 3), (3, 3))          # de un lado a otro de R_1, a propósito
+    check_wire(LOOP, after, (0, 3), (3, 3))
+    assert len(nodes(after)) == 1

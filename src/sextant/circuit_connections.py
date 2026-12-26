@@ -1,9 +1,9 @@
 """Comprobar que un cambio en un circuito no suelta ni une nada que no toque.
 
-El editor lo mira después de mover, girar, alargar o duplicar. Compara qué extremos estaban en el
-mismo nudo antes y cuáles lo están después. Solo pueden cambiar tres cosas: lo que se deja encima
+El editor lo mira después de mover, girar, alargar, duplicar o poner un cable. Compara qué extremos
+estaban en el mismo nudo antes y cuáles lo están después. Solo pueden cambiar tres cosas: lo que se deja encima
 de algo se conecta ahí, un cable se corta donde le cae un elemento, y el extremo que se alarga
-suelta lo que tenía.
+suelta lo que tenía. Un cable nuevo solo une lo que toca en sus dos extremos.
 """
 
 import math
@@ -60,7 +60,21 @@ def check_connections(before: Circuit, picked: set[int], after: Circuit, now: se
         for point in _touching(to, around) + along:
             may.join(at, point)
 
-    rows = [(e, may.of(at), must.of(at_kept), have.of(to)) for e, at, at_kept, to in spots]
+    _compare([(e, may.of(at), must.of(at_kept), have.of(to)) for e, at, at_kept, to in spots])
+
+
+def check_wire(before: Circuit, after: Circuit, start: Point, end: Point) -> None:
+    """Lanza un ValueError si un cable nuevo une algo más que lo que toca en sus dos extremos."""
+    old = list(before.elements)
+    was, may, have = Nets(old), Nets(old), Nets(after.elements)
+    met = _touching(start, old) + _touching(end, old)
+    for point in met[1:]:
+        may.join(met[0], point)
+    _compare([(e, may.of(p), was.of(p), have.of(p)) for e in old for p in ends(e)])
+
+
+def _compare(rows: list[tuple[Element, int | None, int | None, int | None]]) -> None:
+    """Compara, de cada extremo, el nudo en el que puede estar, en el que tiene que seguir y en el que está."""
     wrong = []                            # antes, lo que pasa entre dos elementos distintos
     for n, (a, may_a, must_a, have_a) in enumerate(rows):
         for b, may_b, must_b, have_b in rows[:n]:

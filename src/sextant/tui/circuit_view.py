@@ -29,7 +29,7 @@ from textual.screen import Screen
 from textual.widgets import Input, Static
 
 from sextant import recovery
-from sextant.circuit_connections import check_connections
+from sextant.circuit_connections import check_connections, check_wire
 from sextant.circuit_edit import (
     GRID, add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, flip_dot, flip_label, hook,
     in_box, insert, joined, move_group, next_state, put, replace, rotate_group, snap, step, stretch, swap, terminal_at,
@@ -296,6 +296,8 @@ class CircuitScreen(Screen):
         if self.job and circuit is not self.circuit:
             check_connections(self.circuit, self.chosen(), circuit, chosen, copied=self.job == "copy",
                               freed=(self.which, self.cursor) if self.job == "stretch" else None)
+        if self.tool == "wire" and circuit is not self.circuit:
+            check_wire(self.circuit, circuit, self.start, self.cursor)
 
     def show(self) -> None:
         """Dibuja el circuito, con lo que está a medias, y pone los dos renglones de abajo."""
