@@ -6,10 +6,10 @@ import random
 import pytest
 
 from sextant.circuit_edit import (
-    add, angle_of, centre, delete, duplicate, find, hook, in_box, move, move_group, rotate, rotate_group, snap,
-    step, stretch, swap, turn_to,
+    add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, hook, in_box, insert, joined, move,
+    move_group, put, rotate, rotate_group, snap, step, stretch, swap, terminal_at, turn_to,
 )
-from sextant.circuits import Branch, Circuit, Device, check, nodes
+from sextant.circuits import KINDS, Branch, Circuit, Device, check, nodes
 
 EMPTY = Circuit([])
 R = Branch("resistor", (0, 0), (2, 0), "R_1")
@@ -391,3 +391,136 @@ def test_find_and_snap():
     assert find(circuit, (1, 1), 0.35) is None
     assert find(circuit, (2, 0), 0.35, first=1) == 1     # en la unión, el que ya estaba elegido
     assert snap((1.2, 0.4)) == (1, 0.5)
+
+
+# --- Símbolos de un punto, y elementos enteros ---
+
+def test_put_a_whole_element():
+    circuit = EMPTY
+    for k, kind in enumerate(k for k in KINDS if k != "wire"):
+        circuit, picked = put(circuit, kind, (4 * k, 0), 90)
+        assert circuit.elements[picked].kind == kind and all(p == snap(p) for p in ends(circuit.elements[picked]))
+    check(circuit)
+    assert [e.name for e in circuit.elements] \
+        == ["R_1", "Z_1", "C_1", "L_1", "V_1", "V_2", "I_1", "I_2", "", "", "", "Q_1"]
+    assert put(EMPTY, "resistor", (1, 0))[0].elements == [R]
+    assert put(EMPTY, "resistor", (0, 1), 90)[0].elements == [R._replace(start=(0, 0), end=(0, 2))]
+
+
+@pytest.mark.parametrize("kind", [k for k in KINDS if k != "wire"])
+@pytest.mark.parametrize("length", [1.5, 2, 2.5, 3])
+@pytest.mark.parametrize("upright", [False, True])
+def test_turning_90_stays_on_the_grid(kind, length, upright):
+    """También cuando el centro cae entre dos puntos. Con cuatro giros vuelve a su sitio."""
+    if KINDS[kind].terminals:
+        circuit = Circuit([Device(kind, (length, 1), 90 * upright, "X")])
+    else:
+        circuit = Circuit([Branch(kind, (0, 0), (0, length) if upright else (length, 0), "X")])
+    pivot = centre(circuit, {0})
+    turned, picked = circuit, {0}
+    for quarter in range(1, 5):
+        turned, picked = rotate_group(turned, picked, pivot)
+        assert all(p == snap(p) for p in ends(turned.elements[0]))
+        assert angle_of(turned.elements[0]) == (90 * upright + 90 * quarter) % 360
+    assert turned == circuit
+
+
+def test_an_element_on_a_wire_goes_into_it():
+    wired = Circuit([wire((0, 0), (6, 0), "I_1")])
+    circuit, picked = put(wired, "capacitor", (3, 0))
+    assert wires(circuit) == spans(((0, 0), (2, 0)), ((4, 0), (6, 0)))
+    assert set(joined(circuit, {picked})) == {(2, 0), (4, 0)} and len(nodes(circuit)) == 2
+    # Un transistor, por su colector y su emisor.
+    circuit, picked = put(Circuit([wire((0, -3), (0, 3))]), "npn", (0, 0))
+    assert wires(circuit) == spans(((0, -3), (0, -1)), ((0, 1), (0, 3))) and len(nodes(circuit)) == 3
+    # Y también al mover uno que ya tenía sus cables.
+    loose = Circuit([wire((0, 0), (6, 0)), R._replace(start=(2, 3), end=(4, 3)), wire((4, 3), (4, 5))])
+    circuit, picked = insert(*move_group(loose, {1}, 0, -3))
+    check(circuit)
+    assert spans(((0, 0), (2, 0)), ((4, 0), (6, 0))) <= wires(circuit) and set(joined(circuit, picked)) == {(2, 0), (4, 0)}
+
+
+def test_a_node_a_ground_or_a_terminal_does_not_cut_the_wire():
+    for kind in ("node", "ground", "terminal"):
+        circuit, picked = put(Circuit([wire((0, 0), (6, 0))]), kind, (3, 0))
+        assert wires(circuit) == spans(((0, 0), (6, 0))) and joined(circuit, {picked}) == [(3, 0)]
+        assert len(nodes(circuit)) == 1
+
+
+def test_where_an_element_cannot_be():
+    circuit = Circuit([R, Device("node", (5, 0)), Device("npn", (0, 5))])
+    for kind, at in (("resistor", (1, 0)), ("resistor", (2, 0)), ("node", (5, 0)), ("ground", (1, 0)),
+                     ("resistor", (-0.5, 5.5))):
+        new, picked = put(circuit, kind, at)
+        with pytest.raises(ValueError):
+            check_place(new, {picked})
+    new, picked = put(circuit, "capacitor", (1, 0), 90)            # en cruz sobre R_1
+    with pytest.raises(ValueError, match="se cruza con R_1"):
+        check_place(new, {picked})
+    for kind, at in (("resistor", (3, 0)), ("ground", (5, 0)), ("terminal", (0, 0)), ("resistor", (1, 2))):
+        new, picked = put(circuit, kind, at)
+        check_place(new, {picked})
+
+
+def test_terminals_near_a_point():
+    circuit = Circuit([R, Device("npn", (6, 0))])
+    assert terminal_at(circuit, (2.2, 0.2), 0.35) == (2, 0) and terminal_at(circuit, (1, 0), 0.35) is None
+    assert terminal_at(circuit, (6.1, 1.1), 0.35) == (6, 1)
+    assert find(circuit, (6, 0.5), 0.35) == 1 and find(circuit, (5.4, 0), 0.35) == 1
+
+
+def test_names_of_terminals_become_points():
+    circuit = Circuit([Device("npn", (0, 0), 37, "Q1"), wire("Q1.C", (0, 5))])
+    points = by_points(circuit)
+    assert points.elements[1].start == ends(points.elements[0])[1] and len(nodes(points)) == len(nodes(circuit))
+    assert by_points(points) == points
+    copy, picked = duplicate(points, {0, 1}, 5, 0)                 # y la copia conserva su conexión
+    assert joined(copy, {2}) == [ends(copy.elements[2])[1]] and copy.elements[2].name == "Q2"
+
+
+def test_a_wire_goes_around_a_transistor():
+    circuit, _ = add(Circuit([Device("npn", (0, 0), name="Q1")]), "wire", (-1, 0), (0, 1))
+    assert wires(circuit) == spans(((-1, 0), (-1, 1)), ((-1, 1), (0, 1)))
+
+
+def test_symbols_never_disconnect():
+    """Con tierras, nudos, terminales y transistores a cualquier ángulo: mover y girar no sueltan nada."""
+    checked = 0
+    for seed in range(150):
+        chance = random.Random(9000 + seed)
+        circuit = random_circuit(chance)
+        circuit, q = put(circuit, "npn", (9, 2), chance.choice([0, 90, 37, 201.5]))
+        spots = [p for e in circuit.elements if e.name.startswith("R") for p in ends(e)] or [(0, 0)]
+        for point in ends(circuit.elements[q]):
+            try:
+                new, _ = add(circuit, "wire", point, chance.choice(spots), chance.random() < 0.2)
+                check(new)
+                circuit = new
+            except ValueError:
+                continue
+        for kind in ("ground", "node", "terminal"):
+            circuit, _ = put(circuit, kind, chance.choice(spots))
+        for _ in range(4):
+            before = [{k for k, e in enumerate(circuit.elements) if e.kind != "wire" for p in ends(e)
+                       if any(math.dist(p, other) < 1e-6 for other in group)} for group in nodes(circuit)]
+            names = [(e.kind, e.name) for e in circuit.elements if e.kind != "wire"]
+            order = [k for k, e in enumerate(circuit.elements) if e.kind != "wire"]
+            group = set(chance.sample(order, chance.randint(1, 2)))
+            if chance.random() < 0.4:
+                new, _ = rotate_group(circuit, group, centre(circuit, group))
+            elif chance.random() < 0.3:
+                k = min(group)
+                new, _ = turn_to(circuit, k, ends(circuit.elements[k])[0], chance.uniform(0, 360))
+            else:
+                new, _ = move_group(circuit, group, chance.randint(-4, 4) / 2, chance.randint(-4, 4) / 2)
+            assert [(e.kind, e.name) for e in new.elements if e.kind != "wire"] == names
+            try:
+                groups = nodes(new)
+            except ValueError:            # ha caído encima de otro: el editor no lo deja ahí
+                break
+            place = dict(zip(order, (k for k, e in enumerate(new.elements) if e.kind != "wire")))
+            for old in before:
+                assert not old or any(all(any(math.dist(p, q) < 1e-6 for p in ends(new.elements[place[k]]) for q in now)
+                                          for k in old) for now in groups), (seed, old)
+            checked, circuit = checked + 1, new
+    assert checked > 200

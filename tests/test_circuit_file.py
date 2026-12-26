@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import math
 import os
 
 import pytest
@@ -10,7 +11,7 @@ from textual.widgets import Input, Static, TextArea
 
 from sextant import recovery
 from sextant.circuit_file import FORMAT, circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
-from sextant.circuits import KINDS, Branch, Circuit, Device
+from sextant.circuits import KINDS, Branch, Circuit, Device, nodes, terminals
 from sextant.tui.app import SextantApp
 from sextant.tui.dialogs import Dialog
 
@@ -123,7 +124,7 @@ async def write_name(pilot, app, name) -> None:
 
 
 async def draw_resistor(pilot) -> None:
-    await pilot.press("r", "enter", *["right"] * 6, "enter", "escape")
+    await pilot.press("r", "enter", "escape")
 
 
 def copies() -> list:
@@ -141,7 +142,7 @@ def test_save_and_open(tmp_path):
         assert read_circuit(tmp_path / "uno.sxc") == screen.circuit
         await pilot.press("tab", "x", "ctrl+s")            # ya tiene nombre: no pregunta
         await pilot.pause()
-        assert read_circuit(tmp_path / "uno.sxc").elements[0].start == (3, 0)
+        assert read_circuit(tmp_path / "uno.sxc").elements[0].start == (1, 0)
         write_circuit(tmp_path / "dos.sxc", Circuit([SOURCE]))
         await pilot.press("backspace", "ctrl+o")
         await write_name(pilot, app, tmp_path / "dos")
@@ -197,12 +198,65 @@ def test_a_file_changed_outside_is_not_overwritten_without_asking(tmp_path):
     run(steps, path)
 
 
-def test_elements_the_editor_cannot_draw_yet(tmp_path):
-    path = write_circuit(tmp_path / "a.sxc", Circuit([Device("ground", (0, 0))]))
+def test_opening_every_kind_of_element_changes_nothing(tmp_path):
+    """Un "Q1.C" pasa a ser su punto, pero abrir un archivo no es cambiarlo."""
+    path = write_circuit(tmp_path / "todo.sxc", every_kind())
+    before = path.read_bytes()
 
     async def steps(app, pilot):
-        assert "todavía no dibuja: tierra" in message(app) and app.screen.path is None
+        screen = app.screen
+        assert len(screen.circuit.elements) == len(every_kind().elements) and not screen.changed
+        assert "●" not in str(screen.query_one("#circuit-body").border_title) and not copies()
+        app.export_screenshot()
+        await pilot.press("tab", "escape", "f")
+        assert not screen.changed and not copies()
     run(steps, path)
+    assert path.read_bytes() == before
+
+
+def test_a_terminal_that_does_not_exist_is_said(tmp_path):
+    path = write_circuit(tmp_path / "a.sxc", Circuit([Branch("wire", (0, 0), "Q9.C")]))
+
+    async def steps(app, pilot):
+        assert "No se ha abierto" in message(app) and "Q9" in message(app) and app.screen.path is None
+    run(steps, path)
+
+
+def test_a_turned_transistor_stays_connected(tmp_path):
+    """Un NPN a 37° con un cable en cada terminal: guardar, abrir, mover, guardar y volver a abrir."""
+    q = Device("npn", (0, 0), 37, "Q1")
+    start = Circuit([q, Branch("wire", "Q1.C", (0, 5)), Branch("wire", (-4, 0), "Q1.B"), Branch("wire", "Q1.E", (3, -3)),
+                     Branch("resistor", (0, 5), (3, 5), "R_1"), Branch("resistor", (-6, 0), (-4, 0), "R_2"),
+                     Branch("resistor", (3, -3), (5, -3), "R_3")])
+    path = write_circuit(tmp_path / "q.sxc", start)
+
+    def connected(circuit: Circuit) -> list[bool]:
+        """Si cada terminal de Q1 está en el mismo nudo que su resistencia."""
+        spots = terminals(next(e for e in circuit.elements if e.name == "Q1"))
+        ends = {e.name: (e.start, e.end) for e in circuit.elements if e.kind == "resistor"}
+        near = lambda point, group: any(math.dist(point, other) < 1e-6 for other in group)
+        return [any(near(spots[name], group) and near(end, group) for group in nodes(circuit))
+                for name, end in (("C", ends["R_1"][0]), ("B", ends["R_2"][1]), ("E", ends["R_3"][0]))]
+
+    assert connected(start) == [True] * 3
+
+    def session(*keys):
+        async def steps(app, pilot):
+            screen = app.screen
+            assert not screen.changed and connected(screen.circuit) == [True] * 3
+            await pilot.press("tab")
+            assert screen.circuit.elements[screen.picked].name == "Q1"
+            await pilot.press(*keys)
+            assert screen.changed and connected(screen.circuit) == [True] * 3
+            await pilot.press("ctrl+s")
+            assert not screen.changed
+        run(steps, path)
+        assert connected(read_circuit(path)) == [True] * 3
+
+    session("m", "right", "down", "enter")
+    session("m", *["left"] * 5, "up", "enter")
+    session("g")
+    assert read_circuit(path).elements[0].angle == 127
 
 
 def test_a_new_name_from_the_terminal(tmp_path):

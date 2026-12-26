@@ -1,0 +1,85 @@
+"""La paleta del editor de circuitos: los elementos que se pueden poner, por grupos.
+
+Con un clic, el elemento queda en la mano y se pone con otro clic en el dibujo. También se puede
+arrastrar hasta él. Lo que pasa en el dibujo lo hace CircuitScreen (circuit_view.py).
+"""
+
+from rich.text import Text
+from textual.app import ComposeResult
+from textual.containers import VerticalScroll
+from textual.widgets import Static
+
+from sextant.i18n import tr
+
+# {grupo: {elemento de KINDS: (símbolo, nombre)}}
+GROUPS = {
+    tr("Conexiones"): {
+        "wire": ("──────", tr("Cable")),
+        "node": ("──●───", tr("Nudo")),
+        "ground": ("──┤╎· ", tr("Tierra")),
+        "terminal": ("─────○", tr("Terminal")),
+    },
+    tr("Pasivos"): {
+        "resistor": ("─[  ]─", tr("Resistencia")),
+        "impedance": ("─[  ]─", tr("Impedancia")),
+        "capacitor": ("──┤├──", tr("Condensador")),
+        "inductor": ("─∩∩∩∩─", tr("Bobina")),
+    },
+    tr("Fuentes"): {
+        "voltage source": ("─(±)──", tr("Tensión continua")),
+        "ac voltage source": ("─(~)──", tr("Tensión alterna")),
+        "current source": ("─(→)──", tr("Corriente continua")),
+        "ac current source": ("─(~→)─", tr("Corriente alterna")),
+    },
+    tr("Semiconductores"): {
+        "npn": ("──┤<  ", tr("Transistor NPN")),
+    },
+}
+
+
+class PaletteItem(Static):
+    """Un elemento: se pulsa o se arrastra al dibujo."""
+
+    def __init__(self, kind: str, symbol: str, label: str) -> None:
+        super().__init__(Text(f"{symbol} {label}"), id="put-" + kind.replace(" ", "-"))
+        self.kind = kind
+
+    def on_mouse_down(self, event) -> None:
+        event.stop()
+        if event.button == 1:
+            self.capture_mouse()
+            self.screen.pick_from_palette(self.kind)
+
+    def on_mouse_move(self, event) -> None:
+        if self.app.mouse_captured is self:
+            self.screen.carry(event.screen_x, event.screen_y)
+
+    def on_mouse_up(self, event) -> None:
+        if self.app.mouse_captured is self:
+            self.release_mouse()
+            self.screen.drop_from_palette(event.screen_x, event.screen_y)
+
+
+class CircuitPalette(VerticalScroll, can_focus=False):
+    """La lista de elementos, a la derecha del dibujo. Si no cabe, se desplaza con la rueda."""
+
+    DEFAULT_CSS = """
+    CircuitPalette { width: 29; border: round $secondary; scrollbar-size-vertical: 1; }
+    CircuitPalette.hidden { display: none; }
+    CircuitPalette .group { color: $accent; padding: 0 1; }
+    PaletteItem { height: 1; padding: 0 1; }
+    PaletteItem:hover { background: $boost; }
+    PaletteItem.-active { text-style: reverse; }
+    """
+
+    def compose(self) -> ComposeResult:
+        self.border_title = tr("Elementos")
+        for group, items in GROUPS.items():
+            yield Static(group, classes="group")
+            for kind, (symbol, label) in items.items():
+                yield PaletteItem(kind, symbol, label)
+
+    def show(self, tool: str | None) -> None:
+        """Resalta el elemento que se está poniendo."""
+        for item in self.query(PaletteItem):
+            item.set_class(item.kind == tool, "-active")

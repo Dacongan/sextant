@@ -2057,7 +2057,8 @@ ENGLISH = {
     "No se ha abierto {}: {}": "{} was not opened: {}",
     "Abierto: {} elementos": "Opened: {} elements",
     "Recuperado: Ctrl+S lo guarda": "Recovered: Ctrl+S saves it",
-    "tiene elementos que el editor todavía no dibuja: {}": "has elements the editor cannot draw yet: {}",
+    "{}: ahí se cruza con {}": "{}: it crosses {} there",
+    "{}: ahí ya hay uno igual": "{}: there is already one just like it there",
 
     # circuit_file.py
     "está dañado o no es un circuito de Sextant": "is damaged or is not a Sextant circuit",
@@ -2068,10 +2069,10 @@ ENGLISH = {
         "element {} is of a kind this Sextant does not know: “{}”",
     "es del formato {}, de un Sextant más nuevo; este ({}) solo abre hasta el {}. Actualiza Sextant":
         "has format {}, from a newer Sextant; this one ({}) only opens up to {}. Update Sextant",
-    "Pulsa c para dibujar un cable, r una resistencia, v o V una fuente de tensión, "
-    "i o I una de corriente. En mayúscula, la fuente es alterna.":
-        "Press c to draw a wire, r for a resistor, v or V for a voltage source, i or I for a current one. "
-        "In upper case, the source is AC.",
+    "Elige un elemento en la paleta de la derecha y haz clic en el dibujo para ponerlo: g lo gira. "
+    "Para unir dos terminales, arrastra de uno a otro.":
+        "Choose an element in the palette on the right and click on the drawing to place it: g rotates it. "
+        "To join two terminals, drag from one to the other.",
     "Nombre": "Name",
     "Valor, con su unidad": "Value, with its unit",
     "Nombre de su tensión": "Name of its voltage",
@@ -2080,9 +2081,12 @@ ENGLISH = {
         "Select · Enter: nothing, there is no element here · Tab: pick one · {}",
     "Seleccionar · Enter: cambiar los datos de {} · Tab: el siguiente · {}":
         "Select · Enter: edit the data of {} · Tab: the next one · {}",
-    "{} · Enter: poner el primer extremo en {} · Esc: soltar la herramienta":
-        "{} · Enter: put the first end at {} · Esc: drop the tool",
-    "{} · Enter: acabarlo en {} · Esc: cancelar": "{} · Enter: finish it at {} · Esc: cancel",
+    "{} · Clic o Enter: ponerlo en {} · g: girar · Esc: soltarlo":
+        "{} · Click or Enter: place it at {} · g: rotate · Esc: drop it",
+    "{} · Clic o Enter: empezarlo en {} · Esc: soltarlo":
+        "{} · Click or Enter: start it at {} · Esc: drop it",
+    "{} · Clic o Enter: acabarlo en {} · Esc: cancelar":
+        "{} · Click or Enter: finish it at {} · Esc: cancel",
     "Mover {} · Enter: dejarlo aquí, en {} · Esc: cancelar": "Move {} · Enter: leave it here, at {} · Esc: cancel",
     "Alargar {} · Enter: dejar el extremo en {} · e: el otro extremo · Esc: cancelar":
         "Stretch {} · Enter: leave the end at {} · e: the other end · Esc: cancel",
@@ -2140,7 +2144,28 @@ ENGLISH = {
     "Solo el valor": "Value only",
     "Se escribe": "Shown",
     "Texto al otro lado": "Text to other side",
-    "Un cable no lleva nombre ni valor": "A wire has no name or value",
+    "Ese texto no se puede pasar al otro lado": "That text cannot go to the other side",
+    "Un cable no se gira: va de un punto a otro": "A wire is not rotated: it goes from one point to another",
+    "Ese símbolo no tiene longitud": "That symbol has no length",
+    "Ese símbolo no se puede invertir": "That symbol cannot be reversed",
+    "Ganancia β": "Gain β",
+    "Paleta": "Palette",
+    "Elementos": "Elements",
+    "Conexiones": "Connections",
+    "Pasivos": "Passive",
+    "Fuentes": "Sources",
+    "Semiconductores": "Semiconductors",
+    "Nudo": "Node",
+    "Tierra": "Ground",
+    "Terminal": "Terminal",
+    "Impedancia": "Impedance",
+    "Condensador": "Capacitor",
+    "Bobina": "Inductor",
+    "Tensión continua": "DC voltage",
+    "Tensión alterna": "AC voltage",
+    "Corriente continua": "DC current",
+    "Corriente alterna": "AC current",
+    "Transistor NPN": "NPN transistor",
     "Codo/recta": "Elbow/straight",
     "Encajar": "Fit",
     "Deshacer": "Undo",
