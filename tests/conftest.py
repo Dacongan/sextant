@@ -1,5 +1,6 @@
 import os
 import tempfile
+import time
 
 import pytest
 
@@ -21,10 +22,14 @@ def isolated_config(tmp_path, monkeypatch):
     return path
 
 
-async def wait_until(pilot, condition, tries: int = 100) -> None:
-    """Espera a que la pantalla llegue a un estado; en un equipo lento tarda más de un refresco."""
-    for _ in range(tries):
-        if condition():
-            return
+async def wait_until(pilot, condition, seconds: float = 30, seen=None) -> None:
+    """Espera a que la pantalla llegue a un estado; en un equipo lento tarda más de un refresco.
+
+    Si no llega en `seconds`, falla. `seen()` da lo que se ve entonces, para el mensaje.
+    """
+    end = time.monotonic() + seconds
+    while not condition():
+        if time.monotonic() > end:
+            raise AssertionError(f"la pantalla no ha llegado al estado esperado en {seconds} s"
+                                 + (f". Se ve: {seen()}" if seen else ""))
         await pilot.pause(0.05)
-    raise AssertionError("la pantalla no ha llegado al estado esperado")
