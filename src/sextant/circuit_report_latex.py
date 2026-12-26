@@ -71,11 +71,12 @@ def blocks_latex(blocks: list[tuple]) -> str:
                 out.append(_fitted(f"\\begin{{tabular}}{{{'l' * max(map(len, content[0]))}}}\n{rows}\n\\end{{tabular}}"))
         elif what == "system" and content[0]:
             names, matrix, known = content
-            grid = " \\\\\n".join(" & ".join(map(_numbers, row)) for row in matrix)
+            grid, unknowns, right = (" \\\\\n".join(rows) for rows in (
+                [" & ".join(map(_numbers, row)) for row in matrix], names, map(_numbers, known)))
             out.append(_fitted(
                 f"$\\left(\\begin{{array}}{{{'r' * len(names)}}}\n{grid}\n\\end{{array}}\\right)\n"
-                f"\\left(\\begin{{array}}{{c}}\n{' \\\\ '.join(names)}\n\\end{{array}}\\right) =\n"
-                f"\\left(\\begin{{array}}{{r}}\n{' \\\\ '.join(map(_numbers, known))}\n\\end{{array}}\\right)$"))
+                f"\\left(\\begin{{array}}{{c}}\n{unknowns}\n\\end{{array}}\\right) =\n"
+                f"\\left(\\begin{{array}}{{r}}\n{right}\n\\end{{array}}\\right)$"))
         elif what == "drawing":
             out.append(_fitted("%\n".join(picture_latex(circuit) + ("\\qquad" if k < len(content[0]) - 1 else "")
                                           for k, circuit in enumerate(content[0]))))
