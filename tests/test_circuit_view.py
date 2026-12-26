@@ -561,3 +561,55 @@ def test_the_copied_code_compiles(tmp_path, copied):
     result = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "c.tex"], cwd=tmp_path,
                             stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
     assert result.returncode == 0, result.stdout.decode("utf-8", "replace")[-800:]
+
+
+# --- Cambios que soltarían o unirían algo que no toca ---
+
+R_2 = Branch("resistor", (3, 3), (1, 3), "R_2")
+
+
+def slanted(end) -> Circuit:
+    """R_1 con un cable en diagonal: al girar R_1, el cable pasaría por un extremo de R_2."""
+    return Circuit([Branch("resistor", (0, 0), (2, 0), "R_1"), Branch("wire", (2, 0), end), R_2])
+
+
+def test_a_rotation_that_joins_something_else_is_undone():
+    async def steps(app, screen, pilot):
+        screen.circuit = before = slanted((5, 5))
+        await go(pilot, screen, (1, 0))
+        await pilot.press("g")
+        assert screen.circuit is before and not screen.past and screen.picked == 0
+        assert "No se ha girado. Así, R_1 se uniría con R_2" in text_of(screen, "message")
+        await pilot.press("G")                                 # al otro lado no estorba nada
+        assert screen.circuit != before and len(screen.past) == 1 and not text_of(screen, "message").strip()
+    run_circuit(steps)
+
+
+def test_an_exact_angle_that_joins_something_else_is_undone():
+    async def steps(app, screen, pilot):
+        screen.circuit = before = slanted((6, 4))
+        await go(pilot, screen, (0, 0))
+        await pilot.press("right", "left", "a")
+        box = app.focused
+        box.value = "90"
+        await pilot.press("enter")
+        assert screen.circuit is before and not screen.past
+        assert "No se ha girado. Así, R_1 se uniría con R_2" in text_of(screen, "message")
+        box.value = "-90"
+        await pilot.press("enter")
+        assert screen.circuit.elements[0].end == (0, -2)
+    run_circuit(steps)
+
+
+def test_a_move_that_joins_something_else_is_red_and_is_not_done():
+    async def steps(app, screen, pilot):
+        screen.circuit = before = slanted((5, 5))
+        await go(pilot, screen, (1, 0))
+        await pilot.press("m", "left", "left", "up", "up")     # el cable iría de (1, 1) a (5, 5)
+        assert "Así, R_1 se uniría con R_2" in text_of(screen, "message")
+        await pilot.press("enter")
+        assert screen.circuit is before and screen.job == "move" and not screen.past
+        assert "Así, R_1 se uniría con R_2" in text_of(screen, "message")
+        await pilot.press("left", "enter")                     # y un paso más allá, sí
+        assert screen.circuit.elements[0].start == (-1.5, 1) and screen.job is None
+    run_circuit(steps)

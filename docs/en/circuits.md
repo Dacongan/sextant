@@ -47,6 +47,8 @@ Choose an element with a click, with `Tab` or by moving the cursor over it. Its 
 | | `Ctrl+Z` · `Ctrl+Y` | undo · redo |
 | wheel | `+` `-` · `f` | zoom · fit the whole circuit on the screen |
 
+After moving, rotating, stretching or duplicating, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
+
 ### Several at once
 
 `Space` adds the picked element to the group, or removes it; `Ctrl+A` picks them all, and dragging from an empty spot picks those entirely inside the box. `m`, `g`, `d`, `o` and `Backspace` act on the whole group and count as a single undo step. A group rotates around its center, so four turns bring it back to its place. `Esc` drops it.

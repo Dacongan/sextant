@@ -29,6 +29,7 @@ from textual.screen import Screen
 from textual.widgets import Input, Static
 
 from sextant import recovery
+from sextant.circuit_connections import check_connections
 from sextant.circuit_edit import (
     GRID, add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, flip_dot, flip_label, hook,
     in_box, insert, joined, move_group, next_state, put, replace, rotate_group, snap, step, stretch, swap, terminal_at,
@@ -289,6 +290,13 @@ class CircuitScreen(Screen):
             return circuit, {new}
         return self.circuit, chosen
 
+    def review(self, circuit: Circuit, chosen: set[int]) -> None:
+        """Lanza un ValueError si lo que está a medias no cabe ahí, o si suelta o une algo que no toca."""
+        check_place(circuit, chosen)
+        if self.job and circuit is not self.circuit:
+            check_connections(self.circuit, self.chosen(), circuit, chosen, copied=self.job == "copy",
+                              freed=(self.which, self.cursor) if self.job == "stretch" else None)
+
     def show(self) -> None:
         """Dibuja el circuito, con lo que está a medias, y pone los dos renglones de abajo."""
         if not self.is_mounted:
@@ -299,7 +307,7 @@ class CircuitScreen(Screen):
         try:
             if in_hand:
                 circuit, chosen = self.attempt()
-                check_place(circuit, chosen)
+                self.review(circuit, chosen)
                 look = "active" if "wire" == self.tool or self.job == "stretch" else "dim"
         except ValueError as error:
             message, look = message or (str(error), "error"), "error"
@@ -476,7 +484,7 @@ class CircuitScreen(Screen):
             if self.job == "copy" and self.cursor == self.grabbed:
                 raise ValueError(tr("La copia está encima del original: llévala a otro sitio"))
             circuit, chosen = self.attempt()
-            check_place(circuit, chosen)
+            self.review(circuit, chosen)
         except ValueError as error:
             self.note, self.waiting = (str(error), "error"), False
             return False
@@ -850,10 +858,18 @@ class CircuitScreen(Screen):
         return not error
 
     def change(self, new: Branch | Device, angle: float | None) -> None:
-        """Cambia los datos del elemento elegido y, si se da, su ángulo: todo, un paso de deshacer."""
+        """Cambia los datos del elemento elegido y, si se da, su ángulo: todo, un paso de deshacer.
+
+        ValueError si, al girarlo, suelta o une algo que no toca.
+        """
         circuit, index = replace(self.circuit, self.picked, new), self.picked
         if angle is not None:
-            circuit, index = turn_to(circuit, index, self.pivot(), angle)
+            turned, index = turn_to(circuit, index, self.pivot(), angle)
+            try:
+                check_connections(circuit, {self.picked}, turned, {index})
+            except ValueError as error:
+                raise ValueError(tr("No se ha girado. {}", error)) from None
+            circuit = turned
         self.commit(circuit, {index})
         self.show()
 
@@ -924,8 +940,14 @@ class CircuitScreen(Screen):
             pivot = centre(self.circuit, chosen)
             if self.turning and self.turning[0] is self.circuit and self.turning[1] == chosen:
                 pivot = self.turning[2]       # giros seguidos: el mismo centro, y a los cuatro queda igual
-            self.commit(*rotate_group(self.circuit, chosen, pivot, way))
-            self.turning = self.circuit, self.chosen(), pivot
+            circuit, turned = rotate_group(self.circuit, chosen, pivot, way)
+            try:
+                check_connections(self.circuit, chosen, circuit, turned)
+            except ValueError as error:
+                self.note = tr("No se ha girado. {}", error), "error"
+            else:
+                self.commit(circuit, turned)
+                self.turning = self.circuit, self.chosen(), pivot
         self.show()
 
     def pivot(self) -> Point:

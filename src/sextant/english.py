@@ -2059,6 +2059,13 @@ ENGLISH = {
     "Recuperado: Ctrl+S lo guarda": "Recovered: Ctrl+S saves it",
     "{}: ahí se cruza con {}": "{}: it crosses {} there",
     "{}: ahí ya hay uno igual": "{}: there is already one just like it there",
+    "No se ha girado. {}": "It was not rotated. {}",
+
+    # circuit_connections.py
+    "Así, {} se soltaría de {}": "That would disconnect {} from {}",
+    "Así se soltaría {}": "That would disconnect {}",
+    "Así, {} se uniría con {}": "That would connect {} to {}",
+    "Así, {} quedaría en corto": "That would short-circuit {}",
 
     # circuit_file.py
     "está dañado o no es un circuito de Sextant": "is damaged or is not a Sextant circuit",

@@ -433,6 +433,11 @@ def nodes(circuit: Circuit) -> list[list[Point]]:
     que se llaman igual, también.
     """
     check(circuit)
+    return nets(circuit)
+
+
+def nets(circuit: Circuit) -> list[list[Point]]:
+    """Lo mismo que nodes, sin revisar el circuito: el editor lo mira también a medias."""
     groups: list[list[Point]] = []
 
     def join(points: list[Point]) -> None:
