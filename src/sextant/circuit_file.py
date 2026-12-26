@@ -84,9 +84,10 @@ def _valid(name: str, value) -> bool:
     """True si el valor de un campo es del tipo que toca."""
     if name in ("start", "end", "at"):
         return _is_point(value) or name != "at" and isinstance(value, str)
-    if name == "angle":
-        return _is_number(value)
-    if name in ("mirrored", "voltage_reversed", "current_reversed", "voltage_arrow", "label_reversed"):
+    if name in ("angle", "position"):
+        return _is_number(value) and (name == "angle" or 0 <= value <= 100)
+    if name in ("mirrored", "voltage_reversed", "current_reversed", "voltage_arrow", "label_reversed",
+                "primary_dot_down", "secondary_dot_down"):
         return isinstance(value, bool)
     if name == "label":
         return value in ("both", "name", "value")

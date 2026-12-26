@@ -10,7 +10,7 @@ from sextant.circuit_edit import ends
 from sextant.circuit_file import read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Device, circuit_latex, nodes
 from sextant.tui.circuit_draw import MARK
-from sextant.tui.circuit_palette import GROUPS, CircuitPalette, PaletteItem
+from sextant.tui.circuit_palette import GROUPS, CircuitPalette, PaletteGroup, PaletteItem
 from sextant.tui.circuit_properties import CircuitProperties
 from sextant.tui.circuit_view import CircuitCanvas
 from sextant.tui.key_bar import KeyBar
@@ -25,7 +25,14 @@ def item(kind: str) -> str:
 
 
 async def pick(pilot, kind: str) -> None:
-    """Clic en la paleta."""
+    """Clic en la paleta, después de desplegar su grupo y llegar a él con la rueda."""
+    palette = pilot.app.screen.query_one(CircuitPalette)
+    for group in palette.query(PaletteGroup):
+        group.folded = False
+    palette.refresh_list()
+    await pilot.pause()
+    pilot.app.screen.query_one(item(kind)).scroll_visible(animate=False)
+    await pilot.pause()
     assert await pilot.click(item(kind))
 
 
@@ -62,11 +69,11 @@ def test_the_palette_has_every_element_and_hides():
     async def steps(app, screen, pilot):
         palette, canvas = screen.query_one(CircuitPalette), screen.query_one(CircuitCanvas)
         assert palette.region.x >= canvas.region.right and len(palette.query(PaletteItem)) == len(KINDS)
-        assert all(palette.region.contains_region(box.region) for box in palette.query(PaletteItem))    # sin desplazar
+        assert palette.region.contains_region(palette.query_one(item("wire")).region)
         width = canvas.size.width
         await pilot.press("b")
         await pilot.pause()
-        assert not palette.region and canvas.size.width == width + 31
+        assert not palette.region and canvas.size.width == width + 32
         await pilot.press("b")
         await pilot.pause()
         assert palette.region and canvas.size.width == width and app.focused is canvas
@@ -481,8 +488,9 @@ def test_every_element_has_its_key():
     async def steps(app, screen, pilot):
         for group in GROUPS.values():
             for kind, (_, _, key) in group.items():
-                await pilot.press(key)
-                assert screen.tool == kind
+                if key:                       # no hay letras para todos: los demás, con el buscador
+                    await pilot.press(key)
+                    assert screen.tool == kind
     run_circuit(steps)
 
 
@@ -492,12 +500,13 @@ def test_every_element_from_the_palette_is_saved_opened_and_compiled(tmp_path):
     kinds = [kind for kind in KINDS if kind != "wire"]
 
     async def steps(app, screen, pilot):
+        await pilot.press("minus")
         for k, kind in enumerate(kinds):
             await pick(pilot, kind)
             await pilot.press(*["g"] * (k == 2))
-            await click(pilot, screen, (3 * (k % 4) - 4, 3 * (k // 4) - 3))
+            await click(pilot, screen, (3 * (k % 9) - 12, 3 * (k // 9) - 8))
         await pick(pilot, "wire")
-        await drag(pilot, screen, (-3, 4.5), (5, 4.5))
+        await drag(pilot, screen, (-3, 6.5), (5, 6.5))
         await pilot.press("escape")
         assert [e.kind for e in screen.circuit.elements] == [*kinds, "wire"]
         write_circuit(tmp_path / "todo.sxc", screen.circuit)
@@ -513,9 +522,10 @@ def test_every_element_from_the_palette_is_saved_opened_and_compiled(tmp_path):
 @pytest.mark.parametrize("size", [(80, 24), (60, 20), (200, 60)])
 def test_every_symbol_at_every_scale_and_angle(size):
     async def steps(app, screen, pilot):
-        elements = [Device(kind, (3 * k, 0), 37 * k, f"X_{k}", "", k % 2 == 0) for k, kind in
-                    enumerate(("node", "ground", "terminal", "npn"))]
-        await start_with(pilot, screen, *elements, Branch("inductor", (0, 3), (2, 4), "L_1", "10 [mH]"))
+        elements = [Device(kind, (3 * k, 0), 37 * k, f"X_{k}", "", k % 2 == 0) if row.terminals else
+                    Branch(kind, (3 * k, 3), (3 * k + 2, 4), f"X_{k}", voltage="U", current="I")
+                    for k, (kind, row) in enumerate(KINDS.items()) if kind != "wire"]
+        await start_with(pilot, screen, *elements)
         for key in ("f", "plus", "minus", "minus", "minus", "minus", "tab", "g", "x", "o", "e", "a", "escape"):
             await pilot.press(key)
         assert "SVG" in app.export_screenshot().upper()

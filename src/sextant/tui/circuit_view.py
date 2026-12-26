@@ -29,11 +29,12 @@ from textual.widgets import Input, Static
 
 from sextant import recovery
 from sextant.circuit_edit import (
-    GRID, add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, flip_label, hook, in_box,
-    insert, joined, move_group, put, replace, rotate_group, snap, step, stretch, swap, terminal_at, touched, turn_to,
+    GRID, add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, flip_dot, flip_label, hook,
+    in_box, insert, joined, move_group, next_state, put, replace, rotate_group, snap, step, stretch, swap, terminal_at,
+    touched, turn_to,
 )
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
-from sextant.circuits import KINDS, Branch, Circuit, Device, Point, check, circuit_latex, describe
+from sextant.circuits import KINDS, Branch, Circuit, Device, Point, check, circuit_latex, describe, state_of
 from sextant.i18n import tr
 from sextant.preview import compile_pdf, open_file
 from sextant.tui import ship_render
@@ -98,6 +99,10 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("n", "screen.tool('node')", tr("Nudo")),
         Binding("t", "screen.tool('ground')", tr("Tierra"), key_display="t"),
         Binding("T", "screen.tool('terminal')", tr("Terminal"), key_display="T"),
+        Binding("s", "screen.tool('switch')", tr("Interruptor")),
+        Binding("B", "screen.tool('battery')", tr("Batería"), key_display="B"),
+        Binding("P", "screen.tool('potentiometer')", tr("Potenciómetro"), key_display="P"),
+        Binding("slash", "screen.search", tr("Buscar un elemento"), key_display="/"),
         Binding("ctrl+o", "screen.ask('open')", tr("Abrir")),
         Binding("ctrl+l", "screen.copy", tr("Copiar código")),
         Binding("ctrl+e", "screen.export", tr("Guardar .tex")),
@@ -109,6 +114,7 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("a", "screen.angle", tr("Ángulo")),
         Binding("d", "screen.duplicate", tr("Duplicar")),
         Binding("x", "screen.swap", tr("Invertir")),
+        Binding("w", "screen.next_state", tr("Abrir o cerrar un contacto")),
         Binding("o", "screen.flip_label", tr("Texto al otro lado")),
         Binding("backspace", "screen.delete", tr("Borrar"), key_display="⌫"),
         Binding("delete", "screen.delete", show=False),
@@ -175,7 +181,7 @@ class CircuitScreen(Screen):
     CircuitScreen { background: $background; }
     CircuitScreen #circuit-top { height: 1fr; }
     CircuitScreen #circuit-body { width: 1fr; border: round $secondary; }
-    CircuitScreen #circuit-side { width: 31; }
+    CircuitScreen #circuit-side { width: 32; }
     CircuitScreen #circuit-side.hidden { display: none; }
     CircuitScreen #circuit-message { height: 2; padding: 0 1; }
     CircuitScreen.-narrow #circuit-message { height: 3; }
@@ -335,8 +341,10 @@ class CircuitScreen(Screen):
     def keys(self) -> list[Key]:
         """Las teclas que sirven ahora, para el pie. Todas están en Ctrl+P → Teclas."""
         escape = "screen.escape"
-        view = [("f", tr("Encajar"), "screen.fit"), ("+", tr("Acercar"), "screen.zoom(1)"),
-                ("-", tr("Alejar"), "screen.zoom(-1)")]
+        view = [("f", tr("Encajar"), "screen.fit"), ("+", "Zoom", "screen.zoom(1)"), ("-", "Zoom", "screen.zoom(-1)")]
+        if self.query_one(CircuitPalette).has_focus_within:
+            return [("Enter", tr("Cogerlo"), "screen.take_found"), ("↑↓", tr("Elegir otro"), "screen.choose_found"),
+                    ("Esc", tr("Dejar de buscar"), escape)]
         turns = [("g", tr("Girar 90°"), "screen.rotate"), ("G", tr("Girar −90°"), "screen.rotate(-1)")]
         angle = ("a", tr("Ángulo"), "screen.angle")
         undo = [("^z", tr("Deshacer"), "screen.undo")] if self.past else []
@@ -356,7 +364,8 @@ class CircuitScreen(Screen):
             return [("^s", tr("Guardar"), "screen.save"), ("^o", tr("Abrir"), "screen.ask('open')"),
                     ("p", tr("Ver PDF"), "screen.preview"), ("^l", tr("Copiar"), "screen.copy"),
                     ("^e", ".tex", "screen.export"), *undo, *redo, ("^a", tr("Todo"), "screen.mark_all"),
-                    *view, ("b", tr("Paleta"), "screen.palette"), ("^p", tr("Herramientas"), "app.command_palette"),
+                    ("/", tr("Buscar"), "screen.search"), *view, ("b", tr("Paleta"), "screen.palette"),
+                    ("^p", tr("Menú"), "app.command_palette"),
                     ("Esc", tr("Volver"), escape)]
         move = [("m", tr("Mover"), "screen.grab('move')"), ("d", tr("Duplicar"), "screen.duplicate")]
         delete_it = ("⌫", tr("Borrar"), "screen.delete")
@@ -365,13 +374,17 @@ class CircuitScreen(Screen):
                     ("␣", tr("Al grupo"), "screen.mark"), ("Esc", tr("Soltar"), escape), *undo]
         element = self.circuit.elements[min(chosen)]
         data = ("Enter", tr("Propiedades"), "screen.enter")
+        kind = KINDS[element.kind]
+        state = {"open": tr("Cerrar"), "closed": tr("Abrir"), "1": tr("Al 2"), "2": tr("Al 1")}
+        change = [("w", state[state_of(element)], "screen.next_state")] if kind.states else []
         if isinstance(element, Device):
-            return [data, *(turns + [angle] if element.kind in ("npn", "ground") else []), *move, delete_it,
+            dots = [("x", tr("Cambiar punto"), "screen.swap")] if len(kind.terminals) == 4 and kind.value_name else []
+            return [data, *(turns + [angle] if "angle" in fields_of(element) else []), *move, *change, *dots, delete_it,
                     ("Esc", tr("Soltar"), escape), *undo]
         stretch_it = ("e", tr("Alargar"), "screen.grab('stretch')")
         if element.kind == "wire":
             return [data, *move, stretch_it, delete_it, ("Esc", tr("Soltar"), escape), *undo]
-        return [data, *turns, angle, *move, stretch_it, ("x", tr("Invertir"), "screen.swap"),
+        return [data, *turns, angle, *move, stretch_it, *(change or [("x", tr("Invertir"), "screen.swap")]),
                 ("o", tr("Texto") + " ⇄", "screen.flip_label"), delete_it, ("Esc", tr("Soltar"), escape), *undo]
 
     def fixed_end(self) -> Point:
@@ -380,6 +393,8 @@ class CircuitScreen(Screen):
 
     def status(self) -> str:
         """Qué herramienta está activa y qué hace Enter."""
+        if self.query_one(CircuitPalette).has_focus_within:
+            return tr("Buscar un elemento · Enter: cogerlo · ↑ ↓: elegir otro · Esc: dejar de buscar")
         if self.asking:
             what = {"save": tr("guardar en ese archivo"), "open": tr("abrir ese archivo"),
                     "tex": tr("guardar el código en ese archivo"), "angle": tr("girar a ese ángulo")}
@@ -700,6 +715,9 @@ class CircuitScreen(Screen):
         if self.asking:
             self.after_save = None
             self.close_box()
+        elif self.query_one(CircuitPalette).has_focus_within:
+            self.query_one(CircuitPalette).clear()
+            self.query_one(CircuitCanvas).focus()
         elif self.query_one(CircuitProperties).has_focus_within:
             self.query_one(CircuitProperties).fill()      # como estaba
             self.query_one(CircuitCanvas).focus()
@@ -724,6 +742,22 @@ class CircuitScreen(Screen):
 
     def action_palette(self) -> None:
         self.query_one("#circuit-side").toggle_class("hidden")
+
+    def action_search(self) -> None:
+        """/: escribir el nombre de un elemento para encontrarlo en la paleta."""
+        self.cancel()
+        self.note = self.tool = None
+        self.query_one("#circuit-side").remove_class("hidden")
+        self.query_one("#palette-search", Input).focus()
+        self.call_after_refresh(self.show)
+
+    def action_take_found(self) -> None:
+        palette = self.query_one(CircuitPalette)
+        if palette.found:
+            self.pick_from_palette(palette.found[palette.place].kind)
+
+    def action_choose_found(self) -> None:
+        self.query_one(CircuitPalette).action_choose(1)
 
     def action_go(self, dx: int, dy: int) -> None:
         self.note = self.near = self.mouse = self.placed = None
@@ -921,8 +955,27 @@ class CircuitScreen(Screen):
         self.show()
 
     def action_swap(self) -> None:
-        if self.ready(single=True) and not self.is_symbol(tr("Ese símbolo no se puede invertir")):
+        """x: cambia sus extremos o, si son dos bobinas, el punto de la segunda."""
+        if self.ready(single=True) and (self.has_dots() or not self.is_symbol(tr("Ese símbolo no se puede invertir"))):
             self.commit(swap(self.circuit, self.picked), {self.picked})
+            self.show()
+
+    def has_dots(self) -> bool:
+        return self.circuit.elements[self.picked].kind in ("transformer", "coupled inductors")
+
+    def action_flip_dot(self, winding: str) -> None:
+        """El punto de polaridad de una de las dos bobinas, a su otro extremo."""
+        if self.ready(single=True) and self.has_dots():
+            self.commit(flip_dot(self.circuit, self.picked, winding), {self.picked})
+            self.show()
+
+    def action_next_state(self) -> None:
+        """w: abre o cierra un contacto, o cambia de lado un conmutador."""
+        if self.ready(single=True):
+            if KINDS[self.circuit.elements[self.picked].kind].states:
+                self.commit(next_state(self.circuit, self.picked), {self.picked})
+            else:
+                self.note = tr("Eso no se abre ni se cierra"), "data"
             self.show()
 
     def action_flip_label(self) -> None:
@@ -1166,6 +1219,8 @@ class CircuitScreen(Screen):
         self.action_tool(kind)
         self.waiting, self.keyboard = True, False
         self.query_one(CircuitCanvas).focus()
+        if self.query_one(CircuitPalette).found:
+            self.query_one(CircuitPalette).clear()
         self.show()
 
     def carry(self, x: int, y: int) -> None:

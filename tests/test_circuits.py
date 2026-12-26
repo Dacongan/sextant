@@ -20,7 +20,8 @@ needs_pdftotext = pytest.mark.skipif(shutil.which("pdftotext") is None, reason="
 ANGLES = (0, 37, 90, 180, 270)
 BRANCHES = [name for name, kind in KINDS.items() if not kind.terminals and name != "wire"]
 DEVICES = [name for name, kind in KINDS.items() if kind.terminals]
-VALUES = {"ohm": "10 [Ω]", "farad": "100 [uF]", "henry": "50 [mH]", "volt": "230∠30° [V]", "ampere": "2 [A]"}
+VALUES = {"ohm": "10 [Ω]", "farad": "100 [uF]", "henry": "50 [mH]", "volt": "230∠30° [V]", "ampere": "2 [A]",
+          "siemens": "5 [S]", "watt": "750 [W]", "ratio": "10:1", "": "100"}
 
 # El circuito de examples/fasores.sx: R-L en serie, en paralelo con un condensador.
 PHASORS = Circuit([
@@ -282,10 +283,16 @@ PREAMBLES = {
 def every_element(angle: float) -> list[Circuit]:
     """Un circuito con cada elemento, girado, con todas sus etiquetas."""
     end = turn((3, 0), angle)
-    circuits = [Circuit([Branch(kind, (0, 0), end, "X_1", VALUES[KINDS[kind].unit], "U_1", "I_1",
-                                voltage_arrow=arrow)]) for kind in BRANCHES for arrow in (False, True)]
-    circuits += [Circuit([Device(kind, (0, 0), angle, "A", "100" if kind == "npn" else "", mirrored)])
-                 for kind in DEVICES for mirrored in (False, True)]
+    value = {kind: VALUES[row.unit] if row.value_name else "" for kind, row in KINDS.items()}
+    circuits = [Circuit([Branch(kind, (0, 0), end, "X_1", value[kind], "U_1", "I_1", voltage_arrow=arrow, state=state)])
+                for kind in BRANCHES for arrow in (False, True) for state in KINDS[kind].states or [""]]
+    circuits += [Circuit([Device(kind, (0, 0), angle, "A", value[kind], mirrored, state)])
+                 for kind in DEVICES for mirrored in (False, True) for state in KINDS[kind].states or [""]]
+    coils = Device("coupled inductors", (0, 0), angle, "M", "5 [mH]", primary="50 [mH]", secondary="20 [mH]")
+    circuits += [Circuit([coils]), Circuit([Device("potentiometer", (0, 0), angle, "R", "10 [Ω]", position=20)])]
+    circuits += [Circuit([Branch(kind, (0, 0), end, "X_1", value[kind], control="U_x" if row.control == "voltage" else "I_x"),
+                          Branch("resistor", (9, 0), (12, 0), voltage="U_x", current="I_x")])
+                 for kind, row in KINDS.items() if row.control]
     return [*circuits, Circuit([Branch("wire", (0, 0), end, current="I_1")])]
 
 
