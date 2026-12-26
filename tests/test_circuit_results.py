@@ -127,6 +127,18 @@ def test_values_on_the_drawing():
     assert ("↓", "12.35∠-57.5° A") in [(mark, text.strip()) for _, text, mark in on_drawing(solve(PHASORS), "currents")]
 
 
+def test_a_long_name_at_the_edge_is_not_cut():
+    """Al encajar, el nombre de la fuente de la izquierda perdía el principio: «= 50 mA»."""
+    from sextant.tui.circuit_draw import View, draw, fit
+    circuit = Circuit([Branch("current source", (0, 0), (0, 3), "I_N", "50 [mA]"), *wire((0, 3), (4, 3)), *wire((0, 0), (4, 0)),
+                       down("resistor", 4, "R_L", "123.45 [kΩ]")])
+    tones = dict.fromkeys(("data", "faint", "active", "error"), 0)
+    for columns in range(40, 120, 7):
+        cells = draw(circuit, View(*fit(circuit, columns, 30), columns, 30), tones)
+        text = "".join(map(chr, cells.chars.flatten()))
+        assert "I_N" in text and "R_L" in text and ("50 mA" in text) == ("I_N = 50 mA" in text), columns
+
+
 # --- La pantalla ---
 
 def test_thevenin_on_screen():

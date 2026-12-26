@@ -69,8 +69,20 @@ def fit(circuit: Circuit, columns: int, rows: int) -> tuple[float, float, int]:
     """El centro y la mayor escala con la que un circuito cabe entero, con sitio para los nombres."""
     points = [p for e in circuit.elements for p in ends(e)] or [(0, 0)]
     low, high = ([pick(p[k] for p in points) for k in (0, 1)] for pick in (min, max))
-    room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= columns and (high[1] - low[1] + 2) * s / 2 <= rows]
-    return *snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2)), max(room, default=SCALES[0])
+    centre = snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2))
+    room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= columns and (high[1] - low[1] + 2) * s / 2 <= rows
+            and all(_text_reach(e, centre[0], s) <= columns / 2 for e in circuit.elements)]
+    return *centre, max(room, default=SCALES[0])
+
+
+def _text_reach(element: Branch | Device, x: float, scale: int) -> float:
+    """A cuántas columnas de `x` llega el nombre de un elemento: encima si está tumbado, y si no, al lado."""
+    size = len(_label(element, scale >= DETAIL))
+    if isinstance(element, Device):
+        return abs(element.at[0] - x) * scale + 0.8 * scale + size if size else 0
+    (x1, y1), (x2, y2) = element.start, element.end
+    beside = size / 2 if abs(y2 - y1) < abs(x2 - x1) else size + 0.8 * scale
+    return abs((x1 + x2) / 2 - x) * scale + beside if size else 0
 
 
 def number_nodes(cells, view: View, nodes: list[list[Point]], tone: int) -> None:
