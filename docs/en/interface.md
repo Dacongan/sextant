@@ -17,8 +17,9 @@ When you open Sextant you are in the **Sheet**. The other screens are tools, and
 | [Materials](materials.md) | catalog with data sheet, filters and Ashby diagrams | `sextant materials` |
 | [Periodic table](materials.md#periodic-table) | the 118 elements and their orbitals | `sextant elements` |
 | [Naval engineering](#naval-engineering) | 3D hull, hydrostatics and stability | `sextant naval` |
+| [Circuits](circuits.md) | draw a circuit and get its circuitikz code (from v1.2.0) | `sextant circuits` |
 
-Each one takes the whole screen. `Esc` goes back to the Sheet, and if you open the tool again, it is as you left it until you close Sextant. All of them can send what you have calculated or chosen to the Sheet.
+Each one takes the whole screen. `Esc` goes back to the Sheet, and if you open the tool again, it is as you left it until you close Sextant. All of them except Circuits can send what you have calculated or chosen to the Sheet.
 
 ## Sheet
 

@@ -1,4 +1,5 @@
-"""Copias de recuperación de la Hoja, en ~/.config/sextant/recovery.
+"""Copias de recuperación de la Hoja, en ~/.config/sextant/recovery, y de los circuitos, en su
+carpeta circuits: aparte, para que un Sextant sin editor de circuitos no las ofrezca como hojas.
 
 Mientras una hoja tiene cambios sin guardar, su ventana guarda aquí dos archivos:
 
@@ -31,8 +32,9 @@ class Copy(NamedTuple):
     time: float         # cuándo se hizo la copia
 
 
-def folder() -> Path:
-    return config.CONFIG.parent / "recovery"
+def folder(circuits: bool = False) -> Path:
+    path = config.CONFIG.parent / "recovery"
+    return path / "circuits" if circuits else path
 
 
 # --- Bloqueo ---
@@ -53,12 +55,13 @@ def take_lock(path: Path) -> BinaryIO | None:
     return lock
 
 
-def new_lock() -> BinaryIO:
-    """El .lock de una hoja que todavía no tiene copia."""
-    folder().mkdir(parents=True, exist_ok=True)
-    lock = take_lock(folder() / f"{uuid4().hex}.lock")
+def new_lock(circuits: bool = False) -> BinaryIO:
+    """El .lock de una hoja, o de un circuito, que todavía no tiene copia."""
+    where = folder(circuits)
+    where.mkdir(parents=True, exist_ok=True)
+    lock = take_lock(where / f"{uuid4().hex}.lock")
     if lock is None:
-        raise OSError(tr("no se puede bloquear un archivo en {}", folder()))
+        raise OSError(tr("no se puede bloquear un archivo en {}", where))
     return lock
 
 
@@ -145,7 +148,7 @@ def file_warning(copy: Copy) -> str | None:
               "se pierden esos cambios.")
 
 
-def find_copies(path: Path | None = None) -> list[tuple[BinaryIO, Copy]]:
+def find_copies(path: Path | None = None, circuits: bool = False) -> list[tuple[BinaryIO, Copy]]:
     """Las copias que se quedaron sin guardar, de la más nueva a la más antigua.
 
     Con `path`, solo las de ese archivo. Vienen bloqueadas, para que otra ventana no las
@@ -153,7 +156,7 @@ def find_copies(path: Path | None = None) -> list[tuple[BinaryIO, Copy]]:
     """
     found = []
     try:
-        files = list(folder().glob("*.json"))
+        files = list(folder(circuits).glob("*.json"))
     except OSError:
         return []
     for file in files:

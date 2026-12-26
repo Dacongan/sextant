@@ -46,7 +46,7 @@ Las ideas que guían el código:
 2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
 3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Las herramientas de `Ctrl+P` (Termodinámica, Psicrometría, Materiales, Tabla periódica e Ingeniería naval) tienen además su propia pantalla, dada de alta en `TOOLS`, en `tui/app.py`.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
-5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar.
+5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar. La única excepción es la vista previa en PDF de un circuito, y solo cuando se pide.
 6. **Dos idiomas, un solo original.** En el código, cada texto que ve el usuario se escribe en español dentro de `tr(...)`, y su versión en inglés está en `english.py`. Un test falla si falta alguna. Los archivos de datos se traducen al leerlos, sin tocar sus cifras.
 
 ```
@@ -58,6 +58,10 @@ src/sextant/
 ├── solver.py           resuelve las ecuaciones de la Hoja: despeje y sistemas por bloques
 ├── uncertainty.py      incertidumbres: V = 230 ± 2 [V]
 ├── latex.py            la hoja en LaTeX: sextant latex y Ctrl+L
+├── circuits.py         circuitos: modelo, conexiones y código circuitikz
+├── circuit_edit.py     circuitos: mover, girar, duplicar... sin desconectar nada
+├── circuit_file.py     circuitos: archivos .sxc
+├── preview.py          vista previa en PDF de un circuito
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── i18n.py             idioma: tr(...) y qué idioma se usa
 ├── names.py            nombres de las funciones en inglés

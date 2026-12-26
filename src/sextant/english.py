@@ -19,6 +19,7 @@ ENGLISH = {
     "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
     "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
     "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
+    "  sextant circuits filtro.sxc     dibuja un circuito y da su código circuitikz (alias: circuitos)\n\n"
     "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
     "  sextant elements                tabla periódica (alias: elementos)\n\n"
     '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
@@ -37,6 +38,7 @@ ENGLISH = {
         "  sextant thermo water P=10 T=300 state of water\n\n"
         "  sextant psychro T=25 RH=50      moist air\n\n"
         "  sextant naval                   3D hull, hydrostatics and stability\n\n"
+        "  sextant circuits filter.sxc     draws a circuit and gives its circuitikz code\n\n"
         "  sextant materials 7075-T6       properties and their source\n\n"
         "  sextant elements                periodic table\n\n"
         '  sextant units "250 MPa" ksi     converts units\n\n'
@@ -226,6 +228,21 @@ ENGLISH = {
         "Esc goes back to it.",
     "Ingeniería naval: casco en 3D con K, B, G y M, hidrostáticas y estabilidad.":
         "Naval engineering: 3D hull with K, B, G and M, hydrostatics and stability.",
+    "Ejemplos:\n\n"
+    "  sextant circuits               abre el editor, vacío\n\n"
+    "  sextant circuits filtro.sxc    abre ese circuito (si no existe, se crea al guardar)\n\n"
+    "  sextant filtro.sxc             lo mismo\n\n"
+    "Se dibuja con el teclado o el ratón. Ctrl+S guarda, Ctrl+L copia el código circuitikz\n"
+    "y Esc vuelve a la Hoja.":
+        "Examples:\n\n"
+        "  sextant circuits               opens the editor, empty\n\n"
+        "  sextant circuits filter.sxc    opens that circuit (if missing, it is created when saving)\n\n"
+        "  sextant filter.sxc             the same\n\n"
+        "Draw with the keyboard or the mouse. Ctrl+S saves, Ctrl+L copies the circuitikz code\n"
+        "and Esc goes back to the Sheet.",
+    "Archivo .sxc del circuito.": "The circuit's .sxc file.",
+    "Editor de circuitos: se dibujan y salen en código circuitikz.":
+        "Circuit editor: draw them and get their circuitikz code.",
     "Ejemplos:\n\n"
     "  sextant elements           abre la tabla periódica\n\n"
     "  sextant elements Fe        las propiedades del hierro (también: hierro o 26)\n\n"
@@ -1979,4 +1996,199 @@ ENGLISH = {
     "Exportar a LaTeX": "Export to LaTeX",
     "Guardar la hoja en un archivo .tex, con sus gráficas":
         "Save the sheet in a .tex file, with its plots",
+    # circuits.py
+    "cable": "wire",
+    "resistencia": "resistor",
+    "impedancia": "impedance",
+    "condensador": "capacitor",
+    "bobina": "inductor",
+    "fuente de tensión continua": "DC voltage source",
+    "fuente de tensión alterna": "AC voltage source",
+    "fuente de corriente continua": "DC current source",
+    "fuente de corriente alterna": "AC current source",
+    "nudo": "node",
+    "tierra": "ground",
+    "terminal": "terminal",
+    "transistor NPN": "NPN transistor",
+    "{} en {}": "{} at {}",
+    "{} de {} a {}": "{} from {} to {}",
+    "«{}»: no hay ningún elemento con terminales que se llame {}":
+        "“{}”: there is no element with terminals called {}",
+    "«{}»: {} no tiene terminales con nombre; usa su punto, {}":
+        "“{}”: {} has no named terminals; use its point, {}",
+    "«{}»: {} no tiene ese terminal. Tiene {}": "“{}”: {} does not have that terminal. It has {}",
+    "No hay ningún elemento de tipo «{}»": "There is no element of type “{}”",
+    "{}: un cable solo puede llevar el nombre de su corriente":
+        "{}: a wire can only have the name of its current",
+    "{}: el sentido de una fuente lo da su símbolo. Para invertirla, cambia sus extremos":
+        "{}: the direction of a source is given by its symbol. To reverse it, swap its ends",
+    "El nombre «{}» no vale: usa letras, números y _, como R_1":
+        "The name “{}” is not valid: use letters, digits and _, like R_1",
+    "Estilo desconocido: {}, {}": "Unknown style: {}, {}",
+    "Hay dos elementos que se llaman {}": "There are two elements called {}",
+    "{}: empieza y acaba en el mismo punto": "{}: starts and ends at the same point",
+    "{}: es demasiado corto para dibujar su símbolo; sepáralo al menos {} cm":
+        "{}: is too short to draw its symbol; make it at least {} cm long",
+    "{}: acaba en {}, encima de {}, y ahí no conecta. Llévalo a uno de sus terminales: {}":
+        "{}: ends at {}, on top of {}, and does not connect there. Take it to one of its terminals: {}",
+    "{}: no entiendo el valor «{}». Escríbelo como {}":
+        "{}: the value “{}” is not understood. Write it like {}",
+    "{}: el valor «{}» tiene que llevar una unidad de [{}]": "{}: the value “{}” needs a unit of [{}]",
+    "{}: el valor «{}» no lleva unidad": "{}: the value “{}” must not have a unit",
+    "{}: la etiqueta «{}» no vale: both, name o value":
+        "{}: the label “{}” is not valid: both, name or value",
+    "Circuito generado por Sextant {}": "Circuit generated by Sextant {}",
+    "Tu preámbulo necesita (circuitikz 1.4.6 o posterior, de 2022):":
+        "Your preamble needs (circuitikz 1.4.6 or later, from 2022):",
+
+    # circuit_view.py
+    "{}: pasa por encima de {} y lo tapa": "{}: runs over {} and hides it",
+    "Circuitos": "Circuits",
+    "Dibujar un circuito y copiar su código circuitikz": "Draw a circuit and copy its circuitikz code",
+    "Sextant se cerró sin guardar este circuito": "Sextant closed without saving this circuit",
+    "circuito sin guardar": "unsaved circuit",
+    "La copia {}": "The copy {}",
+    "{} elementos": "{} elements",
+    "circuito.sxc": "circuit.sxc",
+    "Guardar como": "Save as",
+    "Escribe el archivo y pulsa Enter · Esc cancela": "Type the file and press Enter · Esc cancels",
+    "El archivo ha cambiado desde que lo abriste": "The file has changed since you opened it",
+    "✓ Guardado en {}": "✓ Saved to {}",
+    "No se ha abierto {}: {}": "{} was not opened: {}",
+    "Abierto: {} elementos": "Opened: {} elements",
+    "Recuperado: Ctrl+S lo guarda": "Recovered: Ctrl+S saves it",
+    "{}: ahí se cruza con {}": "{}: it crosses {} there",
+    "{}: ahí ya hay uno igual": "{}: there is already one just like it there",
+
+    # circuit_file.py
+    "está dañado o no es un circuito de Sextant": "is damaged or is not a Sextant circuit",
+    "está dañado o no es un circuito de Sextant (línea {})": "is damaged or is not a Sextant circuit (line {})",
+    "está dañado: el elemento {} no se entiende": "is damaged: element {} is not understood",
+    "está dañado: el elemento {} tiene mal el campo «{}»": "is damaged: element {} has a wrong “{}” field",
+    "el elemento {} es de un tipo que este Sextant no conoce: «{}»":
+        "element {} is of a kind this Sextant does not know: “{}”",
+    "es del formato {}, de un Sextant más nuevo; este ({}) solo abre hasta el {}. Actualiza Sextant":
+        "has format {}, from a newer Sextant; this one ({}) only opens up to {}. Update Sextant",
+    "Elige un elemento en la paleta de la derecha y haz clic en el dibujo para ponerlo: g lo gira. "
+    "Para unir dos terminales, arrastra de uno a otro.":
+        "Choose an element in the palette on the right and click on the drawing to place it: g rotates it. "
+        "To join two terminals, drag from one to the other.",
+    "Nombre": "Name",
+    "Seleccionar · Enter: nada, aquí no hay ningún elemento · Tab: elegir uno · {}":
+        "Select · Enter: nothing, there is no element here · Tab: pick one · {}",
+    "Seleccionar · Enter: cambiar los datos de {} · Tab: el siguiente · {}":
+        "Select · Enter: edit the data of {} · Tab: the next one · {}",
+    "{} · Clic o Enter: ponerlo en {} · g: girar · Esc: soltarlo":
+        "{} · Click or Enter: place it at {} · g: rotate · Esc: drop it",
+    "{} · Clic o Enter: empezarlo en {} · Esc: soltarlo":
+        "{} · Click or Enter: start it at {} · Esc: drop it",
+    "{} · Clic o Enter: acabarlo en {} · Esc: cancelar":
+        "{} · Click or Enter: finish it at {} · Esc: cancel",
+    "Mover {} · Enter: dejarlo aquí, en {} · Esc: cancelar": "Move {} · Enter: leave it here, at {} · Esc: cancel",
+    "Alargar {} · Enter: dejar el extremo en {} · e: el otro extremo · Esc: cancelar":
+        "Stretch {} · Enter: leave the end at {} · e: the other end · Esc: cancel",
+    "Duplicar {} · Enter: dejar la copia en {} · Esc: cancelar": "Duplicate {} · Enter: leave the copy at {} · Esc: cancel",
+    "Grupo de {} · Enter: cambiar los datos de {} · Espacio: ponerlo o quitarlo · Esc: soltar el grupo · {}":
+        "Group of {} · Enter: edit the data of {} · Space: add or remove it · Esc: drop the group · {}",
+    "Grupo de {} · Enter: nada, aquí no hay ningún elemento · Esc: soltar el grupo · {}":
+        "Group of {} · Enter: nothing, there is no element here · Esc: drop the group · {}",
+    "Eso se hace de uno en uno: Esc suelta el grupo": "That is done one at a time: Esc drops the group",
+    "Escribir · Enter: {} · Esc: cancelar": "Typing · Enter: {} · Esc: cancel",
+    "guardar en ese archivo": "save to that file",
+    "abrir ese archivo": "open that file",
+    "guardar el código en ese archivo": "save the code to that file",
+    "girar a ese ángulo": "turn to that angle",
+    "Duplicar": "Duplicate",
+    "Guardar .tex": "Save .tex",
+    "Ver PDF": "View PDF",
+    "Guardar el .tex": "Save the .tex",
+    "circuito.tex": "circuit.tex",
+    "Guardar el circuito en LaTeX": "Save the circuit as LaTeX",
+    "Fragmento: para incluirlo con \\input en tu documento.\nDocumento completo: listo para compilar.":
+        "Fragment: to include it with \\input in your document.\nComplete document: ready to compile.",
+    "No hay vista previa: {}": "No preview: {}",
+    "Compilando la vista previa…": "Compiling the preview…",
+    "✓ Vista previa abierta: {}": "✓ Preview opened: {}",
+
+    # preview.py
+    "no hay LaTeX instalado (falta pdflatex). Con Ctrl+E puedes guardar el .tex":
+        "LaTeX is not installed (pdflatex is missing). With Ctrl+E you can save the .tex",
+    "LaTeX ha dado un error: {}": "LaTeX gave an error: {}",
+    "no ha creado el PDF": "it did not create the PDF",
+    "LaTeX ha tardado más de {} s y se ha parado": "LaTeX took more than {} s and was stopped",
+    "no se ha podido abrir. Está en {}": "it could not be opened. It is at {}",
+
+    # circuit_view.py
+    "Ángulo": "Angle",
+    "Escribe un número de grados, como 30 o 22.5": "Type a number of degrees, like 30 or 22.5",
+    "Al grupo": "To group",
+    "Todo": "All",
+    "Cable": "Wire",
+    "Resistencia": "Resistor",
+    "Tensión": "Voltage",
+    "Corriente": "Current",
+    "Copiar código": "Copy code",
+    "Alargar": "Stretch",
+    "Invertir": "Reverse",
+    "Borrar": "Delete",
+    "Ambos": "Both",
+    "El nombre": "The name",
+    "El valor": "The value",
+    "Se escribe": "Shown",
+    "Texto al otro lado": "Text to the other side",
+    "Ese texto no se puede pasar al otro lado": "That text cannot go to the other side",
+    "Un cable no se gira: va de un punto a otro": "A wire is not rotated: it goes from one point to another",
+    "Ese símbolo no tiene longitud": "That symbol has no length",
+    "Ese símbolo no se puede invertir": "That symbol cannot be reversed",
+    "Paleta": "Palette",
+    "Copiar": "Copy",
+    "Valor": "Value",
+    "Texto": "Text",
+    "Ángulo °": "Angle °",
+    "Al otro lado": "Other side",
+    "Girar 90°": "Rotate 90°",
+    "Girar −90°": "Rotate −90°",
+    "Acercar": "Zoom in",
+    "Alejar": "Zoom out",
+    "Soltar": "Drop",
+    "Dejarlo aquí": "Leave it here",
+    "El otro extremo": "The other end",
+    "La copia está encima del original: llévala a otro sitio": "The copy is on top of the original: take it elsewhere",
+    "Ángulo, en grados": "Angle, in degrees",
+    "0 es hacia la derecha, y crece en sentido antihorario · Enter: girar · Esc: cancelar":
+        "0 points right, and it grows counterclockwise · Enter: rotate · Esc: cancel",
+    "Eso no se gira": "That is not rotated",
+    "Elementos": "Elements",
+    "Conexiones": "Connections",
+    "Pasivos": "Passive",
+    "Fuentes": "Sources",
+    "Semiconductores": "Semiconductors",
+    "Nudo": "Node",
+    "Tierra": "Ground",
+    "Terminal": "Terminal",
+    "Impedancia": "Impedance",
+    "Condensador": "Capacitor",
+    "Bobina": "Inductor",
+    "Tensión continua": "DC voltage",
+    "Tensión alterna": "AC voltage",
+    "Corriente continua": "DC current",
+    "Corriente alterna": "AC current",
+    "Transistor NPN": "NPN transistor",
+    "Codo/recta": "Elbow/straight",
+    "Encajar": "Fit",
+    "Deshacer": "Undo",
+    "Rehacer": "Redo",
+    "No hay nada que deshacer": "There is nothing to undo",
+    "No hay nada que rehacer": "There is nothing to redo",
+    "Primero elige un elemento: Tab, un clic o el cursor encima":
+        "First pick an element: Tab, a click or the cursor over it",
+    "Los cables van rectos, en cualquier dirección": "Wires go straight, in any direction",
+    "Los cables van en horizontal y vertical, con codo": "Wires go horizontally and vertically, with an elbow",
+    "el circuito está vacío": "the circuit is empty",
+    "No se ha copiado: {}": "Not copied: {}",
+    "✓ Código copiado al portapapeles: {} líneas": "✓ Code copied to the clipboard: {} lines",
+    "✓ Código enviado al portapapeles de la terminal: {} líneas":
+        "✓ Code sent to the terminal clipboard: {} lines",
+    "recto": "straight",
+    "con codo": "with elbow",
 }

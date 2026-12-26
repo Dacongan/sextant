@@ -22,6 +22,7 @@ if "--lang" not in sys.argv:
 from textual.widgets import Input, RadioButton, Select
 
 from sextant import config
+from sextant.circuits import Branch, Circuit
 from sextant.i18n import language
 from sextant.names import ENGLISH_NAMES
 from sextant.tui.app import SextantApp
@@ -201,6 +202,20 @@ async def orbitals(pilot) -> None:
     pilot.app.screen.show_all()
 
 
+async def circuits(pilot) -> None:
+    screen = pilot.app.screen
+    screen.circuit = screen.saved = Circuit([
+        Branch("voltage source", (0, 0), (0, 3), "V_1", "12 [V]"),
+        Branch("resistor", (0, 3), (4, 3), "R_1", "10 [Ω]", "U_1", "I_1"),
+        Branch("resistor", (4, 3), (4, 0), "R_2", "22 [Ω]"),
+        Branch("resistor", (4, 3), (6.598076211, 4.5), "R_3", "47 [Ω]", label="name"),    # a 30°
+        Branch("wire", (6.598076211, 4.5), (8, 4.5)),
+        Branch("ac current source", (8, 0), (8, 4.5), "I_2", "2 [A]", label_reversed=True),
+        Branch("wire", (0, 0), (8, 0)),
+    ])
+    await pilot.press("f", "tab", "tab")    # la primera resistencia, en ámbar y con sus propiedades
+
+
 # (nombre del archivo en español y en inglés, herramienta con la que se abre, pasos)
 CAPTURES = [
     ("hoja", "sheet", "", sheet),
@@ -214,6 +229,7 @@ CAPTURES = [
     ("filtros", "filters", "", filters),
     ("tabla-periodica", "periodic-table", "", elements),
     ("orbitales", "orbitals", "", orbitals),
+    ("circuitos", "circuits", "circuits", circuits),
 ]
 
 

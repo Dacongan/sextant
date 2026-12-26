@@ -10,7 +10,6 @@ Mientras haya cambios sin guardar se mantiene una copia de recuperación (recove
 
 import re
 from collections.abc import Callable
-from datetime import datetime
 from functools import partial
 from pathlib import Path
 from time import monotonic
@@ -37,7 +36,7 @@ from sextant.sheet import (
 )
 from sextant.sweep import is_sweep
 from sextant.uncertainty import part_rows
-from sextant.tui.dialogs import Dialog
+from sextant.tui.dialogs import Dialog, offer_copies
 from sextant.tui.theme import text_colors
 
 DELAY = 0.3   # segundos sin teclear antes de recalcular
@@ -704,41 +703,15 @@ class SheetTab(Vertical):
             self.lock = None
         self.copy_error = ""   # sin cambios que perder, el aviso sobra
 
-    def offer_recovery(self) -> None:
-        """Al abrir: si alguna hoja se quedó sin guardar, ofrece recuperarla."""
-        self.offer_copies(recovery.find_copies(self.start_path))
+    def offer_recovery(self, then: Callable[[], None] = lambda: None) -> None:
+        """Al abrir: si alguna hoja se quedó sin guardar, ofrece recuperarla. Después, `then`."""
+        def preview(copy) -> str:
+            lines = [line for line in copy.text.splitlines() if line.strip()]
+            return "\n".join(f"  {line}" for line in lines[:PREVIEW_LINES] + ["…"] * (len(lines) > PREVIEW_LINES))
 
-    def offer_copies(self, copies: list) -> None:
-        """De una en una, empezando por la más nueva."""
-        if not copies:
-            return
-        (lock, copy), rest = copies[0], copies[1:]
-
-        def answer(choice: str | None) -> None:
-            if choice == "recover":
-                for other, _ in rest:
-                    recovery.release(other)
-                self.recover(lock, copy)
-                return
-            if choice == "discard":
-                recovery.delete_copy(lock)
-            else:
-                recovery.release(lock)
-            self.offer_copies(rest)
-
-        name = str(copy.path) if copy.path else tr("hoja sin guardar")
-        lines = [line for line in copy.text.splitlines() if line.strip()]
-        preview = lines[:PREVIEW_LINES] + ["…"] * (len(lines) > PREVIEW_LINES)
-        parts = [f"{name} · {datetime.fromtimestamp(copy.time):%Y-%m-%d %H:%M}"]
-        warning = recovery.file_warning(copy)
-        if warning:
-            parts.append(f"⚠ {warning}")
-        if rest:
-            parts.append(tr("Copias que quedan por ver: {}", len(rest)))
-        parts.append("\n".join(f"  {line}" for line in preview))
-        self.app.push_screen(Dialog(tr("Sextant se cerró sin guardar esta hoja"),
-                                    "\n\n".join(part for part in parts if part), {
-            "recover": tr("Recuperar"), "discard": tr("Descartar"), "later": tr("Ahora no")}), answer)
+        offer_copies(self.app, recovery.find_copies(self.start_path),
+                     tr("Sextant se cerró sin guardar esta hoja"), tr("hoja sin guardar"),
+                     preview, self.recover, then)
 
     def recover(self, lock, copy) -> None:
         """Vuelve a la hoja como estaba, con sus cambios sin guardar. Su archivo no se toca."""
