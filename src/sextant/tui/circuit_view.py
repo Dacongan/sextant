@@ -15,9 +15,9 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen, Screen
-from textual.widgets import Footer, Input, Label, Static
+from textual.widgets import Footer, Input, Label, Select, Static
 
-from sextant.circuit_edit import GRID, add, delete, find, move, replace, rotate, snap, stretch, swap
+from sextant.circuit_edit import GRID, add, delete, find, flip_label, move, replace, rotate, snap, stretch, swap
 from sextant.circuits import KINDS, Branch, Circuit, Point, check, circuit_latex, describe
 from sextant.i18n import tr
 from sextant.tui.circuit_draw import SCALES, View, draw
@@ -36,6 +36,7 @@ FIELDS = {   # casillas del formulario: (rótulo, ejemplo)
     "voltage": (tr("Nombre de su tensión"), "U_R"),
     "current": (tr("Nombre de su corriente"), "I_1"),
 }
+LABELS = [(tr("Nombre y valor"), "both"), (tr("Solo el nombre"), "name"), (tr("Solo el valor"), "value")]
 EXAMPLES = {"ohm": "10 [Ω]", "volt": "12 [V]", "ampere": "2 [A]"}
 
 
@@ -62,10 +63,10 @@ class CircuitForm(ModalScreen):
     CircuitForm { align: center middle; }
     CircuitForm > Vertical { width: 60; max-width: 95%; height: auto; border: round $accent;
                              background: $background; padding: 0 1; }
-    CircuitForm Horizontal { height: 1; margin-top: 1; }
-    CircuitForm Label { width: 24; color: $secondary; }
-    CircuitForm Input { width: 1fr; }
-    CircuitForm Static { height: auto; margin-top: 1; }
+    CircuitForm > Vertical > Horizontal { height: 1; margin-top: 1; }
+    CircuitForm Label { width: 24; }
+    CircuitForm Input, CircuitForm Select { width: 1fr; }
+    CircuitForm #form-message { height: auto; margin-top: 1; }
     """
     BINDINGS = [
         Binding("escape", "dismiss", show=False),
@@ -86,6 +87,10 @@ class CircuitForm(ModalScreen):
                         yield Label(label)
                         yield Input(getattr(self.element, name), id=name, compact=True,
                                     placeholder=example or EXAMPLES[KINDS[self.element.kind].unit])
+            if self.element.kind != "wire":
+                with Horizontal():
+                    yield Label(tr("Se escribe"))
+                    yield Select(LABELS, value=self.element.label, allow_blank=False, id="label", compact=True)
             yield Static(tr("Enter: aceptar · Tab: siguiente casilla · Esc: cancelar"), id="form-message")
 
     def on_mount(self) -> None:
@@ -93,8 +98,14 @@ class CircuitForm(ModalScreen):
             box.cursor_blink = False
         self.query(Input).first().focus()
 
+    def on_select_changed(self) -> None:
+        """Al elegir, vuelve a la primera casilla: ahí, Enter acepta en lugar de abrir otra vez la lista."""
+        self.call_after_refresh(self.query(Input).first().focus)
+
     def on_input_submitted(self) -> None:
         new = self.element._replace(**{box.id: box.value.strip() for box in self.query(Input)})
+        for choice in self.query(Select):
+            new = new._replace(label=choice.value)
         try:
             check(Circuit([new]))
         except ValueError as error:
@@ -118,6 +129,7 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("e", "screen.grab('stretch')", tr("Alargar")),
         Binding("g", "screen.rotate", tr("Girar")),
         Binding("x", "screen.swap", tr("Invertir")),
+        Binding("o", "screen.flip_label", tr("Texto al otro lado")),
         Binding("backspace", "screen.delete", tr("Borrar"), key_display="⌫"),
         Binding("delete", "screen.delete", show=False),
         Binding("l", "screen.straight", tr("Codo/recta")),
@@ -414,6 +426,15 @@ class CircuitScreen(Screen):
     def action_swap(self) -> None:
         if self.ready():
             self.commit(swap(self.circuit, self.picked), self.picked)
+            self.show()
+
+    def action_flip_label(self) -> None:
+        """o: el nombre y el valor, al otro lado; la polaridad no cambia."""
+        if self.ready():
+            if self.circuit.elements[self.picked].kind == "wire":
+                self.note = tr("Un cable no lleva nombre ni valor"), "data"
+            else:
+                self.commit(flip_label(self.circuit, self.picked), self.picked)
             self.show()
 
     def action_delete(self) -> None:

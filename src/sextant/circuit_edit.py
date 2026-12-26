@@ -211,6 +211,12 @@ def swap(circuit: Circuit, index: int) -> Circuit:
     return replace(circuit, index, element._replace(start=element.end, end=element.start))
 
 
+def flip_label(circuit: Circuit, index: int) -> Circuit:
+    """Pasa el nombre y el valor al otro lado, y la tensión al contrario. Los signos no cambian."""
+    element = circuit.elements[index]
+    return replace(circuit, index, element._replace(label_reversed=not element.label_reversed))
+
+
 def move(circuit: Circuit, index: int, dx: float, dy: float) -> tuple[Circuit, int]:
     """Mueve un elemento y se lleva sus conexiones."""
     e = circuit.elements[index]

@@ -127,10 +127,12 @@ def _texts(cells, view: View, element: Branch, tones: dict, tone: int) -> None:
     half, _ = symbol(element.kind)
     source = KINDS[element.kind].source
     detail = view.scale >= DETAIL
-    gap = (RADIUS if source else BOX[1]) + 0.3
-    if element.name or element.value:
-        text = [pretty_name(element.name)] if element.name else []
-        text += [element.value.replace("[", "").replace("]", "")] if element.value and detail else []
+    side = -1 if element.label_reversed else 1
+    gap = side * ((RADIUS if source else BOX[1]) + 0.3)
+    text = [pretty_name(element.name)] if element.name and element.label != "value" else []
+    if element.value and element.label != "name" and detail:
+        text += [element.value.replace("[", "").replace("]", "")]
+    if text:
         _beside(cells, view, element, 0, gap, " = ".join(text), tone)
     if element.kind == "voltage source":
         _write(cells, view, place(element, [(0.22, 0)])[0], "+", tone)
@@ -143,8 +145,8 @@ def _texts(cells, view: View, element: Branch, tones: dict, tone: int) -> None:
     if element.voltage or element.kind == "ac voltage source":
         plus = 1 if source else -1        # el + está en `start`, salvo en las fuentes
         if element.kind != "voltage source":
-            _beside(cells, view, element, plus * (half + 0.1), -0.3, "+", tone)
-            _beside(cells, view, element, -plus * (half + 0.1), -0.3, "−", tone)
+            _beside(cells, view, element, plus * (half + 0.1), -0.3 * side, "+", tone)
+            _beside(cells, view, element, -plus * (half + 0.1), -0.3 * side, "−", tone)
         if element.voltage:
             _beside(cells, view, element, 0, -gap, pretty_name(element.voltage), tone)
     if element.current:
@@ -153,4 +155,4 @@ def _texts(cells, view: View, element: Branch, tones: dict, tone: int) -> None:
         reach = math.dist(element.start, element.end) / 2
         along = (half + reach) / 2 if half else 0
         _write(cells, view, place(element, [(along, 0)])[0], arrow, tone)
-        _beside(cells, view, element, along, -0.5, pretty_name(element.current), tone)
+        _beside(cells, view, element, along, -0.5 * side if half else 0.5, pretty_name(element.current), tone)

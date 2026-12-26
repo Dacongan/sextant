@@ -7,7 +7,8 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from textual.widgets import Input, Static
+from textual.widgets import Input, Label, Select, Static
+from textual.widgets._select import SelectCurrent
 
 from sextant.circuits import Branch, Circuit, circuit_latex, nodes
 from sextant.tui import circuit_view
@@ -243,6 +244,50 @@ def test_edit_the_data_of_an_element():
         assert [box.id for box in app.screen.query(Input)] == ["current"]
         await pilot.press("escape")
         assert app.screen is screen and len(screen.past) == 1
+    run_circuit(steps)
+
+
+def test_the_form_shows_its_labels_and_chooses_what_is_written():
+    async def steps(app, screen, pilot):
+        screen.circuit = Circuit([LOOP.elements[1]._replace(value="10 [Ω]")])
+        for downs, label, seen in ((1, "name", "R₁"), (1, "value", "10 Ω")):
+            await pilot.press("tab", "enter")
+            await pilot.pause()
+            form = app.screen
+            assert all(form.region.contains_region(box.region) and box.region.y == box.parent.region.y
+                       for box in [*form.query(Label), form.query_one(SelectCurrent)])   # cada uno, en su renglón
+            form.query_one(Select).focus()
+            await pilot.press("enter", "escape")               # cierra la lista, no el formulario
+            assert app.screen is form
+            await pilot.press("enter", *["down"] * downs, "enter")
+            await pilot.pause()
+            await pilot.press("enter")                         # de vuelta en una casilla: acepta
+            await pilot.pause()
+            assert app.screen is screen and screen.circuit.elements[0].label == label
+            assert seen in drawing(screen) and "=" not in drawing(screen)
+    run_circuit(steps)
+
+
+def test_text_goes_to_the_other_side_with_the_same_polarity():
+    """Dos resistencias verticales a 3 cm, con las etiquetas hacia dentro, se pisan en el papel."""
+    async def steps(app, screen, pilot):
+        element = Branch("resistor", (0, 0), (0, 3), "R_1", "10 [Ω]", "U_1", "I_1")
+        screen.circuit = Circuit([element])
+        await pilot.press("tab")
+        before = drawing(screen).splitlines()
+        await pilot.press("o")
+        after = drawing(screen).splitlines()
+        assert screen.circuit.elements == [element._replace(label_reversed=True)]
+        row, = [k for k, line in enumerate(before) if "U₁" in line]
+        assert before[row].index("R₁") < before[row].index("U₁")
+        assert after[row].index("U₁") < after[row].index("R₁")
+        for sign in "+−":                                  # los signos, a la misma altura
+            assert [sign in line for line in before] == [sign in line for line in after]
+        await pilot.press("ctrl+z")
+        assert screen.circuit.elements == [element]
+        screen.circuit = Circuit([Branch("wire", (0, 0), (3, 0))])
+        await pilot.press("tab", "o")
+        assert "Un cable no lleva nombre" in text_of(screen, "message") and len(screen.past) == 0
     run_circuit(steps)
 
 

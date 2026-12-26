@@ -6,6 +6,7 @@ import subprocess
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
+import numpy as np
 import pytest
 
 from sextant.circuits import (
@@ -221,6 +222,22 @@ def test_names_that_would_look_the_same():
 
 # --- El dibujo ---
 
+def test_label_on_the_other_side_and_what_it_says():
+    """El nombre y el valor cambian de lado; la tensión, al contrario, y con el mismo sentido."""
+    element = Branch("resistor", (0, 0), (0, 3), "R", "10 [Ω]", "U", "I")
+    assert lines_of(Circuit([element._replace(label_reversed=True)])) == [
+        r"\draw (0,0) to[R, l_={$R = \qty{10}{\ohm}$}, v^<={$U$}, i^>={$I$}] (0,3);"]
+    assert "l^={$R$}" in lines_of(Circuit([element._replace(label="name")]))[0]
+    assert r"l^={$\qty{10}{\ohm}$}" in lines_of(Circuit([element._replace(label="value")]))[0]
+    with pytest.raises(ValueError, match="etiqueta"):
+        check(Circuit([element._replace(label="other")]))
+
+
+def test_source_signs_are_always_upright():
+    lines = lines_of(Circuit([Branch("voltage source", (3, 0), (0, 0), "E")]))
+    assert lines[1:] == [r"\node at (1.3,0) {$+$};", r"\node at (1.7,0) {$\vphantom{+}-$};"]
+
+
 def compile_pages(folder: Path, name: str, preamble: str, bodies: list[str]) -> Path:
     """Compila un documento con un dibujo en cada página. Sin comprimir, para poder compararlo."""
     pages = "\n\\newpage\n".join("\\noindent\n" + body for body in bodies)
@@ -315,22 +332,48 @@ def signs(pdf: Path) -> list[tuple[tuple[float, float], tuple[float, float]]]:
 @needs_pdftotext
 def test_polarity_on_paper(tmp_path):
     """En un pasivo el + está en `start`; en una fuente, en `end`, por donde sale la corriente."""
-    cases = [(kind, angle, arrow, back) for kind in BRANCHES for angle in ANGLES
-             for arrow in (False, True) for back in (False, True)
+    cases = [(kind, angle, arrow, back, flip) for kind in BRANCHES for angle in ANGLES
+             for arrow in (False, True) for back in (False, True) for flip in (False, True)
              if not (back and KINDS[kind].source == "voltage")]
     pictures = [picture_latex(Circuit([Branch(kind, (0, 0), turn((4, 0), angle), voltage="U", voltage_arrow=arrow,
-                                              voltage_reversed=back)])) for kind, angle, arrow, back in cases]
+                                              voltage_reversed=back, label_reversed=flip)]))
+                for kind, angle, arrow, back, flip in cases]
     size = len(pictures) // 4 + 1
     parts = [pictures[i:i + size] for i in range(0, len(pictures), size)]
     with ThreadPoolExecutor(4) as pool:
         pdfs = pool.map(lambda i: compile_pages(tmp_path, f"part{i}", PLAIN, parts[i]), range(len(parts)))
         found = [pair for pdf in pdfs for pair in signs(pdf)]
     wrong = []
-    for (kind, angle, arrow, back), (plus, minus) in zip(cases, found, strict=True):
+    for (kind, angle, arrow, back, flip), (plus, minus) in zip(cases, found, strict=True):
         along = turn((plus[0] - minus[0], plus[1] - minus[1]), -angle)[0]    # > 0: el + en `end`
         if (along > 0) != (bool(KINDS[kind].source) != back):
-            wrong.append((kind, angle, arrow, back))
+            wrong.append((kind, angle, arrow, back, flip))
     assert not wrong
+
+
+@needs_latex
+@pytest.mark.skipif(shutil.which("pdftoppm") is None, reason="sin poppler instalado")
+def test_same_drawing_with_the_oldest_circuitikz(tmp_path):
+    """El fragmento anuncia circuitikz 1.4.6: tiene que verse igual que con la versión instalada.
+
+    TeX Live trae esa versión con otro nombre. El − de la fuente de continua salía como una barra vertical.
+    """
+    found = subprocess.run(["kpsewhich", "circuitikz-1.4.6.sty"], capture_output=True, timeout=60).stdout
+    if not found.strip():
+        pytest.skip("sin circuitikz 1.4.6 instalado")
+    bodies = [picture_latex(circuit) for angle in ANGLES for circuit in every_element(angle)]
+    preambles = {"now": PLAIN, "oldest": PLAIN.replace("circuitikz}", "circuitikz-1.4.6}")}
+
+    def pictures(name: str) -> list[np.ndarray]:
+        pdf = compile_pages(tmp_path, name, preambles[name], bodies)
+        subprocess.run(["pdftoppm", "-r", "60", "-gray", pdf.name, name], cwd=tmp_path, check=True, timeout=120)
+        return [np.frombuffer(path.read_bytes(), np.uint8).astype(int)
+                for path in sorted(tmp_path.glob(f"{name}-*.pgm"))]
+
+    with ThreadPoolExecutor(2) as pool:
+        now, oldest = pool.map(pictures, preambles)
+    assert len(now) == len(bodies)
+    assert [i for i, (a, b) in enumerate(zip(now, oldest, strict=True)) if np.abs(a - b).max() > 40] == []
 
 
 @needs_latex

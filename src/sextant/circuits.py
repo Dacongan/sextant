@@ -53,6 +53,8 @@ class Branch(NamedTuple):
     voltage_reversed: bool = False    # el + en el otro lado
     current_reversed: bool = False    # la flecha hacia el otro lado
     voltage_arrow: bool = False       # además del + y el −, una flecha del + al −
+    label: str = "both"               # lo que se escribe a su lado: "both", "name" o "value"
+    label_reversed: bool = False      # el nombre y el valor a la derecha de su sentido, no a la izquierda
 
 
 class Device(NamedTuple):
@@ -102,6 +104,7 @@ KINDS = {
                 terminals={"B": (-1, 0), "C": (0, 1), "E": (0, -1)}, label_at=(0, 0.25)),
 }
 
+SIGN = 0.2            # cm del centro de una fuente a su + y a su −
 MIN_LENGTH = 1.2      # cm: con menos, el símbolo (1.12 cm) no cabe entre los dos puntos
 TOLERANCE = 1e-6      # dos puntos más cerca que esto son el mismo
 
@@ -204,6 +207,8 @@ def _check_element(element: Branch | Device) -> None:
     names = [element.name]
     if isinstance(element, Branch):
         names += [element.voltage, element.current]
+        if element.label not in ("both", "name", "value"):
+            raise ValueError(tr("{}: la etiqueta «{}» no vale: both, name o value", describe(element), element.label))
         if element.kind == "wire" and (element.name or element.value or element.voltage):
             raise ValueError(tr("{}: un cable solo puede llevar el nombre de su corriente", describe(element)))
         if kind.source == "voltage" and element.voltage_reversed \
@@ -350,8 +355,9 @@ def value_latex(element: Branch | Device) -> str:
 def _label(element: Branch | Device, used: dict) -> str:
     """'$R_{1} = \\qty{10}{\\ohm}$', o solo el nombre, o solo el valor."""
     symbol = KINDS[element.kind].symbol
-    name = name_latex(element.name, used) if element.name else ""
-    value = value_latex(element) if element.value else ""
+    shown = element.label if isinstance(element, Branch) else "both"
+    name = name_latex(element.name, used) if element.name and shown != "value" else ""
+    value = value_latex(element) if element.value and shown != "name" else ""
     if symbol and value:
         value = f"{symbol} = {value}"
         return f"${name},\\ {value}$" if name else f"${value}$"
@@ -363,14 +369,17 @@ def _tex_point(point: Point) -> str:
 
 
 def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict) -> list[str]:
-    start, end = map(_tex_point, _ends(element, circuit))
+    points = _ends(element, circuit)
+    start, end = map(_tex_point, points)
     kind = KINDS[element.kind]
     if element.kind == "wire" and not element.current:
         return [f"\\draw {start} -- {end};"]
     options, extra = [kind.tikz], []
+    # El nombre y el valor van a un lado, y la tensión, al otro.
+    near, away = "_^" if element.label_reversed else "^_"
     label = _label(element, used)
     if label:
-        options.append(f"l^={{{label}}}")
+        options.append(f"l{near}={{{label}}}")
 
     # El + está en `start`, salvo en las fuentes.
     plus_first = (not kind.source) != element.voltage_reversed
@@ -379,22 +388,27 @@ def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict)
         voltage = "\\ "           # la flecha, o el + y el − de la alterna, salen aunque no haya nombre
     signs_inside = element.kind == "voltage source"
     if voltage and element.voltage_arrow:     # del + al −, con los signos en sus puntas
-        options += ["voltage=straight", f"v_{'>' if plus_first else '<'}={{{voltage}}}"]
+        options += ["voltage=straight", f"v{away}{'>' if plus_first else '<'}={{{voltage}}}"]
     elif voltage:                             # con RP, < es el + en `start`
         options += ["no v symbols"] if signs_inside else []
-        options.append(f"v_{'<' if plus_first else '>'}={{{voltage}}}")
+        options.append(f"v{away}{'<' if plus_first else '>'}={{{voltage}}}")
     if element.voltage_arrow and not signs_inside:
         # Vfrom es siempre el origen de la flecha, aunque vaya invertida.
         extra += [f"\\node at ($({tikz_name}-{a})!-0.15cm!({tikz_name}-{b})$) {{${sign}$}};"
                   for a, b, sign in (("Vfrom", "Vto", "+"), ("Vto", "Vfrom", "-"))]
     if element.current:   # al lado de la tensión, donde no pisa el nombre; con flecha no cabe ahí
-        side = "^" if element.kind == "wire" or element.voltage_arrow else "_"
+        side = "^" if element.kind == "wire" else near if element.voltage_arrow else away
         way = "<" if element.current_reversed else ">"
         options.append(f"i{side}{way}={{${name_latex(element.current, used)}$}}")
     if element.kind == "ac current source":   # la flecha es la de continua: la onda va aparte
         extra.append(f"\\node at ($({tikz_name}.center)!0.5!({tikz_name}.90)$) {{$\\scriptstyle\\sim$}};")
     if extra:
         options.append(f"name={tikz_name}")
+    if signs_inside:      # aparte: antes de la 1.6.7, circuitikz los gira con el símbolo y el − parece una |
+        middle, length = [(a + b) / 2 for a, b in zip(*points)], math.dist(*points)
+        for sign, along in (("$+$", SIGN), ("$\\vphantom{+}-$", -SIGN)):
+            spot = _tex_point(tuple(m + along * (b - a) / length for m, a, b in zip(middle, *points)))
+            extra.append(f"\\node at {spot} {{{sign}}};")
     return [f"\\draw {start} to[{', '.join(options)}] {end};", *extra]
 
 
@@ -449,7 +463,8 @@ STYLE = (
     "bipoles/capacitor/height=0.6, bipoles/capacitor/width=0.2, monopoles/ground/width=0.25",
     "bipoles/cuteinductor/coils=5, bipoles/cuteinductor/width=0.6",
     "bipoles/americaninductor/coils=4, bipoles/americaninductor/width=0.8",
-    "sources/symbol/thickness=1, sources/symbol/rotate=auto, sources/symbol/sign rotation/.try=straight",
+    "sources/symbol/thickness=1, sources/symbol/rotate=auto, sources/symbol/sign rotation/.try=default",
+    "bipoles/vsourceam/inner plus={{}}, bipoles/vsourceam/inner minus={{}}",
 )
 
 PACKAGES = "\\usepackage{amsmath, siunitx, circuitikz}"
