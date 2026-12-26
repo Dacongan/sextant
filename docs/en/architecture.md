@@ -46,7 +46,7 @@ The ideas behind the code:
 2. **Calculation and presentation are separate.** Each module in `modules/` is a file of pure functions: they receive data and return results. The interface and the command line call those same functions, so each calculation is written only once.
 3. **One module, one category.** Each module declares its category (`CATEGORY`, and `CATEGORY_ORDER` for its position) and its functions are used from the Sheet. The `Ctrl+F` menu generates its forms on its own, from the signature and description of each function. The `Ctrl+P` tools (Thermodynamics, Psychrometrics, Materials, Periodic table and Naval engineering) also have a screen of their own, registered in `TOOLS`, in `tui/app.py`.
 4. **Fast start.** SymPy, CoolProp and Pint are imported the first time they are needed, not on opening. The interface preloads them in the background while you start typing. Tests check that a simple calculation does not load SymPy and that importing the modules does not load CoolProp or Pint.
-5. **Only the terminal and only Python.** No browser or windows, and nothing to compile.
+5. **Only the terminal and only Python.** No browser or windows, and nothing to compile. The only exception is the PDF preview of a circuit, and only on request.
 6. **Two languages, one source.** In the code, each text the user sees is written in Spanish inside `tr(...)`, and its English version is in `english.py`. A test fails if one is missing. The data files are translated when they are read, without touching their figures.
 
 ```
@@ -60,6 +60,10 @@ src/sextant/
 ├── sweep.py            parametric tables
 ├── uncertainty.py      uncertainties: V = 230 ± 2 [V]
 ├── latex.py            the sheet in LaTeX: sextant latex and Ctrl+L
+├── circuits.py         circuits: model, connections and circuitikz code
+├── circuit_edit.py     circuits: moving, rotating, duplicating... without disconnecting anything
+├── circuit_file.py     circuits: .sxc files
+├── preview.py          PDF preview of a circuit
 ├── format.py           output: complex numbers in polar form, tables, units
 ├── i18n.py             language: tr(...) and which language to use
 ├── english.py          the texts in English
