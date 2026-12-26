@@ -430,7 +430,7 @@ def keys_at(screen) -> dict:
     lines = [bar.render_line(y).text for y in range(bar.size.height)]
     found = {}
     for key, label, _ in bar.keys:
-        text = f"{key} {label}"
+        text = f"{key} {label}".strip()
         row = next((y for y, line in enumerate(lines) if text in line), None)
         assert row is not None, (bar.size, text, lines)
         found[key] = lines[row].index(text) + 1, row

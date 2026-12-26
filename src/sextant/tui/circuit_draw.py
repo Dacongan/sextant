@@ -8,7 +8,7 @@ qué trozo del plano se ve.
 import math
 from typing import NamedTuple
 
-from sextant.circuit_edit import GRID
+from sextant.circuit_edit import GRID, ends, snap
 from sextant.circuit_shapes import CONTACT, RADIUS, Part, circle, parts
 from sextant.circuits import (
     KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, dots, local, state_of, turn, upright,
@@ -60,6 +60,29 @@ class View(NamedTuple):
         """El punto del plano que hay en una celda."""
         return (self.x + (column - self.columns // 2) / self.scale,
                 self.y - 2 * (row - self.rows // 2) / self.scale)
+
+
+def fit(circuit: Circuit, columns: int, rows: int) -> tuple[float, float, int]:
+    """El centro y la mayor escala con la que un circuito cabe entero, con sitio para los nombres."""
+    points = [p for e in circuit.elements for p in ends(e)] or [(0, 0)]
+    low, high = ([pick(p[k] for p in points) for k in (0, 1)] for pick in (min, max))
+    room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= columns and (high[1] - low[1] + 2) * s / 2 <= rows]
+    return *snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2)), max(room, default=SCALES[0])
+
+
+def number_nodes(cells, view: View, nodes: list[list[Point]], tone: int) -> None:
+    """Escribe (0), (1)... junto a cada nudo, donde no pise nada."""
+    for n, points in enumerate(nodes):
+        text = f"({n})"
+        size = len(text)
+        places = [(column + dx, row + dy) for dy, dx in ((-1, 1), (-1, -size), (1, 1), (1, -size), (0, 1), (0, -size))
+                  for column, row in map(view.cell, points)]
+        inside = [(x, y) for x, y in places if 0 <= y < view.rows and 0 <= x <= view.columns - size]
+        free = [(x, y) for x, y in inside if all(chr(c) in " ·" for c in cells.chars[y, x:x + size])]
+        # Mejor si no queda pegado a un nombre: C₁(0) parecería una sola cosa.
+        free = [(x, y) for x, y in free if not any(chr(c).isalnum() for c in cells.chars[y, max(x - 1, 0):x + size + 1])] or free
+        for x, y in (free or inside)[:1]:
+            ship_render.write(cells, text, x, y, tone)
 
 
 def _arrow(points: list[Point], size: float = 0.17) -> list[list[Point]]:

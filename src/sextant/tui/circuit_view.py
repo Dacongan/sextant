@@ -36,13 +36,15 @@ from sextant.circuit_edit import (
     touched, turn_to,
 )
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
+from sextant.circuit_solver import FrequencyError, solve
 from sextant.circuits import KINDS, Branch, Circuit, Device, Point, check, circuit_latex, describe, state_of
 from sextant.i18n import tr
 from sextant.preview import compile_pdf, open_file
 from sextant.tui import ship_render
-from sextant.tui.circuit_draw import SCALES, View, draw
+from sextant.tui.circuit_draw import SCALES, View, draw, fit
 from sextant.tui.circuit_palette import CircuitPalette
 from sextant.tui.circuit_properties import CircuitProperties, fields_of, read_angle
+from sextant.tui.circuit_results import CircuitResults
 from sextant.tui.dialogs import Dialog
 from sextant.tui.key_bar import Key, KeyBar
 from sextant.tui.naval_view import ShipCanvas
@@ -191,7 +193,8 @@ class CircuitScreen(Screen):
     CircuitScreen #circuit-file.visible { display: block; }
     CircuitScreen #circuit-status { height: 1; padding: 0 1; color: $accent; }
     """
-    BINDINGS = [Binding("escape", "escape", tr("Volver")), Binding("ctrl+s", "save", tr("Guardar"))]
+    BINDINGS = [Binding("escape", "escape", tr("Volver")), Binding("ctrl+s", "save", tr("Guardar")),
+                Binding("ctrl+r", "solve", tr("Resolver"))]
     ALLOW_SELECT = False     # arrastrar no selecciona texto: repintaría la pantalla en cada movimiento
 
     def __init__(self) -> None:
@@ -356,7 +359,7 @@ class CircuitScreen(Screen):
     def keys(self) -> list[Key]:
         """Las teclas que sirven ahora, para el pie. Todas están en Ctrl+P → Teclas."""
         escape = "screen.escape"
-        view = [("f", tr("Encajar"), "screen.fit"), ("+", "Zoom", "screen.zoom(1)"), ("-", "Zoom", "screen.zoom(-1)")]
+        view = [("f", tr("Encajar"), "screen.fit"), ("+", "", "screen.zoom(1)"), ("-", "Zoom", "screen.zoom(-1)")]
         if self.query_one(CircuitPalette).has_focus_within:
             return [("Enter", tr("Cogerlo"), "screen.take_found"), ("↑↓", tr("Elegir otro"), "screen.choose_found"),
                     ("Esc", tr("Dejar de buscar"), escape)]
@@ -376,9 +379,9 @@ class CircuitScreen(Screen):
         chosen = self.chosen()
         if not chosen:
             redo = [("^y", tr("Rehacer"), "screen.redo")] if self.future else []
-            return [("^s", tr("Guardar"), "screen.save"), ("^o", tr("Abrir"), "screen.ask('open')"),
+            return [("^r", tr("Resolver"), "screen.solve"), ("^s", tr("Guardar"), "screen.save"), ("^o", tr("Abrir"), "screen.ask('open')"),
                     ("p", tr("Ver PDF"), "screen.preview"), ("^l", tr("Copiar"), "screen.copy"),
-                    ("^e", ".tex", "screen.export"), *undo, *redo, ("^a", tr("Todo"), "screen.mark_all"),
+                    ("^e", ".tex", "screen.export"), *undo, *redo,
                     ("/", tr("Buscar"), "screen.search"), *view, ("b", tr("Paleta"), "screen.palette"),
                     ("^p", tr("Menú"), "app.command_palette"),
                     ("Esc", tr("Volver"), escape)]
@@ -1054,12 +1057,9 @@ class CircuitScreen(Screen):
         """f: el circuito entero en pantalla, con la mayor escala que quepa."""
         self.fitted = True
         points = [p for e in self.circuit.elements for p in ends(e)] or [self.cursor]
-        low, high = ([pick(p[k] for p in points) for k in (0, 1)] for pick in (min, max))
-        self.centre = snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2))
         view = self.view()
-        room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= view.columns
-                and (high[1] - low[1] + 2) * s / 2 <= view.rows]     # con sitio para los nombres
-        self.scale = max(room, default=SCALES[0])
+        x, y, self.scale = fit(self.circuit, view.columns, view.rows) if self.circuit.elements else (*self.cursor, SCALES[-1])
+        self.centre = (x, y)
         if not self.job and self.start is None and self.cursor not in points:
             self.cursor = min(points, key=lambda p: math.dist(p, self.cursor))
         self.show()
@@ -1075,6 +1075,30 @@ class CircuitScreen(Screen):
             self.note = failed.format(error), "error"
             self.show()
             return None
+
+    def action_solve(self) -> None:
+        """Ctrl+R: resuelve el circuito y abre los resultados. Si no se puede, dice abajo por qué."""
+        if self.asking or not self.leave_properties():
+            return
+        self.cancel()
+        self.tool = None
+        try:
+            if not self.circuit.elements:
+                raise ValueError(tr("el circuito está vacío"))
+            solve(self.circuit)
+        except FrequencyError:
+            pass                          # se escribe allí
+        except ValueError as error:
+            self.note = tr("No se ha resuelto: {}", error), "error"
+            self.show()
+            return
+        self.note = None
+        self.show()
+        self.app.push_screen(CircuitResults(self.circuit, self.new_frequency))
+
+    def new_frequency(self, circuit: Circuit) -> None:
+        self.commit(circuit, self.chosen())
+        self.show()
 
     def action_export(self) -> None:
         """Ctrl+E: pregunta qué se quiere y, después, el nombre del archivo .tex."""

@@ -1,0 +1,18 @@
+{
+"sextant_circuit": 1,
+"made_with": "1.1.0",
+"resistors": "european",
+"inductors": "cute",
+"frequency": "50 [Hz]",
+"elements": [
+{"kind": "ac voltage source", "start": [0, 0], "end": [0, 4], "name": "V_1", "value": "230∠0° [V]", "current": "I"},
+{"kind": "wire", "start": [0, 4], "end": [3, 4]},
+{"kind": "wire", "start": [3, 4], "end": [7, 4]},
+{"kind": "resistor", "start": [7, 4], "end": [7, 2], "name": "R_1", "value": "10 [Ω]", "current": "I_1"},
+{"kind": "inductor", "start": [7, 2], "end": [7, 0], "name": "L_1", "value": "50 [mH]"},
+{"kind": "capacitor", "start": [3, 4], "end": [3, 0], "name": "C_1", "value": "100 [µF]", "current": "I_2"},
+{"kind": "wire", "start": [0, 0], "end": [3, 0]},
+{"kind": "wire", "start": [3, 0], "end": [7, 0]},
+{"kind": "ground", "at": [3, 0]}
+]
+}

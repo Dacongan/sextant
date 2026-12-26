@@ -28,7 +28,7 @@ class KeyBar(Static, can_focus=False):
         """Reparte las teclas en renglones, sin partir ninguna."""
         text, used, color = Text(no_wrap=True), 0, text_colors(self.app)["active"]
         for key, label, action in self.keys:
-            width = cell_len(f"{key} {label}" if key else label)
+            width = cell_len(f"{key} {label}".strip())
             if used and used + GAP + width > self.size.width:
                 text.append("\n")
                 used = 0
@@ -38,6 +38,7 @@ class KeyBar(Static, can_focus=False):
             meta = Style(meta={"action": action})
             if key:
                 text.append(key, meta + Style(color=color, bold=True))
+            if key and label:
                 text.append(" ", meta)
             text.append(label, meta)
             used += width
