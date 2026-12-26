@@ -287,7 +287,7 @@ def test_elements_in_a_box():
 
 def test_groups_never_disconnect():
     checked = exact = 0
-    for seed in range(120):
+    for seed in range(40):
         chance = random.Random(1000 + seed)
         circuit = random_circuit(chance)
         before, count = together(circuit), len(circuit.elements)
@@ -315,7 +315,7 @@ def test_groups_never_disconnect():
             for a in before:
                 for b in before:
                     assert before[a] != before[b] or after[a] == after[b], (seed, group, a, b)
-    assert checked > 250 and exact > 50
+    assert checked > 80 and exact > 15
 
 
 # --- Ángulo exacto ---

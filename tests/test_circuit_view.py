@@ -352,6 +352,7 @@ def test_exact_angle_and_a_wire_to_the_loose_end():
         await pilot.press("right", "left", "a")
         box = screen.query_one("#circuit-file", Input)
         assert box.value == "0" and "R_1" in str(box.border_title)
+        assert "Enter: girar a ese ángulo" in text_of(screen, "status")
         box.value = "treinta"
         await pilot.press("enter")
         assert "número de grados" in text_of(screen, "message") and len(screen.past) == 0

@@ -31,6 +31,7 @@ from sextant.circuit_edit import (
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Point, check, circuit_latex, describe
 from sextant.i18n import tr
+from sextant.preview import compile_pdf, open_file
 from sextant.tui.circuit_draw import SCALES, View, draw
 from sextant.tui.dialogs import Dialog
 from sextant.tui.naval_view import ShipCanvas
@@ -49,6 +50,8 @@ FIELDS = {   # casillas del formulario: (rótulo, ejemplo)
     "current": (tr("Nombre de su corriente"), "I_1"),
 }
 LABELS = [(tr("Nombre y valor"), "both"), (tr("Solo el nombre"), "name"), (tr("Solo el valor"), "value")]
+NOT_SAVED = tr("No se pudo guardar: {}")
+NO_PREVIEW = tr("No hay vista previa: {}")
 EXAMPLES = {"ohm": "10 [Ω]", "volt": "12 [V]", "ampere": "2 [A]"}
 
 
@@ -149,6 +152,8 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("ctrl+s", "screen.save", tr("Guardar")),
         Binding("ctrl+o", "screen.ask('open')", tr("Abrir")),
         Binding("ctrl+l", "screen.copy", tr("Copiar código")),
+        Binding("ctrl+e", "screen.export", tr("Guardar .tex")),
+        Binding("p", "screen.preview", tr("Ver PDF")),
         Binding("m", "screen.grab('move')", tr("Mover")),
         Binding("e", "screen.grab('stretch')", tr("Alargar")),
         Binding("g", "screen.rotate", tr("Girar")),
@@ -247,7 +252,9 @@ class CircuitScreen(Screen):
         self.path: Path | None = None
         self.saved = START                    # el circuito que hay en el archivo
         self.disk = ""                        # y su texto, para saber si lo cambia otro programa
-        self.asking = ""                      # "save", "open" o "angle" mientras se escribe abajo
+        self.asking = ""                      # "save", "open", "tex" o "angle" mientras se escribe abajo
+        self.document = False                 # al guardar el .tex: documento completo o fragmento
+        self.compiling = False                # True mientras se hace la vista previa
         self.after_save: Callable[[], None] | None = None    # al guardar: salir o abrir otro
         self.lock = None                      # bloqueo de la copia de recuperación; None si no hay
         self.copy_error = ""                  # por qué no se puede escribir la copia
@@ -327,6 +334,10 @@ class CircuitScreen(Screen):
 
     def status(self) -> str:
         """Qué herramienta está activa y qué hace Enter."""
+        if self.asking:
+            what = {"save": tr("guardar en ese archivo"), "open": tr("abrir ese archivo"),
+                    "tex": tr("guardar el código en ese archivo"), "angle": tr("girar a ese ángulo")}
+            return tr("Escribir · Enter: {} · Esc: cancelar", what[self.asking])
         x, y = self.cursor
         where = f"({x:g}, {y:g})"
         picked = "" if self.picked is None else describe(self.circuit.elements[self.picked])
@@ -441,7 +452,7 @@ class CircuitScreen(Screen):
         if self.path is None:
             self.ask_file("save")
         elif self.path.exists() and recovery.file_text(self.path) != self.disk:
-            self.ask_overwrite(self.path, tr("El archivo ha cambiado desde que lo abriste"))
+            self.ask_overwrite(self.path, tr("El archivo ha cambiado desde que lo abriste"), self.save)
         else:
             self.save(self.path)
 
@@ -478,20 +489,23 @@ class CircuitScreen(Screen):
             return
         if self.asking == "angle":
             self.turn_to(name)
-        elif self.asking == "save":
-            path = circuit_path(name)
+        elif self.asking in ("save", "tex"):
+            path, write = circuit_path(name), self.save
+            if self.asking == "tex":
+                path, write = Path(name).expanduser(), self.write_tex
+                path = path if path.suffix.lower() == ".tex" else path.with_name(path.name + ".tex")
             if path.exists():
-                self.ask_overwrite(path, tr("Ese archivo ya existe"))
+                self.ask_overwrite(path, tr("Ese archivo ya existe"), write)
             else:
-                self.save(path)
+                write(path)
         else:
             self.confirm_changes(partial(self.open, name), tr("Abrir sin guardar"))
 
-    def ask_overwrite(self, path: Path, why: str) -> None:
+    def ask_overwrite(self, path: Path, why: str, write: Callable[[Path], None]) -> None:
         def answer(choice: str | None) -> None:
             if choice == "overwrite":
-                self.save(path)
-            elif choice == "other":
+                write(path)
+            elif choice == "other" and not self.asking:
                 self.ask_file("save")
 
         self.app.push_screen(Dialog(why, str(path), {
@@ -502,7 +516,7 @@ class CircuitScreen(Screen):
         try:
             self.path = write_circuit(path, self.circuit)
         except OSError as error:
-            self.note = tr("No se pudo guardar: {}", error), "error"
+            self.note = NOT_SAVED.format(error), "error"
             self.show()
             return
         self.saved, self.disk = self.circuit, recovery.file_text(self.path)
@@ -852,16 +866,75 @@ class CircuitScreen(Screen):
             self.cursor = min(points, key=lambda p: math.dist(p, self.cursor))
         self.show()
 
-    def action_copy(self) -> None:
-        """Ctrl+L: el código circuitikz, al portapapeles."""
+    def code(self, document: bool, failed: str) -> str | None:
+        """El código circuitikz. Si el circuito tiene un error, lo dice con `failed` y devuelve None."""
         self.cancel()
         try:
             if not self.circuit.elements:
                 raise ValueError(tr("el circuito está vacío"))
-            code = circuit_latex(self.circuit)
+            return circuit_latex(self.circuit, document)
         except ValueError as error:
-            self.note = tr("No se ha copiado: {}", error), "error"
+            self.note = failed.format(error), "error"
+            self.show()
+            return None
+
+    def action_export(self) -> None:
+        """Ctrl+E: pregunta qué se quiere y, después, el nombre del archivo .tex."""
+        def answer(choice: str | None) -> None:
+            if choice in ("fragment", "document"):
+                self.document, self.after_save = choice == "document", None
+                self.ask("tex", tr("Guardar el .tex"),
+                         str(self.path.with_suffix(".tex")) if self.path else tr("circuito.tex"),
+                         tr("Escribe el archivo y pulsa Enter · Esc cancela"))
+
+        if self.code(False, NOT_SAVED) is not None:
+            self.app.push_screen(Dialog(tr("Guardar el circuito en LaTeX"), tr(
+                "Fragmento: para incluirlo con \\input en tu documento.\n"
+                "Documento completo: listo para compilar."), {
+                    "fragment": tr("Fragmento"), "document": tr("Documento completo"),
+                    "cancel": tr("Cancelar")}), answer)
+
+    def write_tex(self, path: Path) -> None:
+        code = self.code(self.document, NOT_SAVED)
+        if code is None:
+            return
+        try:
+            path.write_text(code, encoding="utf-8", newline="\n")
+        except OSError as error:
+            self.note = NOT_SAVED.format(error), "error"
         else:
+            self.close_box()
+            self.note = tr("✓ Guardado en {}", path), "data"
+        self.show()
+
+    def action_preview(self) -> None:
+        """p: compila el circuito en un hilo y abre el PDF en el visor del sistema."""
+        if self.compiling:
+            return
+        code = self.code(True, NO_PREVIEW)
+        if code is not None:
+            self.compiling = True
+            self.note = tr("Compilando la vista previa…"), "data"
+            self.show()
+            self.run_worker(partial(self.preview, code), thread=True, group="preview")
+
+    def preview(self, code: str) -> None:
+        try:
+            pdf = compile_pdf(code)
+            open_file(pdf)
+            note = tr("✓ Vista previa abierta: {}", pdf), "data"
+        except (OSError, ValueError) as error:
+            note = NO_PREVIEW.format(error), "error"
+        self.app.call_from_thread(self.previewed, note)
+
+    def previewed(self, note: tuple[str, str]) -> None:
+        self.compiling, self.note = False, note
+        self.show()
+
+    def action_copy(self) -> None:
+        """Ctrl+L: el código circuitikz, al portapapeles."""
+        code = self.code(False, tr("No se ha copiado: {}"))
+        if code is not None:
             self.note = (tr("✓ Código copiado al portapapeles: {} líneas", code.count("\n"))
                          if to_clipboard(self.app, code) else
                          tr("✓ Código enviado al portapapeles de la terminal: {} líneas", code.count("\n"))), "data"

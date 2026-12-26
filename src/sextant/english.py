@@ -2092,7 +2092,32 @@ ENGLISH = {
     "Grupo de {} · Enter: nada, aquí no hay ningún elemento · Esc: soltar el grupo · {}":
         "Group of {} · Enter: nothing, there is no element here · Esc: drop the group · {}",
     "Eso se hace de uno en uno: Esc suelta el grupo": "That is done one at a time: Esc drops the group",
+    "Escribir · Enter: {} · Esc: cancelar": "Typing · Enter: {} · Esc: cancel",
+    "guardar en ese archivo": "save to that file",
+    "abrir ese archivo": "open that file",
+    "guardar el código en ese archivo": "save the code to that file",
+    "girar a ese ángulo": "turn to that angle",
     "Duplicar": "Duplicate",
+    "Guardar .tex": "Save .tex",
+    "Ver PDF": "View PDF",
+    "Guardar el .tex": "Save the .tex",
+    "circuito.tex": "circuit.tex",
+    "Guardar el circuito en LaTeX": "Save the circuit as LaTeX",
+    "Fragmento: para incluirlo con \\input en tu documento.\nDocumento completo: listo para compilar.":
+        "Fragment: to include it with \\input in your document.\nComplete document: ready to compile.",
+    "No hay vista previa: {}": "No preview: {}",
+    "Compilando la vista previa…": "Compiling the preview…",
+    "✓ Vista previa abierta: {}": "✓ Preview opened: {}",
+
+    # preview.py
+    "no hay LaTeX instalado (falta pdflatex). Con Ctrl+E puedes guardar el .tex":
+        "LaTeX is not installed (pdflatex is missing). With Ctrl+E you can save the .tex",
+    "LaTeX ha dado un error: {}": "LaTeX gave an error: {}",
+    "no ha creado el PDF": "it did not create the PDF",
+    "LaTeX ha tardado más de {} s y se ha parado": "LaTeX took more than {} s and was stopped",
+    "no se ha podido abrir. Está en {}": "it could not be opened. It is at {}",
+
+    # circuit_view.py
     "Ángulo": "Angle",
     "Ángulo de {}, en grados": "Angle of {}, in degrees",
     "Gira alrededor de ({}, {}) sin cambiar su longitud. 0 es hacia la derecha, y crece en sentido antihorario · "
