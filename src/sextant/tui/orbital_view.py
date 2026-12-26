@@ -13,12 +13,13 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Footer, Static
+from textual.widgets import Static
 
 from sextant.i18n import tr
 from sextant.modules.elements import (
     LETTERS, ORBITALS, effective_charge, orbital_cloud, subshells,
 )
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.theme import colors, rich_color
 
 DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]]     # puntos braille
@@ -113,7 +114,7 @@ class OrbitalScreen(Screen):
             yield Static(id="orbital")
             with VerticalScroll(id="shells-box", can_focus=False):
                 yield Static(id="shells")
-        yield Footer()
+        yield KeyFooter()
 
     def on_mount(self) -> None:
         self.app.theme_changed_signal.subscribe(self, lambda _: self.show_all())
@@ -122,6 +123,9 @@ class OrbitalScreen(Screen):
 
     def on_resize(self) -> None:
         self.show_all()
+
+    def on_key_footer_resized(self) -> None:
+        self.on_resize()
 
     def turn(self) -> None:
         if self.turning and self.is_current:

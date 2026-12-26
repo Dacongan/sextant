@@ -12,12 +12,13 @@ from textual.app import App, ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.screen import Screen
-from textual.widgets import Footer, Input, Select, Static
+from textual.widgets import Input, Select, Static
 from textual_plotext import PlotextPlot
 
 from sextant.i18n import tr
 from sextant.modules.plot import VIEW, export, export_options
 from sextant.modules.plot_format import draw
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.theme import SEXTANT, load_theme, plot_colors, plotext_theme, text_colors
 
 STEP, FINE = 10, 1                                    # grados por pulsación
@@ -89,7 +90,7 @@ class PlotScreen(Screen):
             yield Input(placeholder=FILE_HINT)
             yield Select(SIZES, value="12x8", allow_blank=False, id="export-size")
             yield Select(RESOLUTIONS, value="300dpi", allow_blank=False, id="export-dpi")
-        yield Footer()
+        yield KeyFooter()
 
     def on_mount(self) -> None:
         self.query_one("#export Input").border_title = FILE_TITLE
