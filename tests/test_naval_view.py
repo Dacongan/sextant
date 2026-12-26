@@ -177,6 +177,18 @@ def test_opens_with_the_example_and_its_marks():
     run_naval(steps)
 
 
+def test_what_was_pending_when_it_is_closed_is_dropped():
+    """Se sale justo después de teclear: el cálculo y el dibujo llegan con los paneles ya quitados."""
+    async def steps(app, screen, pilot):
+        app.pop_screen()
+        await screen.remove_children()
+        screen.calculate()
+        for stale in (True, False):
+            screen.stale = stale
+            screen.attend()
+    run_naval(steps)
+
+
 async def settle(pilot):
     """Espera a que se atienda el dibujo pedido."""
     await pilot.pause(naval_view.GATHER * 3)
