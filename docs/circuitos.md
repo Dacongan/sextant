@@ -2,24 +2,27 @@
 
 *Disponible desde la v1.2.0.*
 
-Un editor para dibujar circuitos con el teclado o el ratón y llevarlos a LaTeX: el código [circuitikz](https://ctan.org/pkg/circuitikz) sale listo para pegar. Se abre con `Ctrl+P` → *Circuitos* o desde la terminal:
+Un editor para dibujar circuitos con el ratón o el teclado y llevarlos a LaTeX: el código [circuitikz](https://ctan.org/pkg/circuitikz) sale listo para pegar. Se abre con `Ctrl+P` → *Circuitos* o desde la terminal:
 
 ```console
 sextant circuits              # el editor, vacío
 sextant filtro.sxc            # abre ese circuito; si no existe, se crea al guardar
 ```
 
-<img src="capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión continua, dos resistencias y otra girada 30 grados, unidas por cables, con sus nombres, valores y polaridades" width="100%">
+<img src="capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión continua, dos resistencias y otra girada 30 grados, unidas por cables, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido" width="100%">
 
-De momento hay cables, resistencias y fuentes de tensión y de corriente, continuas y alternas.
+A la derecha está la paleta, con todos los elementos: conexiones (cable, nudo, tierra y terminal), pasivos (resistencia, impedancia, condensador y bobina), fuentes de tensión y de corriente, continuas y alternas, y transistor NPN. `b` la oculta. El pie enseña solo las teclas que sirven en cada momento, y se pueden pulsar con el ratón.
 
 ## Dibujar
 
-1. Pulsa la tecla del elemento: `c` cable, `r` resistencia, `v` o `V` fuente de tensión continua o alterna, `i` o `I` fuente de corriente continua o alterna.
-2. `Enter` pone el primer extremo donde está el cursor. Muévelo con las flechas y pulsa `Enter` otra vez.
-3. `Esc` suelta la herramienta.
+- **Colocar**: haz clic en un elemento de la paleta y llévalo al dibujo. Cada clic pone uno; `Esc` o el clic derecho lo sueltan. También puedes arrastrarlo desde la paleta.
+- **Girar**: `g` lo gira 90°, `G` al revés y `a` pide cualquier ángulo, antes o después de ponerlo.
+- **Unir**: arrastra de un terminal a otro, o hasta un cable. Al acercar el ratón, el terminal se resalta (◉).
+- **Intercalar**: suelta un elemento encima de un cable. El cable se corta y queda conectado a los dos lados.
 
-Con el ratón, arrastra de un extremo al otro. La línea de abajo dice siempre qué herramienta está activa y qué hace `Enter`.
+Mientras lo llevas, el elemento se ve atenuado y se resaltan los terminales que quedarían conectados. Si ahí no cabe, sale en rojo y el clic no hace nada.
+
+Con el teclado, cada elemento tiene su letra, escrita en la paleta: las flechas lo llevan y `Enter` lo pone. El cable (`c`) pide sus dos extremos. La línea de encima del pie dice siempre qué hace `Enter`.
 
 Los puntos de la cuadrícula están a 0,5 cm. Los cables hacen el codo solos y rodean lo que haya en medio; `l` cambia a cables rectos en cualquier dirección. Los demás elementos miden al menos 1,2 cm, que es lo que ocupa su símbolo en el papel.
 
@@ -27,21 +30,21 @@ Dos cables conectan si acaban en el mismo punto o si uno acaba sobre el otro. Do
 
 ## Cambiar lo dibujado
 
-Elige un elemento con `Tab`, con un clic o llevando el cursor encima.
+Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de la paleta salen sus propiedades: nombre, valor con su unidad (`10 [Ω]`, `230∠30° [V]`), nombre de su tensión y de su corriente, ángulo y qué se escribe en el dibujo. `Enter`, cambiar de casilla o pulsar en el dibujo las aplican; `Esc` las deja como estaban.
 
-| Tecla | Qué hace |
-|---|---|
-| `Enter` o doble clic | cambia el nombre, el valor (con su unidad: `10 [Ω]`, `230∠30° [V]`), el nombre de su tensión y de su corriente, y qué se escribe: nombre, valor o ambos |
-| `m`, o arrastrar por el centro | mover; los cables se estiran y nada se desconecta |
-| `e`, o arrastrar por un extremo | alargar; ese extremo se suelta de lo que tuviera |
-| `g` | girar 90° alrededor del extremo más cercano al cursor |
-| `a` | girar a un ángulo exacto, sin cambiar la longitud. El cursor y el ratón se enganchan después a ese extremo, aunque no caiga en la cuadrícula |
-| `x` | invertir los extremos: cambia la polaridad de una fuente |
-| `o` | pasar el nombre y el valor al otro lado, sin cambiar la polaridad |
-| `d` | duplicar: la copia sigue al cursor hasta `Enter` y lleva nombres libres (R_1 → R_2) |
-| `Retroceso` | borrar |
-| `Ctrl+Z` · `Ctrl+Y` | deshacer · rehacer |
-| `+` `-` o la rueda · `f` | zoom · encajar el circuito entero en la pantalla |
+| Con el ratón | Tecla | Qué hace |
+|---|---|---|
+| doble clic | `Enter` | ir a las propiedades |
+| arrastrar por el centro | `m` | mover; los cables se estiran y nada se desconecta |
+| arrastrar un extremo del elegido | `e` | cambiar su longitud y su ángulo; ese extremo se suelta de lo que tuviera |
+| | `g` · `G` | girar 90° sobre su centro, o al revés |
+| | `a` | girar a un ángulo exacto, sin cambiar la longitud |
+| | `x` | invertir los extremos: cambia la polaridad de una fuente |
+| | `o` | pasar el nombre y el valor al otro lado, sin cambiar la polaridad |
+| | `d` | duplicar: la copia sale encima, sigue al ratón y lleva nombres libres (R_1 → R_2) |
+| | `Retroceso` | borrar |
+| | `Ctrl+Z` · `Ctrl+Y` | deshacer · rehacer |
+| rueda | `+` `-` · `f` | zoom · encajar el circuito entero en la pantalla |
 
 ### Varios a la vez
 

@@ -435,9 +435,10 @@ def rotate(circuit: Circuit, index: int, pivot: Point) -> tuple[Circuit, int]:
     return _only(*rotate_group(circuit, {index}, pivot))
 
 
-def rotate_group(circuit: Circuit, picked: set[int], pivot: Point) -> tuple[Circuit, set[int]]:
-    """Gira varios elementos 90° en sentido antihorario alrededor de un punto."""
-    return _change(circuit, picked, lambda point: (pivot[0] - (point[1] - pivot[1]), pivot[1] + (point[0] - pivot[0])))
+def rotate_group(circuit: Circuit, picked: set[int], pivot: Point, way: int = 1) -> tuple[Circuit, set[int]]:
+    """Gira varios elementos 90° alrededor de un punto: en sentido antihorario o, con way = -1, al revés."""
+    return _change(circuit, picked, lambda point: (pivot[0] - way * (point[1] - pivot[1]),
+                                                   pivot[1] + way * (point[0] - pivot[0])))
 
 
 def angle_of(element: Branch | Device) -> float:

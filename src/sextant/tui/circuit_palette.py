@@ -11,28 +11,28 @@ from textual.widgets import Static
 
 from sextant.i18n import tr
 
-# {grupo: {elemento de KINDS: (símbolo, nombre)}}
+# {grupo: {elemento de KINDS: (símbolo, nombre, tecla)}}
 GROUPS = {
     tr("Conexiones"): {
-        "wire": ("──────", tr("Cable")),
-        "node": ("──●───", tr("Nudo")),
-        "ground": ("──┤╎· ", tr("Tierra")),
-        "terminal": ("─────○", tr("Terminal")),
+        "wire": ("──────", tr("Cable"), "c"),
+        "node": ("──●───", tr("Nudo"), "n"),
+        "ground": ("──┤╎· ", tr("Tierra"), "t"),
+        "terminal": ("─────○", tr("Terminal"), "T"),
     },
     tr("Pasivos"): {
-        "resistor": ("─[  ]─", tr("Resistencia")),
-        "impedance": ("─[  ]─", tr("Impedancia")),
-        "capacitor": ("──┤├──", tr("Condensador")),
-        "inductor": ("─∩∩∩∩─", tr("Bobina")),
+        "resistor": ("─[  ]─", tr("Resistencia"), "r"),
+        "impedance": ("─[  ]─", tr("Impedancia"), "z"),
+        "capacitor": ("──┤├──", tr("Condensador"), "k"),
+        "inductor": ("─∩∩∩∩─", tr("Bobina"), "h"),
     },
     tr("Fuentes"): {
-        "voltage source": ("─(±)──", tr("Tensión continua")),
-        "ac voltage source": ("─(~)──", tr("Tensión alterna")),
-        "current source": ("─(→)──", tr("Corriente continua")),
-        "ac current source": ("─(~→)─", tr("Corriente alterna")),
+        "voltage source": ("─(±)──", tr("Tensión continua"), "v"),
+        "ac voltage source": ("─(~)──", tr("Tensión alterna"), "V"),
+        "current source": ("─(→)──", tr("Corriente continua"), "i"),
+        "ac current source": ("─(~→)─", tr("Corriente alterna"), "I"),
     },
     tr("Semiconductores"): {
-        "npn": ("──┤<  ", tr("Transistor NPN")),
+        "npn": ("──┤<  ", tr("Transistor NPN"), "q"),
     },
 }
 
@@ -40,8 +40,8 @@ GROUPS = {
 class PaletteItem(Static):
     """Un elemento: se pulsa o se arrastra al dibujo."""
 
-    def __init__(self, kind: str, symbol: str, label: str) -> None:
-        super().__init__(Text(f"{symbol} {label}"), id="put-" + kind.replace(" ", "-"))
+    def __init__(self, kind: str, symbol: str, label: str, key: str) -> None:
+        super().__init__(Text(f"{symbol} {label:19}{key}"), id="put-" + kind.replace(" ", "-"))
         self.kind = kind
 
     def on_mouse_down(self, event) -> None:
@@ -64,8 +64,7 @@ class CircuitPalette(VerticalScroll, can_focus=False):
     """La lista de elementos, a la derecha del dibujo. Si no cabe, se desplaza con la rueda."""
 
     DEFAULT_CSS = """
-    CircuitPalette { width: 29; border: round $secondary; scrollbar-size-vertical: 1; }
-    CircuitPalette.hidden { display: none; }
+    CircuitPalette { height: 1fr; border: round $secondary; scrollbar-size-vertical: 1; }
     CircuitPalette .group { color: $accent; padding: 0 1; }
     PaletteItem { height: 1; padding: 0 1; }
     PaletteItem:hover { background: $boost; }
@@ -76,8 +75,8 @@ class CircuitPalette(VerticalScroll, can_focus=False):
         self.border_title = tr("Elementos")
         for group, items in GROUPS.items():
             yield Static(group, classes="group")
-            for kind, (symbol, label) in items.items():
-                yield PaletteItem(kind, symbol, label)
+            for kind, (symbol, label, key) in items.items():
+                yield PaletteItem(kind, symbol, label, key)
 
     def show(self, tool: str | None) -> None:
         """Resalta el elemento que se está poniendo."""

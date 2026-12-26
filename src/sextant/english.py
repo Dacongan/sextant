@@ -2074,9 +2074,6 @@ ENGLISH = {
         "Choose an element in the palette on the right and click on the drawing to place it: g rotates it. "
         "To join two terminals, drag from one to the other.",
     "Nombre": "Name",
-    "Valor, con su unidad": "Value, with its unit",
-    "Nombre de su tensión": "Name of its voltage",
-    "Nombre de su corriente": "Name of its current",
     "Seleccionar · Enter: nada, aquí no hay ningún elemento · Tab: elegir uno · {}":
         "Select · Enter: nothing, there is no element here · Tab: pick one · {}",
     "Seleccionar · Enter: cambiar los datos de {} · Tab: el siguiente · {}":
@@ -2123,11 +2120,6 @@ ENGLISH = {
 
     # circuit_view.py
     "Ángulo": "Angle",
-    "Ángulo de {}, en grados": "Angle of {}, in degrees",
-    "Gira alrededor de ({}, {}) sin cambiar su longitud. 0 es hacia la derecha, y crece en sentido antihorario · "
-    "Enter: girar · Esc: cancelar":
-        "It turns around ({}, {}) and keeps its length. 0 points right, and it grows counterclockwise · "
-        "Enter: turn · Esc: cancel",
     "Escribe un número de grados, como 30 o 22.5": "Type a number of degrees, like 30 or 22.5",
     "Al grupo": "To group",
     "Todo": "All",
@@ -2139,17 +2131,33 @@ ENGLISH = {
     "Alargar": "Stretch",
     "Invertir": "Reverse",
     "Borrar": "Delete",
-    "Nombre y valor": "Name and value",
-    "Solo el nombre": "Name only",
-    "Solo el valor": "Value only",
+    "Ambos": "Both",
+    "El nombre": "The name",
+    "El valor": "The value",
     "Se escribe": "Shown",
-    "Texto al otro lado": "Text to other side",
+    "Texto al otro lado": "Text to the other side",
     "Ese texto no se puede pasar al otro lado": "That text cannot go to the other side",
     "Un cable no se gira: va de un punto a otro": "A wire is not rotated: it goes from one point to another",
     "Ese símbolo no tiene longitud": "That symbol has no length",
     "Ese símbolo no se puede invertir": "That symbol cannot be reversed",
-    "Ganancia β": "Gain β",
     "Paleta": "Palette",
+    "Copiar": "Copy",
+    "Valor": "Value",
+    "Texto": "Text",
+    "Ángulo °": "Angle °",
+    "Al otro lado": "Other side",
+    "Girar 90°": "Rotate 90°",
+    "Girar −90°": "Rotate −90°",
+    "Acercar": "Zoom in",
+    "Alejar": "Zoom out",
+    "Soltar": "Drop",
+    "Dejarlo aquí": "Leave it here",
+    "El otro extremo": "The other end",
+    "La copia está encima del original: llévala a otro sitio": "The copy is on top of the original: take it elsewhere",
+    "Ángulo, en grados": "Angle, in degrees",
+    "0 es hacia la derecha, y crece en sentido antihorario · Enter: girar · Esc: cancelar":
+        "0 points right, and it grows counterclockwise · Enter: rotate · Esc: cancel",
+    "Eso no se gira": "That is not rotated",
     "Elementos": "Elements",
     "Conexiones": "Connections",
     "Pasivos": "Passive",
@@ -2176,7 +2184,6 @@ ENGLISH = {
         "First pick an element: Tab, a click or the cursor over it",
     "Los cables van rectos, en cualquier dirección": "Wires go straight, in any direction",
     "Los cables van en horizontal y vertical, con codo": "Wires go horizontally and vertically, with an elbow",
-    "Enter: aceptar · Tab: siguiente casilla · Esc: cancelar": "Enter: accept · Tab: next box · Esc: cancel",
     "el circuito está vacío": "the circuit is empty",
     "No se ha copiado: {}": "Not copied: {}",
     "✓ Código copiado al portapapeles: {} líneas": "✓ Code copied to the clipboard: {} lines",

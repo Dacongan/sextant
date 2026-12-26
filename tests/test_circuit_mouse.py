@@ -11,7 +11,9 @@ from sextant.circuit_file import read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Device, circuit_latex, nodes
 from sextant.tui.circuit_draw import MARK
 from sextant.tui.circuit_palette import GROUPS, CircuitPalette, PaletteItem
+from sextant.tui.circuit_properties import CircuitProperties
 from sextant.tui.circuit_view import CircuitCanvas
+from sextant.tui.key_bar import KeyBar
 from sextant.tui.theme import cell_tones
 
 R = Branch("resistor", (0, 0), (2, 0), "R_1")
@@ -64,10 +66,10 @@ def test_the_palette_has_every_element_and_hides():
         width = canvas.size.width
         await pilot.press("b")
         await pilot.pause()
-        assert not palette.display and canvas.size.width == width + 29
+        assert not palette.region and canvas.size.width == width + 31
         await pilot.press("b")
         await pilot.pause()
-        assert palette.display and canvas.size.width == width and app.focused is canvas
+        assert palette.region and canvas.size.width == width and app.focused is canvas
     run_circuit(steps, size=(80, 24))
 
 
@@ -358,13 +360,14 @@ def test_a_double_click_opens_the_data_of_a_symbol():
         await start_with(pilot, screen, Device("npn", (0, 0), 0, "Q_1"), Device("ground", (3, 0)))
         await pilot.click(**at(screen, (0, 0.5)), times=2)
         await pilot.pause()
+        assert app.focused.id == "name"
         app.screen.query_one("#value").value = "100"
         await pilot.press("enter")
         await pilot.pause()
         assert screen.circuit.elements[0].value == "100" and "β = 100" in drawing(screen)
         await pilot.click(**at(screen, (3, 0)), times=2)
         await pilot.pause()
-        assert [box.id for box in app.screen.query("Input")] == ["name"]
+        assert app.focused.id == "name" and not screen.query_one("#row-value").display
     run_circuit(steps)
 
 
@@ -386,6 +389,100 @@ def test_dragging_repaints_only_the_drawing(monkeypatch):
         assert not full and not screen._selecting and screen.job == "move"
         monkeypatch.undo()
         await pilot.mouse_up(**at(screen, (1.5, 4)))
+    run_circuit(steps)
+
+
+# --- 6. Duplicar, y el pie ---
+
+def test_duplicate_on_top_and_follow_the_mouse():
+    async def steps(app, screen, pilot):
+        await start_with(pilot, screen, R)
+        await click(pilot, screen, (1, 0))
+        await pilot.press("d")
+        assert screen.job == "copy" and tone_at(app, screen, (1, 0), 5) == "dim"       # encima del original
+        await pilot.hover(**at(screen, (1, 2)))
+        assert "R₁" in drawing(screen) and "R₂" in drawing(screen)
+        await pilot.click(**at(screen, (1, 2)))
+        assert screen.circuit.elements == [R, R._replace(start=(0, 2), end=(2, 2), name="R_2")] and screen.picked == 1
+        spot = keys_at(screen)["d"]                                 # y con un clic en el pie
+        await pilot.click("#circuit-keys", offset=spot)
+        assert screen.job == "copy"
+        await pilot.hover(**at(screen, (-2, -2)))                  # viene cogida por el centro
+        await pilot.click(**at(screen, (-2, -2)))
+        assert screen.circuit.elements[2][1:4] == ((-3, -2), (-1, -2), "R_3")
+        await pilot.press("d")
+        await pilot.hover(**at(screen, (3, 3)))
+        await pilot.click(**at(screen, (3, 3)), button=3)
+        assert screen.job is None and len(screen.circuit.elements) == 3
+    run_circuit(steps)
+
+
+def keys_at(screen) -> dict:
+    """Dónde está cada tecla del pie: {"g": (1, 0), ...}. Falla si alguna no se ve entera."""
+    bar = screen.query_one("#circuit-keys", KeyBar)
+    lines = [bar.render_line(y).text for y in range(bar.size.height)]
+    found = {}
+    for key, label, _ in bar.keys:
+        text = f"{key} {label}"
+        row = next((y for y, line in enumerate(lines) if text in line), None)
+        assert row is not None, (bar.size, text, lines)
+        found[key] = lines[row].index(text) + 1, row
+    return found
+
+
+@pytest.mark.parametrize("width", [80, 100, 150])
+def test_every_key_of_the_footer_is_seen_and_only_the_useful_ones(width):
+    async def steps(app, screen, pilot):
+        await start_with(pilot, screen, R, WIRE._replace(start=(-2, 2), end=(2, 2)), Device("npn", (-3, -1), 0, "Q_1"),
+                         Device("node", (3, 1)))
+        await pilot.press("tab", "o", "o", "ctrl+z")
+        assert {"^s", "p", "^z", "b", "Esc"} <= set(keys_at(screen)) and not {"g", "l", "⌫"} & set(keys_at(screen))
+        seen = []
+        for picked in range(4):
+            screen.choose({picked})
+            screen.show()
+            await pilot.pause()
+            seen.append(set(keys_at(screen)))
+        assert {"g", "G", "a", "d", "x", "o", "e"} <= seen[0] and "g" not in seen[1] | seen[3] and "g" in seen[2]
+        await pilot.press("ctrl+a")
+        assert {"g", "d", "⌫"} <= set(keys_at(screen)) and "x" not in keys_at(screen)
+        await pilot.press("m")
+        assert set(keys_at(screen)) == {"Enter", "Esc", "f", "+", "-"}
+        await pilot.press("escape", "escape", "c")
+        assert "l" in keys_at(screen)
+        await pilot.press("r")
+        assert {"g", "G", "a"} <= set(keys_at(screen)) and "^s" not in keys_at(screen)
+        await pilot.press("a")
+        assert set(keys_at(screen)) == {"Esc"}
+    run_circuit(steps, size=(width, 40))
+
+
+def test_the_keys_of_the_footer_can_be_clicked():
+    async def steps(app, screen, pilot):
+        await start_with(pilot, screen, R)
+        await click(pilot, screen, (1, 0))
+        await pilot.click("#circuit-keys", offset=keys_at(screen)["g"])
+        assert screen.circuit.elements[0][1:3] == ((1, -1), (1, 1))
+        await pilot.click("#circuit-keys", offset=keys_at(screen)["G"])
+        assert screen.circuit.elements == [R]
+        await pilot.press("G", "G", "g", "g")
+        assert screen.circuit.elements == [R]
+        await pilot.click("#circuit-keys", offset=keys_at(screen)["Enter"])
+        assert app.focused.id == "name"
+        await pilot.click("#circuit-keys", offset=keys_at(screen)["⌫"])
+        assert not screen.circuit.elements and app.focused is screen.query_one(CircuitCanvas)
+        assert not screen.query_one(CircuitProperties).display
+        await pilot.click("#circuit-keys", offset=keys_at(screen)["^z"])
+        assert screen.circuit.elements == [R]
+    run_circuit(steps)
+
+
+def test_every_element_has_its_key():
+    async def steps(app, screen, pilot):
+        for group in GROUPS.values():
+            for kind, (_, _, key) in group.items():
+                await pilot.press(key)
+                assert screen.tool == kind
     run_circuit(steps)
 
 

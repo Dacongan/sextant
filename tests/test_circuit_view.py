@@ -10,14 +10,14 @@ import sys
 from types import SimpleNamespace
 
 import pytest
-from textual.widgets import Input, Label, Select, Static
-from textual.widgets._select import SelectCurrent
+from textual.widgets import Input, Select, Static
 
 from sextant.circuits import Branch, Circuit, circuit_latex, nodes
 from sextant.tui import circuit_view
 from sextant.tui.app import SextantApp
 from sextant.tui.circuit_draw import SCALES, View
-from sextant.tui.circuit_view import CircuitCanvas, CircuitForm, CircuitScreen
+from sextant.tui.circuit_properties import CircuitProperties
+from sextant.tui.circuit_view import CircuitCanvas, CircuitScreen
 
 KEYS = {(1, 0): "right", (-1, 0): "left", (0, 1): "up", (0, -1): "down"}
 LOOP = Circuit([
@@ -217,46 +217,86 @@ def test_tab_goes_through_the_elements():
     run_circuit(steps)
 
 
+def rows(screen) -> list[str]:
+    """Las casillas que se ven en las propiedades."""
+    return [row.id.removeprefix("row-") for row in screen.query_one(CircuitProperties).children if row.display]
+
+
 def test_edit_the_data_of_an_element():
     async def steps(app, screen, pilot):
         screen.circuit = LOOP
-        await pilot.press("tab", "tab", "enter")
-        form = app.screen
-        assert isinstance(form, CircuitForm) and form.query_one("#name", Input).value == "R_1"
-        form.query_one("#value", Input).value = "10 [V]"
+        await pilot.press("tab", "tab")
+        assert rows(screen) == ["name", "value", "voltage", "current", "angle", "label", "side", "turn"]
         await pilot.press("enter")
-        assert app.screen is form and "unidad" in str(form.query_one("#form-message", Static).render())
-        form.query_one("#value", Input).value = "10 [Ω]"
-        form.query_one("#current", Input).value = "I_1"
+        assert app.focused.id == "name" and app.focused.value == "R_1" and app.screen is screen     # sin ventana
+        screen.query_one("#value", Input).value = "10 [V]"
         await pilot.press("enter")
-        await pilot.pause()
+        assert app.focused.id == "name" and "unidad" in text_of(screen, "message") and not screen.past
+        screen.query_one("#value", Input).value = "10 [Ω]"
+        screen.query_one("#current", Input).value = "I_1"
+        await pilot.press("enter")
         assert screen.circuit.elements[1] == LOOP.elements[1]._replace(value="10 [Ω]", current="I_1")
         assert "R₁ = 10 Ω" in drawing(screen) and "I₁" in drawing(screen)
-        await pilot.press("tab", "enter")                  # un cable solo lleva su corriente
-        assert [box.id for box in app.screen.query(Input)] == ["current"]
+        assert isinstance(app.focused, CircuitCanvas) and len(screen.past) == 1
+        await pilot.press("tab")                           # un cable solo lleva su corriente
+        assert rows(screen) == ["current"]
+        await pilot.press("enter", *"I_9", "escape")       # Esc lo deja como estaba
+        assert isinstance(app.focused, CircuitCanvas) and len(screen.past) == 1
+        assert screen.query_one("#current", Input).value == ""
         await pilot.press("escape")
-        assert app.screen is screen and len(screen.past) == 1
+        assert not screen.query_one(CircuitProperties).display and app.screen is screen
     run_circuit(steps)
 
 
-def test_the_form_shows_its_labels_and_chooses_what_is_written():
+def test_what_is_written_is_applied_when_leaving_the_box():
+    """Con Tab, con un clic en el dibujo, con Ctrl+S o al salir: lo escrito no se pierde."""
+    async def steps(app, screen, pilot):
+        screen.circuit = screen.saved = Circuit([LOOP.elements[1], Branch("resistor", (0, 0), (3, 0), "R_2")])
+        screen.show()
+        value = screen.query_one("#value", Input)
+        for number, leave in enumerate(("tab", "click", "other", "keys"), 1):
+            await pilot.click(**at(screen, (1.5, 3)))
+            await pilot.press("enter", "tab")
+            assert app.focused is value
+            value.value = f"{number} [Ω]"
+            if leave == "tab":
+                await pilot.press("tab")
+            elif leave == "keys":
+                await pilot.click("#circuit-keys", offset=(1, 0))
+            else:
+                await pilot.click(**at(screen, (1.5, 0) if leave == "other" else (-3, -3)))
+            await pilot.pause()
+            assert [e.value for e in screen.circuit.elements] == [f"{number} [Ω]", ""], leave
+            assert screen.picked == {"tab": 0, "click": None, "other": 1, "keys": 0}[leave]
+            screen.query_one(CircuitCanvas).focus()
+        await pilot.press("enter")
+        value.value = "mal"
+        await pilot.click(**at(screen, (1.5, 0)))          # lo que no vale se dice y no se aplica
+        assert "no entiendo el valor" in text_of(screen, "message") and screen.picked == 1
+        assert [e.value for e in screen.circuit.elements] == ["4 [Ω]", ""]
+    run_circuit(steps)
+
+
+def test_the_angle_and_what_is_written_from_the_properties():
     async def steps(app, screen, pilot):
         screen.circuit = Circuit([LOOP.elements[1]._replace(value="10 [Ω]")])
-        for downs, label, seen in ((1, "name", "R₁"), (1, "value", "10 Ω")):
-            await pilot.press("tab", "enter")
+        await pilot.press("tab")
+        for label, seen in (("name", "R₁"), ("value", "10 Ω")):
+            screen.query_one("#label", Select).value = label
             await pilot.pause()
-            form = app.screen
-            assert all(form.region.contains_region(box.region) and box.region.y == box.parent.region.y
-                       for box in [*form.query(Label), form.query_one(SelectCurrent)])   # cada uno, en su renglón
-            form.query_one(Select).focus()
-            await pilot.press("enter", "escape")               # cierra la lista, no el formulario
-            assert app.screen is form
-            await pilot.press("enter", *["down"] * downs, "enter")
-            await pilot.pause()
-            await pilot.press("enter")                         # de vuelta en una casilla: acepta
-            await pilot.pause()
-            assert app.screen is screen and screen.circuit.elements[0].label == label
-            assert seen in drawing(screen) and "=" not in drawing(screen)
+            assert screen.circuit.elements[0].label == label and seen in drawing(screen) and "=" not in drawing(screen)
+        await pilot.click("#side", offset=(1, 0))
+        assert screen.circuit.elements[0].label_reversed
+        before = screen.circuit
+        await pilot.click("#turn", offset=(1, 0))
+        assert screen.circuit.elements[0][1:3] == ((1.5, 1.5), (1.5, 4.5)) or screen.circuit.elements[0].start[0] == 1.5
+        await pilot.click("#turn", offset=(9, 0))          # y al revés: donde estaba
+        assert screen.circuit == before
+        screen.query_one("#angle", Input).value = "90"
+        screen.query_one("#angle", Input).focus()
+        await pilot.press("enter")
+        (x1, y1), (x2, y2) = screen.circuit.elements[0][1:3]
+        assert x1 == x2 and y2 - y1 == 3 and screen.query_one("#angle", Input).value == "90"
     run_circuit(steps)
 
 
@@ -323,18 +363,20 @@ def test_four_turns_of_a_group():
 def test_duplicate_a_group_with_the_keyboard():
     async def steps(app, screen, pilot):
         screen.circuit = LOOP
-        await pilot.press("ctrl+a", "d")
+        await pilot.press("ctrl+a", "d", "enter")
+        assert "encima del original" in text_of(screen, "message") and screen.circuit is LOOP
+        await pilot.press("right")
         assert "Duplicar 4 elementos" in text_of(screen, "status") and "R₂" in drawing(screen)
         await pilot.press("escape")
         assert screen.circuit is LOOP and screen.marked == {0, 1, 2, 3}
-        await pilot.press("d", *["right"] * 8, "enter")
+        await pilot.press("d", *["right"] * 10, "enter")
         new = screen.circuit.elements[4:]
         assert screen.circuit.elements[:4] == LOOP.elements and screen.marked == {4, 5, 6, 7}
-        assert [e.name for e in new] == ["V_2", "R_2", "", ""] and new[0].start == (5, -1)
+        assert [e.name for e in new] == ["V_2", "R_2", "", ""] and new[0].start == (5, 0)
         assert len(screen.past) == 1
         await pilot.press("ctrl+z")
         assert screen.circuit == LOOP
-        await pilot.press("tab", "d", "enter")             # uno solo queda elegido
+        await pilot.press("tab", "d", "left", "left", "left", "enter")     # uno solo queda elegido
         assert screen.picked == 4 and screen.circuit.elements[4].name == "V_2"
     run_circuit(steps)
 
@@ -344,9 +386,8 @@ def test_exact_angle_and_a_wire_to_the_loose_end():
         screen.circuit = Circuit([Branch("resistor", (0, 0), (3, 0), "R_1")])
         await go(pilot, screen, (0, 0))
         await pilot.press("right", "left", "a")
-        box = screen.query_one("#circuit-file", Input)
-        assert box.value == "0" and "R_1" in str(box.border_title)
-        assert "Enter: girar a ese ángulo" in text_of(screen, "status")
+        box = app.focused
+        assert box.id == "angle" and box.value == "0"
         box.value = "treinta"
         await pilot.press("enter")
         assert "número de grados" in text_of(screen, "message") and len(screen.past) == 0
@@ -368,15 +409,24 @@ def test_exact_angle_and_a_wire_to_the_loose_end():
     run_circuit(steps)
 
 
-def test_a_click_closes_the_box_below():
+def test_any_angle_in_hand():
     async def steps(app, screen, pilot):
-        screen.circuit = LOOP
-        await pilot.press("f", "tab", "a")
-        assert screen.asking == "angle"
-        await pilot.click(CircuitCanvas, offset=(1, 1))        # un hueco: ya no hay a quién girar
-        assert not screen.asking and screen.picked is None
+        await pilot.press("r", "a")
+        box = screen.query_one("#circuit-file", Input)
+        assert screen.asking == "angle" and box.value == "0" and "Enter: girar a ese ángulo" in text_of(screen, "status")
+        box.value = "x"
         await pilot.press("enter")
-        assert screen.circuit is LOOP and app.screen is screen
+        assert "número de grados" in text_of(screen, "message") and screen.asking
+        box.value = "30"
+        await pilot.press("enter")
+        assert not screen.asking and screen.tool == "resistor"
+        await pilot.press("enter")
+        assert screen.circuit.elements[0].start == (-0.866025404, -0.5)
+        await pilot.press("a")
+        await pilot.click(CircuitCanvas, offset=(1, 1))        # un clic en el dibujo cierra la casilla
+        assert not screen.asking and app.screen is screen
+        await pilot.press("escape", "c", "a")
+        assert "Un cable no se gira" in text_of(screen, "message")
     run_circuit(steps)
 
 
@@ -402,7 +452,7 @@ def test_a_box_with_the_mouse():
         assert screen.box is None and screen.marked == {0, 1, 2, 3}
         await drag(pilot, screen, (1.5, 3), (3, 4))        # desde uno del grupo: se mueven todos
         assert screen.circuit.elements[0].start == (1.5, 1) and len(screen.past) == 1
-        await pilot.click(**at(screen, (-1.5, -1)))        # un clic en un hueco lo suelta
+        await pilot.click(**at(screen, (0, 0)))            # un clic en un hueco lo suelta
         assert not screen.marked and screen.picked is None and screen.circuit.elements[0].start == (1.5, 1)
     run_circuit(steps)
 

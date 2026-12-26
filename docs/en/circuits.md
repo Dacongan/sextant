@@ -2,24 +2,27 @@
 
 *Available from v1.2.0.*
 
-An editor to draw circuits with the keyboard or the mouse and take them to LaTeX: the [circuitikz](https://ctan.org/pkg/circuitikz) code comes out ready to paste. Open it with `Ctrl+P` → *Circuits* or from the terminal:
+An editor to draw circuits with the mouse or the keyboard and take them to LaTeX: the [circuitikz](https://ctan.org/pkg/circuitikz) code comes out ready to paste. Open it with `Ctrl+P` → *Circuits* or from the terminal:
 
 ```console
 sextant circuits              # the editor, empty
 sextant filter.sxc            # opens that circuit; if missing, it is created when saving
 ```
 
-<img src="screenshots/circuits.svg" alt="Circuit editor: a DC voltage source, two resistors and another one turned 30 degrees, joined by wires, with their names, values and polarities" width="100%">
+<img src="screenshots/circuits.svg" alt="Circuit editor: a DC voltage source, two resistors and another one turned 30 degrees, joined by wires, with their names, values and polarities; on the right, the palette of elements and the properties of the chosen one" width="100%">
 
-For now there are wires, resistors, and voltage and current sources, DC and AC.
+On the right is the palette, with every element: connections (wire, node, ground and terminal), passive (resistor, impedance, capacitor and inductor), voltage and current sources, DC and AC, and the NPN transistor. `b` hides it. The footer shows only the keys that are useful at each moment, and they can be clicked.
 
 ## Drawing
 
-1. Press the key of the element: `c` wire, `r` resistor, `v` or `V` DC or AC voltage source, `i` or `I` DC or AC current source.
-2. `Enter` puts the first end at the cursor. Move it with the arrows and press `Enter` again.
-3. `Esc` drops the tool.
+- **Place**: click an element in the palette and take it to the drawing. Each click places one; `Esc` or the right button drops it. You can also drag it from the palette.
+- **Rotate**: `g` rotates it 90°, `G` the other way and `a` asks for any angle, before or after placing it.
+- **Join**: drag from one terminal to another, or to a wire. When the mouse is near, the terminal lights up (◉).
+- **Insert**: drop an element on a wire. The wire is cut and the element is connected on both sides.
 
-With the mouse, drag from one end to the other. The line at the bottom always says which tool is active and what `Enter` does.
+While you carry it, the element is dimmed and the terminals that would be connected light up. If it does not fit there, it turns red and the click does nothing.
+
+With the keyboard, each element has its letter, written in the palette: the arrows take it and `Enter` places it. The wire (`c`) asks for its two ends. The line above the footer always says what `Enter` does.
 
 The grid points are 0.5 cm apart. Wires make their own elbow and go around whatever is in the way; `l` switches to straight wires in any direction. The other elements are at least 1.2 cm long, which is what their symbol takes on paper.
 
@@ -27,21 +30,21 @@ Two wires connect if they end at the same point or if one ends on the other. Whe
 
 ## Changing the drawing
 
-Pick an element with `Tab`, with a click or by moving the cursor over it.
+Choose an element with a click, with `Tab` or by moving the cursor over it. Its properties appear below the palette: name, value with its unit (`10 [Ω]`, `230∠30° [V]`), names of its voltage and current, angle and what is written on the drawing. `Enter`, moving to another box or clicking on the drawing apply them; `Esc` leaves them as they were.
 
-| Key | What it does |
-|---|---|
-| `Enter` or double click | edits the name, the value (with its unit: `10 [Ω]`, `230∠30° [V]`), the names of its voltage and current, and what is shown: name, value or both |
-| `m`, or dragging by the middle | move; wires stretch and nothing disconnects |
-| `e`, or dragging by an end | stretch; that end lets go of whatever it had |
-| `g` | rotate 90° around the end nearest the cursor |
-| `a` | turn to an exact angle, keeping the length. The cursor and the mouse then snap to that end, even if it is off the grid |
-| `x` | swap the ends: reverses the polarity of a source |
-| `o` | move the name and the value to the other side, keeping the polarity |
-| `d` | duplicate: the copy follows the cursor until `Enter` and gets free names (R_1 → R_2) |
-| `Backspace` | delete |
-| `Ctrl+Z` · `Ctrl+Y` | undo · redo |
-| `+` `-` or the wheel · `f` | zoom · fit the whole circuit on the screen |
+| With the mouse | Key | What it does |
+|---|---|---|
+| double click | `Enter` | go to the properties |
+| dragging by the middle | `m` | move; wires stretch and nothing disconnects |
+| dragging an end of the chosen one | `e` | change its length and angle; that end lets go of whatever it had |
+| | `g` · `G` | rotate 90° around its center, or the other way |
+| | `a` | turn to an exact angle, keeping the length |
+| | `x` | swap the ends: reverses the polarity of a source |
+| | `o` | move the name and the value to the other side, keeping the polarity |
+| | `d` | duplicate: the copy appears on top, follows the mouse and gets free names (R_1 → R_2) |
+| | `Backspace` | delete |
+| | `Ctrl+Z` · `Ctrl+Y` | undo · redo |
+| wheel | `+` `-` · `f` | zoom · fit the whole circuit on the screen |
 
 ### Several at once
 

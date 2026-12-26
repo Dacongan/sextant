@@ -213,7 +213,7 @@ async def circuits(pilot) -> None:
         Branch("ac current source", (8, 0), (8, 4.5), "I_2", "2 [A]", label_reversed=True),
         Branch("wire", (0, 0), (8, 0)),
     ])
-    await pilot.press("f", "tab", "tab")    # la primera resistencia, en ámbar
+    await pilot.press("f", "tab", "tab")    # la primera resistencia, en ámbar y con sus propiedades
 
 
 # (nombre del archivo en español y en inglés, herramienta con la que se abre, pasos)
