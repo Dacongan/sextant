@@ -2314,4 +2314,116 @@ ENGLISH = {
         "✓ Code sent to the terminal clipboard: {} lines",
     "recto": "straight",
     "con codo": "with elbow",
+    # Resolver circuitos
+    "Corriente alterna · valores eficaces · f = {} · ω = {}": "AC · RMS values · f = {} · ω = {}",
+    "Corriente alterna · valores eficaces": "AC · RMS values",
+    "+ en el nudo {}, − en el {} · I positiva si {}": "+ at node {}, − at {} · I positive if it {}",
+    "en el aire": "not connected",
+    "TENSIONES DE LOS NUDOS": "NODE VOLTAGES",
+    "ELEMENTOS": "ELEMENTS",
+    "BALANCE DE POTENCIAS": "POWER BALANCE",
+    "1. CORRIENTES DE CADA NUDO": "1. CURRENTS AT EACH NODE",
+    "2. ECUACIONES QUE AÑADEN LAS FUENTES DE TENSIÓN": "2. EQUATIONS ADDED BY THE VOLTAGE SOURCES",
+    "3. SISTEMA": "3. SYSTEM",
+    "4. SOLUCIÓN": "4. SOLUTION",
+    "ni absorbe ni cede": "neither absorbs nor delivers",
+    "absorbe": "absorbs",
+    "cede": "delivers",
+    "sale por el +": "leaves through the +",
+    "entra por el +": "enters through the +",
+    "la tierra": "ground",
+    "✓ La potencia cedida es igual a la absorbida, y la solución cumple la ecuación propia de cada elemento.":
+        "✓ The power delivered equals the power absorbed, and the solution meets each element's own equation.",
+    "AVISOS": "WARNINGS",
+    "absorbida": "absorbed",
+    "cedida": "delivered",
+    "suma": "sum",
+    "Admitancias:": "Admittances:",
+    "Corrientes que son incógnitas, y su sentido:": "Currents that are unknowns, and their direction:",
+    "Corrientes que dan las fuentes de corriente:": "Currents set by the current sources:",
+    "Las corrientes que salen de cada nudo suman 0. V(n) es la tensión del nudo n; la tierra es el nudo 0, con V(0) = 0.":
+        "The currents leaving each node add up to 0. V(n) is the voltage of node n; ground is node 0, with V(0) = 0.",
+    "Nudo {} ({}):": "Node {} ({}):",
+    "Ninguna: no hay corrientes desconocidas.": "None: there are no unknown currents.",
+    "Una fila por ecuación, en el mismo orden, en unidades del SI.":
+        "One row per equation, in the same order, in SI units.",
+    "1/(jωC) = {}": "1/(jωC) = {}",
+    "jωL = {}": "jωL = {}",
+    "Una por cada corriente desconocida. Un contacto cerrado, un fusible, un amperímetro o una bobina en continua son fuentes de 0 V. Las bobinas acopladas y el transformador añaden dos.":
+        "One for each unknown current. A closed contact, a fuse, an ammeter or an inductor in DC are 0 V sources. Coupled inductors and the transformer add two.",
+    "la corriente de {}, del nudo {} al {} por dentro del elemento":
+        "the current of {}, from node {} to {} through the element",
+    "{} e {}": "{} and {}",
+    "{} y {}": "{} and {}",
+    "El nudo {} ({}) no tiene ningún camino hasta la tierra, y su tensión no se puede saber":
+        "Node {} ({}) has no path to ground, and its voltage cannot be known",
+    "Los nudos {} ({}) no tienen ningún camino hasta la tierra, y sus tensiones no se pueden saber":
+        "Nodes {} ({}) have no path to ground, and their voltages cannot be known",
+    "No hay una solución única: {} puede valer cualquier cosa":
+        "There is no unique solution: {} can take any value",
+    "No hay una solución única: {} pueden valer cualquier cosa":
+        "There is no unique solution: {} can take any value",
+    "«{}»: escribe un número, como {}": "“{}”: type a number, such as {}",
+    "«{}»: esa unidad no es de frecuencia": "“{}”: that is not a unit of frequency",
+    "La frecuencia tiene que ser mayor que 0": "The frequency has to be greater than 0",
+    "La frecuencia «{}» no se entiende: escríbela como 50 [Hz] o 314 [rad/s]":
+        "The frequency “{}” is not understood: write it as 50 [Hz] or 314 [rad/s]",
+    "No hay ninguna fuente independiente: no hay nada que resolver":
+        "There is no independent source: there is nothing to solve",
+    "Hay fuentes de continua ({}) y de alterna ({}). Se resuelve un solo régimen cada vez: quita unas u otras":
+        "There are DC sources ({}) and AC sources ({}). Only one of the two can be solved at a time: remove the others",
+    "Falta la tierra: pon una en el nudo que valga 0 V": "There is no ground: put one at the node that is at 0 V",
+    "Falta un valor: {}": "A value is missing: {}",
+    "Falta de qué depende: {}": "What controls it is missing: {}",
+    "{}, primario": "{}, primary",
+    "{}, secundario": "{}, secondary",
+    "El generador se ha tomado como de continua. Si es de alterna, escribe la frecuencia":
+        "The generator has been taken as DC. If it is AC, type the frequency",
+    "En continua, un condensador es un circuito abierto: {}": "In DC, a capacitor is an open circuit: {}",
+    "Cada lado de un transformador o de unas bobinas acopladas necesita su tierra":
+        "Each side of a transformer or of coupled inductors needs its own ground",
+    "Una fuente de corriente no fija la tensión: {}": "A current source does not set the voltage: {}",
+    "{} forman un lazo sin ninguna impedancia, y su corriente no se puede saber":
+        "{} form a loop with no impedance, and its current cannot be known",
+    "corrientes del nudo {}": "currents at node {}",
+    "El balance de potencias no cuadra: no se enseña ningún resultado. Es un fallo de Sextant":
+        "The power balance does not add up: no results are shown. This is a bug in Sextant",
+    "«{}» es una pulsación: va en la casilla de ω": "“{}” is an angular frequency: it goes in the ω box",
+    "«{}» es una frecuencia: va en la casilla de f": "“{}” is a frequency: it goes in the f box",
+    "No se resuelve: {}. Sextant solo lo dibuja": "Cannot be solved: {}. Sextant only draws it",
+    "No se resuelve: {}. Sextant solo los dibuja": "Cannot be solved: {}. Sextant only draws them",
+    "{}: su cable tiene uniones a la mitad y no se sabe de qué tramo es. Ponla en un cable sin uniones":
+        "{}: its wire has junctions along it, so its section is not known. Put it on a wire without junctions",
+    "{}: su valor tiene que ser mayor que 0": "{}: its value has to be greater than 0",
+    "{}: en continua, un valor no lleva ángulo ni parte imaginaria":
+        "{}: in DC, a value has no angle or imaginary part",
+    "{}: una alimentación positiva no puede valer {}": "{}: a positive supply cannot be {}",
+    "{}: una alimentación negativa lleva un valor negativo, como −{}":
+        "{}: a negative supply takes a negative value, such as −{}",
+    "Falta la frecuencia: hace falta para {}": "The frequency is missing: it is needed for {}",
+    "{} tiene los dos extremos en el mismo nudo, y su corriente no se puede saber":
+        "{} has both ends at the same node, and its current cannot be known",
+    "Lo causan {}": "Caused by {}",
+    "Lo causa {}": "Caused by {}",
+    "La solución no cumple la ecuación de {}: no se enseña. Es un fallo de Sextant":
+        "The solution does not meet the equation of {}: it is not shown. This is a bug in Sextant",
+    "{}: hay otro cable en paralelo con el suyo, y no se sabe cómo se reparten la corriente":
+        "{}: another wire is in parallel with its own, and how they share the current is not known",
+    "{}: un transformador no funciona en continua": "{}: a transformer does not work in DC",
+    "{} depende de {}, que no se puede calcular. {}": "{} depends on {}, which cannot be calculated. {}",
+    "{} está en cortocircuito": "{} is short-circuited",
+    "{} son incompatibles: forman un lazo y sus tensiones no suman 0":
+        "{} are incompatible: they form a loop and their voltages do not add up to 0",
+    "{}: vale 0. Si es un cortocircuito, pon un cable": "{}: it is 0. If it is a short circuit, use a wire",
+    "{}, corriente": "{}, current",
+    "{}, tensión": "{}, voltage",
+    "Nudos": "Nodes",
+    "Resultados o pasos": "Results or steps",
+    "Frecuencia": "Frequency",
+    "Pasos": "Steps",
+    "Resultados": "Results",
+    "Desplazar": "Scroll",
+    "Resolver": "Solve",
+    "La otra casilla": "The other box",
+    "No se ha resuelto: {}": "Not solved: {}",
 }
