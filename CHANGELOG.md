@@ -13,6 +13,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `Ctrl+R` en el editor resuelve el circuito, en continua o en alterna con fasores en valor eficaz, por análisis nodal modificado: tensiones de los nudos, y tensión, corriente, S, P y Q de cada elemento, diciendo si las absorbe o las cede. Enseña el balance de potencias y los pasos: corrientes de cada nudo, ecuaciones de las fuentes de tensión, matriz y solución. f [Hz] y ω [rad/s] van en casillas distintas. Si no hay una solución única, dice qué nudo o qué elementos lo causan.
 - Circuitos de ejemplo: `dos_mallas.sxc` y `fasores.sxc`.
 - Archivos `.sxc` para los circuitos, con copia de recuperación. Uno dañado o de un formato más nuevo no se abre ni se sobrescribe sin preguntar.
+- Transformada de Laplace directa e inversa en la Hoja: `laplace(exp(-2*t)*sin(3*t))` dice qué propiedad da cada sumando, y `laplace_inversa(...)`, sus fracciones simples. Con escalones, impulsos, retardos y parámetros. Los pasos salen también en LaTeX.
 
 ### Corregido
 - Pantalla naval: salir justo después de cambiar un dato podía cerrar Sextant.
@@ -27,6 +28,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `Ctrl+R` in the editor solves the circuit, in DC or in AC with RMS phasors, by modified nodal analysis: node voltages, and voltage, current, S, P and Q of each element, saying whether it absorbs or delivers them. It shows the power balance and the steps: currents at each node, equations of the voltage sources, matrix and solution. f [Hz] and ω [rad/s] have separate boxes. If there is no unique solution, it says which node or which elements cause it.
 - Example circuits: `two_meshes.sxc` and `phasors.sxc`.
 - `.sxc` files for circuits, with a recovery copy. A damaged one, or one from a newer format, is not opened or overwritten without asking.
+- Laplace transform and its inverse in the Sheet: `laplace(exp(-2*t)*sin(3*t))` says which property gives each term, and `inverse_laplace(...)`, its partial fractions. With steps, impulses, delays and parameters. The steps are also exported to LaTeX.
 
 **Fixed**
 - Naval screen: leaving it right after changing a value could close Sextant.

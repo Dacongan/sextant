@@ -77,6 +77,7 @@ src/sextant/
     ├── psychro.py      aire húmedo, procesos y diagrama (CoolProp)
     ├── calculus.py     primitivas, integrales, límites; trapecios y Simpson
     ├── odes.py         EDOs: dsolve, Euler, Heun, punto medio y RK4
+    ├── laplace.py      transformada de Laplace directa e inversa, con pasos
     ├── plot.py         gráficas 2D y 3D; exportar a PDF, SVG y PNG
     ├── stats.py        distribuciones, intervalos, contrastes y ajustes (SciPy)
     ├── materials.py    metales, compuestos, cerámicas, maderas y polímeros, filtros, índices y diagramas de Ashby

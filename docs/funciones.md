@@ -111,6 +111,22 @@ Vale `inf` como extremo de una integral, igual que `oo`.
 
 Los métodos de EDOs tienen todos la misma forma, `método(f, x0, y0, h, xf)`: `euler` (o `euler_exp`), `euler_imp`, `heun`, `rk2` (o `punto_medio`) y `rk4`. Para sistemas, `método("ecuaciones", x0, [y0, …], h, xf)`: `euler_sis`, `euler_imp_sis` y `rk4_sis`. Las ecuaciones van entre comillas, separadas por comas; la solución exacta solo se busca si el sistema es lineal de coeficientes constantes.
 
+## Laplace
+
+| Escribe | Resultado |
+|---|---|
+| `F = laplace(exp(-2*t)*sin(3*t))` | `F(s) = 3/(s² + 4·s + 13)`, con la propiedad que se aplica a cada sumando y dónde converge |
+| `f = laplace_inversa((s + 3)/((s + 1)*(s + 2)^2))` | `f(t) = -t·exp(-2·t) + 2·exp(-t) - 2·exp(-2·t)`, con sus fracciones simples |
+| `laplace("(t - 1)*u(t - 1) + 3*delta(t)")` | entre comillas valen el escalón `u` y el impulso `delta` |
+| `laplace("exp(-a*t)*cos(w*t)")` | entre comillas valen también parámetros con letra; se suponen positivos |
+| `laplace_inversa("exp(-2*s)/(s^2 + 1)")` | con un retardo: `sin(t - 2)·u(t - 2)` |
+
+- `F.F` y `f.f` son la función, para seguir con ella: `laplace_inversa(F.F/s)`, `plot(f.f, (t, 0, 5))`.
+- La función es de `t`, y su transformada, de `s`. Van sin unidades.
+- La inversa admite cocientes de polinomios, también con retardos. Antes de enseñarla se comprueba que su transformada vuelve a dar F(s).
+- Si el denominador no tiene raíces exactas, se hallan con decimales.
+- En LaTeX salen también los pasos.
+
 ## Estadística
 
 Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, intervalos de confianza, contrastes de hipótesis y ajustes por mínimos cuadrados. Los intervalos y contrastes aceptan los datos o solo su resumen (media, s, n).
@@ -213,5 +229,6 @@ Cada función tiene también un nombre en inglés, y los dos valen siempre. Las 
 | `t_student` | `t_dist` | `elemento` | `element` |
 | `f_snedecor` | `f_dist` | `gas_ideal` | `ideal_gas` |
 | `curva_gz` | `gz_curve` | `diagrama_gz` | `gz_diagram` |
+| `laplace_inversa` | `inverse_laplace` | | |
 
 La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).

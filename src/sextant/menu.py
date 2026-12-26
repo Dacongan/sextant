@@ -45,6 +45,7 @@ EXAMPLES = {
     ("trapecios", "f"): "x^2, o [1, 4, 9]", ("simpson", "f"): "x^2, o [1, 4, 9]",
     ("simpson38", "f"): "x^2, o [1, 4, 9, 16]", ("edo", "eq"): "y'' + 4*y = 0",
     ("edo", "ics"): "y(0)=1, y'(0)=0", "eqs": "y'' + 4*y = 0", "data": "[1.2, 1.4, 1.3]",
+    ("laplace", "f"): "exp(-2*t)*sin(3*t)", ("laplace_inversa", "F"): "1/(s^2 + 2*s + 5)",
     "A": "[2 1; 1 3]", "b": "[1; 2]", ("integral", "b"): "10, oo…",
     ("trapecios", "b"): tr("límite superior"), ("simpson", "b"): tr("límite superior"),
     ("simpson38", "b"): tr("límite superior"), "alt": tr("two-sided, less o greater"),
