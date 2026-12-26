@@ -379,15 +379,15 @@ def test_dragging_repaints_only_the_drawing(monkeypatch):
         await pilot.hover(**at(screen, (1.5, 3.5)))
         full = []
         canvas, palette = screen.query_one(CircuitCanvas), screen.query_one(CircuitPalette)
-        monkeypatch.setattr(screen, "_refresh_layout", lambda *_, **__: full.append("layout"))
-        for widget in (screen, canvas, palette, screen.query_one("#circuit-body")):
-            refresh = widget.refresh
-            monkeypatch.setattr(widget, "refresh", lambda *regions, _refresh=refresh, _widget=widget, **options: (
-                full.append(_widget) if not regions else None, _refresh(*regions, **options))[1])
-        for y in (4, 4.5, 4):
-            await pilot.hover(**at(screen, (1.5, y)))
-        assert not full and not screen._selecting and screen.job == "move"
-        monkeypatch.undo()
+        with monkeypatch.context() as patch:          # undo() quitaría también la configuración aislada
+            patch.setattr(screen, "_refresh_layout", lambda *_, **__: full.append("layout"))
+            for widget in (screen, canvas, palette, screen.query_one("#circuit-body")):
+                refresh = widget.refresh
+                patch.setattr(widget, "refresh", lambda *regions, _refresh=refresh, _widget=widget, **options: (
+                    full.append(_widget) if not regions else None, _refresh(*regions, **options))[1])
+            for y in (4, 4.5, 4):
+                await pilot.hover(**at(screen, (1.5, y)))
+            assert not full and not screen._selecting and screen.job == "move"
         await pilot.mouse_up(**at(screen, (1.5, 4)))
     run_circuit(steps)
 
