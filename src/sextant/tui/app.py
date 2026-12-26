@@ -145,6 +145,12 @@ class SextantApp(App):
             yield Static(SIGNATURE, id="signature")
             yield Static(f"Sextant {__version__}", id="version")
 
+    def call_from_thread(self, callback, *args, **kwargs):
+        """Lo que acaba en un hilo mientras Sextant se cierra ya no tiene dónde enseñarse: se deja."""
+        def run():
+            return callback(*args, **kwargs) if self.is_running else None
+        return super().call_from_thread(run)
+
     def on_mount(self) -> None:
         for box in self.query("Input, TextArea"):
             box.cursor_blink = False   # el parpadeo obliga a redibujar sin parar
