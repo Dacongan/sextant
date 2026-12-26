@@ -11,7 +11,7 @@ sextant filtro.sxc            # abre ese circuito; si no existe, se crea al guar
 
 <img src="capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión continua, dos resistencias y otra girada 30 grados, unidas por cables, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido" width="100%">
 
-A la derecha está la paleta, con todos los elementos: conexiones (cable, nudo, tierra y terminal), pasivos (resistencia, impedancia, condensador y bobina), fuentes de tensión y de corriente, continuas y alternas, y transistor NPN. `b` la oculta. El pie enseña solo las teclas que sirven en cada momento, y se pueden pulsar con el ratón.
+A la derecha está la paleta, con [todos los elementos](#elementos) por grupos. Un clic en un grupo lo pliega o lo despliega, y `/` busca por el nombre: `/`, «volti», `Enter`, y ya tienes el voltímetro en la mano. `b` la oculta. El pie enseña solo las teclas que sirven en cada momento, y se pueden pulsar con el ratón.
 
 ## Dibujar
 
@@ -22,7 +22,7 @@ A la derecha está la paleta, con todos los elementos: conexiones (cable, nudo, 
 
 Mientras lo llevas, el elemento se ve atenuado y se resaltan los terminales que quedarían conectados. Si ahí no cabe, sale en rojo y el clic no hace nada.
 
-Con el teclado, cada elemento tiene su letra, escrita en la paleta: las flechas lo llevan y `Enter` lo pone. El cable (`c`) pide sus dos extremos. La línea de encima del pie dice siempre qué hace `Enter`.
+Con el teclado, los elementos más usados tienen su letra, escrita en la paleta, y los demás se cogen con `/`: las flechas lo llevan y `Enter` lo pone. El cable (`c`) pide sus dos extremos. La línea de encima del pie dice siempre qué hace `Enter`.
 
 Los puntos de la cuadrícula están a 0,5 cm. Los cables hacen el codo solos y rodean lo que haya en medio; `l` cambia a cables rectos en cualquier dirección. Los demás elementos miden al menos 1,2 cm, que es lo que ocupa su símbolo en el papel.
 
@@ -39,7 +39,8 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | arrastrar un extremo del elegido | `e` | cambiar su longitud y su ángulo; ese extremo se suelta de lo que tuviera |
 | | `g` · `G` | girar 90° sobre su centro, o al revés |
 | | `a` | girar a un ángulo exacto, sin cambiar la longitud |
-| | `x` | invertir los extremos: cambia la polaridad de una fuente |
+| | `x` | invertir los extremos: cambia la polaridad de una fuente. En un transformador o unas bobinas acopladas, pasa el punto del secundario al otro lado |
+| | `w` | abrir o cerrar un contacto, o cambiar de lado un conmutador |
 | | `o` | pasar el nombre y el valor al otro lado, sin cambiar la polaridad |
 | | `d` | duplicar: la copia sale encima, sigue al ratón y lleva nombres libres (R_1 → R_2) |
 | | `Retroceso` | borrar |
@@ -49,6 +50,30 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 ### Varios a la vez
 
 `Espacio` pone en el grupo el elemento elegido, o lo quita; `Ctrl+A` los elige todos, y arrastrar desde un hueco elige los que queden enteros dentro del recuadro. `m`, `g`, `d`, `o` y `Retroceso` actúan sobre todo el grupo y cuentan como un solo paso para deshacer. Un grupo gira alrededor de su centro, así que con cuatro giros vuelve a su sitio. `Esc` lo suelta.
+
+## Elementos
+
+| Grupo | Elementos |
+|---|---|
+| Conexiones | cable, nudo, terminal, cuatro tierras (tierra, de señal, masa del chasis y de protección) y alimentaciones Vcc y Vee |
+| Pasivos | resistencia, impedancia, condensador, bobina, resistencia variable, potenciómetro, termistor, fotorresistencia (LDR), varistor, condensador electrolítico, condensador variable, bobina variable, bobinas acopladas y transformador |
+| Fuentes | de tensión y de corriente, continuas y alternas, batería, generador y las cuatro fuentes dependientes |
+| Interruptores | interruptor, pulsador, contacto normalmente abierto (NA), normalmente cerrado (NC), conmutador y fusible |
+| Medida | amperímetro, voltímetro, óhmetro y vatímetro |
+| Lámparas y motores | lámpara y motor |
+| Semiconductores | transistor NPN |
+
+Algunos guardan más datos, que se cambian en sus propiedades:
+
+- **Contactos y conmutador**: su estado, que se ve en el dibujo.
+- **Potenciómetro**: la posición del cursor, de 0 a 100 % desde el terminal A.
+- **Transformador**: la relación, como `10:1`, y el lado de cada punto de polaridad.
+- **Bobinas acopladas**: M en el valor, la inductancia de cada bobina y el lado de cada punto. M no puede ser mayor que √(L₁·L₂).
+- **Fuentes dependientes**: la ganancia y, en «Depende de», el nombre de la tensión o de la corriente que las controla, que tiene que llevar algún elemento: `U_1`, `I_b`. Si allí cambia de nombre, la fuente lo sigue.
+
+Todas las tierras son el mismo nudo, aunque no las una ningún cable. También las alimentaciones con el mismo nombre: dos `V_CC` están conectadas.
+
+La fila «Resolución» de las propiedades dice qué elementos se podrán resolver cuando Sextant calcule circuitos y cuáles son solo para dibujar: varistor, óhmetro, motor y transistor. Por ahora Sextant no calcula ninguno.
 
 ## Signos
 

@@ -30,6 +30,7 @@ from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
 from sextant import __version__
+from sextant.circuit_shapes import CONTACT, RADIUS, Part, parts
 from sextant.format import unit_label
 from sextant.i18n import tr
 from sextant.latex import _numbers, _quantity, _with_unit, name_latex
@@ -55,6 +56,8 @@ class Branch(NamedTuple):
     voltage_arrow: bool = False       # además del + y el −, una flecha del + al −
     label: str = "both"               # lo que se escribe a su lado: "both", "name" o "value"
     label_reversed: bool = False      # el nombre y el valor a la derecha de su sentido, no a la izquierda
+    state: str = ""                   # de un contacto: "open" o "closed"; vacío, el suyo en reposo
+    control: str = ""                 # de una fuente dependiente: el nombre de la tensión o corriente que la controla
 
 
 class Device(NamedTuple):
@@ -65,6 +68,12 @@ class Device(NamedTuple):
     name: str = ""
     value: str = ""
     mirrored: bool = False            # reflejado de izquierda a derecha, antes de girarlo
+    state: str = ""                   # de un conmutador: "1" o "2", el contacto al que va
+    position: float = 50              # de un potenciómetro: % de su resistencia entre A y el cursor, W
+    primary: str = ""                 # de unas bobinas acopladas: la inductancia de cada una. `value` es M
+    secondary: str = ""
+    primary_dot_down: bool = False    # los puntos de polaridad: arriba, en A1 y B1, o abajo, en A2 y B2
+    secondary_dot_down: bool = False
 
 
 class Circuit(NamedTuple):
@@ -76,19 +85,28 @@ class Circuit(NamedTuple):
 class Kind(NamedTuple):
     """Una fila de la tabla de elementos."""
     label: str
-    tikz: str                         # su nombre en circuitikz
-    unit: str = ""                    # la unidad de su valor
+    tikz: str = ""                    # su nombre en circuitikz; vacío si lo dibuja circuit_shapes.py
+    unit: str = ""                    # la unidad de su valor; "ratio" si es una relación, como 10:1
     source: str = ""                  # "voltage" o "current" si es una fuente
     symbol: str = ""                  # lo que vale, si no es el propio nombre: β en un transistor
     terminals: Mapping[str, Point] = {}   # de un Device: dónde queda cada terminal sin girar
     body: tuple[float, float, float, float] = (0, 0, 0, 0)   # de un Device: x e y, de menor a mayor
     label_at: tuple[float, float] = (90, 0.1)                # de un Device: ángulo y distancia
+    solved: bool = True               # False si solo se dibuja: el resolvedor no sabe calcularlo
+    value_name: str = tr("Valor")     # cómo se llama su valor; vacío si no lleva
+    letter: str = ""                  # la que va dentro de su círculo, siempre derecha: la V de un voltímetro
+    states: tuple[str, ...] = ()      # en los que puede estar; el primero, en reposo
+    control: str = ""                 # "voltage" o "current" si es una fuente dependiente: qué la controla
+    net: str = ""                     # "ground" o "supply": los que son el mismo nudo sin cable que los una
 
 
 ONE = {"": (0, 0)}   # un solo terminal, en el propio punto
+FOUR = {"A1": (-1, 1), "A2": (-1, -1), "B1": (1, 1), "B2": (1, -1)}   # primario a la izquierda, secundario a la derecha
+SQUARE = (-1, -1, 1, 1)
+OPEN, CLOSED = ("open", "closed"), ("closed", "open")
 
 KINDS = {
-    "wire": Kind(tr("cable"), "short"),
+    "wire": Kind(tr("cable"), "short", value_name=""),
     "resistor": Kind(tr("resistencia"), "R", "ohm"),
     "impedance": Kind(tr("impedancia"), "generic", "ohm"),
     "capacitor": Kind(tr("condensador"), "C", "farad"),
@@ -97,12 +115,64 @@ KINDS = {
     "ac voltage source": Kind(tr("fuente de tensión alterna"), "sinusoidal voltage source", "volt", "voltage"),
     "current source": Kind(tr("fuente de corriente continua"), "american current source", "ampere", "current"),
     "ac current source": Kind(tr("fuente de corriente alterna"), "american current source", "ampere", "current"),
-    "node": Kind(tr("nudo"), "circ", terminals=ONE),
-    "ground": Kind(tr("tierra"), "ground", terminals=ONE, label_at=(0, 0.35)),
-    "terminal": Kind(tr("terminal"), "ocirc", terminals=ONE),
-    "npn": Kind(tr("transistor NPN"), "npn", symbol="\\beta", body=(-1, -1, 0.3, 1),
+    "node": Kind(tr("nudo"), "circ", terminals=ONE, value_name=""),
+    "ground": Kind(tr("tierra"), "ground", terminals=ONE, label_at=(0, 0.35), value_name="", net="ground"),
+    "terminal": Kind(tr("terminal"), "ocirc", terminals=ONE, value_name=""),
+    "npn": Kind(tr("transistor NPN"), "npn", symbol="\\beta", body=(-1, -1, 0.3, 1), solved=False,
                 terminals={"B": (-1, 0), "C": (0, 1), "E": (0, -1)}, label_at=(0, 0.25)),
+    # Conexiones: todas las tierras son el mismo nudo, y las alimentaciones del mismo nombre, también.
+    "signal ground": Kind(tr("tierra de señal"), terminals=ONE, label_at=(0, 0.4), value_name="", net="ground"),
+    "chassis ground": Kind(tr("masa del chasis"), terminals=ONE, label_at=(0, 0.4), value_name="", net="ground"),
+    "protective earth": Kind(tr("tierra de protección"), terminals=ONE, label_at=(0, 0.5), value_name="", net="ground"),
+    "positive supply": Kind(tr("alimentación positiva"), unit="volt", terminals=ONE, label_at=(90, 0.5), net="supply"),
+    "negative supply": Kind(tr("alimentación negativa"), unit="volt", terminals=ONE, label_at=(270, 0.5), net="supply"),
+    # Pasivos.
+    "variable resistor": Kind(tr("resistencia variable"), "vR", "ohm"),
+    "potentiometer": Kind(tr("potenciómetro"), unit="ohm", terminals={"A": (-1, 0), "B": (1, 0), "W": (0, 1)},
+                          body=(-1, -0.5, 1, 1), label_at=(270, 0.35)),
+    "thermistor": Kind(tr("termistor"), "thR", "ohm"),
+    "photoresistor": Kind(tr("fotorresistencia (LDR)"), "phR", "ohm"),
+    "varistor": Kind(tr("varistor"), "varistor", "volt", solved=False),
+    "polarized capacitor": Kind(tr("condensador electrolítico"), "eC", "farad"),
+    "variable capacitor": Kind(tr("condensador variable"), "vC", "farad"),
+    "variable inductor": Kind(tr("bobina variable"), "vL", "henry"),
+    "coupled inductors": Kind(tr("bobinas acopladas"), unit="henry", terminals=FOUR, body=SQUARE,
+                              label_at=(90, 1.15), value_name="M"),
+    "transformer": Kind(tr("transformador"), unit="ratio", terminals=FOUR, body=SQUARE, label_at=(90, 1.15),
+                        value_name=tr("Relación")),
+    # Fuentes: el + de una batería es su placa larga.
+    "battery": Kind(tr("batería"), "battery1", "volt", "voltage"),
+    "generator": Kind(tr("generador"), "esource", "volt", "voltage", letter="G"),
+    "voltage-controlled voltage source": Kind(tr("fuente de tensión controlada por tensión"), "ecsource", "",
+                                              "voltage", value_name=tr("Ganancia"), control="voltage"),
+    "current-controlled voltage source": Kind(tr("fuente de tensión controlada por corriente"), "ecsource", "ohm",
+                                              "voltage", value_name=tr("Ganancia"), control="current"),
+    "voltage-controlled current source": Kind(
+        tr("fuente de corriente controlada por tensión"), "american controlled current source", "siemens",
+        "current", value_name=tr("Ganancia"), control="voltage"),
+    "current-controlled current source": Kind(
+        tr("fuente de corriente controlada por corriente"), "american controlled current source", "",
+        "current", value_name=tr("Ganancia"), control="current"),
+    # Interruptores y protección.
+    "switch": Kind(tr("interruptor"), value_name="", states=OPEN),
+    "push button": Kind(tr("pulsador"), value_name="", states=OPEN),
+    "no contact": Kind(tr("contacto normalmente abierto"), value_name="", states=OPEN),
+    "nc contact": Kind(tr("contacto normalmente cerrado"), value_name="", states=CLOSED),
+    "changeover switch": Kind(tr("conmutador"), terminals={"C": (-1, 0), "1": (1, 0.5), "2": (1, -0.5)},
+                              body=(-1, -0.5, 1, 0.5), label_at=(90, 0.6), value_name="", states=("1", "2")),
+    "fuse": Kind(tr("fusible"), "fuse", "ampere"),
+    # Medida: un amperímetro ideal es un cable, y un voltímetro ideal, un circuito abierto.
+    "ammeter": Kind(tr("amperímetro"), "esource", value_name="", letter="A"),
+    "voltmeter": Kind(tr("voltímetro"), "esource", value_name="", letter="V"),
+    "ohmmeter": Kind(tr("óhmetro"), "esource", value_name="", letter="Ω", solved=False),
+    "wattmeter": Kind(tr("vatímetro"), terminals={"I1": (-1, 0), "I2": (1, 0), "V1": (0, 1), "V2": (0, -1)},
+                      body=SQUARE, label_at=(315, 0.6), value_name=""),
+    # Lámparas y motores.
+    "lamp": Kind(tr("lámpara"), "lamp", "ohm"),
+    "motor": Kind(tr("motor"), "esource", "watt", letter="M", solved=False),
 }
+SIGNED = ("voltage source", "voltage-controlled voltage source", "current-controlled voltage source")   # + y − dentro
+MARKED = ("ac voltage source", "generator")    # + y − fuera, aunque no se nombre su tensión
 
 SIGN = 0.2            # cm del centro de una fuente a su + y a su −
 STYLES = {"resistors": ("european", "american"), "inductors": ("cute", "american", "european")}
@@ -136,13 +206,33 @@ def distance(point: Point, start: Point, end: Point) -> float:
     return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
 
 
+def local(device: Device, point: Point) -> Point:
+    """Un punto de un símbolo, dado respecto a su sitio y sin girar, en el plano."""
+    dx, dy = turn((-point[0] if device.mirrored else point[0], point[1]), device.angle)
+    return device.at[0] + dx, device.at[1] + dy
+
+
 def terminals(device: Device) -> dict[str, Point]:
     """Dónde está cada terminal: {"B": (4, 2), "C": (5, 3), "E": (5, 1)}"""
-    found = {}
-    for name, (x, y) in KINDS[device.kind].terminals.items():
-        dx, dy = turn((-x if device.mirrored else x, y), device.angle)
-        found[name] = device.at[0] + dx, device.at[1] + dy
-    return found
+    return {name: local(device, point) for name, point in KINDS[device.kind].terminals.items()}
+
+
+def state_of(element: Branch | Device) -> str:
+    """En qué está un contacto o un conmutador: "open", "closed", "1" o "2"; "" si no tiene estados."""
+    return element.state or next(iter(KINDS[element.kind].states), "")
+
+
+def upright(element: Branch) -> Branch:
+    """El mismo contacto, puesto de izquierda a derecha o de abajo arriba, para que se lea derecho.
+
+    Lo que lleva escrito, y los sentidos de su tensión y su corriente, se quedan donde estaban.
+    """
+    dx, dy = element.end[0] - element.start[0], element.end[1] - element.start[1]
+    if not KINDS[element.kind].states or dx > TOLERANCE or abs(dx) <= TOLERANCE and dy > 0:
+        return element
+    return element._replace(
+        start=element.end, end=element.start, label_reversed=not element.label_reversed,
+        voltage_reversed=not element.voltage_reversed, current_reversed=not element.current_reversed)
 
 
 def _on_body(point: Point, device: Device) -> bool:
@@ -216,23 +306,83 @@ def _check_element(element: Branch | Device) -> None:
                 or kind.source == "current" and element.current_reversed:
             raise ValueError(tr("{}: el sentido de una fuente lo da su símbolo. Para invertirla, "
                                 "cambia sus extremos", describe(element)))
+        if element.control:
+            if not kind.control:
+                raise ValueError(tr("{}: solo una fuente dependiente lleva una tensión o corriente de control",
+                                    describe(element)))
+            names.append(element.control)
     for name in names:
         if name and not name.isidentifier():
             raise ValueError(tr("El nombre «{}» no vale: usa letras, números y _, como R_1", name))
+    if element.state and element.state not in kind.states:
+        raise ValueError(tr("{}: no tiene ningún estado «{}»", describe(element), element.state))
     if element.value:
         value_latex(element)
+    if isinstance(element, Device):
+        _check_device(element)
+
+
+def _check_device(element: Device) -> None:
+    if not 0 <= element.position <= 100:
+        raise ValueError(tr("{}: la posición del cursor va de 0 a 100 %", describe(element)))
+    windings = [text for text in (element.primary, element.secondary) if text]
+    if windings and element.kind != "coupled inductors":
+        raise ValueError(tr("{}: solo unas bobinas acopladas llevan la inductancia de cada una", describe(element)))
+    for text in windings:
+        _text_latex(describe(element), text, "henry")
+    if len(windings) == 2 and element.value:
+        first, second, mutual = map(_henries, (*windings, element.value))
+        if mutual ** 2 > first * second * (1 + TOLERANCE):
+            raise ValueError(tr("{}: M no puede ser mayor que √(L₁·L₂), que aquí es {} H", describe(element),
+                                f"{math.sqrt(first * second):.4g}"))
+
+
+def _henries(text: str) -> float:
+    """'50 [mH]' → 0.05. El texto ya está revisado."""
+    match = VALUE.fullmatch(text)
+    return (float(match["real"] or "nan") * parse_unit(match["unit"])).to("henry").magnitude
+
+
+def _check_controls(circuit: Circuit) -> None:
+    """Lo que controla una fuente dependiente tiene que ser la tensión o la corriente de un elemento, y de uno solo."""
+    for element in circuit.elements:
+        what = KINDS[element.kind].control
+        if not what or not element.control:
+            continue
+        found = sum(getattr(e, what) == element.control for e in circuit.elements if isinstance(e, Branch))
+        if not found:
+            raise ValueError(
+                tr("{}: ningún elemento tiene una tensión que se llame {}", describe(element), element.control)
+                if what == "voltage" else
+                tr("{}: ningún elemento tiene una corriente que se llame {}", describe(element), element.control))
+        if found > 1:
+            raise ValueError(tr("{}: hay {} elementos con {}, y no se sabe cuál la controla", describe(element),
+                                found, element.control))
+
+
+def _check_supplies(circuit: Circuit) -> None:
+    """Dos alimentaciones con el mismo nombre son el mismo nudo: no pueden dar tensiones distintas."""
+    values = {}
+    for element in circuit.elements:
+        if KINDS[element.kind].net == "supply" and element.name and element.value:
+            if values.setdefault(element.name, element.value) != element.value:
+                raise ValueError(tr("{} vale {} en un sitio y {} en otro, y es el mismo nudo", element.name,
+                                    values[element.name], element.value))
 
 
 def check(circuit: Circuit) -> None:
     """Lanza un ValueError que explica lo primero que está mal en el circuito."""
     if circuit.resistors not in STYLES["resistors"] or circuit.inductors not in STYLES["inductors"]:
         raise ValueError(tr("Estilo desconocido: {}, {}", circuit.resistors, circuit.inductors))
-    names = set()
+    names, supplies = set(), {e.name for e in circuit.elements if KINDS.get(e.kind, KINDS["wire"]).net == "supply"}
     for element in circuit.elements:
         _check_element(element)
-        if element.name and element.name in names:
+        supply = KINDS[element.kind].net == "supply"      # varias pueden llamarse igual: son el mismo nudo
+        if element.name and not supply and (element.name in names or element.name in supplies):
             raise ValueError(tr("Hay dos elementos que se llaman {}", element.name))
         names.add(element.name)
+    _check_controls(circuit)
+    _check_supplies(circuit)
 
     for element in circuit.elements:
         if isinstance(element, Branch):
@@ -266,6 +416,11 @@ def _check_not_over(element: Branch | Device, other: Branch | Device, circuit: C
         ends = _ends(element, circuit)
         if all(distance(point, *ends) < TOLERANCE for point in _ends(other, circuit)):
             raise ValueError(tr("{}: pasa por encima de {} y lo tapa", describe(element), describe(other)))
+    elif isinstance(element, Branch):         # de un terminal a otro de un símbolo, por dentro
+        ends = _ends(element, circuit)
+        on = [p for p in _ends(other, circuit) if distance(p, *ends) < TOLERANCE]
+        if any(_on_body(((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), other) for a in on for b in on if a != b):
+            raise ValueError(tr("{}: pasa por encima de {} y lo tapa", describe(element), describe(other)))
 
 
 # --- Conexiones ---
@@ -274,7 +429,8 @@ def nodes(circuit: Circuit) -> list[list[Point]]:
     """Los nudos eléctricos: cada uno, con todos los puntos que une.
 
     Conectan los extremos que coinciden y un extremo sobre un cable. Dos cables que se cruzan
-    sin un nudo dibujado no conectan.
+    sin un nudo dibujado no conectan. Todas las tierras son el mismo nudo, y las alimentaciones
+    que se llaman igual, también.
     """
     check(circuit)
     groups: list[list[Point]] = []
@@ -293,6 +449,13 @@ def nodes(circuit: Circuit) -> list[list[Point]]:
         if element.kind == "wire":
             start, end = _ends(element, circuit)
             join([start, end] + [point for point in ends if inside(point, start, end)])
+    same: dict[str, list[Point]] = {}
+    for element in circuit.elements:
+        net = KINDS[element.kind].net
+        if net == "ground" or net == "supply" and element.name:
+            same.setdefault("" if net == "ground" else element.name, []).append(element.at)
+    for points in same.values():
+        join(points)
     return groups
 
 
@@ -329,19 +492,34 @@ VALUE = re.compile(rf"\s*(?:(?P<real>{REAL})|(?P<a>{REAL})\s*(?P<sign>[-+])\s*(?
                    r"\s*(?:\[(?P<unit>[^\[\]]+)\])?\s*")
 
 
+RATIO = re.compile(r"\s*(\d+\.?\d*)\s*:\s*(\d+\.?\d*)\s*")
+
+
 def value_latex(element: Branch | Device) -> str:
     """'10 [Ω]' → '\\qty{10}{\\ohm}'; vale también un complejo: '3 + 4j [Ω]', '230∠30° [V]'"""
-    who, unit = describe(element), KINDS[element.kind].unit
-    match = VALUE.fullmatch(element.value)
+    who, kind = describe(element), KINDS[element.kind]
+    if not kind.value_name:
+        raise ValueError(tr("{}: no lleva ningún valor", who))
+    if kind.unit != "ratio":
+        return _text_latex(who, element.value, kind.unit)
+    match = RATIO.fullmatch(element.value)
+    if match is None or not float(match[1]) or not float(match[2]):
+        raise ValueError(tr("{}: no entiendo la relación «{}». Escríbela como 10:1", who, element.value))
+    return f"{match[1]}{{:}}{match[2]}"
+
+
+def _text_latex(who: str, text: str, unit: str) -> str:
+    """El LaTeX de un valor escrito como en la Hoja, si su unidad es de las de `unit`."""
+    match = VALUE.fullmatch(text)
     if match is None:
         example = f"10 [{unit_label(parse_unit(unit))}]" if unit else "100"
-        raise ValueError(tr("{}: no entiendo el valor «{}». Escríbelo como {}", who, element.value, example))
+        raise ValueError(tr("{}: no entiendo el valor «{}». Escríbelo como {}", who, text, example))
     written = parse_unit(match["unit"]) if match["unit"] else None
     if unit and (written is None or written.dimensionality != parse_unit(unit).dimensionality):
-        raise ValueError(tr("{}: el valor «{}» tiene que llevar una unidad de [{}]", who, element.value,
+        raise ValueError(tr("{}: el valor «{}» tiene que llevar una unidad de [{}]", who, text,
                             unit_label(parse_unit(unit))))
     if written is not None and not unit:
-        raise ValueError(tr("{}: el valor «{}» no lleva unidad", who, element.value))
+        raise ValueError(tr("{}: el valor «{}» no lleva unidad", who, text))
     label = unit_label(written) if written is not None else ""
     if match["real"]:
         return _quantity(match["real"].lstrip("+"), label)
@@ -358,9 +536,13 @@ def _label(element: Branch | Device, used: dict) -> str:
     shown = element.label if isinstance(element, Branch) else "both"
     name = name_latex(element.name, used) if element.name and shown != "value" else ""
     value = value_latex(element) if element.value and shown != "name" else ""
-    if symbol and value:
-        value = f"{symbol} = {value}"
-        return f"${name},\\ {value}$" if name else f"${value}$"
+    if KINDS[element.kind].control and element.control and shown != "name":      # 2 U_x
+        value += ("\\," if value else "") + name_latex(element.control, used)
+    if element.kind == "potentiometer" and element.position != 50:
+        value += (",\\ " if value else "") + f"\\qty{{{element.position:g}}}{{\\percent}}"
+    if symbol and value or element.kind == "transformer":
+        value = f"{symbol} = {value}" if symbol else value
+        return "$" + ",\\ ".join(part for part in (name, value) if part) + "$" if name or value else ""
     return "$" + " = ".join(part for part in (name, value) if part) + "$" if name or value else ""
 
 
@@ -368,8 +550,73 @@ def _tex_point(point: Point) -> str:
     return f"({_coordinate(point[0])},{_coordinate(point[1])})"
 
 
+def _parts_latex(symbol: list[Part], place) -> list[str]:
+    """Los trazos de un símbolo de circuit_shapes.py; `place` lleva cada punto a su sitio."""
+    def path(points: list[Point], join: str = " -- ") -> str:
+        return join.join(_tex_point(place(point)) for point in points)
+
+    lines = []
+    for what, options in (("line", ""), ("arrow", "[-latex]"), ("thick", "[line width=0.8pt]")):
+        drawn = [path(part.points) for part in symbol if part.what == what]
+        lines += [f"\\draw{options} {' '.join(drawn)};"] if drawn else []
+    for part in symbol:
+        if part.what in ("R", "L"):
+            lines.append(f"\\draw {path(part.points, f' to[{part.what}] ')};")
+        elif part.what == "circle":
+            lines.append(f"\\draw[line width=0.8pt] {path(part.points)} circle[radius={RADIUS}];")
+        elif part.what in ("open", "dot"):
+            options = "ocirc, fill=white" if part.what == "open" else "circ"
+            lines.append(f"\\node[{options}] at {path(part.points)} {{}};")
+        elif part.what == "text":
+            lines.append(f"\\node at {path(part.points)} {{{part.text}}};")
+    return lines
+
+
+def _along(points: list[Point]):
+    """Lleva un punto, dado respecto al centro de un elemento y en su dirección, al plano."""
+    (x1, y1), (x2, y2) = points
+    length = math.dist(*points)
+    cos, sin = (x2 - x1) / length, (y2 - y1) / length
+    return lambda p: ((x1 + x2) / 2 + p[0] * cos - p[1] * sin, (y1 + y2) / 2 + p[0] * sin + p[1] * cos)
+
+
+def _contact_latex(element: Branch, used: dict) -> list[str]:
+    """Un contacto: sus trazos y, alrededor, lo que lleva escrito. Va siempre derecho."""
+    out = 1 if upright(element) is element else -1       # hacia qué lado del dibujo queda su `end`
+    element = upright(element)
+    place, reach = _along([element.start, element.end]), math.dist(element.start, element.end) / 2
+    side = -1 if element.label_reversed else 1           # el del nombre; la tensión y la corriente, al otro
+
+    def beside(x: float, side: int, text: str) -> str:
+        away = 0.52 if side > 0 else 0.15                 # la lámina queda siempre a la izquierda
+        (x0, y0), (x1, y1) = place((x, 0)), place((x, side))
+        return f"\\node[anchor={_facing(x1 - x0, y1 - y0)}] at {_tex_point(place((x, side * away)))} {{{text}}};"
+
+    leads = [Part("line", [(-reach, 0), (-CONTACT, 0)]), Part("line", [(CONTACT, 0), (reach, 0)])]
+    lines = _parts_latex(leads + parts(element, state_of(element)), place)
+    label = _label(element, used)
+    if label:
+        lines.append(beside(0, side, label))
+    if element.voltage or element.voltage_arrow:
+        plus = 0.65 if element.voltage_reversed else -0.65
+        lines += [f"\\node at {_tex_point(place((x, -side * 0.25)))} {{${sign}$}};" for x, sign in ((plus, "+"), (-plus, "-"))]
+        if element.voltage_arrow:
+            way = [place((x, -side * 0.25)) for x in (plus * 0.7, -plus * 0.7)]
+            lines.append(f"\\draw[-latex] {_tex_point(way[0])} -- {_tex_point(way[1])};")
+        if element.voltage:
+            lines.append(beside(0, -side, f"${name_latex(element.voltage, used)}$"))
+    if element.current:
+        way, where = "<" if element.current_reversed == (out > 0) else ">", "_" if side * out > 0 else "^"
+        arrow = f"i{where}{way}={{${name_latex(element.current, used)}$}}"
+        lines.append(f"\\draw {_tex_point(place((out * CONTACT, 0)))} to[short, {arrow}] "
+                     f"{_tex_point(place((out * reach, 0)))};")
+    return lines
+
+
 def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict) -> list[str]:
     points = _ends(element, circuit)
+    if KINDS[element.kind].states:
+        return _contact_latex(element._replace(start=points[0], end=points[1]), used)
     start, end = map(_tex_point, points)
     kind = KINDS[element.kind]
     if element.kind == "wire" and not element.current:
@@ -384,9 +631,9 @@ def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict)
     # El + está en `start`, salvo en las fuentes.
     plus_first = (not kind.source) != element.voltage_reversed
     voltage = f"${name_latex(element.voltage, used)}$" if element.voltage else ""
-    if not voltage and (element.voltage_arrow or element.kind == "ac voltage source"):
+    if not voltage and (element.voltage_arrow or element.kind in MARKED):
         voltage = "\\ "           # la flecha, o el + y el − de la alterna, salen aunque no haya nombre
-    signs_inside = element.kind == "voltage source"
+    signs_inside = element.kind in SIGNED
     if voltage and element.voltage_arrow:     # del + al −, con los signos en sus puntas
         options += ["voltage=straight", f"v{away}{'>' if plus_first else '<'}={{{voltage}}}"]
     elif voltage:                             # con RP, < es el + en `start`
@@ -405,10 +652,11 @@ def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict)
     if extra:
         options.append(f"name={tikz_name}")
     if signs_inside:      # aparte: antes de la 1.6.7, circuitikz los gira con el símbolo y el − parece una |
-        middle, length = [(a + b) / 2 for a, b in zip(*points)], math.dist(*points)
         for sign, along in (("$+$", SIGN), ("$\\vphantom{+}-$", -SIGN)):
-            spot = _tex_point(tuple(m + along * (b - a) / length for m, a, b in zip(middle, *points)))
-            extra.append(f"\\node at {spot} {{{sign}}};")
+            extra.append(f"\\node at {_tex_point(_along(points)((along, 0)))} {{{sign}}};")
+    if kind.letter:       # también aparte: así no se tumba con el símbolo
+        letter = "$\\Omega$" if kind.letter == "Ω" else kind.letter
+        extra.append(f"\\node at {_tex_point(_along(points)((0, 0)))} {{{letter}}};")
     return [f"\\draw {start} to[{', '.join(options)}] {end};", *extra]
 
 
@@ -421,6 +669,7 @@ def _facing(x: float, y: float) -> str:
 
 def _device_latex(element: Device, tikz_name: str, used: dict) -> list[str]:
     kind = KINDS[element.kind]
+    symbol = parts(element, state_of(element))
     options = [kind.tikz]
     if element.angle % 360 and element.kind not in ("node", "terminal"):   # un círculo no se gira
         options.append(f"rotate={_coordinate(element.angle)}")
@@ -429,10 +678,16 @@ def _device_latex(element: Device, tikz_name: str, used: dict) -> list[str]:
     if element.kind == "terminal":
         options.append("fill=white")          # tapa el cable que llega a su centro
     at = _tex_point(element.at)
-    lines = [f"\\node[{', '.join(options)}] ({tikz_name}) at {at} {{}};"]
+    lines = _parts_latex(symbol, lambda p: local(element, p)) if symbol else [
+        f"\\node[{', '.join(options)}] ({tikz_name}) at {at} {{}};"]
     for name, point in terminals(element).items():
-        if name:                              # del símbolo a su punto de la cuadrícula
+        if name and not symbol:               # del símbolo a su punto de la cuadrícula
             lines.append(f"\\draw ({tikz_name}.{name}) -- {_tex_point(point)};")
+    for text, x in ((element.primary, -0.8), (element.secondary, 0.8)):
+        if text:                              # la inductancia de cada bobina, por fuera
+            spot, (ax, ay) = local(element, (x, 0)), local(element._replace(at=(0, 0)), (math.copysign(1, x), 0))
+            value = _text_latex(describe(element), text, "henry")
+            lines.append(f"\\node[anchor={_facing(ax, ay)}] at {_tex_point(spot)} {{${value}$}};")
     label = _label(element, used)
     if label:
         angle, distance = kind.label_at
@@ -467,6 +722,21 @@ STYLE = (
     "bipoles/vsourceam/inner plus={{}}, bipoles/vsourceam/inner minus={{}}",
 )
 
+# Las medidas de fábrica de los símbolos menos comunes: solo se escriben si el circuito los lleva.
+KIND_STYLE = {
+    "variable resistor": "bipoles/tgeneric/height=0.7, bipoles/tgeneric/width=0.8, "
+                         "bipoles/vresistor/height=0.6, bipoles/vresistor/width=0.8",
+    "photoresistor": "bipoles/photoresistor/height=0.6, bipoles/photoresistor/height 2=0.3, "
+                     "bipoles/photoresistor/width=0.8",
+    "thermistor": "bipoles/thermistor/main=0.7, bipoles/thermistor/height=0.428, bipoles/thermistor/width=0.8",
+    "varistor": "bipoles/varistor/main=0.7, bipoles/varistor/height=0.428, bipoles/varistor/width=0.8",
+    "polarized capacitor": "bipoles/ecapacitor/height=0.5, bipoles/ecapacitor/width=0.2",
+    "variable capacitor": "bipoles/vcapacitor/height=0.6, bipoles/vcapacitor/width=0.2",
+    "variable inductor": "bipoles/vcuteinductor/coils=5, bipoles/vcuteinductor/width=0.6, "
+                         "bipoles/vamericaninductor/coils=4, bipoles/vamericaninductor/width=0.8, "
+                         "bipoles/tfullgeneric/height=0.7, bipoles/tfullgeneric/width=0.8",
+}
+
 PACKAGES = "\\usepackage{amsmath, siunitx, circuitikz}"
 
 DOCUMENT = r"""\documentclass[border=5mm]{standalone}
@@ -493,8 +763,9 @@ def picture_latex(circuit: Circuit) -> str:
         else:
             devices += _device_latex(element, tikz_name, used)
     marks = [f"\\node[circ] at {_tex_point(point)} {{}};" for point in junctions(circuit)]
+    kinds = {element.kind for element in circuit.elements}
     style = ",\n".join("    " + line.format(resistors=circuit.resistors, inductors=circuit.inductors)
-                       for line in STYLE)
+                       for line in (*STYLE, *(KIND_STYLE[kind] for kind in KIND_STYLE if kind in kinds)))
     body = "".join(f"  {line}\n" for line in lines + marks + devices)
     return ("\\begingroup\n" + "".join(f"{line}\n" for line in RESET)
             + f"\\begin{{circuitikz}}[\n{style}]\n{body}\\end{{circuitikz}}\n\\endgroup\n")

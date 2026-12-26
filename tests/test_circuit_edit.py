@@ -256,7 +256,7 @@ def test_duplicate_keeps_the_wires_to_a_terminal():
     """Un cable a Q1.C pasa a Q2.C en la copia, también con el transistor girado y reflejado."""
     circuit = Circuit([
         Device("npn", (0, 0), 37, "Q1", mirrored=True), wire("Q1.C", (0, 5)), Branch("resistor", (0, 5), (3, 5), "R_1"),
-        wire((-4, 0), "Q1.B"), Device("ground", (0, -3)), wire((0, -3), "Q1.E"),
+        wire((-4, 0), "Q1.B"), Device("terminal", (0, -3)), wire((0, -3), "Q1.E"),
     ])
     copy, picked = duplicate(circuit, set(range(6)), 10, 0)
     new = [copy.elements[k] for k in sorted(picked)]
@@ -402,7 +402,10 @@ def test_put_a_whole_element():
         assert circuit.elements[picked].kind == kind and all(p == snap(p) for p in ends(circuit.elements[picked]))
     check(circuit)
     assert [e.name for e in circuit.elements] \
-        == ["R_1", "Z_1", "C_1", "L_1", "V_1", "V_2", "I_1", "I_2", "", "", "", "Q_1"]
+        == ["R_1", "Z_1", "C_1", "L_1", "V_1", "V_2", "I_1", "I_2", "", "", "", "Q_1",
+            "", "", "", "V_CC", "V_EE", "R_2", "R_3", "R_4", "R_5", "R_6", "C_2", "C_3", "L_2", "M_1", "T_1",
+            "V_3", "G_1", "V_4", "V_5", "I_3", "I_4", "S_1", "S_2", "S_3", "S_4", "S_5", "F_1", "", "", "", "",
+            "H_1", "M_2"]
     assert put(EMPTY, "resistor", (1, 0))[0].elements == [R]
     assert put(EMPTY, "resistor", (0, 1), 90)[0].elements == [R._replace(start=(0, 0), end=(0, 2))]
 

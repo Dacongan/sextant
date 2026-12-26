@@ -15,18 +15,27 @@ import math
 import re
 from collections.abc import Callable, Sequence
 
+from sextant.circuit_shapes import RADIUS, parts
 from sextant.circuits import (
     KINDS, MIN_LENGTH, TOLERANCE, Branch, Circuit, Device, End, Point, _check_not_on, _check_not_over, check, describe,
-    distance, inside, position, terminals, turn,
+    distance, inside, local, position, state_of, terminals, turn,
 )
 from sextant.i18n import tr
 
 GRID = 0.5            # cm entre dos puntos de la cuadrícula
 DETOUR = 3            # cm que se puede apartar un cable para no tocar nada
 LENGTH = 2            # cm que mide un elemento recién puesto
-# Por qué letra empieza el nombre automático. El nudo, la tierra y el terminal no llevan.
+# Por qué letra empieza el nombre automático. Los nudos, las tierras y los aparatos de medida no llevan.
 NAMES = {"resistor": "R", "impedance": "Z", "capacitor": "C", "inductor": "L", "npn": "Q",
-         "voltage source": "V", "ac voltage source": "V", "current source": "I", "ac current source": "I"}
+         "voltage source": "V", "ac voltage source": "V", "current source": "I", "ac current source": "I",
+         "variable resistor": "R", "potentiometer": "R", "thermistor": "R", "photoresistor": "R", "varistor": "R",
+         "polarized capacitor": "C", "variable capacitor": "C", "variable inductor": "L",
+         "coupled inductors": "M", "transformer": "T", "battery": "V", "generator": "G",
+         "voltage-controlled voltage source": "V", "current-controlled voltage source": "V",
+         "voltage-controlled current source": "I", "current-controlled current source": "I",
+         "switch": "S", "push button": "S", "no contact": "S", "nc contact": "S", "changeover switch": "S",
+         "fuse": "F", "lamp": "H", "motor": "M"}
+SUPPLIES = {"positive supply": "V_CC", "negative supply": "V_EE"}   # todas igual: son el mismo nudo
 
 
 def ends(element: Branch | Device) -> list[Point]:
@@ -127,7 +136,7 @@ def check_place(circuit: Circuit, picked: set[int]) -> None:
 def _symbol(element: Branch | Device) -> list[Branch]:
     """El símbolo de un elemento, sin sus patillas, para saber si se cruza con otro. Un cable no tiene."""
     if isinstance(element, Device):
-        return _solid([element]) if element.kind == "npn" else []
+        return _solid([element]) if len(KINDS[element.kind].terminals) > 1 else []
     if element.kind == "wire":
         return []
     (x1, y1), (x2, y2) = element.start, element.end
@@ -144,17 +153,30 @@ def _touches(point: Point, element: Branch | Device) -> bool:
 
 def _solid(elements: Sequence[Branch | Device]) -> list[Branch]:
     """Los elementos como los ve un cable que los rodea: un símbolo de un punto son sus trazos."""
-    parts = []
+    found = []
     for e in elements:
         if isinstance(e, Branch):
-            parts.append(e)
+            found.append(e)
         elif e.kind == "npn":
             base, collector, emitter = ends(e)
-            parts += [Branch(e.kind, collector, emitter), Branch(e.kind, base, e.at)]
+            found += [Branch(e.kind, collector, emitter), Branch(e.kind, base, e.at)]
+        elif len(KINDS[e.kind].terminals) > 1:
+            found += [Branch(e.kind, *(_exact(local(e, p)) for p in pair)) for pair in _segments(e)]
         else:
-            x, y = turn((0, -0.5 if e.kind == "ground" else 0), e.angle)
-            parts.append(Branch(e.kind, e.at, _exact((e.at[0] + x, e.at[1] + y))))
-    return parts
+            net = KINDS[e.kind].net
+            tip = 0 if not net else 0.5 if e.kind == "positive supply" else -0.5
+            found.append(Branch(e.kind, e.at, _exact(local(e, (0, tip)))))
+    return found
+
+
+def _segments(device: Device) -> list[tuple[Point, Point]]:
+    """Los tramos rectos de un símbolo hecho con trazos, sin girar. Un círculo es una cruz."""
+    pairs = [((-0.45, 0), (0.45, 0))] if "A1" in KINDS[device.kind].terminals else []     # de una bobina a la otra
+    for part in parts(device, state_of(device)):
+        if part.what == "circle":
+            pairs += [((-RADIUS, 0), (RADIUS, 0)), ((0, -RADIUS), (0, RADIUS))]
+        pairs += zip(part.points, part.points[1:])
+    return pairs
 
 
 def _side(a: Point, b: Point, c: Point) -> float:
@@ -317,13 +339,16 @@ def _in_line(a: Branch, b: Branch, elements: list[Branch | None]) -> bool:
 
 
 def _cut(elements: list[Branch | None], new: Branch | Device) -> list[Branch | None]:
-    """Un elemento puesto encima de un cable lo corta: si no, el cable lo dejaría en corto."""
+    """Un elemento puesto encima de un cable lo corta: si no, el cable lo dejaría en corto.
+
+    Uno que une dos terminales sin pasar por encima del símbolo es a propósito, y se queda.
+    """
     result = []
     for wire in elements:
         on = [p for p in ends(new) if _touches(p, wire)] if wire and wire.kind == "wire" \
             and not isinstance(wire.start, str) and not isinstance(wire.end, str) else []
-        if len(on) > 1:
-            on.sort(key=lambda p: math.dist(p, wire.start))
+        on.sort(key=lambda p: math.dist(p, wire.start))
+        if len(on) > 1 and _runs_over(Branch("wire", on[0], on[-1]), new):
             pieces = _wires([wire.start, on[0]]) + _wires([on[-1], wire.end])
             if pieces:
                 pieces[0] = pieces[0]._replace(current=wire.current)
@@ -332,6 +357,15 @@ def _cut(elements: list[Branch | None], new: Branch | Device) -> list[Branch | N
         else:
             result.append(wire)
     return result + elements[len(result):]
+
+
+def _runs_over(wire: Branch, element: Branch | Device) -> bool:
+    """True si un cable pasa por encima de un símbolo."""
+    try:
+        check(Circuit([element._replace(control="") if isinstance(element, Branch) else element, wire]))
+    except ValueError:
+        return True
+    return False
 
 
 def _finish(circuit: Circuit, elements: list[Branch | None], picked: set[int]) -> tuple[Circuit, set[int]]:
@@ -383,7 +417,9 @@ def put(circuit: Circuit, kind: str, at: Point, angle: float = 0) -> tuple[Circu
 
 
 def _name_for(kind: str, elements: Sequence[Branch | Device]) -> str:
-    """El primer nombre libre para un elemento nuevo: R_1, R_2..."""
+    """El primer nombre libre para un elemento nuevo: R_1, R_2... Las alimentaciones comparten el suyo."""
+    if kind in SUPPLIES:
+        return SUPPLIES[kind]
     if kind not in NAMES:
         return ""
     used = {e.name for e in elements}
@@ -403,14 +439,45 @@ def delete(circuit: Circuit, *picked: int) -> Circuit:
     return circuit._replace(elements=[e for k, e in enumerate(circuit.elements) if k not in picked])
 
 
-def replace(circuit: Circuit, index: int, new: Branch) -> Circuit:
-    """Cambia los datos de un elemento sin moverlo."""
-    return circuit._replace(elements=[new if k == index else e for k, e in enumerate(circuit.elements)])
+def replace(circuit: Circuit, index: int, new: Branch | Device) -> Circuit:
+    """Cambia los datos de un elemento sin moverlo.
+
+    Si cambia el nombre de su tensión o de su corriente, las fuentes que controla lo siguen.
+    """
+    old, renamed = circuit.elements[index], {}
+    if isinstance(new, Branch):
+        for what in ("voltage", "current"):
+            before, after = getattr(old, what), getattr(new, what)
+            if before and after and before != after:
+                renamed[what, before] = after
+    elements = [new if k == index else e for k, e in enumerate(circuit.elements)]
+    return circuit._replace(elements=[
+        e._replace(control=renamed[KINDS[e.kind].control, e.control])
+        if isinstance(e, Branch) and (KINDS[e.kind].control, e.control) in renamed else e for e in elements])
+
+
+def next_state(circuit: Circuit, index: int) -> Circuit:
+    """Abre o cierra un contacto, o pasa un conmutador al otro lado."""
+    element = circuit.elements[index]
+    states = KINDS[element.kind].states
+    after = states[(states.index(state_of(element)) + 1) % len(states)]
+    return replace(circuit, index, element._replace(state="" if after == states[0] else after))
+
+
+def flip_dot(circuit: Circuit, index: int, winding: str = "secondary") -> Circuit:
+    """Pasa el punto de polaridad de una bobina, "primary" o "secondary", a su otro extremo."""
+    element, field = circuit.elements[index], f"{winding}_dot_down"
+    return replace(circuit, index, element._replace(**{field: not getattr(element, field)}))
 
 
 def swap(circuit: Circuit, index: int) -> Circuit:
-    """Invierte los extremos: una fuente cambia de polaridad, y una corriente, de sentido."""
+    """Invierte los extremos: una fuente cambia de polaridad, y una corriente, de sentido.
+
+    En un transformador o unas bobinas acopladas, lo que se invierte es el punto del secundario.
+    """
     element = circuit.elements[index]
+    if isinstance(element, Device):
+        return flip_dot(circuit, index)
     return replace(circuit, index, element._replace(start=element.end, end=element.start))
 
 
@@ -489,10 +556,11 @@ def duplicate(circuit: Circuit, picked: set[int], dx: float, dy: float) -> tuple
 
     La copia conserva sus conexiones: si se copian Q1 y un cable a "Q1.C", el cable nuevo va a
     "Q2.C". Si Q1 no se copia, el cable acaba en un punto. Con lo demás solo conecta si lo toca.
+    Una fuente dependiente pasa a depender de la copia de lo que la controla, si también se copia.
     """
     originals = [circuit.elements[k] for k in sorted(picked)]
     used = {name for e in circuit.elements for name in _names(e)}
-    names = {"": ""}
+    names = {"": ""} | {e.name: e.name for e in originals if KINDS[e.kind].net == "supply"}
     for name in (name for e in originals for name in _names(e)):
         if name not in names:
             names[name] = _free_name(name, used)
@@ -513,7 +581,8 @@ def duplicate(circuit: Circuit, picked: set[int], dx: float, dy: float) -> tuple
             elements = _cut(elements, copies[-1])
         else:
             copies.append(e._replace(start=shifted(e.start), end=shifted(e.end), name=names[e.name],
-                                     voltage=names[e.voltage], current=names[e.current]))
+                                     voltage=names[e.voltage], current=names[e.current],
+                                     control=names.get(e.control, e.control)))
             if e.kind != "wire":
                 elements = _cut(elements, copies[-1])
     count = len(elements)

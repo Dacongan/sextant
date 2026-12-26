@@ -61,6 +61,7 @@ src/sextant/
 ├── uncertainty.py      uncertainties: V = 230 ± 2 [V]
 ├── latex.py            the sheet in LaTeX: sextant latex and Ctrl+L
 ├── circuits.py         circuits: model, connections and circuitikz code
+├── circuit_shapes.py   circuits: symbols drawn the same way on the screen and on paper
 ├── circuit_edit.py     circuits: moving, rotating, duplicating... without disconnecting anything
 ├── circuit_file.py     circuits: .sxc files
 ├── preview.py          PDF preview of a circuit

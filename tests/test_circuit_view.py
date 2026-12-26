@@ -226,7 +226,7 @@ def test_edit_the_data_of_an_element():
     async def steps(app, screen, pilot):
         screen.circuit = LOOP
         await pilot.press("tab", "tab")
-        assert rows(screen) == ["name", "value", "voltage", "current", "angle", "label", "side", "turn"]
+        assert rows(screen) == ["name", "value", "voltage", "current", "angle", "label", "side", "turn", "solved"]
         await pilot.press("enter")
         assert app.focused.id == "name" and app.focused.value == "R_1" and app.screen is screen     # sin ventana
         screen.query_one("#value", Input).value = "10 [V]"
@@ -239,7 +239,7 @@ def test_edit_the_data_of_an_element():
         assert "R₁ = 10 Ω" in drawing(screen) and "I₁" in drawing(screen)
         assert isinstance(app.focused, CircuitCanvas) and len(screen.past) == 1
         await pilot.press("tab")                           # un cable solo lleva su corriente
-        assert rows(screen) == ["current"]
+        assert rows(screen) == ["current", "solved"]
         await pilot.press("enter", *"I_9", "escape")       # Esc lo deja como estaba
         assert isinstance(app.focused, CircuitCanvas) and len(screen.past) == 1
         assert screen.query_one("#current", Input).value == ""

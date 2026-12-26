@@ -25,11 +25,15 @@ def every_kind() -> Circuit:
     elements = []
     for k, (kind, row) in enumerate(KINDS.items()):
         if row.terminals:
-            elements += [Device(kind, (k, 0.5), 37.5, f"Q{k}", "100", True), Device(kind, (k, -4))]
+            elements += [Device(kind, (k, 0.5), 37.5, f"Q{k}", "100", True, "2", 20.5, "50 [mH]", "20 [mH]", True, True),
+                         Device(kind, (k, -4))]
         else:
             elements += [Branch(kind, (k, 0.1 + 0.2), (k, 1 / 3), f"X_{k}", "230∠30° [V]", "U_ñ", "I_1", True, True,
-                                True, "value", True), Branch(kind, (0, -k), (3, -k))]
-    return Circuit([*elements, Branch("wire", f"Q{len(KINDS) - 1}.C", (0, 0))], "american", "european")
+                                True, "value", True, "closed", "U_x"), Branch(kind, (0, -k), (3, -k))]
+    for element in elements[::2]:         # que no se quede fuera ningún campo nuevo
+        plain = type(element)("", *element[1:3])
+        assert all(a != b for a, b in zip(element[3:], plain[3:])), element
+    return Circuit([*elements, Branch("wire", f"Q{list(KINDS).index('npn')}.C", (0, 0))], "american", "european")
 
 
 # --- El archivo ---
