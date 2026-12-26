@@ -12,6 +12,9 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - El circuito sale en código circuitikz (1.4.6 o posterior): `Ctrl+L` lo copia, `Ctrl+E` lo guarda en un `.tex` y `p` abre una vista previa en PDF si hay LaTeX instalado.
 - Archivos `.sxc` para los circuitos, con copia de recuperación. Uno dañado o de un formato más nuevo no se abre ni se sobrescribe sin preguntar.
 
+### Corregido
+- Pantalla naval: salir justo después de cambiar un dato podía cerrar Sextant.
+
 ### In English
 
 **Added**
@@ -19,6 +22,9 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - 46 elements: connections, grounds and supplies, passive ones (also potentiometer, coupled inductors and transformer, with their polarity dots), independent and dependent sources, contacts, meters, lamp, motor and NPN transistor. `/` finds them by name.
 - The circuit comes out as circuitikz code (1.4.6 or later): `Ctrl+L` copies it, `Ctrl+E` saves it to a `.tex` and `p` opens a PDF preview if LaTeX is installed.
 - `.sxc` files for circuits, with a recovery copy. A damaged one, or one from a newer format, is not opened or overwritten without asking.
+
+**Fixed**
+- Naval screen: leaving it right after changing a value could close Sextant.
 
 ## [1.1.0] - 2026-12-25
 
