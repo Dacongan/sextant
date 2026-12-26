@@ -604,15 +604,25 @@ def _free_name(name: str, used: set[str]) -> str:
 
 
 def stretch(circuit: Circuit, index: int, which: str, point: Point, straight: bool = False) -> tuple[Circuit, int]:
-    """Lleva un extremo ("start" o "end") a otro punto; lo que hubiera conectado ahí se queda."""
-    new = circuit.elements[index]._replace(**{which: point})
+    """Lleva un extremo ("start" o "end") a otro punto; lo que hubiera conectado ahí se queda.
+
+    Si algo acaba a mitad de un cable, solo se mueve el tramo que va detrás.
+    """
+    old, elements = circuit.elements[index], list(circuit.elements)
+    new = old._replace(**{which: point})
     check(Circuit([new]))
-    elements = list(circuit.elements)
-    elements[index] = new
-    if new.kind == "wire" and not straight:
+    tees = _tees(old, elements) if new.kind == "wire" else []
+    if tees:
+        end = getattr(old, which)
+        tee = min(tees, key=lambda p: math.dist(p, end))
+        elements[index] = _between(old, _far(old, end), tee)
+        elements += [Branch("wire", tee, point)] if straight else _wires(_route(tee, point, elements))
+    elif new.kind == "wire" and not straight:
         others = elements[:index] + elements[index + 1:]
         elements[index], *rest = _wires(_route(new.start, new.end, others), new.current)
         elements += rest
+    else:
+        elements[index] = new
     return _only(*_finish(circuit, elements, {index}))
 
 
