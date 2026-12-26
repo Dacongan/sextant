@@ -173,6 +173,30 @@ KINDS = {
     # Lámparas y motores.
     "lamp": Kind(tr("lámpara"), "lamp", "ohm"),
     "motor": Kind(tr("motor"), "esource", "watt", letter="M", solved=False),
+    # Electrónicos: solo se dibujan. La corriente de un diodo va de `start`, el ánodo, a `end`, el cátodo.
+    "diode": Kind(tr("diodo"), "empty diode", value_name="", solved=False),
+    "led": Kind(tr("LED"), "empty led", value_name="", solved=False),
+    "zener": Kind(tr("diodo zener"), "empty Zener diode", "volt", solved=False),
+    "schottky": Kind(tr("diodo Schottky"), "empty Schottky diode", value_name="", solved=False),
+    "photodiode": Kind(tr("fotodiodo"), "empty photodiode", value_name="", solved=False),
+    "thyristor": Kind(tr("tiristor"), terminals={"A": (-1, 0), "K": (1, 0), "G": (0.5, -0.5)}, body=(-1, -0.5, 1, 0.5),
+                      label_at=(90, 0.4), value_name="", solved=False),
+    "triac": Kind(tr("triac"), terminals={"MT2": (-1, 0), "MT1": (1, 0), "G": (0.5, -0.5)}, body=(-1, -0.5, 1, 0.5),
+                  label_at=(90, 0.45), value_name="", solved=False),
+    "pnp": Kind(tr("transistor PNP"), "pnp", symbol="\\beta", body=(-1, -1, 0.3, 1), solved=False,
+                terminals={"B": (-1, 0), "E": (0, 1), "C": (0, -1)}, label_at=(0, 0.25)),
+    "nmos": Kind(tr("MOSFET de canal N"), terminals={"G": (-1, 0), "D": (0, 1), "S": (0, -1)}, body=(-1, -1, 0.3, 1),
+                 label_at=(0, 0.25), value_name="", solved=False),
+    "pmos": Kind(tr("MOSFET de canal P"), terminals={"G": (-1, 0), "S": (0, 1), "D": (0, -1)}, body=(-1, -1, 0.3, 1),
+                 label_at=(0, 0.25), value_name="", solved=False),
+    "njfet": Kind(tr("JFET de canal N"), terminals={"G": (-1, 0), "D": (0, 1), "S": (0, -1)}, body=(-1, -1, 0.3, 1),
+                  label_at=(0, 0.25), value_name="", solved=False),
+    "pjfet": Kind(tr("JFET de canal P"), terminals={"G": (-1, 0), "S": (0, 1), "D": (0, -1)}, body=(-1, -1, 0.3, 1),
+                  label_at=(0, 0.25), value_name="", solved=False),
+    "igbt": Kind(tr("IGBT"), terminals={"G": (-1, 0), "C": (0, 1), "E": (0, -1)}, body=(-1, -1, 0.3, 1),
+                 label_at=(0, 0.25), value_name="", solved=False),
+    "op amp": Kind(tr("amplificador operacional"), terminals={"N": (-1, 0.5), "P": (-1, -0.5), "OUT": (1, 0)},
+                   body=(-1, -0.8, 1, 0.8), label_at=(60, 0.7), value_name="", solved=False),
 }
 SIGNED = ("voltage source", "voltage-controlled voltage source", "current-controlled voltage source")   # + y − dentro
 MARKED = ("ac voltage source", "generator")    # + y − fuera, aunque no se nombre su tensión
@@ -625,7 +649,8 @@ def _parts_latex(symbol: list[Part], place) -> list[str]:
             options = "ocirc, fill=white" if part.what == "open" else "circ"
             lines.append(f"\\node[{options}] at {path(part.points)} {{}};")
         elif part.what == "text":
-            lines.append(f"\\node at {path(part.points)} {{{part.text}}};")
+            text = f"${part.text}$".replace("−", "-") if part.text in "+−" else part.text
+            lines.append(f"\\node at {path(part.points)} {{{text}}};")
     return lines
 
 
@@ -787,6 +812,8 @@ KIND_STYLE = {
                      "bipoles/photoresistor/width=0.8",
     "thermistor": "bipoles/thermistor/main=0.7, bipoles/thermistor/height=0.428, bipoles/thermistor/width=0.8",
     "varistor": "bipoles/varistor/main=0.7, bipoles/varistor/height=0.428, bipoles/varistor/width=0.8",
+    **dict.fromkeys(("diode", "led", "zener", "schottky", "photodiode"),
+                    "bipoles/diode/height=0.5, bipoles/diode/width=0.4"),
     "polarized capacitor": "bipoles/ecapacitor/height=0.5, bipoles/ecapacitor/width=0.2",
     "variable capacitor": "bipoles/vcapacitor/height=0.6, bipoles/vcapacitor/width=0.2",
     "variable inductor": "bipoles/vcuteinductor/coils=5, bipoles/vcuteinductor/width=0.6, "
@@ -827,7 +854,7 @@ def picture_latex(circuit: Circuit, notes: Sequence[tuple[Point, str, str]] = ()
               for point, anchor, text in notes]
     kinds = {element.kind for element in circuit.elements}
     style = ",\n".join("    " + line.format(resistors=circuit.resistors, inductors=circuit.inductors)
-                       for line in (*STYLE, *(KIND_STYLE[kind] for kind in KIND_STYLE if kind in kinds)))
+                       for line in (*STYLE, *dict.fromkeys(KIND_STYLE[kind] for kind in KIND_STYLE if kind in kinds)))
     body = "".join(f"  {line}\n" for line in lines + marks + devices)
     return ("\\begingroup\n" + "".join(f"{line}\n" for line in RESET)
             + f"\\begin{{circuitikz}}[\n{style}]\n{body}\\end{{circuitikz}}\n\\endgroup\n")

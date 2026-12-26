@@ -34,7 +34,9 @@ NAMES = {"resistor": "R", "impedance": "Z", "capacitor": "C", "inductor": "L", "
          "voltage-controlled voltage source": "V", "current-controlled voltage source": "V",
          "voltage-controlled current source": "I", "current-controlled current source": "I",
          "switch": "S", "push button": "S", "no contact": "S", "nc contact": "S", "changeover switch": "S",
-         "fuse": "F", "lamp": "H", "motor": "M"}
+         "fuse": "F", "lamp": "H", "motor": "M",
+         **dict.fromkeys(("diode", "led", "zener", "schottky", "photodiode"), "D"), "thyristor": "T", "triac": "T",
+         **dict.fromkeys(("pnp", "nmos", "pmos", "njfet", "pjfet", "igbt"), "Q"), "op amp": "A"}
 SUPPLIES = {"positive supply": "V_CC", "negative supply": "V_EE"}   # todas igual: son el mismo nudo
 
 
@@ -157,7 +159,7 @@ def _solid(elements: Sequence[Branch | Device]) -> list[Branch]:
     for e in elements:
         if isinstance(e, Branch):
             found.append(e)
-        elif e.kind == "npn":
+        elif e.kind in ("npn", "pnp"):
             base, collector, emitter = ends(e)
             found += [Branch(e.kind, collector, emitter), Branch(e.kind, base, e.at)]
         elif len(KINDS[e.kind].terminals) > 1:

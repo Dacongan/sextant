@@ -101,6 +101,7 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("h", "screen.tool('inductor')", tr("Bobina")),
         Binding("z", "screen.tool('impedance')", tr("Impedancia")),
         Binding("q", "screen.tool('npn')", tr("Transistor NPN")),
+        Binding("D", "screen.tool('diode')", tr("Diodo"), key_display="D"),
         Binding("n", "screen.tool('node')", tr("Nudo")),
         Binding("t", "screen.tool('ground')", tr("Tierra"), key_display="t"),
         Binding("T", "screen.tool('terminal')", tr("Terminal"), key_display="T"),

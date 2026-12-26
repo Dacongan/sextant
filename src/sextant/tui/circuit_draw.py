@@ -22,9 +22,10 @@ BOX = (0.56, 0.21)           # media resistencia: largo y ancho
 CONTACTS = {name for name, kind in KINDS.items() if kind.states and not kind.terminals}
 # Medio ancho de un símbolo, para no escribir encima; el de BOX, si no está aquí.
 HEIGHT = {"capacitor": 0.3, "inductor": 0.2, "polarized capacitor": 0.3, "battery": 0.3, "lamp": RADIUS,
-          "fuse": 0.15, "thermistor": 0.33, "varistor": 0.33, "photoresistor": 0.45,
+          "diode": 0.26, "zener": 0.26, "schottky": 0.26, "led": 0.5, "photodiode": 0.5, "fuse": 0.15, "thermistor": 0.33, "varistor": 0.33, "photoresistor": 0.45,
           **dict.fromkeys(("variable resistor", "variable capacitor", "variable inductor"), 0.4),
           **{name: RADIUS for name, kind in KINDS.items() if kind.source and name != "battery" or kind.letter}}
+DIODES = ("diode", "led", "zener", "schottky", "photodiode")
 CHARS = {"open": "○", "dot": "•"}
 MARK = "◉"                   # un terminal que conecta, o del que se puede tirar
 # Los símbolos de un punto, sin girar. El nudo y el terminal son un carácter.
@@ -34,6 +35,8 @@ SHAPES = {
                [(-0.06, -0.54), (0.06, -0.54)]],
     "npn": [[(-1, 0), (-0.36, 0)], [(-0.36, -0.36), (-0.36, 0.36)], [(-0.36, 0.16), (0, 0.5), (0, 1)],
             [(-0.36, -0.16), (0, -0.5), (0, -1)], [(-0.21, -0.45), (0, -0.5), (-0.05, -0.3)]],
+    "pnp": [[(-1, 0), (-0.36, 0)], [(-0.36, -0.36), (-0.36, 0.36)], [(-0.36, 0.16), (0, 0.5), (0, 1)],
+            [(-0.36, -0.16), (0, -0.5), (0, -1)], [(-0.15, 0.21), (-0.36, 0.16), (-0.31, 0.36)]],
 }
 WIRE, ELEMENT, PICKED = 1, 2, 3   # qué se ve si dos líneas comparten celda
 
@@ -135,6 +138,13 @@ def symbol(element: Branch) -> tuple[float, list[list[Point]]]:
         a, b = 0.48, HEIGHT["inductor"]
         across = _arrow([(-0.33, -0.3), (0.33, 0.42)]) if kind != "inductor" else []
         return a, [[(a * (t / 16 - 1), b * abs(math.sin(math.pi * t / 8))) for t in range(33)], *across]
+    if kind in DIODES:                    # el triángulo apunta al cátodo
+        a, b = 0.2, 0.26
+        bar = {"zener": [(a - 0.12, -b), (a, -b), (a, b), (a + 0.12, b)],
+               "schottky": [(a - 0.12, -b + 0.1), (a - 0.12, -b), (a, -b), (a, b), (a + 0.12, b), (a + 0.12, b - 0.1)]}
+        light = {"led": [(-0.1, 0.3), (0.12, 0.62)], "photodiode": [(0.12, 0.62), (-0.1, 0.3)]}.get(kind, [])
+        rays = [line for x in (0, 0.2) if light for line in _arrow([(p + x, q) for p, q in light], 0.12)]
+        return a, [[(-a, -b), (-a, b), (a, 0), (-a, -b)], bar.get(kind, [(a, -b), (a, b)]), *rays]
     if kind == "lamp":
         d = RADIUS * math.sqrt(0.5)
         return RADIUS, [circle((0, 0)), [(-d, -d), (d, d)], [(-d, d), (d, -d)]]
@@ -257,8 +267,8 @@ def _label(element: Branch | Device, detail: bool) -> str:
     if element.kind == "potentiometer" and element.position != 50:
         value += (", " if value else "") + f"{element.position:g} %"
     if value and shown != "name" and detail:
-        text.append(("β = " if element.kind == "npn" else "") + value)
-    return (", " if element.kind in ("npn", "transformer") else " = ").join(text)
+        text.append(("β = " if KINDS[element.kind].symbol else "") + value)
+    return (", " if KINDS[element.kind].symbol or element.kind == "transformer" else " = ").join(text)
 
 
 def _named(element: Branch, what: str) -> str:

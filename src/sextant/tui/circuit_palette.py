@@ -76,7 +76,21 @@ GROUPS = {
         "motor": ("─(M)──", tr("Motor"), ""),
     },
     tr("Semiconductores"): {
+        "diode": ("──▷┤──", tr("Diodo"), "D"),
+        "led": ("──▷┤↗─", tr("LED"), ""),
+        "zener": ("──▷┤──", tr("Diodo zener"), ""),
+        "schottky": ("──▷┤──", tr("Diodo Schottky"), ""),
+        "photodiode": ("──▷┤↙─", tr("Fotodiodo"), ""),
+        "thyristor": ("──▷┤╲ ", tr("Tiristor"), ""),
+        "triac": ("──◁▷╲ ", tr("Triac"), ""),
         "npn": ("──┤<  ", tr("Transistor NPN"), "q"),
+        "pnp": ("──┤<  ", tr("Transistor PNP"), ""),
+        "nmos": ("──╎┠  ", tr("MOSFET canal N"), ""),
+        "pmos": ("──╎┠  ", tr("MOSFET canal P"), ""),
+        "njfet": ("─→┠   ", tr("JFET canal N"), ""),
+        "pjfet": ("─←┠   ", tr("JFET canal P"), ""),
+        "igbt": ("──╎┃< ", tr("IGBT"), ""),
+        "op amp": (" ∓▷── ", tr("Ampl. operacional"), ""),
     },
 }
 UNFOLDED = 3          # los primeros grupos se abren desplegados

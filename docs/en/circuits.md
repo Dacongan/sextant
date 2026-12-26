@@ -63,10 +63,11 @@ After moving, rotating, stretching, duplicating or placing a wire, Sextant compa
 | Switches | switch, push button, normally open contact (NO), normally closed contact (NC), changeover switch and fuse |
 | Meters | ammeter, voltmeter, ohmmeter and wattmeter |
 | Lamps and motors | lamp and motor |
-| Semiconductors | NPN transistor |
+| Semiconductors | diode, LED, Zener, Schottky, photodiode, thyristor, triac, NPN and PNP transistors, N- and P-channel MOSFET and JFET, IGBT and operational amplifier |
 
 Some of them keep more data, which is changed in their properties:
 
+- **Zener and bipolar transistors**: the voltage of the Zener (`5.1 [V]`) and the β of the transistor.
 - **Contacts and changeover switch**: their state, which is seen in the drawing.
 - **Potentiometer**: the position of the wiper, from 0 to 100 % from terminal A.
 - **Transformer**: the ratio, such as `10:1`, and the side of each polarity dot.
@@ -74,6 +75,8 @@ Some of them keep more data, which is changed in their properties:
 - **Dependent sources**: the gain and, in “Depends on”, the name of the voltage or current that controls them, which some element must have: `U_1`, `I_b`. If it is renamed there, the source follows it.
 
 All grounds are the same node, even if no wire joins them. So are the supplies with the same name: two `V_CC` are connected.
+
+Semiconductors are only drawn. In the P types, the emitter or the source is at the top. To have the + input of an operational amplifier at the top, press `x` and rotate it 180°.
 
 ## Solving
 

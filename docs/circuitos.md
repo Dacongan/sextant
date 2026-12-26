@@ -63,10 +63,11 @@ Después de mover, girar, alargar, duplicar o poner un cable, Sextant compara la
 | Interruptores | interruptor, pulsador, contacto normalmente abierto (NA), normalmente cerrado (NC), conmutador y fusible |
 | Medida | amperímetro, voltímetro, óhmetro y vatímetro |
 | Lámparas y motores | lámpara y motor |
-| Semiconductores | transistor NPN |
+| Semiconductores | diodo, LED, zener, Schottky, fotodiodo, tiristor, triac, transistores NPN y PNP, MOSFET y JFET de canal N y P, IGBT y amplificador operacional |
 
 Algunos guardan más datos, que se cambian en sus propiedades:
 
+- **Zener y transistores bipolares**: la tensión del zener (`5.1 [V]`) y la β del transistor.
 - **Contactos y conmutador**: su estado, que se ve en el dibujo.
 - **Potenciómetro**: la posición del cursor, de 0 a 100 % desde el terminal A.
 - **Transformador**: la relación, como `10:1`, y el lado de cada punto de polaridad.
@@ -74,6 +75,8 @@ Algunos guardan más datos, que se cambian en sus propiedades:
 - **Fuentes dependientes**: la ganancia y, en «Depende de», el nombre de la tensión o de la corriente que las controla, que tiene que llevar algún elemento: `U_1`, `I_b`. Si allí cambia de nombre, la fuente lo sigue.
 
 Todas las tierras son el mismo nudo, aunque no las una ningún cable. También las alimentaciones con el mismo nombre: dos `V_CC` están conectadas.
+
+Los semiconductores solo se dibujan. En los de tipo P, el emisor o la fuente queda arriba. Para que la entrada + de un amplificador operacional quede arriba, pulsa `x` y gíralo 180°.
 
 ## Resolver
 

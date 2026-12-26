@@ -506,7 +506,7 @@ def test_every_element_from_the_palette_is_saved_opened_and_compiled(tmp_path):
         for k, kind in enumerate(kinds):
             await pick(pilot, kind)
             await pilot.press(*["g"] * (k == 2))
-            await click(pilot, screen, (3 * (k % 9) - 12, 3 * (k // 9) - 8))
+            await click(pilot, screen, (3 * (k % 12) - 16, 3 * (k // 12) - 8))
         await pick(pilot, "wire")
         await drag(pilot, screen, (-3, 6.5), (5, 6.5))
         await pilot.press("escape")
@@ -514,7 +514,7 @@ def test_every_element_from_the_palette_is_saved_opened_and_compiled(tmp_path):
         write_circuit(tmp_path / "todo.sxc", screen.circuit)
         assert read_circuit(tmp_path / "todo.sxc") == screen.circuit
         (tmp_path / "c.tex").write_text(circuit_latex(screen.circuit, document=True), encoding="utf-8")
-    run_circuit(steps, size=(150, 50))
+    run_circuit(steps, size=(190, 50))
     if shutil.which("pdflatex"):
         result = subprocess.run(["pdflatex", "-interaction=nonstopmode", "-halt-on-error", "c.tex"], cwd=tmp_path,
                                 stdin=subprocess.DEVNULL, capture_output=True, timeout=120)
