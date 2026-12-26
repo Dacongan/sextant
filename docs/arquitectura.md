@@ -59,6 +59,7 @@ src/sextant/
 ├── uncertainty.py      incertidumbres: V = 230 ± 2 [V]
 ├── latex.py            la hoja en LaTeX: sextant latex y Ctrl+L
 ├── circuits.py         circuitos: modelo, conexiones y código circuitikz
+├── circuit_shapes.py   circuitos: símbolos con el mismo trazo en la pantalla y en el papel
 ├── circuit_edit.py     circuitos: mover, girar, duplicar... sin desconectar nada
 ├── circuit_file.py     circuitos: archivos .sxc
 ├── preview.py          vista previa en PDF de un circuito
