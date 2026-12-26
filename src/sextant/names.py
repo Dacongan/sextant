@@ -20,7 +20,7 @@ ENGLISH_NAMES = {
     "ode": "edo", "midpoint": "punto_medio", "euler_sys": "euler_sis",
     "euler_imp_sys": "euler_imp_sis", "rk4_sys": "rk4_sis",
     "sweep": "barrido", "rank": "rango", "eigen": "autovalores",
-    "t_dist": "t_student", "f_dist": "f_snedecor", "describe": "describir",
+    "t_dist": "t_student", "f_dist": "f_snedecor", "exponential": "exponencial", "describe": "describir",
     "ci_mean": "ic_media", "ci_proportion": "ic_proporcion", "ci_variance": "ic_varianza",
     "test_mean": "contraste_media", "test_proportion": "contraste_proporcion",
     "test_variance": "contraste_varianza", "test_two_means": "contraste_medias",

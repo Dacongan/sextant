@@ -2426,4 +2426,40 @@ ENGLISH = {
     "Resolver": "Solve",
     "La otra casilla": "The other box",
     "No se ha resuelto: {}": "Not solved: {}",
+    # Binomial, Poisson, exponencial y ANOVA
+    "{} tiene que ser un número sin unidades": "{} must be a number without units",
+    "{} tiene que ser un número entero, 0 o mayor (no {:g})":
+        "{} must be a whole number, 0 or more (not {:g})",
+    "Binomial: P(X = k), P(X ≤ k) y colas, con n pruebas de probabilidad p":
+        "Binomial: P(X = k), P(X ≤ k) and tails, with n trials of probability p",
+    "k tiene que estar entre 0 y n, y n ser al menos 1 (k = {}, n = {})":
+        "k must be between 0 and n, and n at least 1 (k = {}, n = {})",
+    "Poisson: P(X = k), P(X ≤ k) y colas, con media λ": "Poisson: P(X = k), P(X ≤ k) and tails, with mean λ",
+    "λ tiene que ser mayor que 0": "λ must be greater than 0",
+    "Exponencial: P(X ≤ x), P(X > x) y densidad, con tasa λ (media 1/λ)":
+        "Exponential: P(X ≤ x), P(X > x) and density, with rate λ (mean 1/λ)",
+    "x no puede ser negativa en una exponencial": "x cannot be negative in an exponential",
+    "ANOVA de un factor: ¿tienen la misma media todos los grupos?":
+        "One-way ANOVA: do all the groups have the same mean?",
+    "Hacen falta al menos 2 grupos: anova([1, 2, 3], [2, 3, 4])":
+        "At least 2 groups are needed: anova([1, 2, 3], [2, 3, 4])",
+    "Cada grupo necesita al menos 2 datos": "Each group needs at least 2 values",
+    "Dentro de cada grupo todos los datos son iguales: no hay variación con la que comparar":
+        "Within each group all the values are equal: there is no variation to compare with",
+    "Exponencial(λ = {})": "Exponential(λ = {})",
+    "Solo los últimos {} sumandos de {}": "Only the last {} terms of {}",
+    "todas las medias son iguales": "all the means are equal",
+    "al menos una media es distinta": "at least one mean is different",
+    "grupo": "group",
+    "variación": "variation",
+    "suma de cuadrados": "sum of squares",
+    "g.l.": "d.f.",
+    "cuadrado medio": "mean square",
+    "entre grupos": "between groups",
+    "dentro de los grupos": "within groups",
+    "total": "total",
+    "ANOVA de un factor": "One-way ANOVA",
+    "cuántas veces": "how many times",
+    "número de pruebas": "number of trials",
+    "tasa: 1/media": "rate: 1/mean",
 }

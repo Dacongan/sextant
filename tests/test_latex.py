@@ -399,7 +399,8 @@ def test_all_kinds_of_results_compile(tmp_path):
         "edo(\"y'' + 4*y = 0\", \"y(0)=1, y'(0)=0\")", "sat('R134a', T=-10)", "normal(1.2)",
         "material('7075-T6')", "integral(x^2, 0, 1)", "gauss([2 1; 1 3], [1; 2])", "a > 2 [m]",
         "aire(T=24, HR=50)", "aire(T=24, HR=50).HR [%]", "[i^2 for i in [1, 2]]", "z^2 = 4",
-        "elemento('Fe')", "e = gas_ideal('Water', P=10 [bar], T=100 [C])", "agua(P=10, T=300).phase",
+        "elemento('Fe')", "binomial(15, 20, 0.35)", "poisson(3, 2.5)", "exponencial(1.5, 0.2)",
+        "anova([5.1, 4.9, 5.3], [5.6, 5.8, 5.5], [5.0, 5.2, 4.8])", "e = gas_ideal('Water', P=10 [bar], T=100 [C])", "agua(P=10, T=300).phase",
         "plot(x*y, (x, -1, 1), (y, -1, 1))"])
     export = prepare_export(text, tmp_path / "a.tex", document=True)
     write_export(export)

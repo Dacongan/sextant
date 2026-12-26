@@ -13,6 +13,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `Ctrl+R` en el editor resuelve el circuito, en continua o en alterna con fasores en valor eficaz, por análisis nodal modificado: tensiones de los nudos, y tensión, corriente, S, P y Q de cada elemento, diciendo si las absorbe o las cede. Enseña el balance de potencias y los pasos: corrientes de cada nudo, ecuaciones de las fuentes de tensión, matriz y solución. f [Hz] y ω [rad/s] van en casillas distintas. Si no hay una solución única, dice qué nudo o qué elementos lo causan.
 - Circuitos de ejemplo: `dos_mallas.sxc` y `fasores.sxc`.
 - Archivos `.sxc` para los circuitos, con copia de recuperación. Uno dañado o de un formato más nuevo no se abre ni se sobrescribe sin preguntar.
+- `binomial`, `poisson` y `exponencial`, con sus probabilidades, su media y su varianza, y `anova`, el ANOVA de un factor. Enseñan las cuentas, también en LaTeX.
 
 ### Corregido
 - Pantalla naval: salir justo después de cambiar un dato podía cerrar Sextant.
@@ -27,6 +28,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `Ctrl+R` in the editor solves the circuit, in DC or in AC with RMS phasors, by modified nodal analysis: node voltages, and voltage, current, S, P and Q of each element, saying whether it absorbs or delivers them. It shows the power balance and the steps: currents at each node, equations of the voltage sources, matrix and solution. f [Hz] and ω [rad/s] have separate boxes. If there is no unique solution, it says which node or which elements cause it.
 - Example circuits: `two_meshes.sxc` and `phasors.sxc`.
 - `.sxc` files for circuits, with a recovery copy. A damaged one, or one from a newer format, is not opened or overwritten without asking.
+- `binomial`, `poisson` and `exponential`, with their probabilities, mean and variance, and `anova`, the one-way ANOVA. They show the working, also in LaTeX.
 
 **Fixed**
 - Naval screen: leaving it right after changing a value could close Sextant.
