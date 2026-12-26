@@ -60,6 +60,14 @@ def test_definition_of_the_rest():
         assert float(laplace(text).F.subs(s, 9)) == pytest.approx(float(exact), rel=1e-9), text
 
 
+def test_a_step_times_t_and_a_sine_does_not_hang():
+    # ∫ de 1 a ∞ de t·sin(3t)·e^(−4t): SymPy se atasca si se le da con el escalón.
+    exact = mpmath.quad(lambda x: x * mpmath.sin(3 * x) * mpmath.exp(-4 * x), [1, 2, 4, mpmath.inf])
+    assert float(laplace("t*sin(3*t)*u(t - 1)").F.subs(s, 4)) == pytest.approx(float(exact), rel=1e-9)
+    assert same(laplace("(t - 1)*sin(3*t - 3)*u(t - 1)").rows[0].base, 6 * s / (s**2 + 9)**2)
+    assert same(laplace("t*u(t - 1)*u(t - 3)").F, laplace("t*u(t - 3)").F)
+
+
 def test_steps_add_up_to_the_result():
     r = laplace("3*t^2 - 5 + exp(-2*t)*sin(3*t) + (t - 1)*u(t - 1) + 2*delta(t - 4)")
     assert sorted(row.rule for row in r.rows) == ["delay", "impulse", "one", "power", "shift"]
@@ -86,6 +94,19 @@ def test_complex_roots_complete_the_square():
     r = inverse((2 * s + 7) / (s**2 + 4 * s + 13))
     assert [row.rule for row in r.rows] == ["pair"]
     assert same(r.f, sp.exp(-2 * t) * (2 * sp.cos(3 * t) + sp.sin(3 * t)))
+
+
+def test_repeated_complex_roots():
+    # Con ω = √31/2, y con un parámetro. La primera se compara con la definición.
+    r = inverse("(s + 2)/(s^2 + s + 8)^3")
+    F = mpmath.quad(lambda x: float(r.f.subs(t, x)) * mpmath.exp(-9 * x), [0, 1, 3, 6])
+    assert float(F) == pytest.approx(11 / 98**3, rel=1e-9)
+    assert same(inverse("1/(2*s^2 + 2*a^2)^2").f, (sp.sin(a * t) - a * t * sp.cos(a * t)) / (8 * a**3))
+
+
+def test_repeated_roots_with_a_square_root():
+    r = inverse("1/(s^2 - 3)^2")
+    assert same(r.f, (sp.sqrt(3) * t * sp.cosh(sp.sqrt(3) * t) - sp.sinh(sp.sqrt(3) * t)) / (6 * sp.sqrt(3)))
 
 
 def test_delay_and_impulse():

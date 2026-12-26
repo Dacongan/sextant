@@ -81,61 +81,81 @@ def _table(g: "Expr", t) -> str:
     return ""
 
 
-def _rule(g: "Expr", t, s) -> tuple[str, "Expr | None", "Expr | None"]:
-    """(propiedad, G(s), F(s)): si g(t) sale de una función más sencilla, su transformada es G(s).
-
-    F(s) solo se da en los retardos; en lo demás la halla _transform.
-    """
+def _rule(g: "Expr", t, s) -> tuple[str, "Expr | None"]:
+    """(propiedad, G(s)): G(s) es la transformada de la función más sencilla de la que sale g(t)."""
     import sympy as sp
 
     rule = _table(g, t)
     if rule:
-        return rule, None, None
+        return rule, None
     factors = sp.Mul.make_args(g)
-    for factor in factors:
-        if factor.func == sp.DiracDelta:
-            return "impulse", None, None
-        if factor.func == sp.Heaviside:       # g(t)·u(t − a): se transforma g(t + a)
-            delay = t - factor.args[0]
-            if not delay.has(t):
-                base = _transform(sp.expand((g / factor).subs(t, t + delay)), t, s)[0]
-                return "delay", base, sp.exp(-delay * s) * base
+    if g.has(sp.DiracDelta):
+        return "impulse", None
     a = sp.Wild("a", exclude=[t, 0])
     for factor in factors:
         if factor.func == sp.exp and factor.match(sp.exp(a * t)):
-            return "shift", _transform(g / factor, t, s)[0], None
+            return "shift", _transform(g / factor, t, s)[0]
     for factor in factors:
         if _table(factor, t) == "power":
-            return "times t", _transform(g / factor, t, s)[0], None
-    return "definition", None, None
+            return "times t", _transform(g / factor, t, s)[0]
+    return "definition", None
 
 
 def _terms(f: "Expr", t) -> list["Expr"]:
     """Los sumandos de f(t), cada uno lo más parecido posible a los de las tablas."""
     import sympy as sp
 
-    found = []
+    # Un escalón que empieza antes de t = 0 ya vale 1.
+    f = f.replace(lambda e: e.func == sp.Heaviside and (e.args[0] - t).is_nonnegative, lambda e: sp.S.One)
+    found, steps = [], {}
     for term in sp.Add.make_args(f):
-        constant, g = term.as_independent(t, as_Add=False)      # 1/(b − a) no se desarrolla
-        found += [constant * part for part in _expanded(g, t)]
-    return found
+        constant, g = term.as_independent(t, as_Add=False)          # 1/(b − a) no se desarrolla
+        for part in sp.Add.make_args(sp.expand_mul(g)):
+            if part.has(sp.Heaviside):        # los que llevan el mismo escalón, juntos
+                step = next(factor for factor in sp.Mul.make_args(part) if factor.has(sp.Heaviside))
+                steps[step] = steps.get(step, 0) + constant * part / step
+            else:
+                found += [constant * piece for piece in _expanded(part, t)]
+    found = [term for term in sp.Add(*found).as_ordered_terms() if term != 0]
+    return found + [sp.factor(steps[step]) * step for step in sorted(steps, key=sp.default_sort_key)]
 
 
-def _expanded(f: "Expr", t) -> list["Expr"]:
-    """Los sumandos de una función ya desarrollada, con los escalones al final."""
+def _expanded(f: "Expr", t) -> tuple:
+    """Los sumandos de una función ya desarrollada: sin(3t + 1) y sin(t)·cos(2t), en senos y cosenos sueltos."""
     import sympy as sp
     from sympy.simplify.fu import TR8
 
-    # sin(3t + 1) y sin(t)·cos(2t) pasan a sumas de senos y cosenos sueltos; sin(3t) se queda como está.
-    f = f.replace(lambda e: e.func in (sp.sin, sp.cos) and e.args[0].is_Add, sp.expand_trig)
-    f = TR8(sp.expand(f)) if f.has(sp.sin, sp.cos) else f
-    # Un escalón que empieza antes de t = 0 ya vale 1.
-    f = f.replace(lambda e: e.func == sp.Heaviside and (e.args[0] - t).is_nonnegative, lambda e: sp.S.One)
+    def split(e):                             # sin(3t + 1) = sin(3t)·cos(1) + cos(3t)·sin(1)
+        phase, wave = sp.expand(e.args[0]).as_independent(t, as_Add=True)
+        if e.func == sp.sin:
+            return sp.sin(wave) * sp.cos(phase) + sp.cos(wave) * sp.sin(phase)
+        return sp.cos(wave) * sp.cos(phase) - sp.sin(wave) * sp.sin(phase)
+
     f = sp.expand(f)
-    found = sp.collect(f, list(f.atoms(sp.Heaviside)), evaluate=False)      # {u(t − 1): t − 1, 1: 3*t}
-    rest = sp.expand(found.pop(sp.S.One, sp.S.Zero))
-    terms = [term for term in rest.as_ordered_terms() if term != 0]
-    return terms + [sp.factor(found[step]) * step for step in sorted(found, key=sp.default_sort_key)]
+    if f.has(sp.sin, sp.cos):
+        f = TR8(f).replace(lambda e: e.func in (sp.sin, sp.cos) and e.has(t), split)
+    return sp.Add.make_args(sp.expand(f))
+
+
+def _rows(f: "Expr", t, s) -> tuple[list, "Expr"]:
+    """(una fila por sumando de f(t), a): la suma converge si Re(s) > a."""
+    import sympy as sp
+
+    rows, limits = [], [-sp.oo]
+    for term in _terms(f, t):
+        factor, g = term.as_independent(t, as_Add=False)
+        step = next((part for part in sp.Mul.make_args(g) if part.func == sp.Heaviside), None)
+        delay = None if step is None else t - step.args[0]
+        if delay is not None and not delay.has(t):       # g(t)·u(t − a): se transforma g(t + a)
+            inner, limit = _rows((g / step).subs(t, t + delay), t, s)
+            base = sp.simplify(sp.Add(*(row.F for row in inner)))
+            rule, F = "delay", sp.exp(-delay * s) * base
+        else:
+            rule, base = _rule(g, t, s)
+            F, limit = _transform(g, t, s)
+        rows.append(SimpleNamespace(term=term, rule=rule, base=base, F=factor * F))
+        limits.append(limit)
+    return rows, sp.Max(*limits)
 
 
 def _transform(f: "Expr", t, s) -> tuple["Expr", "Expr"]:
@@ -158,17 +178,11 @@ def laplace(f: "Expr") -> SimpleNamespace:
 
     t, s = sp.symbols("t s")
     f, decimals = _read(f, "t")
-    rows, limits = [], [-sp.oo]
-    for term in _terms(f, t):
-        factor, g = term.as_independent(t, as_Add=False)
-        rule, base, F = _rule(g, t, s)
-        found, limit = _transform(g, t, s)
-        rows.append(SimpleNamespace(term=term, rule=rule, base=base, F=factor * (found if F is None else F)))
-        limits.append(limit)
+    rows, limit = _rows(f, t, s)
     F = sp.Add(*(row.F for row in rows))
     if not F.has(sp.exp):
         F = sp.factor(sp.together(F))
-    return SimpleNamespace(laplace="direct", f=f, F=F, rows=rows, limit=sp.Max(*limits), decimals=decimals)
+    return SimpleNamespace(laplace="direct", f=f, F=F, rows=rows, limit=limit, decimals=decimals)
 
 
 # --- Inversa ---
@@ -225,7 +239,7 @@ def _simple(G: "Expr", s) -> list["Expr"]:
     for part in sp.Add.make_args(sp.apart(G, s)):
         base, power = sp.fraction(part)[1].as_independent(s, as_Add=False)[1].as_base_exp()
         size = sp.degree(base, s) if base.has(s) else 0
-        if size == 2 and power == 1 and (sp.discriminant(base, s).is_positive):       # dos raíces reales con √
+        if size == 2 and sp.discriminant(base, s).is_positive:       # dos raíces reales con √
             parts += sp.Add.make_args(sp.apart(part, s, extension=sp.sqrt(sp.discriminant(base, s))))
         elif size > 2:
             if power != 1 or part.free_symbols != {s}:
@@ -234,6 +248,18 @@ def _simple(G: "Expr", s) -> list["Expr"]:
         else:
             parts.append(part)
     return [part for part in parts if part != 0]
+
+
+def _repeated_pair(top: "Expr", x: "Expr", w: "Expr", n: int, s, t) -> "Expr":
+    """La función de top/((s + x)² + ω²)ⁿ: c₁…cₙ son los coeficientes en su raíz −x + jω."""
+    import sympy as sp
+
+    root, total = -x + sp.I * w, sp.S.Zero
+    for k in range(1, n + 1):
+        c = sp.diff(top / (s + x + sp.I * w)**n, s, n - k).subs(s, root) / sp.factorial(n - k)
+        real, imag = (sp.simplify(part) for part in sp.expand(sp.simplify(c), complex=True).as_real_imag())
+        total += 2 * t**(k - 1) / sp.factorial(k - 1) * (real * sp.cos(w * t) - imag * sp.sin(w * t))
+    return sp.expand(total) * sp.exp(-x * t)
 
 
 def _original(part: "Expr", s, t) -> tuple["Expr", str, "Expr"]:
@@ -251,17 +277,14 @@ def _original(part: "Expr", s, t) -> tuple["Expr", str, "Expr"]:
         a, top = sp.simplify(-base.coeff(s, 0) / lead), sp.simplify(top / lead**n)
         rule = ("first" if a else "one") if n == 1 else "repeated" if a else "power"
         return top / (s - a)**n, rule, top * t**(n - 1) / sp.factorial(n - 1) * sp.exp(a * t)
-    if n != 1:
-        found = sp.inverse_laplace_transform(part, s, sp.Symbol("t", positive=True))
-        if found.has(sp.InverseLaplaceTransform, sp.Integral):
-            raise ValueError(tr("SymPy no sabe hallar la función de {}", part))
-        return part, "repeated pair", sp.expand(found).subs(sp.Symbol("t", positive=True), t)
     lead = sp.Poly(base, s).LC()              # (B·s + C)/((s + x)² + ω²)
     base, top = sp.expand(base / lead), sp.expand(top / lead)
     x = base.coeff(s, 1) / 2
     w2 = sp.simplify(base.coeff(s, 0) - x**2)
     if not w2.is_positive:
         raise ValueError(tr("No se sabe si las raíces de {} son reales o complejas: da un valor a los parámetros", base))
+    if n != 1:
+        return part, "repeated pair", _repeated_pair(top * lead**(1 - n), x, sp.sqrt(w2), n, s, t)
     w, b = sp.sqrt(w2), top.coeff(s, 1)
     c = sp.simplify(top.coeff(s, 0) - b * x)
     shape = (b * (s + x) + c) / ((s + x)**2 + w2) if x else top / (s**2 + w2)

@@ -2446,7 +2446,6 @@ ENGLISH = {
     "El numerador es de mayor grado que el denominador: no es la transformada de una función":
         "The numerator has a higher degree than the denominator: it is not the transform of a function",
     "No se pueden hallar las raíces de {}": "The roots of {} cannot be found",
-    "SymPy no sabe hallar la función de {}": "SymPy cannot find the function of {}",
     "No se sabe si las raíces de {} son reales o complejas: da un valor a los parámetros":
         "The roots of {} may be real or complex: give the parameters a value",
     "La función hallada no vuelve a dar F(s): no se enseña. Es un fallo de Sextant":
