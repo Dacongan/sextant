@@ -23,8 +23,8 @@ from types import SimpleNamespace
 from sextant import __version__
 from sextant.evaluator import matrices, raw_strings
 from sextant.format import (
-    EMPTY, GREEK, SWEEP_FAILED, _approx, _round_floats, electric, format_result, is_matrix, is_plot,
-    is_quantity, is_sweep_table, is_sympy, name_parts, number, short_result, unit_label,
+    EMPTY, GREEK, SWEEP_FAILED, _approx, _round_floats, electric, format_modules, format_result, is_matrix,
+    is_plot, is_quantity, is_sweep_table, is_sympy, name_parts, number, short_result, unit_label,
 )
 from sextant.i18n import language, tr
 from sextant.modules.units import is_fraction, parse_unit
@@ -514,9 +514,24 @@ def value_latex(value) -> tuple[str, str]:
     if is_sympy(value):
         exact, approx = _sympy_latex(value), _approx(value)
         return exact if approx is None else f"{exact} \\approx {_numbers(approx)}", ""
+    own = module_latex(value)
+    if own is not None:
+        return own[0], ""
     text = short_result(value)
     whole = text.removesuffix(" …")
     return f"\\text{{{latex_text(whole, numbers=True)}}}", SUMMARY_ONLY if whole != text else ""
+
+
+def module_latex(value) -> tuple[str, list[str]] | None:
+    """(el resultado en una fórmula, los pasos que van debajo) de un resultado propio de un módulo.
+
+    Lo da la latex_result() de su modules/*_format.py. None si no la tiene: sale solo su título.
+    """
+    for module in format_modules():
+        found = module.latex_result(value) if hasattr(module, "latex_result") else None
+        if found is not None:
+            return found
+    return None
 
 
 def _sympy_latex(value) -> str:
@@ -613,7 +628,7 @@ def _remarks(result: LineResult) -> list[str]:
     return remarks
 
 
-def _table(head: list[str], rows: list[list[str]], align: str, title: str = "") -> str:
+def table_tex(head: list[str], rows: list[list[str]], align: str, title: str = "") -> str:
     """Una tabla, partida cada TABLE_ROWS filas y encogida si no cabe a lo ancho."""
     tables = []
     top = [f"{title}\\\\*[\\smallskipamount]"] if title else []   # el * no deja que se separen
@@ -635,7 +650,7 @@ def _sweep_latex(table: SimpleNamespace, used: dict) -> str:
     head = [f"${formula(c.label, used)}$" + (f" [\\unit{{{unit_latex(c.unit)}}}]" if c.unit else "")
             for c in table.columns]
     rows = [[cell(v) for v in row] for row in zip(*(c.values for c in table.columns))]
-    text = _table(head, rows, "r" * len(head))
+    text = table_tex(head, rows, "r" * len(head))
     if table.failed:
         missing = SWEEP_FAILED.format(len(table.failed), len(rows)).removeprefix("⚠ ")
         text += f"\n\n\\noindent {latex_text(missing)}"
@@ -657,7 +672,7 @@ def _solution_latex(report: SimpleNamespace, used: dict) -> str:
         comment = f"% {name}: {note}\n" if note else ""
         rows.append([f"{comment}${name_latex(name, used)}$", f"${shown}$"])
     head = [latex_text(tr("variable")), latex_text(tr("valor"))]
-    return _table(head, rows, "ll", title=latex_text(tr("Solución del sistema")))
+    return table_tex(head, rows, "ll", title=latex_text(tr("Solución del sistema")))
 
 
 def solve_if_needed(text: str, solve: bool = False) -> tuple[list[LineResult], SimpleNamespace | None]:
@@ -734,6 +749,10 @@ def sheet_latex(results: list[LineResult], report: SimpleNamespace | None, stem:
         else:
             lines = [f"{left} &{' '.join(parts)}"]
         rows.append((f"% {result.code}: {note}\n" if note else "") + " \\\\\n".join(lines).strip())
+        own = module_latex(result.value)
+        if own is not None and own[1]:          # los pasos, debajo
+            close()
+            blocks.extend(own[1])
         for remark in _remarks(result):
             paragraph(latex_text(remark, numbers=True))
     close()
