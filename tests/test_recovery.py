@@ -4,11 +4,13 @@ import asyncio
 import json
 import subprocess
 import sys
+import threading
 import time
 from pathlib import Path
 
 import pytest
 from conftest import HOME, wait_until
+from textual import events
 from textual.widgets import Input, TextArea
 
 from sextant import config, recovery
@@ -550,4 +552,36 @@ def test_window_killed_and_recovered(tmp_path, monkeypatch):
             await wait_until(pilot, lambda: not files("*"))
             assert read_sheet(path)[0].startswith("111")
 
+    run(test)
+
+
+@pytest.mark.parametrize("leave", [lambda app: app.exit(), lambda app: None])
+def test_a_calculation_that_ends_while_closing_is_ignored(leave, monkeypatch):
+    """Su resultado puede llegar cuando la Hoja ya no tiene dónde enseñarlo: no es un error."""
+    gone, coming = threading.Event(), threading.Event()
+
+    async def test():
+        app = SextantApp()
+        async with app.run_test(size=SIZE) as pilot:
+            sheet, call = app.query_one("SheetTab"), app.call_from_thread
+            dispatch = sheet._dispatch_message
+
+            def late_call(*args):
+                """El resultado va hacia la Hoja, y llega cuando ya no están sus paneles."""
+                coming.set()
+                gone.wait(10)
+                return call(*args)
+
+            async def dispatch_message(message):
+                if isinstance(message, events.Unmount):     # sin paneles, y con el cálculo aún sin cancelar
+                    gone.set()
+                    await asyncio.sleep(0.2)
+                await dispatch(message)
+
+            monkeypatch.setattr(app, "call_from_thread", late_call)
+            monkeypatch.setattr(sheet, "_dispatch_message", dispatch_message)
+            await pilot.press("5")
+            await wait_until(pilot, coming.is_set)
+            sheet.drop_copy()
+            leave(app)
     run(test)
