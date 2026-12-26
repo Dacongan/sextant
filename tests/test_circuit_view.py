@@ -374,6 +374,18 @@ def test_exact_angle_and_a_wire_to_the_loose_end():
     run_circuit(steps)
 
 
+def test_a_click_closes_the_box_below():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        await pilot.press("f", "tab", "a")
+        assert screen.asking == "angle"
+        await pilot.click(CircuitCanvas, offset=(1, 1))        # un hueco: ya no hay a quién girar
+        assert not screen.asking and screen.picked is None
+        await pilot.press("enter")
+        assert screen.circuit is LOOP and app.screen is screen
+    run_circuit(steps)
+
+
 def test_what_is_held_by_the_middle_moves_in_steps():
     """Un elemento cogido por la mitad no se sale de la cuadrícula al pasar cerca de un extremo suelto."""
     async def steps(app, screen, pilot):

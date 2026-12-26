@@ -944,6 +944,9 @@ class CircuitScreen(Screen):
 
     def press(self, column: int, row: int) -> None:
         """Botón apretado: primer extremo de un elemento, elegir lo que haya debajo o empezar un recuadro."""
+        if self.asking:                       # lo que se estaba escribiendo era para lo elegido antes
+            self.after_save = None
+            self.close_box()
         self.note = None
         point = self.view().point(column, row)
         self.cursor = self.aim(point)
