@@ -178,8 +178,10 @@ def test_extra_angle_is_compared_with_the_digits_written():
 
 
 def test_unknown_impedance_needs_the_angle():
-    with pytest.raises(ValueError, match="tiene que llevar su ángulo.*infinitas soluciones"):
+    with pytest.raises(ValueError, match=r"tiene que llevar su ángulo, como 12∠30° \[V\].*infinitas soluciones"):
         solve_circuit(rl("10 [Ω]", "?", "impedance", voltage_value="120 [V]"))
+    with pytest.raises(ValueError, match=r"como 12∠30° \[A\]"):       # el ejemplo, en la unidad del dato
+        solve_circuit(rl("10 [Ω]", "?", "impedance", current_value="2 [A]"))
     z = 5 + 12j
     u = 230 * 10 / (10 + z)
     text = f"{abs(u)!r}∠{math.degrees(cmath.phase(u))!r}° [V]"

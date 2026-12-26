@@ -123,8 +123,8 @@ def _find(circuit: Circuit, k: int, m: int, what: str) -> Unknown:
     if not phasor and given.real < 0:
         raise ValueError(tr("{}: un valor eficaz no puede ser negativo", datum))
     if not phasor and (source or element.kind == "impedance"):
-        raise ValueError(tr("Para hallar {}, el dato de {} tiene que llevar su ángulo, como 12∠30° [V]. Solo con el "
-                            "módulo habría infinitas soluciones", name, datum))
+        raise ValueError(tr("Para hallar {}, el dato de {} tiene que llevar su ángulo, como 12∠30° [{}]. Solo con el "
+                            "módulo habría infinitas soluciones", name, datum, "V" if what == "voltage" else "A"))
     if not ac and element.kind in (*CAPACITORS, *INDUCTORS):
         raise ValueError(tr("{} no se puede hallar en continua: su valor no cambia nada", name))
 

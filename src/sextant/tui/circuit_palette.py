@@ -127,6 +127,10 @@ class PaletteItem(Static):
     def on_mouse_up(self, event) -> None:
         if self.app.mouse_captured is self:
             self.release_mouse()
+            palette = self.query_ancestor(CircuitPalette)
+            if palette.box.value:         # ahora, y no al pulsar: si se oculta, no suelta el ratón
+                palette.clear()
+                self.screen.show()
             self.screen.drop_from_palette(event.screen_x, event.screen_y)
 
 
@@ -219,3 +223,4 @@ class CircuitPalette(Vertical):
         event.stop()
         if self.found:
             self.screen.pick_from_palette(self.found[self.place].kind)
+            self.clear()

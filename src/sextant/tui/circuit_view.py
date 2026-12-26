@@ -1278,9 +1278,8 @@ class CircuitScreen(Screen):
         self.action_tool(kind)
         self.waiting, self.keyboard = True, False
         self.query_one(CircuitCanvas).focus()
-        if self.query_one(CircuitPalette).found:
-            self.query_one(CircuitPalette).clear()
         self.show()
+        self.call_after_refresh(self.show)     # el foco llega después: si no, abajo seguiría «Buscar un elemento»
 
     def carry(self, x: int, y: int) -> None:
         """Arrastrar desde la paleta: cuando llega al dibujo, sigue al ratón. x e y, en la pantalla."""

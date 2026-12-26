@@ -260,6 +260,11 @@ def test_find_an_element_by_its_name():
         await pilot.press("slash", *"volti")
         await pilot.click("#put-voltmeter")                   # y también con un clic
         assert screen.tool == "voltmeter" and palette.box.value == ""
+        assert app.focused is canvas and app.mouse_captured is None      # aunque su grupo esté plegado
+        assert palette.query_one("#put-voltmeter").has_class("-active")
+        await pilot.press("escape", "slash", *"volti", "enter")
+        await pilot.pause()
+        assert screen.tool == "voltmeter" and "Buscar" not in text_of(screen, "status")      # sin mover el ratón
     run_circuit(steps)
 
 

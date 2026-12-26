@@ -2506,8 +2506,8 @@ ENGLISH = {
     "{}: en continua, un dato no lleva ángulo ni parte imaginaria":
         "{}: in DC, a given value has no angle or imaginary part",
     "{}: un valor eficaz no puede ser negativo": "{}: an RMS value cannot be negative",
-    "Para hallar {}, el dato de {} tiene que llevar su ángulo, como 12∠30° [V]. Solo con el módulo habría infinitas soluciones":
-        "To find {}, the given value of {} needs its angle, such as 12∠30° [V]. With the magnitude alone there would be infinitely many solutions",
+    "Para hallar {}, el dato de {} tiene que llevar su ángulo, como 12∠30° [{}]. Solo con el módulo habría infinitas soluciones":
+        "To find {}, the given value of {} needs its angle, such as 12∠30° [{}]. With the magnitude alone there would be infinitely many solutions",
     "{} no se puede hallar en continua: su valor no cambia nada":
         "{} cannot be found in DC: its value changes nothing",
     "{} no depende de {}: con ese dato no se puede hallar":

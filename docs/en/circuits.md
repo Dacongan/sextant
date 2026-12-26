@@ -76,7 +76,7 @@ Some of them keep more data, which is changed in their properties:
 
 All grounds are the same node, even if no wire joins them. So are the supplies with the same name: two `V_CC` are connected.
 
-Semiconductors are only drawn. In the P types, the emitter or the source is at the top. To have the + input of an operational amplifier at the top, press `x` and rotate it 180°.
+Semiconductors are only drawn. In the P types, the emitter or the source is at the top.
 
 ## Solving
 

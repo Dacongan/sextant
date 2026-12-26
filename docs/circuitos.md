@@ -76,7 +76,7 @@ Algunos guardan más datos, que se cambian en sus propiedades:
 
 Todas las tierras son el mismo nudo, aunque no las una ningún cable. También las alimentaciones con el mismo nombre: dos `V_CC` están conectadas.
 
-Los semiconductores solo se dibujan. En los de tipo P, el emisor o la fuente queda arriba. Para que la entrada + de un amplificador operacional quede arriba, pulsa `x` y gíralo 180°.
+Los semiconductores solo se dibujan. En los de tipo P, el emisor o la fuente queda arriba.
 
 ## Resolver
 
