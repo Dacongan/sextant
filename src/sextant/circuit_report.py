@@ -16,7 +16,6 @@ from sextant.format import columns, number, pretty_label
 from sextant.i18n import tr
 
 PREFIXES = {-12: "p", -9: "n", -6: "µ", -3: "m", 0: "", 3: "k", 6: "M", 9: "G"}
-NOTHING = 1e-9          # una potencia más pequeña que esta parte de la mayor es redondeo
 
 
 # --- Números ---
@@ -66,9 +65,31 @@ def _both(solution: Solution, value: complex, unit: str) -> list[str]:
     return [rect_text(value, unit), polar_text(value, unit)] if solution.ac else [real_text(value.real, unit)]
 
 
-def _prose(text: str) -> str:
-    """Una frase, en renglones de 78 columnas: lo demás son columnas y no se puede partir."""
-    return textwrap.fill(text, 78)
+def _fold(text: str, width: int) -> str:
+    """Parte los renglones que no caben, y sigue un poco más adentro si no son una frase.
+
+    Se corta en un « · » si puede: «V₁ · batería» y, debajo, «+ en el nudo 1, − en el 0».
+    """
+    lines = []
+    for line in text.splitlines():
+        if len(line) <= width:
+            lines.append(line)
+            continue
+        inside = len(line) - len(line.lstrip())
+        rest = " " * (inside + (4 if inside or " · " in line or "  " in line else 0))
+        first, *pieces = line.split(" · ")
+        for piece in pieces:
+            if len(f"{first} · {piece}") <= width:
+                first += f" · {piece}"
+            else:
+                lines += _wrap(first, width, rest)
+                first = rest + piece
+        lines += _wrap(first, width, rest)
+    return "\n".join(lines)
+
+
+def _wrap(line: str, width: int, rest: str) -> list[str]:
+    return textwrap.wrap(line, width, subsequent_indent=rest, break_on_hyphens=False, break_long_words=False)
 
 
 # --- Nombres ---
@@ -118,10 +139,15 @@ def _touching(solution: Solution, node: int) -> str:
     return ", ".join(dict.fromkeys(names))
 
 
-def _power_lines(solution: Solution, k: int, top: float) -> list[str]:
+def _power(solution: Solution, k: int) -> tuple[float, float]:
+    """P y Q de una rama: 0 si no son mayores que su redondeo."""
+    power, noise = solution.power(k), solution.power_noise(k)
+    return tuple(0.0 if abs(x) <= noise else x for x in (power.real, power.imag))
+
+
+def _power_lines(solution: Solution, k: int) -> list[str]:
     """S, P y Q de una rama, y si las absorbe o las cede."""
-    power = solution.power(k)
-    parts = [0.0 if abs(x) <= NOTHING * top else x for x in (power.real, power.imag)]
+    parts = _power(solution, k)
 
     def does(value: float) -> str:
         return tr("ni absorbe ni cede") if not value else tr("absorbe") if value > 0 else tr("cede")
@@ -142,15 +168,14 @@ def _way(solution: Solution, k: int) -> str:
               tr("sale por el +") if part.leaves_plus else tr("entra por el +"))
 
 
-def results(solution: Solution) -> str:
-    """Tensiones de los nudos, cada elemento y el balance de potencias."""
+def results(solution: Solution, width: int = 78) -> str:
+    """Tensiones de los nudos, cada elemento y el balance de potencias, en renglones de `width` columnas."""
     lines = [frequency_text(solution), "", tr("TENSIONES DE LOS NUDOS"), ""]
     rows = []
     for n, node in enumerate(solution.nodes):
         where = tr("la tierra") if n == 0 else ", ".join(map(pretty_label, node.names)) or _touching(solution, n)
         rows.append([f"V({n})", *_both(solution, solution.potentials[n], "V"), where])
     lines += [columns(rows), "", tr("ELEMENTOS"), ""]
-    top = max((abs(solution.power(k)) for k in range(len(solution.parts))), default=0)
     for k, part in enumerate(solution.parts):
         kind = KINDS[solution.circuit.elements[part.owner].kind].label
         name = shown(part.label)
@@ -158,28 +183,27 @@ def results(solution: Solution) -> str:
         if solution.voltages[k] is not None:
             for name, value, unit in (("V", solution.voltages[k], "V"), ("I", solution.currents[k], "A")):
                 lines.append(f"    {name} = " + "  =  ".join(_both(solution, value, unit)))
-            lines += [f"    {line}" for line in _power_lines(solution, k, top)]
+            lines += [f"    {line}" for line in _power_lines(solution, k)]
         lines.append("")
     lines += [tr("BALANCE DE POTENCIAS"), "", *balance(solution), "",
-              _prose(tr("✓ La potencia cedida es igual a la absorbida, y la solución cumple la ecuación propia de cada "
-                        "elemento."))]
+              tr("✓ La potencia cedida es igual a la absorbida, y la solución cumple la ecuación propia de cada "
+                 "elemento.")]
     if solution.notes:
-        lines += ["", tr("AVISOS"), "", *map(_prose, solution.notes)]
-    return "\n".join(lines)
+        lines += ["", tr("AVISOS"), "", *solution.notes]
+    return _fold("\n".join(lines), width)
 
 
 def balance(solution: Solution) -> list[str]:
     """Lo que se absorbe y lo que se cede, en P y en Q. La suma es 0, salvo el redondeo."""
-    powers = [solution.power(k) for k in range(len(solution.parts))]
-    top = max(map(abs, powers), default=0)
+    count = range(len(solution.parts))
+    powers, noise = [_power(solution, k) for k in count], sum(map(solution.power_noise, count))
     rows = [["", tr("absorbida"), tr("cedida"), tr("suma")]]
-    for name, unit, values in (("P", "W", [p.real for p in powers]), ("Q", "VAr", [p.imag for p in powers])):
+    for name, unit, values in zip("PQ", ("W", "VAr"), zip(*powers)):
         if name == "P" or solution.ac:
             taken, given = sum(x for x in values if x > 0), -sum(x for x in values if x < 0)
-            taken, given = (0.0 if x <= NOTHING * top else x for x in (taken, given))
-            total = sum(values)
+            total = taken - given
             rows.append([name, real_text(taken, unit), real_text(given, unit),
-                         real_text(0.0 if abs(total) <= NOTHING * sum(map(abs, powers)) else total, unit)])
+                         real_text(0.0 if abs(total) <= noise else total, unit)])
     return columns(rows).splitlines()
 
 
@@ -289,12 +313,15 @@ def _unknown_name(solution: Solution, unknown: tuple[str, int]) -> str:
     return f"V({n})" if what == "node" else _current(solution.parts[n])
 
 
-def steps(solution: Solution) -> str:
-    """El planteamiento, en orden: corrientes de cada nudo, ecuaciones añadidas, matriz y solución."""
+def steps(solution: Solution, width: int = 78) -> str:
+    """El planteamiento, en orden: corrientes de cada nudo, ecuaciones añadidas, matriz y solución.
+
+    Todo va en renglones de `width` columnas menos la matriz, que no se puede partir.
+    """
     names = [_unknown_name(solution, unknown) for unknown in solution.unknowns]
     lines = [frequency_text(solution), "", tr("1. CORRIENTES DE CADA NUDO"), "",
-             _prose(tr("Las corrientes que salen de cada nudo suman 0. V(n) es la tensión del nudo n; la tierra es el "
-                       "nudo 0, con V(0) = 0.")), ""]
+             tr("Las corrientes que salen de cada nudo suman 0. V(n) es la tensión del nudo n; la tierra es el "
+                "nudo 0, con V(0) = 0."), ""]
     for n in range(1, len(solution.nodes)):
         lines.append(tr("Nudo {} ({}):", n, _touching(solution, n)))
         lines += [f"    {_node_equation(solution, n)}", ""]
@@ -302,15 +329,15 @@ def steps(solution: Solution) -> str:
     lines += [tr("2. ECUACIONES QUE AÑADEN LAS FUENTES DE TENSIÓN"), ""]
     added = [k for what, k in solution.unknowns if what == "current"]
     if added:
-        lines += [_prose(tr("Una por cada corriente desconocida. Un contacto cerrado, un fusible, un amperímetro o una bobina "
-                            "en continua son fuentes de 0 V. Las bobinas acopladas y el transformador añaden dos.")), "",
+        lines += [tr("Una por cada corriente desconocida. Un contacto cerrado, un fusible, un amperímetro o una bobina "
+                     "en continua son fuentes de 0 V. Las bobinas acopladas y el transformador añaden dos."), "",
                   columns([[f"    {shown(solution.parts[k].label)}:", _added_equation(solution, k)] for k in added])]
     else:
         lines.append(tr("Ninguna: no hay corrientes desconocidas."))
-    lines += ["", tr("3. SISTEMA"), "", _prose(tr("Una fila por ecuación, en el mismo orden, en unidades del SI.")), ""]
+    lines += ["", tr("3. SISTEMA"), "", tr("Una fila por ecuación, en el mismo orden, en unidades del SI."), ""]
     rows = [[*names, "", ""]] + [[*map(_short, row), "=", _short(known)] for row, known in zip(solution.matrix, solution.known)]
-    lines += [columns(rows, right=True), "", tr("4. SOLUCIÓN"), ""]
+    before, lines = _fold("\n".join(lines[:-1]), width), [tr("4. SOLUCIÓN"), ""]
     values = [solution.potentials[n] if what == "node" else solution.currents[n] for what, n in solution.unknowns]
     lines.append(columns([[f"{name} =", *_both(solution, value, "V" if what == "node" else "A")]
                           for name, value, (what, _) in zip(names, values, solution.unknowns)]) if names else "")
-    return "\n".join(lines)
+    return "\n".join([before, "", columns(rows, right=True), "", _fold("\n".join(lines), width)])

@@ -29,7 +29,7 @@ SHORTS = ("fuse", "ammeter")          # y los contactos cerrados: 0 V, para cono
 SINGULAR = 1e-13                      # por debajo, el sistema no tiene solución única
 CANCELLED = 1e-12                     # una suma más pequeña que esta parte de sus sumandos es 0
 BALANCE = 1e-7                        # error relativo admitido al comprobar la solución
-ROUNDING = 1e-13                      # el de redondeo de una tensión, respecto a la mayor del circuito
+ROUNDING = 1e-14                      # el de redondeo de cada suma, respecto a lo que se suma en ella
 
 
 class FrequencyError(ValueError):
@@ -74,6 +74,8 @@ class Solution(NamedTuple):
     potentials: list[complex]         # la tensión de cada nudo; la de la tierra es 0
     voltages: list[complex | None]    # de cada rama; None si está en el aire
     currents: list[complex]
+    voltage_noise: list[float]        # lo que el redondeo puede haber cambiado cada tensión y cada corriente
+    current_noise: list[float]
     notes: list[str]
 
     @property
@@ -85,6 +87,12 @@ class Solution(NamedTuple):
         part = self.parts[k]
         absorbed = (self.voltages[k] or 0) * complex(self.currents[k]).conjugate()
         return -absorbed if part.leaves_plus else absorbed
+
+    def power_noise(self, k: int) -> float:
+        """Lo que el redondeo puede haber cambiado esa potencia."""
+        v, i = abs(self.voltages[k] or 0), abs(self.currents[k])
+        dv, di = self.voltage_noise[k], self.current_noise[k]
+        return v * di + i * dv + dv * di + ROUNDING * v * i
 
 
 # --- Datos ---
@@ -464,7 +472,10 @@ def equations(nodes: list[Node], parts: list[Part]) -> tuple[list[tuple[str, int
 
 
 def _assemble(unknowns: list[tuple[str, int]], rows: list[list[tuple[Terms, complex]]]):
-    """La matriz y los términos independientes. Una suma que se anula queda en 0, sin restos de redondeo."""
+    """La matriz y los términos independientes, y lo mismo sumando valores absolutos, que da su redondeo.
+
+    Una suma que se anula queda en 0, sin restos de redondeo.
+    """
     import numpy as np
 
     size = len(unknowns)
@@ -476,7 +487,7 @@ def _assemble(unknowns: list[tuple[str, int]], rows: list[list[tuple[Terms, comp
                 total[r, place] += value
                 seen[r, place] += abs(value)
     total[abs(total) <= CANCELLED * seen] = 0
-    return total[:, :size], total[:, size]
+    return total[:, :size], total[:, size], seen[:, :size], seen[:, size]
 
 
 def _balanced(matrix):
@@ -516,37 +527,43 @@ def solve(circuit: Circuit) -> Solution:
     nodes = builder.number_nodes()
     parts = builder.parts
     unknowns, rows = equations(nodes, parts)
-    matrix, known = _assemble(unknowns, rows)
-    if unknowns:
+    matrix, known, matrix_seen, known_seen = _assemble(unknowns, rows)
+    size = len(unknowns)
+    values, inverse, doubt, rest = np.zeros(size, complex), np.zeros((size, size), complex), *np.zeros((2, size))
+    if size:
         scaled, by_row, by_column = _balanced(matrix)
-        left, sizes, right = np.linalg.svd(scaled)
+        _, sizes, right = np.linalg.svd(scaled)
         if sizes[-1] <= SINGULAR * sizes[0]:
             raise ValueError(_why_singular(circuit, nodes, parts, unknowns, right, sizes))
-        values = by_column * np.linalg.solve(scaled, by_row * known)
-    else:
-        values = np.zeros(0, complex)
-    found = {unknown: complex(value) for unknown, value in zip(unknowns, values)}
-    potentials = [0j] + [found["node", n] for n in range(1, len(nodes))]
-    voltages = [None if None in (p.plus, p.minus) else potentials[p.plus] - potentials[p.minus] for p in parts]
-    noise = _noise(parts, voltages)
-    # Una tensión que solo es el redondeo de restar otras dos vale 0, y lo mismo una corriente.
-    limit = ROUNDING * max(map(abs, potentials))
-    voltages = [0j if v is not None and abs(v) <= limit else v for v in voltages]
-    currents = []
-    for k in range(len(parts)):
-        terms, constant = current_terms(parts, k)
-        current = sum((value * found[u] for u, value in terms.items()), complex(constant))
-        currents.append(0j if abs(current) <= noise[k] else current)
-    solution = Solution(circuit, omega, nodes, parts, unknowns, matrix.tolist(), known.tolist(), potentials, voltages,
-                        currents, builder.notes)
+        inverse = by_column[:, None] * np.linalg.inv(scaled) * by_row[None, :]
+        values = inverse @ known
+        values += inverse @ (known - matrix @ values)      # un repaso quita casi todo el redondeo
+        doubt = matrix_seen @ abs(values) + known_seen     # lo que se suma en cada ecuación
+        # Lo que deja ese repaso: el redondeo de un redondeo, unas 1e-28 veces lo mayor del circuito.
+        rest = ROUNDING ** 2 * sizes[0] / sizes[-1] * max(abs(values / by_column)) * by_column
+    column = {unknown: n for n, unknown in enumerate(unknowns)}
+
+    def measure(terms: Terms, constant: complex = 0) -> tuple[complex, float]:
+        """Una tensión o una corriente y su redondeo: el de cada ecuación, según cuánto influye en ella.
+
+        Si no es mayor que su redondeo, es 0. No hay un límite común: 1 µA se ve aunque al lado haya kA.
+        """
+        row = np.zeros(size, complex)
+        for unknown, factor in terms.items():
+            row[column[unknown]] += factor
+        value = complex(row @ values + constant)
+        noise = ROUNDING * float(abs(row @ inverse) @ doubt + abs(row) @ abs(values) + abs(constant)) \
+            + float(abs(row) @ rest)
+        return (0j if abs(value) <= noise else value), noise
+
+    potentials = [0j] + [measure({("node", n): 1})[0] for n in range(1, len(nodes))]
+    voltages = [(None, 0.0) if None in (p.plus, p.minus) else measure(voltage_terms(p)) for p in parts]
+    currents = [measure(*current_terms(parts, k)) for k in range(len(parts))]
+    solution = Solution(circuit, omega, nodes, parts, unknowns, matrix.tolist(), known.tolist(), potentials,
+                        [v for v, _ in voltages], [i for i, _ in currents], [noise for _, noise in voltages],
+                        [noise for _, noise in currents], builder.notes)
     check_solution(solution)
     return solution
-
-
-def _noise(parts: list[Part], voltages: list[complex | None]) -> list[float]:
-    """Lo que el redondeo de las tensiones puede cambiar cada corriente: mucho si la impedancia es muy pequeña."""
-    top = max((abs(v) for v in voltages if v is not None), default=0)
-    return [ROUNDING * top / abs(p.value) if p.law == "impedance" else 0 for p in parts]
 
 
 # --- Por qué no tiene solución única ---
@@ -639,69 +656,73 @@ def check_solution(solution: Solution) -> None:
     El balance se cumple aunque una impedancia esté mal, así que no basta. Aquí cada elemento se
     comprueba con su propia ecuación, leyendo otra vez sus datos, sin las admitancias ni la matriz.
     """
-    parts, voltages, currents = solution.parts, solution.voltages, solution.currents
-    top_v = max((abs(v) for v in voltages if v is not None), default=0)
-    top_i = max((abs(i) for i in currents), default=0)
+    def meets(equation: Equation) -> bool:
+        """True si suma 0, con lo que pueda haber cambiado el redondeo de cada término."""
+        terms, rounding = [], 0.0
+        for factor, what, k in equation:
+            values, noise = {"V": (solution.voltages, solution.voltage_noise),
+                             "I": (solution.currents, solution.current_noise), "": ([1], [ROUNDING])}[what]
+            terms.append(factor * values[k])
+            rounding += abs(factor) * noise[k]
+        return abs(sum(terms)) <= BALANCE * sum(map(abs, terms)) + rounding
 
-    noise = _noise(parts, voltages)
-
-    def fail(what: str, *terms: complex, floor: float, rounding: float = 0) -> None:
-        if abs(sum(terms)) > BALANCE * max(sum(map(abs, terms)), 1e-3 * floor) + rounding:
-            raise ValueError(tr("La solución no cumple la ecuación de {}: no se enseña. Es un fallo de Sextant", what))
-
-    for n in range(1, len(solution.nodes)):
-        fail(tr("corrientes del nudo {}", n), *(leaving(p, n) * i for p, i in zip(parts, currents)), floor=top_i,
-             rounding=10 * sum(noise[k] for k, p in enumerate(parts) if leaving(p, n)))
-    for k, part in enumerate(parts):
-        if voltages[k] is not None:
-            for terms, floor in _law(solution, k):
-                fail(part.label, *terms, floor=top_v if floor == "V" else top_i, rounding=10 * noise[k])
+    parts = solution.parts
+    laws = [(tr("corrientes del nudo {}", n), [(leaving(p, n), "I", k) for k, p in enumerate(parts)])
+            for n in range(1, len(solution.nodes))]
+    laws += [(part.label, law) for k, part in enumerate(parts) if solution.voltages[k] is not None
+             for law in _law(solution, k)]
+    for name, law in laws:
+        if not meets(law):
+            raise ValueError(tr("La solución no cumple la ecuación de {}: no se enseña. Es un fallo de Sextant", name))
     powers = [solution.power(k) for k in range(len(parts))]
-    if abs(sum(powers)) > BALANCE * sum(map(abs, powers)):
+    if abs(sum(powers)) > BALANCE * sum(map(abs, powers)) + sum(map(solution.power_noise, range(len(parts)))):
         raise ValueError(tr("El balance de potencias no cuadra: no se enseña ningún resultado. Es un fallo de Sextant"))
 
 
-def _law(solution: Solution, k: int) -> list[tuple[list[complex], str]]:
-    """Lo que tiene que sumar 0 en una rama, con los datos del dibujo: (términos, "V" o "I")"""
-    parts, V, I = solution.parts, solution.voltages, solution.currents
-    part, w = parts[k], solution.omega
+Equation = list[tuple[complex, str, int]]     # (factor, "V", 3): por la tensión de la rama 3; "I", su corriente; "", solo
+
+
+def _law(solution: Solution, k: int) -> list[Equation]:
+    """Lo que tiene que sumar 0 en una rama, con los datos del dibujo."""
+    parts, w = solution.parts, solution.omega
+    part = parts[k]
     e = solution.circuit.elements[part.owner]
-    v, i = V[k], -I[k] if part.leaves_plus else I[k]      # con la corriente entrando por el +
     kind = KINDS[e.kind]
+    v, i = (1, "V", k), (1, "I", k)
+    into = -1 if part.leaves_plus else 1      # la corriente que entra por el +
+
+    def ohm(z: complex) -> list[Equation]:
+        return [[v, (-z * into, "I", k)]]
+
     if kind.control:
-        gain, by = amount(e.value, kind.unit), (V if kind.control == "voltage" else I)[part.control]
         # Una de tensión fija su + menos su −; una de corriente, la de su flecha, que es el sentido de su rama.
-        return [([v, -gain * by], "V")] if kind.source == "voltage" else [([I[k], -gain * by], "I")]
-    if kind.source == "voltage":
-        return [([v, -amount(e.value, "volt")], "V")]
-    if kind.source == "current":
-        return [([I[k], -amount(e.value, "ampere")], "I")]
+        gain = amount(e.value, kind.unit)
+        return [[v if kind.source == "voltage" else i, (-gain, "V" if kind.control == "voltage" else "I", part.control)]]
+    if kind.source:
+        return [[v if kind.source == "voltage" else i, (-amount(e.value, kind.unit), "", 0)]]
     if kind.net == "supply":
         text = e.value or next(o.value for o in solution.circuit.elements if o.name == e.name and o.value)
-        return [([v, -amount(text, "volt")], "V")]
+        return [[v, (-amount(text, "volt"), "", 0)]]
     if e.kind in CAPACITORS:
-        return [([i], "I")] if w is None else [([i, -1j * w * amount(e.value, "farad") * v], "I")]
+        return [[i]] if w is None else [[(into, "I", k), (-1j * w * amount(e.value, "farad"), "V", k)]]
     if e.kind in INDUCTORS:
-        return [([v], "V")] if w is None else [([v, -1j * w * amount(e.value, "henry") * i], "V")]
+        return [[v]] if w is None else ohm(1j * w * amount(e.value, "henry"))
     if e.kind in RESISTORS or e.kind == "impedance":
-        return [([v, -amount(e.value, "ohm") * i], "V")]
+        return ohm(amount(e.value, "ohm"))
     if e.kind == "potentiometer":
         first = parts[k - 1].owner != part.owner      # de A al cursor, y del cursor a B
-        return [([v, -amount(e.value, "ohm") * (e.position if first else 100 - e.position) / 100 * i], "V")]
+        return ohm(amount(e.value, "ohm") * (e.position if first else 100 - e.position) / 100)
     if e.kind in ("transformer", "coupled inductors"):
-        first = k < part.mate if part.mate is not None else True
         if w is None:
-            return [([v], "V")]
-        if not first:
+            return [[v]]
+        if k > part.mate:
             return []                     # las dos se miran a la vez, en la primera
         cross = -1 if e.primary_dot_down != e.secondary_dot_down else 1
-        v2, i2 = V[part.mate], I[part.mate]
+        v2, i2 = (1, "V", part.mate), (1, "I", part.mate)
         if e.kind == "transformer":
             n1, n2 = map(float, RATIO.fullmatch(e.value).groups())
-            return [([v * n2, -cross * v2 * n1], "V"), ([n1 * i, cross * n2 * i2], "I")]
-        m, l1, l2 = (amount(text, "henry") for text in (e.value, e.primary, e.secondary))
-        return [([v, -1j * w * l1 * i, -cross * 1j * w * m * i2], "V"),
-                ([v2, -1j * w * l2 * i2, -cross * 1j * w * m * i], "V")]
+            return [[(n2, *v[1:]), (-cross * n1, *v2[1:])], [(n1, *i[1:]), (cross * n2, *i2[1:])]]
+        m, l1, l2 = (1j * w * amount(text, "henry") for text in (e.value, e.primary, e.secondary))
+        return [[v, (-l1, *i[1:]), (-cross * m, *i2[1:])], [v2, (-l2, *i2[1:]), (-cross * m, *i[1:])]]
     # Contactos, fusibles, aparatos de medida y cables: 0 V o 0 A.
-    return [([v], "V")] if part.law == "voltage" else [([i], "I")]
-
+    return [[v]] if part.law == "voltage" else [[i]]

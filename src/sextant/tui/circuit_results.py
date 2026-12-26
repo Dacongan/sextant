@@ -154,7 +154,9 @@ class CircuitResults(Screen):
             text = Text(self.error, theme["error"])
         else:
             text = Text(no_wrap=True)
-            for line in (steps if self.showing_steps else results)(self.solution).splitlines():
+            area = self.query_one(ReportArea)
+            width = max(area.size.width - area.styles.scrollbar_size_vertical, 30)
+            for line in (steps if self.showing_steps else results)(self.solution, width).splitlines():
                 text.append(line + "\n", theme["active"] if HEADING.fullmatch(line) else theme["data"])
         self.query_one("#report", Static).update(text)
         self.query_one(ReportArea).border_title = tr("Pasos") if self.showing_steps else tr("Resultados")

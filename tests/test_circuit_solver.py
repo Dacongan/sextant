@@ -319,7 +319,8 @@ def by_meshes(size: int, branches: list[dict]) -> list[tuple[complex, complex]]:
 
     No comparte nada con el resolvedor: ni nudos, ni admitancias, ni matriz. Cada rama fuera de un
     árbol cierra una malla; en cada malla, las tensiones suman 0 o, si la cierra una fuente de
-    corriente, su corriente es la conocida.
+    corriente, su corriente es la conocida. Un transformador añade una incógnita, la tensión U de su
+    secundario, y una ecuación, la de sus corrientes: ("U", factor) y ("ratio", rama, factor).
     """
     count = len(branches)
     tree, group = [], list(range(size))
@@ -347,16 +348,25 @@ def by_meshes(size: int, branches: list[dict]) -> list[tuple[complex, complex]]:
         for other, value in branch.get("Z", {}).items():
             Z[k, other] = value
         E[k] = branch.get("E", 0)
-    matrix, known = np.zeros((len(links), len(links)), complex), np.zeros(len(links), complex)
+    ideal = [k for k, branch in enumerate(branches) if "ratio" in branch]
+    D, C = np.zeros((count, len(ideal))), np.zeros((len(ideal), count))
+    for n, k in enumerate(ideal):         # V_k = r·U, V_otra = U; r·I_k + I_otra = 0
+        other, ratio = branches[k]["ratio"]
+        D[k, n], D[other, n], C[n, k], C[n, other] = ratio, 1, ratio, 1
+    total = len(links) + len(ideal)
+    matrix, known = np.zeros((total, total), complex), np.zeros(total, complex)
+    matrix[len(links):, :len(links)] = C @ loops.T
     for row, k in enumerate(links):
         if "I" in branches[k]:            # I_k − Σ ganancia·I_control = lo conocido
             matrix[row, row], known[row] = 1, branches[k]["I"]
             for other, gain in branches[k].get("by", {}).items():
-                matrix[row] -= gain * loops[:, other]
+                matrix[row, :len(links)] -= gain * loops[:, other]
         else:
-            matrix[row], known[row] = loops[row] @ Z @ loops.T, -loops[row] @ E
-    currents = loops.T @ np.linalg.solve(matrix, known)
-    voltages = Z @ currents + E
+            matrix[row, :len(links)], known[row] = loops[row] @ Z @ loops.T, -loops[row] @ E
+            matrix[row, len(links):] = loops[row] @ D
+    solution = np.linalg.solve(matrix, known)
+    currents = loops.T @ solution[:len(links)]
+    voltages = Z @ currents + E + D @ solution[len(links):]
     # La tensión de las de corriente, con las demás de su malla.
     for row, k in enumerate(links):
         if "I" in branches[k]:
@@ -424,20 +434,38 @@ def random_case(rng: random.Random, alternating: bool):
         flipped = e.voltage_reversed if by_voltage else e.current_reversed
         factor = branches[control]["Z"][control] if by_voltage else 1
         branches[k].update(I=0, by={control: gain * factor * (-1 if flipped else 1)})
+    # Y lo mismo con las de tensión: todas menos la primera, a veces.
+    for k in [k for k, branch in enumerate(branches) if "E" in branch][1:]:
+        if rng.random() < 0.6:
+            control, gain, by_voltage = rng.choice(named), rng.uniform(-0.9, 0.9), rng.random() < 0.5
+            e = elements[control]
+            elements[k] = Branch(f"{'voltage' if by_voltage else 'current'}-controlled voltage source", elements[k].start,
+                                 elements[k].end, elements[k].name, f"{gain!r}" + ("" if by_voltage else " [Ω]"),
+                                 control=e.voltage if by_voltage else e.current)
+            flipped = e.voltage_reversed if by_voltage else e.current_reversed
+            factor = branches[control]["Z"][control] if by_voltage else 1
+            branches[k].update(E=0, Z={control: -gain * factor * (-1 if flipped else 1)})
     size = 9 + sum(branch.get("extra", False) for branch in branches)
-    if alternating and rng.random() < 0.6:      # dos bobinas acopladas, con cables largos hasta la rejilla
-        l1, l2 = rng.uniform(1, 9), rng.uniform(1, 9)
-        m = rng.uniform(0.1, 0.9) * math.sqrt(l1 * l2)
-        device = Device("coupled inductors", (12.31, rng.uniform(1, 5)), rng.choice((0, 90, 180, 33)), "M_1", f"{m!r} [H]",
-                        primary=f"{l1!r} [H]", secondary=f"{l2!r} [H]", primary_dot_down=rng.random() < 0.5,
-                        secondary_dot_down=rng.random() < 0.5, mirrored=rng.random() < 0.5)
+    for n in range(2 if alternating else 0):    # bobinas acopladas y transformador, con cables largos hasta la rejilla
+        if rng.random() < 0.4:
+            continue
+        flags = {"primary_dot_down": rng.random() < 0.5, "secondary_dot_down": rng.random() < 0.5, "mirrored": rng.random() < 0.5}
+        same = -1 if flags["primary_dot_down"] != flags["secondary_dot_down"] else 1
+        place = (12.31 if n else -6.37, rng.uniform(1, 5)), rng.choice((0, 90, 180, 33))
         a1, a2, b1, b2 = rng.sample(range(9), 4)
-        cross = 1j * w * m * (-1 if device.primary_dot_down != device.secondary_dot_down else 1)
         first = len(branches)
+        if n:
+            l1, l2 = rng.uniform(1, 9), rng.uniform(1, 9)
+            m = rng.uniform(0.1, 0.9) * math.sqrt(l1 * l2)
+            device = Device("coupled inductors", *place, "M_1", f"{m!r} [H]", primary=f"{l1!r} [H]", secondary=f"{l2!r} [H]", **flags)
+            branches += [{"a": a1, "b": a2, "Z": {first: 1j * w * l1, first + 1: same * 1j * w * m}},
+                         {"a": b1, "b": b2, "Z": {first + 1: 1j * w * l2, first: same * 1j * w * m}}]
+        else:
+            ratio = round(rng.uniform(0.2, 5), 3)
+            device = Device("transformer", *place, "T_1", f"{ratio}:1", **flags)
+            branches += [{"a": a1, "b": a2, "ratio": (first + 1, same * ratio)}, {"a": b1, "b": b2}]
         for name, spot in zip(("A1", "A2", "B1", "B2"), (a1, a2, b1, b2)):
             elements.append(Branch("wire", local(device, KINDS[device.kind].terminals[name]), spots[spot]))
-        branches += [{"a": a1, "b": a2, "Z": {first: 1j * w * l1, first + 1: cross}},
-                     {"a": b1, "b": b2, "Z": {first + 1: 1j * w * l2, first: cross}}]
         elements.append(device)
     elements.append(Device("ground", spots[rng.randrange(9)]))
     return Circuit(elements, frequency=f"{w!r} [rad/s]" if w else ""), size, branches
@@ -466,5 +494,88 @@ def test_random_circuits_against_meshes(alternating):
             compared += 1
             kinds.add(e.kind)
         assert abs(sum(s.power(k) for k in order)) < 1e-7 * scale ** 2
-    assert compared > 1500 and {"voltage-controlled current source", "current-controlled current source"} <= kinds
-    assert not alternating or "coupled inductors" in kinds
+    assert compared > 1500 and {kind for kind in KINDS if KINDS[kind].control} <= kinds
+    assert not alternating or {"coupled inductors", "transformer"} <= kinds
+
+
+# --- Circuitos sin corriente: lo que solo es redondeo es 0, y no hace saltar las comprobaciones ---
+
+def quiet_case(rng: random.Random, alternating: bool) -> Circuit:
+    """Un circuito al azar en el que no circula nada: cada fuente vale lo que ya hay entre sus extremos."""
+    spots = [(4 * i, 4 * j) for j in range(3) for i in range(3)]
+    size = 10 ** rng.uniform(-3, 5)
+
+    def pick() -> complex:
+        return complex(rng.uniform(-size, size), rng.uniform(-size, size) if alternating else 0)
+
+    potentials = [pick() for _ in spots]
+    elements = [Device("ground", spots[4])]
+    for a, b in [(a, b) for a in range(9) for b in range(9) if a < b and math.dist(spots[a], spots[b]) == 4]:
+        n = len(elements)
+        if rng.random() < 0.5:
+            a, b = b, a
+        middle = tuple((x + y) / 2 for x, y in zip(spots[a], spots[b]))
+        step = potentials[b] - potentials[a]
+        value = f"{step.real!r}{step.imag:+}j [V]" if alternating else f"{step.real!r} [V]"
+        if "e" in value.partition("+")[0][1:] or "e" in value:       # 1e-05 no vale en la forma a + bj
+            value = f"{step.real:.17f}{step.imag:+.17f}j [V]" if alternating else f"{step.real:.17f} [V]"
+        resistance = f"{10 ** rng.uniform(-6, 6)!r} [Ω]"
+        elements += [Branch("ac voltage source" if alternating else "voltage source", spots[a], middle, f"V_{n}", value),
+                     Branch("resistor", middle, spots[b], f"R_{n}", resistance)]
+    return Circuit(elements)
+
+
+@pytest.mark.parametrize("alternating", [False, True])
+def test_random_circuits_without_current(alternating):
+    rng = random.Random(8)
+    for _ in range(100):
+        s = solve(quiet_case(rng, alternating))
+        assert not any(s.currents), max(map(abs, s.currents))
+        assert not any(s.power(k) for k in range(len(s.parts)))
+
+
+VALUES = [(v, r, c) for v in ("12", "0.3", "230", "7.77", "1e-6", "1e5") for r in ("10", "0.1", "3.3e6", "1e-6") for c in ("1", "47")]
+
+
+@pytest.mark.parametrize("v, r, c", VALUES)
+def test_no_current(v, r, c):
+    side, back = Branch("resistor", (0, 3), (3, 3), "R_1", f"{r} [Ω]"), wire((3, 0), (0, 0))
+    s = solved(dc(v), side, down("capacitor", 3, "C_1", f"{c} [µF]"), *back)
+    assert s.currents == [0, 0, 0] and close(of(s, "C_1")[0], float(v))
+    s = solved(dc(v), side, Branch("voltage source", (3, 0), (3, 3), "V_2", f"{v} [V]"), *back)
+    assert s.currents == [0, 0, 0]
+    s = solved(ac(f"{v}∠{c}°"), side, Branch("ac voltage source", (3, 0), (3, 3), "V_2", f"{v}∠{c}° [V]"), *back)
+    assert s.currents == [0, 0, 0]
+    # Una fuente dependiente sin nada conectado a ella.
+    for kind, gain in (("voltage-controlled voltage source", c), ("current-controlled voltage source", f"{c} [Ω]")):
+        control = "U_x" if kind.startswith("voltage") else "I_x"
+        s = solved(dc(v), down("resistor", 3, "R_1", f"{r} [Ω]", voltage="U_x", current="I_x"),
+                   Branch(kind, (6, 0), (6, 3), "F_1", gain, control=control), Branch("resistor", (6, 3), (9, 3), "R_2", "5 [Ω]"),
+                   *wire((0, 3), (3, 3)), *wire((0, 0), (3, 0), (6, 0)))
+        assert of(s, "F_1")[1] == of(s, "R_2")[1] == 0 and of(s, "R_1")[1] != 0
+
+
+@pytest.mark.parametrize("a, b, k", [("0.1", "0.3", 2), ("1e-3", "7", 3), ("330", "470", 7), ("1.1e6", "0.7", 9)])
+def test_balanced_bridge(a, b, k):
+    """R₁/R₂ = R₃/R₄: por el amperímetro no pasa nada, y por las ramas, sí."""
+    def bridge(last: float):
+        return solved(dc("12"), down("resistor", 3, "R_1", f"{a} [Ω]"), Branch("resistor", (3, 0), (3, -3), "R_2", f"{b} [Ω]"),
+                      down("resistor", 6, "R_3", f"{float(a) * k!r} [Ω]"),
+                      Branch("resistor", (6, 0), (6, -3), "R_4", f"{float(b) * k * last!r} [Ω]"),
+                      Branch("ammeter", (3, 0), (6, 0), "A_1"), *wire((0, 3), (3, 3), (6, 3)),
+                      *wire((0, 0), (0, -3), (3, -3), (6, -3)))
+    assert of(bridge(1), "A_1")[:2] == (0, 0)
+    assert of(bridge(1 + 1e-6), "A_1")[1] != 0       # si no está equilibrado del todo, se ve
+
+
+def test_microamps_next_to_kiloamps():
+    """12 V con 1 mΩ (12 kA) y, al lado, 12 MΩ con un amperímetro (1 µA) y 12 TΩ (1 pA)."""
+    s = solved(dc("12"), down("resistor", 3, "R_1", "1 [mΩ]"), Branch("ammeter", (3, 3), (6, 3), "A_1"),
+               down("resistor", 6, "R_2", "12 [MΩ]"), Branch("resistor", (0, 3), (0, 6), "R_3", "12e6 [MΩ]"),
+               Branch("ammeter", (0, 6), (-3, 6), "A_2"), Branch("wire", (-3, 6), (-3, 0)), Branch("wire", (-3, 0), (0, 0)),
+               *wire((0, 3), (3, 3)), *wire((0, 0), (3, 0), (6, 0)))
+    assert close(of(s, "R_1")[1], 12000)
+    for name, current in (("A_1", 1e-6), ("R_2", 1e-6), ("A_2", 1e-12), ("R_3", 1e-12)):
+        assert abs(of(s, name)[1] / current - 1) < 1e-9, name
+    from sextant.circuit_report import results
+    assert "P = 12 µW  absorbe" in results(s) and "P = 12 pW  absorbe" in results(s)

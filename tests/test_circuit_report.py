@@ -34,7 +34,7 @@ def test_numbers():
 
 
 def test_dc_results():
-    text = lines_of(results(solve(TWO_MESHES)))
+    text = lines_of(results(solve(TWO_MESHES), 100))
     assert text[0] == "Corriente continua" and "V(2) 5.7143 V R₁, R₃, R₂" in text      # 40/7 V
     assert "V₂ · fuente de tensión continua · + en el nudo 3, − en el 0 · I positiva si sale por el +" in text
     assert "P = 3.5714 W absorbe" in text and "P = -21.429 W cede" in text and "P 21.429 W 21.429 W 0 W" in text
@@ -176,3 +176,26 @@ def test_the_foot_solves_with_a_click():
         await pilot.pause()
         assert "3. SISTEMA" in report(app)
     run(TWO_MESHES, steps_)
+
+
+@pytest.mark.parametrize("columns", [80, 100, 130, 153, 200])
+@pytest.mark.parametrize("circuit", [TWO_MESHES, PHASORS])
+def test_the_text_fits_without_scrolling_sideways(columns, circuit):
+    async def steps_(app, editor, pilot):
+        await pilot.pause()
+        area = app.screen.query_one("ReportArea")
+        assert area.max_scroll_x == 0
+        assert " ".join(report(app).split()).count("I positiva si sale por el +") == len(
+            [e for e in circuit.elements if "source" in e.kind])
+        await pilot.press("p")
+        await pilot.pause()
+        assert area.max_scroll_x == 0
+    run(circuit, steps_, (columns, 40))
+
+
+def test_long_lines_are_folded():
+    solution = solve(TWO_MESHES)
+    for width in (30, 60, 72, 85):
+        assert max(map(len, results(solution, width).splitlines())) <= width
+        assert results(solution, width).replace("·", "").split() == results(solution, 200).replace("·", "").split()
+    assert "V₁ · fuente de tensión continua · + en el nudo 1, − en el 0\n    I positiva si sale por el +" in results(solution, 72)
