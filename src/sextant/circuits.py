@@ -80,6 +80,7 @@ class Circuit(NamedTuple):
     elements: Sequence[Branch | Device]
     resistors: str = "european"       # o "american", en zigzag
     inductors: str = "cute"           # en espiral; o "american", en arcos, o "european", rellena
+    frequency: str = ""               # la de todo el circuito, como se escribió: "50 [Hz]" o "314 [rad/s]"
 
 
 class Kind(NamedTuple):

@@ -5,6 +5,7 @@
     "made_with": "1.2.0",
     "resistors": "european",
     "inductors": "cute",
+    "frequency": "50 [Hz]",
     "elements": [
     {"kind": "resistor", "start": [0, 0], "end": [3, 0], "name": "R_1", "value": "10 [Ω]"},
     {"kind": "wire", "start": [3, 0], "end": "Q1.B"}
@@ -12,7 +13,7 @@
     }
 
 El primer número es la versión del formato: si es mayor que FORMAT, el archivo no se abre.
-Solo se escribe lo que no tiene su valor por defecto. Un circuito con errores (dos elementos con
+Solo se escribe lo que no tiene su valor por defecto; la frecuencia, si se ha puesto. Un circuito con errores (dos elementos con
 el mismo nombre, un extremo mal puesto) también se guarda y se abre: aquí solo se revisa que el
 archivo esté bien escrito.
 """
@@ -56,6 +57,8 @@ def circuit_text(circuit: Circuit) -> str:
     """El contenido del archivo .sxc de un circuito."""
     heading = {"sextant_circuit": FORMAT, "made_with": __version__,
                "resistors": circuit.resistors, "inductors": circuit.inductors}
+    if circuit.frequency:
+        heading["frequency"] = circuit.frequency
     lines = "".join(f"{json.dumps(name)}: {json.dumps(value)},\n" for name, value in heading.items())
     elements = ",\n".join(map(_line, circuit.elements))
     return f'{{\n{lines}"elements": [\n{elements}\n]\n}}\n'
@@ -125,9 +128,11 @@ def parse_circuit(text: str) -> Circuit:
                             "Actualiza Sextant", version, __version__, FORMAT))
     elements = data.get("elements")
     styles = {name: data.get(name, options[0]) for name, options in STYLES.items()}
-    if not isinstance(elements, list) or any(styles[name] not in options for name, options in STYLES.items()):
+    frequency = data.get("frequency", "")
+    if not isinstance(elements, list) or not isinstance(frequency, str) \
+            or any(styles[name] not in options for name, options in STYLES.items()):
         raise ValueError(tr("está dañado o no es un circuito de Sextant"))
-    return Circuit([_element(element, number) for number, element in enumerate(elements, 1)], **styles)
+    return Circuit([_element(element, number) for number, element in enumerate(elements, 1)], frequency=frequency, **styles)
 
 
 def read_circuit(path: str | Path) -> Circuit:
