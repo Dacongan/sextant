@@ -105,6 +105,7 @@ KINDS = {
 }
 
 SIGN = 0.2            # cm del centro de una fuente a su + y a su −
+STYLES = {"resistors": ("european", "american"), "inductors": ("cute", "american", "european")}
 MIN_LENGTH = 1.2      # cm: con menos, el símbolo (1.12 cm) no cabe entre los dos puntos
 TOLERANCE = 1e-6      # dos puntos más cerca que esto son el mismo
 
@@ -130,7 +131,7 @@ def inside(point: Point, start: Point, end: Point) -> bool:
 def distance(point: Point, start: Point, end: Point) -> float:
     """Distancia de un punto a un segmento."""
     dx, dy = end[0] - start[0], end[1] - start[1]
-    along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy)
+    along = ((point[0] - start[0]) * dx + (point[1] - start[1]) * dy) / (dx * dx + dy * dy or 1)
     along = min(max(along, 0), 1)
     return math.dist(point, (start[0] + along * dx, start[1] + along * dy))
 
@@ -224,8 +225,7 @@ def _check_element(element: Branch | Device) -> None:
 
 def check(circuit: Circuit) -> None:
     """Lanza un ValueError que explica lo primero que está mal en el circuito."""
-    if circuit.resistors not in ("european", "american") \
-            or circuit.inductors not in ("cute", "american", "european"):
+    if circuit.resistors not in STYLES["resistors"] or circuit.inductors not in STYLES["inductors"]:
         raise ValueError(tr("Estilo desconocido: {}, {}", circuit.resistors, circuit.inductors))
     names = set()
     for element in circuit.elements:

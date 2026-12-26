@@ -164,6 +164,16 @@ def test_sx_file_opens_the_sheet(monkeypatch):
     assert "2" in runner.invoke(app, ["calc", "1+1"]).output   # los subcomandos siguen igual
 
 
+def test_sxc_file_opens_the_circuit_editor(monkeypatch):
+    import sextant.tui.app as tui
+
+    calls = []
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None: calls.append((tool, path)))
+    for args in (["filtro.sxc"], ["circuits", "filtro.sxc"], ["circuitos"]):
+        assert runner.invoke(app, args).exit_code == 0
+    assert calls == [("circuits", "filtro.sxc")] * 2 + [("circuits", None)]
+
+
 def test_thermo_diagram_to_file(tmp_path):
     path = tmp_path / "ph.pdf"
     result = runner.invoke(app, ["thermo", "agua", "P=10bar", "T=300C",

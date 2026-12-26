@@ -19,6 +19,7 @@ ENGLISH = {
     "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
     "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
     "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
+    "  sextant circuits filtro.sxc     dibuja un circuito y da su código circuitikz (alias: circuitos)\n\n"
     "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
     "  sextant elements                tabla periódica (alias: elementos)\n\n"
     '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
@@ -37,6 +38,7 @@ ENGLISH = {
         "  sextant thermo water P=10 T=300 state of water\n\n"
         "  sextant psychro T=25 RH=50      moist air\n\n"
         "  sextant naval                   3D hull, hydrostatics and stability\n\n"
+        "  sextant circuits filter.sxc     draws a circuit and gives its circuitikz code\n\n"
         "  sextant materials 7075-T6       properties and their source\n\n"
         "  sextant elements                periodic table\n\n"
         '  sextant units "250 MPa" ksi     converts units\n\n'
@@ -226,6 +228,21 @@ ENGLISH = {
         "Esc goes back to it.",
     "Ingeniería naval: casco en 3D con K, B, G y M, hidrostáticas y estabilidad.":
         "Naval engineering: 3D hull with K, B, G and M, hydrostatics and stability.",
+    "Ejemplos:\n\n"
+    "  sextant circuits               abre el editor, vacío\n\n"
+    "  sextant circuits filtro.sxc    abre ese circuito (si no existe, se crea al guardar)\n\n"
+    "  sextant filtro.sxc             lo mismo\n\n"
+    "Se dibuja con el teclado o el ratón. Ctrl+S guarda, Ctrl+L copia el código circuitikz\n"
+    "y Esc vuelve a la Hoja.":
+        "Examples:\n\n"
+        "  sextant circuits               opens the editor, empty\n\n"
+        "  sextant circuits filter.sxc    opens that circuit (if missing, it is created when saving)\n\n"
+        "  sextant filter.sxc             the same\n\n"
+        "Draw with the keyboard or the mouse. Ctrl+S saves, Ctrl+L copies the circuitikz code\n"
+        "and Esc goes back to the Sheet.",
+    "Archivo .sxc del circuito.": "The circuit's .sxc file.",
+    "Editor de circuitos: se dibujan y salen en código circuitikz.":
+        "Circuit editor: draw them and get their circuitikz code.",
     "Ejemplos:\n\n"
     "  sextant elements           abre la tabla periódica\n\n"
     "  sextant elements Fe        las propiedades del hierro (también: hierro o 26)\n\n"
@@ -2028,10 +2045,29 @@ ENGLISH = {
     "{}: pasa por encima de {} y lo tapa": "{}: runs over {} and hides it",
     "Circuitos": "Circuits",
     "Dibujar un circuito y copiar su código circuitikz": "Draw a circuit and copy its circuitikz code",
-    "El circuito se va a perder": "The circuit will be lost",
-    "Todavía no se puede guardar. Si te hace falta, copia antes su código con Ctrl+L.":
-        "It cannot be saved yet. If you need it, copy its code first with Ctrl+L.",
-    "Salir y perderlo": "Quit and lose it",
+    "Sextant se cerró sin guardar este circuito": "Sextant closed without saving this circuit",
+    "circuito sin guardar": "unsaved circuit",
+    "La copia {}": "The copy {}",
+    "{} elementos": "{} elements",
+    "circuito.sxc": "circuit.sxc",
+    "Guardar como": "Save as",
+    "Escribe el archivo y pulsa Enter · Esc cancela": "Type the file and press Enter · Esc cancels",
+    "El archivo ha cambiado desde que lo abriste": "The file has changed since you opened it",
+    "✓ Guardado en {}": "✓ Saved to {}",
+    "No se ha abierto {}: {}": "{} was not opened: {}",
+    "Abierto: {} elementos": "Opened: {} elements",
+    "Recuperado: Ctrl+S lo guarda": "Recovered: Ctrl+S saves it",
+    "tiene elementos que el editor todavía no dibuja: {}": "has elements the editor cannot draw yet: {}",
+
+    # circuit_file.py
+    "está dañado o no es un circuito de Sextant": "is damaged or is not a Sextant circuit",
+    "está dañado o no es un circuito de Sextant (línea {})": "is damaged or is not a Sextant circuit (line {})",
+    "está dañado: el elemento {} no se entiende": "is damaged: element {} is not understood",
+    "está dañado: el elemento {} tiene mal el campo «{}»": "is damaged: element {} has a wrong “{}” field",
+    "el elemento {} es de un tipo que este Sextant no conoce: «{}»":
+        "element {} is of a kind this Sextant does not know: “{}”",
+    "es del formato {}, de un Sextant más nuevo; este ({}) solo abre hasta el {}. Actualiza Sextant":
+        "has format {}, from a newer Sextant; this one ({}) only opens up to {}. Update Sextant",
     "Pulsa c para dibujar un cable, r una resistencia, v o V una fuente de tensión, "
     "i o I una de corriente. En mayúscula, la fuente es alterna.":
         "Press c to draw a wire, r for a resistor, v or V for a voltage source, i or I for a current one. "

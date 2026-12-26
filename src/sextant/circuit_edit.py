@@ -11,11 +11,22 @@ import heapq
 import math
 from collections.abc import Sequence
 
-from sextant.circuits import KINDS, Branch, Circuit, Point, check, distance, inside
+from sextant.circuits import KINDS, Branch, Circuit, Point, check, describe, distance, inside
+from sextant.i18n import tr
 
 GRID = 0.5            # cm entre dos puntos de la cuadrícula
 DETOUR = 3            # cm que se puede apartar un cable para no tocar nada
 NAMES = {"voltage": "V", "current": "I", "": "R"}   # por qué letra empieza el nombre automático
+
+
+KNOWN = ("wire", "resistor", "voltage source", "ac voltage source", "current source", "ac current source")
+
+
+def check_editable(circuit: Circuit) -> None:
+    """Lanza un ValueError si hay algún elemento que el editor todavía no sabe dibujar."""
+    for e in circuit.elements:
+        if e.kind not in KNOWN or isinstance(e.start, str) or isinstance(e.end, str):
+            raise ValueError(tr("tiene elementos que el editor todavía no dibuja: {}", describe(e)))
 
 
 def snap(point: Point) -> Point:

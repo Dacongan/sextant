@@ -3,12 +3,18 @@ código circuitikz.
 
 El circuito es siempre un Circuit de circuits.py. Cada cambio lo hace una función pura de
 circuit_edit.py y da otro circuito, así que deshacer es volver al anterior. Lo que está a
-medias (un elemento sin acabar, uno que se mueve) no se guarda hasta que se confirma.
+medias (un elemento sin acabar, uno que se mueve) no cuenta hasta que se confirma.
+
+Se guarda en archivos .sxc (circuit_file.py). Mientras haya cambios sin guardar se mantiene una
+copia de recuperación (recovery.py), que se renueva con cada cambio.
 """
 
 import math
 import subprocess
 import sys
+from collections.abc import Callable
+from functools import partial
+from pathlib import Path
 
 from rich.text import Text
 from textual.app import ComposeResult
@@ -17,10 +23,13 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import ModalScreen, Screen
 from textual.widgets import Footer, Input, Label, Select, Static
 
-from sextant.circuit_edit import GRID, add, delete, find, flip_label, move, replace, rotate, snap, stretch, swap
+from sextant import recovery
+from sextant.circuit_edit import GRID, add, check_editable, delete, find, flip_label, move, replace, rotate, snap, stretch, swap
+from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Point, check, circuit_latex, describe
 from sextant.i18n import tr
 from sextant.tui.circuit_draw import SCALES, View, draw
+from sextant.tui.dialogs import Dialog
 from sextant.tui.naval_view import ShipCanvas
 from sextant.tui.theme import cell_tones, colors, rich_color, text_colors
 
@@ -38,6 +47,16 @@ FIELDS = {   # casillas del formulario: (rótulo, ejemplo)
 }
 LABELS = [(tr("Nombre y valor"), "both"), (tr("Solo el nombre"), "name"), (tr("Solo el valor"), "value")]
 EXAMPLES = {"ohm": "10 [Ω]", "volt": "12 [V]", "ampere": "2 [A]"}
+
+
+def copy_preview(copy) -> str:
+    """Lo que hay en una copia de recuperación: '5 elementos: V_1, R_1'"""
+    try:
+        elements = parse_circuit(copy.text).elements
+    except ValueError as error:
+        return tr("La copia {}", error)
+    names = ", ".join(e.name for e in elements if e.name)
+    return tr("{} elementos", len(elements)) + (f": {names}" if names else "")
 
 
 def to_clipboard(app, text: str) -> bool:
@@ -124,6 +143,8 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("i", "screen.tool('current source')", tr("Corriente"), key_display="i/I"),
         Binding("V", "screen.tool('ac voltage source')", show=False),
         Binding("I", "screen.tool('ac current source')", show=False),
+        Binding("ctrl+s", "screen.save", tr("Guardar")),
+        Binding("ctrl+o", "screen.ask('open')", tr("Abrir")),
         Binding("ctrl+l", "screen.copy", tr("Copiar código")),
         Binding("m", "screen.grab('move')", tr("Mover")),
         Binding("e", "screen.grab('stretch')", tr("Alargar")),
@@ -174,7 +195,10 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         self.screen.zoom(-1, event.x, event.y)
 
     def on_resize(self) -> None:
-        self.screen.show()
+        if self.screen.fitted:
+            self.screen.show()
+        else:                                 # un circuito abierto antes de saber cuánto sitio hay
+            self.screen.action_fit()
 
 
 class CircuitScreen(Screen):
@@ -185,6 +209,8 @@ class CircuitScreen(Screen):
     CircuitScreen #circuit-body { height: 1fr; border: round $secondary; }
     CircuitScreen #circuit-message { height: 2; padding: 0 1; }
     CircuitScreen.-narrow #circuit-message, CircuitScreen.-medium #circuit-message { height: 3; }
+    CircuitScreen #circuit-file { display: none; border: round $accent; }
+    CircuitScreen #circuit-file.visible { display: block; }
     CircuitScreen #circuit-status { height: 1; padding: 0 1; color: $accent; }
     """
     BINDINGS = [Binding("escape", "escape", tr("Volver"))]
@@ -206,16 +232,31 @@ class CircuitScreen(Screen):
         self.note: tuple[str, str] | None = None    # último aviso: (texto, color)
         self.centre: Point = (0, 0)
         self.scale = SCALE
+        self.fitted = True                    # False si falta encajarlo en la pantalla
+        self.start_path: str | Path | None = None    # archivo que se abre al arrancar
+        self.path: Path | None = None
+        self.saved = START                    # el circuito que hay en el archivo
+        self.disk = ""                        # y su texto, para saber si lo cambia otro programa
+        self.asking = ""                      # "save" u "open" mientras se pide un archivo
+        self.after_save: Callable[[], None] | None = None    # al guardar: salir o abrir otro
+        self.lock = None                      # bloqueo de la copia de recuperación; None si no hay
+        self.copy_error = ""                  # por qué no se puede escribir la copia
 
     def compose(self) -> ComposeResult:
         with Vertical(id="circuit-body"):
             yield CircuitCanvas()
         yield Static(id="circuit-message")
+        yield Input(id="circuit-file")
         yield Static(id="circuit-status")
         yield Footer()
 
     def on_mount(self) -> None:
-        self.query_one("#circuit-body").border_title = tr("Circuitos")
+        self.query_one("#circuit-file", Input).cursor_blink = False
+        if self.start_path is not None:
+            if circuit_path(self.start_path).exists() or Path(self.start_path).expanduser().exists():
+                self.open(self.start_path)
+            else:
+                self.path = circuit_path(self.start_path)    # se crea al guardar
         self.app.theme_changed_signal.subscribe(self, lambda _: self.show())
         self.query_one(CircuitCanvas).focus()
 
@@ -238,6 +279,8 @@ class CircuitScreen(Screen):
 
     def show(self) -> None:
         """Dibuja el circuito, con lo que está a medias, y pone los dos renglones de abajo."""
+        if not self.is_mounted:
+            return
         wrong, message = None, self.note
         try:
             circuit, picked = self.attempt()
@@ -257,6 +300,10 @@ class CircuitScreen(Screen):
         self.query_one(CircuitCanvas).show(cells, palette, rich_color(colors(self.app)["background"]))
         self.query_one("#circuit-message", Static).update(Text(text, text_colors(self.app)[role]))
         self.query_one("#circuit-status", Static).update(Text(self.status()))
+        title = tr("Circuitos") + (f" · {self.path.name}" if self.path else "") + (" ●" if self.changed else "")
+        if self.copy_error:
+            title += " · " + tr("⚠ sin copia de recuperación: {}", self.copy_error)
+        self.query_one("#circuit-body").border_title = Text(title)
 
     def fixed_end(self) -> Point:
         element = self.circuit.elements[self.picked]
@@ -302,6 +349,7 @@ class CircuitScreen(Screen):
             self.past.append(self.circuit)
             self.future.clear()
             self.circuit = circuit
+            self.keep_copy()
         self.picked = picked
 
     def cancel(self) -> None:
@@ -332,13 +380,192 @@ class CircuitScreen(Screen):
         if source:
             other.append(self.circuit)
             self.circuit, self.picked = source.pop(), None
+            self.keep_copy()
+        self.show()
+
+    # --- Archivos ---
+
+    @property
+    def changed(self) -> bool:
+        """True si hay cambios sin guardar."""
+        return self.circuit != self.saved
+
+    def action_save(self) -> None:
+        self.after_save = None
+        self.save_or_ask()
+
+    def save_or_ask(self) -> None:
+        """Guarda en su archivo. Pide un nombre si no tiene, y permiso si el archivo ha cambiado."""
+        if self.path is None:
+            self.ask_file("save")
+        elif self.path.exists() and recovery.file_text(self.path) != self.disk:
+            self.ask_overwrite(self.path, tr("El archivo ha cambiado desde que lo abriste"))
+        else:
+            self.save(self.path)
+
+    def action_ask(self, mode: str) -> None:
+        self.after_save = None
+        self.ask_file(mode)
+
+    def ask_file(self, mode: str) -> None:
+        """Pide el nombre del archivo en la casilla de abajo."""
+        self.cancel()
+        self.asking = mode
+        box = self.query_one("#circuit-file", Input)
+        box.value = str(self.path) if self.path else tr("circuito.sxc")
+        box.border_title = tr("Guardar como") if mode == "save" else tr("Abrir")
+        box.add_class("visible")
+        box.focus()
+        self.note = tr("Escribe el archivo y pulsa Enter · Esc cancela"), "data"
+        self.show()
+
+    def close_box(self) -> None:
+        self.asking = ""
+        self.query_one("#circuit-file", Input).remove_class("visible")
+        self.query_one(CircuitCanvas).focus()
+
+    def on_input_submitted(self, event: Input.Submitted) -> None:
+        event.stop()
+        name = event.value.strip()
+        if not name:
+            return
+        if self.asking == "save":
+            path = circuit_path(name)
+            if path.exists():
+                self.ask_overwrite(path, tr("Ese archivo ya existe"))
+            else:
+                self.save(path)
+        else:
+            self.confirm_changes(partial(self.open, name), tr("Abrir sin guardar"))
+
+    def ask_overwrite(self, path: Path, why: str) -> None:
+        def answer(choice: str | None) -> None:
+            if choice == "overwrite":
+                self.save(path)
+            elif choice == "other":
+                self.ask_file("save")
+
+        self.app.push_screen(Dialog(why, str(path), {
+            "other": tr("Elegir otro nombre"), "overwrite": tr("Sobrescribir")}), answer)
+
+    def save(self, path: Path) -> None:
+        """Guarda el circuito y, si se estaba saliendo o abriendo otro, sigue con ello."""
+        try:
+            self.path = write_circuit(path, self.circuit)
+        except OSError as error:
+            self.note = tr("No se pudo guardar: {}", error), "error"
+            self.show()
+            return
+        self.saved, self.disk = self.circuit, recovery.file_text(self.path)
+        self.drop_copy()
+        self.close_box()
+        self.note = tr("✓ Guardado en {}", self.path), "data"
+        self.show()
+        then, self.after_save = self.after_save, None
+        if then is not None:
+            then()
+
+    def open(self, name: str | Path) -> None:
+        """Abre un archivo. Si no se puede, lo dice y todo sigue como estaba, también el archivo."""
+        path = Path(name).expanduser()
+        if not path.exists():
+            path = circuit_path(path)
+        try:
+            circuit = read_circuit(path)
+            check_editable(circuit)
+        except (OSError, ValueError) as error:
+            reason = error.strerror or str(error) if isinstance(error, OSError) else str(error)
+            self.note = tr("No se ha abierto {}: {}", path, reason), "error"
+            self.show()
+            return
+        self.drop_copy()
+        self.load(circuit, path)
+        self.saved, self.disk = circuit, recovery.file_text(path)
+        self.close_box()
+        self.note = tr("Abierto: {} elementos", len(circuit.elements)), "data"
+        self.show()
+
+    def load(self, circuit: Circuit, path: Path | None) -> None:
+        """Pone otro circuito en la pantalla, sin nada que deshacer."""
+        self.cancel()
+        self.circuit, self.path = circuit, path
+        self.past, self.future, self.tool, self.picked = [], [], None, None
+        self.fitted = False
+        if self.is_mounted:
+            self.action_fit()
+
+    def confirm_changes(self, then: Callable[[], None], discard: str) -> None:
+        """Antes de salir o de abrir otro, pregunta qué hacer con los cambios.
+
+        `then` se llama al terminar, salvo que se cancele o que no se haya podido guardar.
+        `discard` es el texto del botón que sigue sin guardar.
+        """
+        if not self.changed:
+            then()
+            return
+
+        def answer(choice: str | None) -> None:
+            if choice == "discard":
+                then()
+            elif choice == "save":
+                self.app.open_tool("circuits")    # si falla, el aviso sale aquí
+                self.after_save = then
+                self.save_or_ask()
+
+        name = str(self.path) if self.path else tr("circuito sin guardar")
+        self.app.push_screen(Dialog(tr("Hay cambios sin guardar"), name, {
+            "save": tr("Guardar"), "discard": discard, "cancel": tr("Cancelar")}), answer)
+
+    # --- Copia de recuperación ---
+
+    def keep_copy(self) -> None:
+        """Tras cada cambio, guarda la copia. Si no se puede, lo dice el título y se sigue trabajando."""
+        if not self.changed:
+            self.drop_copy()
+            return
+        self.copy_error = ""
+        try:
+            if self.lock is None:
+                self.lock = recovery.new_lock(circuits=True)
+            recovery.write_copy(self.lock, self.path, circuit_text(self.circuit), self.disk or "")
+        except OSError as error:
+            self.copy_error = error.strerror or str(error)
+
+    def drop_copy(self) -> None:
+        """Borra la copia: el circuito está guardado o se ha descartado."""
+        if self.lock is not None:
+            recovery.delete_copy(self.lock)
+            self.lock = None
+        self.copy_error = ""
+
+    def recover(self, lock, copy) -> None:
+        """Vuelve al circuito como estaba, con sus cambios sin guardar. Su archivo no se toca."""
+        try:
+            circuit = parse_circuit(copy.text)
+            check_editable(circuit)
+        except ValueError as error:
+            recovery.release(lock)            # se queda donde está, por si la abre un Sextant más nuevo
+            self.note = tr("La copia {}", error), "error"
+            self.show()
+            return
+        self.drop_copy()
+        self.load(circuit, copy.path)
+        self.lock, self.disk = lock, copy.saved
+        try:
+            self.saved = parse_circuit(copy.saved)
+        except ValueError:                    # el archivo no existía
+            self.saved = START
+        self.note = tr("Recuperado: Ctrl+S lo guarda"), "data"
         self.show()
 
     # --- Teclas ---
 
     def action_escape(self) -> None:
         self.note = None
-        if self.start is not None or self.job:
+        if self.asking:
+            self.after_save = None
+            self.close_box()
+        elif self.start is not None or self.job:
             self.cancel()
         elif self.tool:
             self.tool = None
@@ -470,6 +697,7 @@ class CircuitScreen(Screen):
 
     def action_fit(self) -> None:
         """f: el circuito entero en pantalla, con la mayor escala que quepa."""
+        self.fitted = True
         points = [p for e in self.circuit.elements for p in (e.start, e.end)] or [self.cursor]
         low, high = ([pick(p[k] for p in points) for k in (0, 1)] for pick in (min, max))
         self.centre = snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2))

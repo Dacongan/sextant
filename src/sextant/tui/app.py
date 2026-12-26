@@ -3,6 +3,7 @@ Psicrometría, Materiales...). Cada una ocupa toda la pantalla y con Esc se vuel
 
 from collections.abc import Iterable
 from functools import partial
+from pathlib import Path
 
 from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
@@ -13,9 +14,9 @@ from textual.system_commands import SystemCommandsProvider
 from textual.theme import ThemeProvider
 from textual.widgets import Footer, Static
 
-from sextant import SIGNATURE, __version__
+from sextant import SIGNATURE, __version__, recovery
 from sextant.i18n import save_language, tr
-from sextant.tui.dialogs import Dialog
+from sextant.tui.dialogs import Dialog, offer_copies
 from sextant.tui.sheet_tab import SheetTab
 from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
@@ -132,13 +133,13 @@ class SextantApp(App):
         self.saved_theme = theme or load_theme() or SEXTANT.name
         self.theme = self.saved_theme
         self.tool = tool          # herramienta que se abre al arrancar: "thermo"...; "" es la Hoja
-        self.path = path          # hoja .sx que se abre al arrancar
+        self.path = path          # archivo que se abre al arrancar: una hoja o, con "circuits", un circuito
         self.session: dict = {}   # variables de la Hoja; las usan también los formularios
         # Sin animaciones: menos redibujados y la terminal va más fluida.
         self.animation_level = "none"
 
     def compose(self) -> ComposeResult:
-        yield SheetTab(self.path)
+        yield SheetTab(None if self.tool == "circuits" else self.path)
         with Horizontal(id="bottom"):
             yield Footer()
             yield Static(SIGNATURE, id="signature")
@@ -150,7 +151,12 @@ class SextantApp(App):
         self.query_one("SheetTab TextArea").focus()
         if self.tool:
             self.open_tool(self.tool)
-        self.query_one(SheetTab).offer_recovery()
+        if self.path is None:
+            self.query_one(SheetTab).offer_recovery(self.offer_circuits)
+        elif self.tool == "circuits":
+            self.offer_circuits()
+        else:
+            self.query_one(SheetTab).offer_recovery()
         # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
         self.run_worker(_preload_libraries, thread=True)
 
@@ -190,24 +196,31 @@ class SextantApp(App):
 
     async def action_quit(self) -> None:
         """Sale de Sextant (Ctrl+Q y Ctrl+P → Salir); con cambios sin guardar, pregunta antes."""
-        def sheet() -> None:
-            self.query_one(SheetTab).confirm_changes(self.leave, tr("Salir sin guardar"))
-
-        def answer(choice: str | None) -> None:
-            if choice == "discard":
-                sheet()
-
-        # De momento un circuito no se puede guardar: solo queda el código que se haya copiado.
-        if self.is_screen_installed("circuits") and self.get_screen("circuits").circuit.elements:
-            self.push_screen(Dialog(tr("El circuito se va a perder"),
-                                    tr("Todavía no se puede guardar. Si te hace falta, copia antes su código con Ctrl+L."),
-                                    {"cancel": tr("Cancelar"), "discard": tr("Salir y perderlo")}), answer)
+        sheet = partial(self.query_one(SheetTab).confirm_changes, self.leave, tr("Salir sin guardar"))
+        if self.is_screen_installed("circuits"):
+            self.get_screen("circuits").confirm_changes(sheet, tr("Salir sin guardar"))
         else:
             sheet()
 
     def leave(self) -> None:
         self.query_one(SheetTab).drop_copy()
+        if self.is_screen_installed("circuits"):
+            self.get_screen("circuits").drop_copy()
         self.exit()
+
+    def offer_circuits(self) -> None:
+        """Al abrir: si algún circuito se quedó sin guardar, ofrece recuperarlo."""
+        path = Path(self.path).expanduser() if self.path and self.tool == "circuits" else None
+        copies = recovery.find_copies(path, circuits=True)
+        if copies:
+            from sextant.tui.circuit_view import copy_preview
+
+            offer_copies(self, copies, tr("Sextant se cerró sin guardar este circuito"),
+                         tr("circuito sin guardar"), copy_preview, self.recover_circuit)
+
+    def recover_circuit(self, lock, copy) -> None:
+        self.open_tool("circuits")
+        self.get_screen("circuits").recover(lock, copy)
 
     def action_command_palette(self) -> None:
         # Con una pregunta abierta no hay paleta: primero se contesta.
@@ -228,7 +241,10 @@ class SextantApp(App):
         La primera vez se crea y se guarda, así que al volver a ella sigue como se dejó.
         """
         if not self.is_screen_installed(name):
-            self.install_screen(tool_screen(name), name)
+            screen = tool_screen(name)
+            if name == self.tool == "circuits":
+                screen.start_path = self.path
+            self.install_screen(screen, name)
         if self.screen is not self.get_screen(name):
             self.close_tools()
             self.push_screen(name)
@@ -246,5 +262,5 @@ class SextantApp(App):
 
 def run(tool: str = "", path: str | None = None, theme: str | None = None) -> None:
     """Arranca la interfaz en la Hoja, con el archivo .sx dado, o con una herramienta de TOOLS
-    abierta encima ("thermo", "naval"...). Al cerrarla queda la Hoja."""
+    abierta encima ("thermo", "naval"...). Al cerrarla queda la Hoja. Con "circuits", el archivo es .sxc."""
     SextantApp(tool, path, theme).run()

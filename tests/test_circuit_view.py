@@ -15,8 +15,6 @@ from sextant.tui import circuit_view
 from sextant.tui.app import SextantApp
 from sextant.tui.circuit_draw import SCALES, View
 from sextant.tui.circuit_view import CircuitCanvas, CircuitForm, CircuitScreen
-from sextant.tui.dialogs import Dialog
-from sextant.tui.sheet_tab import SheetTab
 
 KEYS = {(1, 0): "right", (-1, 0): "left", (0, 1): "up", (0, -1): "down"}
 LOOP = Circuit([
@@ -360,28 +358,6 @@ def test_other_themes_and_sizes(theme, size):
         app.export_screenshot()
         assert text_of(screen, "status")
     run_circuit(steps, size, theme)
-
-
-def test_quitting_asks_before_losing_the_circuit(monkeypatch):
-    async def steps(app, screen, pilot):
-        left = []
-        monkeypatch.setattr(app, "leave", lambda: left.append(True))
-        await pilot.press("ctrl+q")
-        assert left == [True]                              # vacío: no hay nada que perder
-        screen.circuit = LOOP
-        await pilot.press("ctrl+q")
-        await pilot.pause()
-        assert isinstance(app.screen, Dialog) and len(left) == 1
-        await pilot.press("enter")                         # Cancelar
-        await pilot.pause()
-        assert app.screen is screen and len(left) == 1
-        await pilot.press("ctrl+q")
-        await pilot.pause()
-        await pilot.press("right", "enter")
-        await pilot.pause()
-        assert len(left) == 2
-        app.query_one(SheetTab)
-    run_circuit(steps)
 
 
 @pytest.mark.parametrize("system, code, sure", [("darwin", 0, True), ("darwin", 1, False), ("linux", 0, False)])
