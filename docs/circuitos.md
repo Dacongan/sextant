@@ -47,6 +47,8 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | | `Ctrl+Z` · `Ctrl+Y` | deshacer · rehacer |
 | rueda | `+` `-` · `f` | zoom · encajar el circuito entero en la pantalla |
 
+Después de mover, girar, alargar, duplicar o poner un cable, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
+
 ### Varios a la vez
 
 `Espacio` pone en el grupo el elemento elegido, o lo quita; `Ctrl+A` los elige todos, y arrastrar desde un hueco elige los que queden enteros dentro del recuadro. `m`, `g`, `d`, `o` y `Retroceso` actúan sobre todo el grupo y cuentan como un solo paso para deshacer. Un grupo gira alrededor de su centro, así que con cuatro giros vuelve a su sitio. `Esc` lo suelta.

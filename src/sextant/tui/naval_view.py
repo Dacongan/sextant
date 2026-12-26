@@ -357,6 +357,8 @@ class NavalScreen(Screen):
 
     def calculate(self) -> None:
         """Lee las casillas y calcula; si algo no vale, lo dice y deja el último casco."""
+        if self not in self.app.screen_stack:     # se ha cerrado con el cálculo pendiente
+            return
         try:
             offsets = evaluate(self.offsets_text(), dict(self.app.session))
             if not isinstance(offsets, list) and not hasattr(offsets, "tolist"):
@@ -412,6 +414,8 @@ class NavalScreen(Screen):
 
     def attend(self) -> None:
         self.waiting = False
+        if self not in self.app.screen_stack:
+            return
         if self.stale:
             self.stale = False
             self.calculate()

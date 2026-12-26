@@ -29,10 +29,7 @@ async def settle(pilot, app):
 async def started(pilot, app):
     """Espera a que la app arranque: al abrir en Termodinámica o Psicrometría pone el foco en la
     primera casilla tras el primer refresco, que en Windows puede tardar."""
-    for _ in range(100):
-        if isinstance(app.focused, Input):
-            return
-        await pilot.pause(0.05)
+    await wait_until(pilot, lambda: isinstance(app.focused, Input))
 
 
 def sheet_column(app) -> str:
@@ -937,16 +934,16 @@ async def open_menu(pilot, app, category: str, function: str):
     await pilot.pause()
     names = [name for name, _ in menu.entries]
     menu.query_one("#menu-functions", OptionList).highlighted = names.index(function)
-    for _ in range(100):   # el formulario anterior puede tardar en irse (Windows)
-        await pilot.pause(0.05)
+    await pilot.pause(0.05)
+
+    def shown() -> bool:                   # el formulario anterior puede tardar en irse (Windows)
         forms = list(menu.query_one("#menu-form").children)
-        if len(forms) != 1 or not forms[0].is_mounted:
-            continue
-        if custom is not None and type(forms[0]) is type(custom):
-            return forms[0]
-        if getattr(forms[0], "name_in_sheet", None) == function:
-            return forms[0]
-    raise AssertionError(f"No ha aparecido el formulario de {function}: {forms}")
+        return len(forms) == 1 and forms[0].is_mounted and (
+            custom is not None and type(forms[0]) is type(custom)
+            or getattr(forms[0], "name_in_sheet", None) == function)
+
+    await wait_until(pilot, shown, seen=lambda: (function, list(menu.query_one("#menu-form").children)))
+    return menu.query_one("#menu-form").children[0]
 
 
 def test_ctrl_f_inserts_the_line_below_the_cursor():
@@ -1219,10 +1216,7 @@ def plot_text(app, tab: str) -> str:
 
 async def ready(pilot, app, tab: str):
     """Espera a que la pantalla haya cargado CoolProp y dibujado su primer diagrama."""
-    for _ in range(100):
-        if app.screen.query_one(tab).ready:
-            break
-        await pilot.pause(0.05)
+    await wait_until(pilot, lambda: app.screen.query_one(tab).ready)
     await pilot.pause()
 
 

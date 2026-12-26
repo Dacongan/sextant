@@ -179,10 +179,10 @@ class CircuitProperties(Vertical):
                 new = new._replace(position=read_position(texts["position"]))
             if new != element:
                 _check_element(new)           # él solo: lo que falle con los demás lo dice la pantalla
+            if new != element or angle is not None:
+                self.screen.change(new, angle)
         except ValueError as error:
             return str(error)
-        if new != element or angle is not None:
-            self.screen.change(new, angle)
         return ""
 
     def on_input_submitted(self, event: Input.Submitted) -> None:

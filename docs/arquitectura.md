@@ -61,6 +61,7 @@ src/sextant/
 ├── circuits.py         circuitos: modelo, conexiones y código circuitikz
 ├── circuit_shapes.py   circuitos: símbolos con el mismo trazo en la pantalla y en el papel
 ├── circuit_edit.py     circuitos: mover, girar, duplicar... sin desconectar nada
+├── circuit_connections.py  y la comprobación de que ha sido así
 ├── circuit_file.py     circuitos: archivos .sxc
 ├── preview.py          vista previa en PDF de un circuito
 ├── format.py           salida: complejos en polar, tablas, unidades

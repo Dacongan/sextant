@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from conftest import wait_until
 from test_i18n import english
-from textual.widgets import Input
+from textual.widgets import Input, Static
 from typer.testing import CliRunner
 
 
@@ -304,7 +304,8 @@ def test_ctrl_l(tmp_path):
             await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
             assert "p-1.pdf" in sextant.screen.text and not (tmp_path / "p.tex").exists()
             await pilot.click("#overwrite")
-            await wait_until(pilot, lambda: (tmp_path / "p.tex").exists())
+            await wait_until(pilot, lambda: (tmp_path / "p.tex").exists(), seen=lambda: (
+                sextant.screen, str(sextant.query_one("#sheet-status", Static).render())))
             await sextant.workers.wait_for_complete()
             assert sextant.query_one(SheetTab).path == path   # la hoja sigue siendo la misma
     asyncio.run(test())
