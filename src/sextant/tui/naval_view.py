@@ -23,7 +23,7 @@ from textual.geometry import Region
 from textual.screen import ModalScreen, Screen
 from textual.strip import Strip
 from textual.widget import Widget
-from textual.widgets import Footer, Input, Label, Select, Static, TextArea
+from textual.widgets import Input, Label, Select, Static, TextArea
 from textual_plotext import PlotextPlot
 
 from sextant.evaluator import evaluate
@@ -35,6 +35,7 @@ from sextant.modules.plot_format import set_axes
 from sextant.modules.units import quantity
 from sextant.sheet import bracket_units
 from sextant.tui import lines_plan, ship_render
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.module_tab import one_panel
 from sextant.tui.theme import (cell_tones, colors, is_ansi, plot_colors, plotext_theme, rich_color,
                                text_colors)
@@ -169,6 +170,10 @@ class ShipCanvas(Widget):
         parts = [Segment(text[a:b], cell_style(int(front[a]), int(back[a]), *self.look))
                  for a, b in zip(edges, edges[1:])]
         return Strip(parts, len(text)).adjust_cell_length(width, Style(bgcolor=self.look[1]))
+
+
+# Lo que se quita del pie, por orden, si las teclas no caben en dos renglones. Siguen en Ctrl+P → Teclas.
+LESS_USED = ("screen.flip('moving')", "screen.flip('solid')", "screen.reset", "screen.flip('cut')", "screen.fill")
 
 
 class ShipArea(Vertical, can_focus=True):
@@ -332,7 +337,7 @@ class NavalScreen(Screen):
                 yield Static(id="naval-message")
             with VerticalScroll(id="naval-results", can_focus=False):
                 yield Static(id="naval-table")
-        yield Footer()
+        yield KeyFooter(LESS_USED)
 
     def on_mount(self) -> None:
         for box in self.query("Input, TextArea"):
@@ -404,6 +409,9 @@ class NavalScreen(Screen):
     def on_resize(self) -> None:
         self.call_after_refresh(self.refresh_bindings)
         self.request()
+
+    def on_key_footer_resized(self) -> None:
+        self.on_resize()
 
     def request(self, calculate: bool = False) -> None:
         """Pide un dibujo. Si llegan muchas teclas seguidas, se hace uno solo."""

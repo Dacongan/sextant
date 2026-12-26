@@ -247,7 +247,7 @@ class CircuitScreen(Screen):
         yield Static(id="circuit-message")
         yield Input(id="circuit-file")
         yield Static(id="circuit-status")
-        yield KeyBar(id="circuit-keys")
+        yield KeyBar(("screen.mark_all",), id="circuit-keys")
 
     def on_mount(self) -> None:
         self.query_one("#circuit-file", Input).cursor_blink = False
@@ -379,9 +379,10 @@ class CircuitScreen(Screen):
         chosen = self.chosen()
         if not chosen:
             redo = [("^y", tr("Rehacer"), "screen.redo")] if self.future else []
-            return [("^r", tr("Resolver"), "screen.solve"), ("^s", tr("Guardar"), "screen.save"), ("^o", tr("Abrir"), "screen.ask('open')"),
+            return [("^r", tr("Resolver"), "screen.solve"), ("^s", tr("Guardar"), "screen.save"),
+                    ("^o", tr("Abrir"), "screen.ask('open')"),
                     ("p", tr("Ver PDF"), "screen.preview"), ("^l", tr("Copiar"), "screen.copy"),
-                    ("^e", ".tex", "screen.export"), *undo, *redo,
+                    ("^e", ".tex", "screen.export"), *undo, *redo, ("^a", tr("Todo"), "screen.mark_all"),
                     ("/", tr("Buscar"), "screen.search"), *view, ("b", tr("Paleta"), "screen.palette"),
                     ("^p", tr("Menú"), "app.command_palette"),
                     ("Esc", tr("Volver"), escape)]

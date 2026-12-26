@@ -8,15 +8,14 @@ from pathlib import Path
 from textual.app import App, ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.command import CommandPalette, DiscoveryHit
-from textual.containers import Horizontal
 from textual.screen import Screen
 from textual.system_commands import SystemCommandsProvider
 from textual.theme import ThemeProvider
-from textual.widgets import Footer, Static
 
 from sextant import SIGNATURE, __version__, recovery
 from sextant.i18n import save_language, tr
 from sextant.tui.dialogs import Dialog, offer_copies
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.sheet_tab import SheetTab
 from sextant.tui.theme import SEXTANT, load_theme, save_theme
 
@@ -78,16 +77,7 @@ class SextantApp(App):
     """
 
     TITLE = "Sextant"
-    # La firma va en la misma línea que los atajos, a la derecha y en gris tenue.
     CSS = """
-    #bottom { dock: bottom; height: 1; }
-    #bottom Footer { dock: none; width: 1fr; }
-    #signature, #version { width: auto; padding: 0 1; color: $secondary; background: $panel; }
-    /* La firma entera solo si no quita sitio a los atajos; si no, la versión. */
-    #signature { display: none; }
-    .-huge #signature { display: block; }
-    .-huge #version, .-medium #version, .-narrow #version { display: none; }
-
     /* Casillas de una línea: el fondo dice dónde se escribe, y el foco, cuál está activa. */
     Input.-textual-compact, Select.-textual-compact > SelectCurrent {
         background: $secondary 30%; padding: 0 1; }
@@ -140,10 +130,8 @@ class SextantApp(App):
 
     def compose(self) -> ComposeResult:
         yield SheetTab(None if self.tool == "circuits" else self.path)
-        with Horizontal(id="bottom"):
-            yield Footer()
-            yield Static(SIGNATURE, id="signature")
-            yield Static(f"Sextant {__version__}", id="version")
+        # La firma va en la misma línea que los atajos; si no cabe entera, solo la versión.
+        yield KeyFooter(notes=(SIGNATURE, f"Sextant {__version__}"))
 
     def call_from_thread(self, callback, *args, **kwargs):
         """Lo que acaba en un hilo mientras Sextant se cierra ya no tiene dónde enseñarse: se deja."""

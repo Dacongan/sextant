@@ -14,7 +14,7 @@ from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal, Vertical, VerticalScroll
 from textual.screen import Screen
-from textual.widgets import Footer, Input, Static, Tree
+from textual.widgets import Input, Static, Tree
 from textual_plotext import PlotextPlot
 
 from sextant.i18n import tr
@@ -23,6 +23,7 @@ from sextant.modules.materials_format import (
     about_rows, corrosion_notes, corrosion_rows, test_notes, value_rows, variant_text, warnings,
 )
 from sextant.modules.plot_format import draw
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.material_filters import MaterialFilters
 from sextant.tui.module_tab import next_page
 from sextant.tui.plot_view import PlotScreen
@@ -112,7 +113,7 @@ class MaterialsScreen(Screen):
                 with Horizontal(id="mat-plots"):
                     yield PlotextPlot(id="mat-ashby")
                     yield PlotextPlot(id="mat-curve")
-        yield Footer()
+        yield KeyFooter()
 
     def on_mount(self) -> None:
         search = self.query_one("#mat-search", Input)
@@ -123,6 +124,9 @@ class MaterialsScreen(Screen):
 
     def on_resize(self) -> None:
         self.call_after_refresh(self.show_material)
+
+    def on_key_footer_resized(self) -> None:
+        self.on_resize()
 
     # --- La lista ---
 

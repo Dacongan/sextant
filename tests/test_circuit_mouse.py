@@ -425,13 +425,15 @@ def test_duplicate_on_top_and_follow_the_mouse():
 
 
 def keys_at(screen) -> dict:
-    """Dónde está cada tecla del pie: {"g": (1, 0), ...}. Falla si alguna no se ve entera."""
+    """Dónde está cada tecla del pie: {"g": (1, 0), ...}. Falla si alguna no se ve entera, salvo las menos usadas."""
     bar = screen.query_one("#circuit-keys", KeyBar)
     lines = [bar.render_line(y).text for y in range(bar.size.height)]
     found = {}
-    for key, label, _ in bar.keys:
+    for key, label, action in bar.keys:
         text = f"{key} {label}".strip()
         row = next((y for y, line in enumerate(lines) if text in line), None)
+        if row is None and bar.action_of((key, label, action)) in bar.less_used:
+            continue
         assert row is not None, (bar.size, text, lines)
         found[key] = lines[row].index(text) + 1, row
     return found
