@@ -13,6 +13,7 @@ Se guarda en archivos .sxc (circuit_file.py). Mientras haya cambios sin guardar 
 copia de recuperación (recovery.py), que se renueva con cada cambio.
 """
 
+import gc
 import math
 import subprocess
 import sys
@@ -253,6 +254,10 @@ class CircuitScreen(Screen):
                 self.path = circuit_path(self.start_path)    # se crea al guardar
         self.app.theme_changed_signal.subscribe(self, lambda _: self.show())
         self.query_one(CircuitCanvas).focus()
+        # Python repasa de vez en cuando toda la memoria, y el dibujo da un tirón de 40 ms. Lo que ya
+        # está cargado no hace falta repasarlo.
+        if not gc.get_freeze_count():
+            gc.freeze()
 
     # --- Lo que se ve ---
 

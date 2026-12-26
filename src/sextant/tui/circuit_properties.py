@@ -107,7 +107,7 @@ class CircuitProperties(Vertical):
             yield Label(tr("Girar"))
             yield KeyBar(id="turn")
         with Horizontal(id="row-solved"):
-            yield Label(tr("Cálculo"))
+            yield Label(tr("Resolución"))
             yield Static(id="solved")
 
     def on_mount(self) -> None:
