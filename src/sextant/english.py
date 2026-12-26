@@ -2086,6 +2086,15 @@ ENGLISH = {
     "Mover {} · Enter: dejarlo aquí, en {} · Esc: cancelar": "Move {} · Enter: leave it here, at {} · Esc: cancel",
     "Alargar {} · Enter: dejar el extremo en {} · e: el otro extremo · Esc: cancelar":
         "Stretch {} · Enter: leave the end at {} · e: the other end · Esc: cancel",
+    "Duplicar {} · Enter: dejar la copia en {} · Esc: cancelar": "Duplicate {} · Enter: leave the copy at {} · Esc: cancel",
+    "Grupo de {} · Enter: cambiar los datos de {} · Espacio: ponerlo o quitarlo · Esc: soltar el grupo · {}":
+        "Group of {} · Enter: edit the data of {} · Space: add or remove it · Esc: drop the group · {}",
+    "Grupo de {} · Enter: nada, aquí no hay ningún elemento · Esc: soltar el grupo · {}":
+        "Group of {} · Enter: nothing, there is no element here · Esc: drop the group · {}",
+    "Eso se hace de uno en uno: Esc suelta el grupo": "That is done one at a time: Esc drops the group",
+    "Duplicar": "Duplicate",
+    "Al grupo": "To group",
+    "Todo": "All",
     "Cable": "Wire",
     "Resistencia": "Resistor",
     "Tensión": "Voltage",

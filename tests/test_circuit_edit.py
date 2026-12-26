@@ -5,8 +5,10 @@ import random
 
 import pytest
 
-from sextant.circuit_edit import add, delete, find, move, rotate, snap, stretch, swap
-from sextant.circuits import Branch, Circuit, check, nodes
+from sextant.circuit_edit import (
+    add, centre, delete, duplicate, find, in_box, move, move_group, rotate, rotate_group, snap, stretch, swap,
+)
+from sextant.circuits import Branch, Circuit, Device, check, nodes
 
 EMPTY = Circuit([])
 R = Branch("resistor", (0, 0), (2, 0), "R_1")
@@ -188,6 +190,131 @@ def test_moving_and_rotating_never_disconnect():
                 for b in before:
                     assert before[a] != before[b] or after[a] == after[b], (seed, k, a, b)
     assert checked > 500
+
+
+# --- Grupos ---
+
+LOOP = Circuit([
+    Branch("voltage source", (0, 0), (0, 3), "V_1"),
+    Branch("resistor", (0, 3), (3, 3), "R_1", voltage="U_1", current="I_1"),
+    wire((3, 3), (3, 0), "I_1"),
+    wire((3, 0), (0, 0)),
+])
+
+
+def spans_of(circuit: Circuit, picked) -> set[tuple]:
+    """Dónde está cada elemento de un grupo; un cable, sin mirar su sentido."""
+    return {(e.kind, e.name, frozenset((e.start, e.end)) if e.kind == "wire" else (e.start, e.end))
+            for e in (circuit.elements[k] for k in picked)}
+
+
+def test_move_a_group():
+    circuit = Circuit([*LOOP.elements, wire((3, 3), (6, 3)), Branch("resistor", (6, 3), (6, 0), "R_2")])
+    moved, picked = move_group(circuit, {0, 1, 2, 3}, 0, 1)
+    assert picked == {0, 1, 2, 3}
+    assert [(e.start, e.end) for e in moved.elements[:4]] \
+        == [((x1, y1 + 1), (x2, y2 + 1)) for (x1, y1), (x2, y2) in ((e.start, e.end) for e in LOOP.elements)]
+    assert moved.elements[5] == circuit.elements[5]                # lo de fuera no se mueve
+    assert spans(((6, 3), (6, 4)), ((3, 4), (6, 4))) <= wires(moved) or \
+        spans(((3, 4), (3, 3)), ((3, 3), (6, 3))) <= wires(moved)  # y el cable se estira
+
+
+@pytest.mark.parametrize("size", [3, 2.5, 2])
+def test_four_turns_leave_a_group_where_it_was(size):
+    """También con un número impar de pasos, cuando el centro cae entre dos puntos de la cuadrícula."""
+    circuit = Circuit([Branch("resistor", (0, 0), (size, 0), "R_1"), wire((size, 0), (size, 1)),
+                       Branch("resistor", (size + 2, 1), (size + 4, 1), "R_2")])
+    pivot = centre(circuit, {0, 1})
+    assert pivot == snap(pivot)
+    turned, picked = rotate_group(circuit, {0, 1}, pivot)
+    assert turned.elements != circuit.elements
+    for _ in range(3):
+        turned, picked = rotate_group(turned, picked, pivot)
+    assert turned == circuit and picked == {0, 1}
+
+
+def test_a_group_does_not_merge_with_the_wires_outside():
+    circuit = Circuit([R, wire((2, 0), (3, 0)), wire((3, 1), (3, 4)), wire((5, 0), (6, 0))])
+    moved, picked = move_group(circuit, {0, 1}, 2, 0)
+    assert spans_of(moved, picked) == {("resistor", "R_1", ((2, 0), (4, 0))), ("wire", "", frozenset({(4, 0), (5, 0)}))}
+
+
+def test_duplicate_gives_free_names():
+    circuit = Circuit([*LOOP.elements, Branch("resistor", (9, 0), (9, 3), "R_2", current="E")])
+    copy, picked = duplicate(circuit, {0, 1, 2, 3}, 0, 5)
+    assert copy.elements[:5] == circuit.elements and picked == {5, 6, 7, 8}
+    assert [(e.name, e.voltage, e.current) for e in copy.elements[5:]] \
+        == [("V_2", "", ""), ("R_3", "U_2", "I_2"), ("", "", "I_2"), ("", "", "")]
+    groups, together_copy = nodes(copy), nodes(LOOP)
+    assert len(groups) == 2 * len(together_copy) + 2               # nada nuevo conectado
+    assert duplicate(copy, {4}, 0, 0)[0].elements[-1].current == "E_2"
+    assert duplicate(Circuit([Device("npn", (0, 0), name="Q9")]), {0}, 5, 0)[0].elements[1].name == "Q10"
+
+
+def test_duplicate_keeps_the_wires_to_a_terminal():
+    """Un cable a Q1.C pasa a Q2.C en la copia, también con el transistor girado y reflejado."""
+    circuit = Circuit([
+        Device("npn", (0, 0), 37, "Q1", mirrored=True), wire("Q1.C", (0, 5)), Branch("resistor", (0, 5), (3, 5), "R_1"),
+        wire((-4, 0), "Q1.B"), Device("ground", (0, -3)), wire((0, -3), "Q1.E"),
+    ])
+    copy, picked = duplicate(circuit, set(range(6)), 10, 0)
+    new = [copy.elements[k] for k in sorted(picked)]
+    assert (new[0].name, new[0].at, new[0].angle, new[0].mirrored) == ("Q2", (10, 0), 37, True)
+    assert (new[1].start, new[3].end, new[5].end) == ("Q2.C", "Q2.B", "Q2.E")
+    shift = {frozenset((round(x + 10, 6), round(y, 6)) for x, y in group) for group in nodes(circuit)}
+    same = {frozenset((round(x, 6), round(y, 6)) for x, y in group) for group in nodes(circuit)}
+    assert {frozenset((round(x, 6), round(y, 6)) for x, y in group) for group in nodes(copy)} == shift | same
+    alone = duplicate(circuit, {1}, 1, 0)[0].elements[-1]          # sin el transistor, acaba en un punto
+    assert alone.end == (1, 5) and alone.start[0] == pytest.approx(nodes_end(circuit)[0] + 1)
+
+
+def nodes_end(circuit: Circuit):
+    from sextant.circuits import position
+    return position("Q1.C", circuit)
+
+
+def test_a_copy_on_a_wire_cuts_it():
+    circuit = Circuit([R, wire((0, 3), (6, 3))])
+    copy, picked = duplicate(circuit, {0}, 2, 3)
+    assert wires(copy) == spans(((0, 3), (2, 3)), ((4, 3), (6, 3))) and [copy.elements[k].name for k in picked] == ["R_2"]
+
+
+def test_elements_in_a_box():
+    assert in_box(LOOP, (4, 4), (-1, 2)) == {1}                    # enteros, y desde cualquier esquina
+    assert in_box(LOOP, (-1, -1), (4, 4)) == {0, 1, 2, 3}
+
+
+def test_groups_never_disconnect():
+    checked = exact = 0
+    for seed in range(120):
+        chance = random.Random(1000 + seed)
+        circuit = random_circuit(chance)
+        before, count = together(circuit), len(circuit.elements)
+        for _ in range(4):
+            group = set(chance.sample(range(count), chance.randint(min(2, count), count)))
+            turning = chance.random() < 0.4
+            if turning:
+                pivot = centre(circuit, group)
+                new, picked = rotate_group(circuit, group, pivot)
+                back, again = new, picked
+                for _ in range(3):
+                    back, again = rotate_group(back, again, pivot)
+                if len(again) == len(group):      # si no, se han juntado dos cables del propio grupo
+                    exact += 1
+                    assert spans_of(back, again) == spans_of(circuit, group), seed
+            else:
+                dx, dy = chance.randint(-4, 4) / 2, chance.randint(-4, 4) / 2
+                new, picked = move_group(circuit, group, dx, dy)
+            assert {e.name for e in circuit.elements if e.name} == {e.name for e in new.elements if e.name}
+            try:
+                after = together(new)
+            except ValueError:            # ha caído encima de otro: el editor lo avisa
+                continue
+            checked += 1
+            for a in before:
+                for b in before:
+                    assert before[a] != before[b] or after[a] == after[b], (seed, group, a, b)
+    assert checked > 250 and exact > 50
 
 
 def test_find_and_snap():

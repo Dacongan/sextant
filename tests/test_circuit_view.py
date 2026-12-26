@@ -289,6 +289,79 @@ def test_text_goes_to_the_other_side_with_the_same_polarity():
     run_circuit(steps)
 
 
+def test_move_a_group_is_one_step(copied):
+    async def steps(app, screen, pilot):
+        far = Branch("resistor", (6, 0), (6, 3), "R_9")
+        screen.circuit = Circuit([*LOOP.elements, far])
+        await pilot.press("tab", "space", "tab", "space")
+        assert screen.marked == {0, 1} and "Grupo de 2" in text_of(screen, "status")
+        await pilot.press("space", "tab", "space")         # quita el 1 y pone el 2
+        assert screen.marked == {0, 2}
+        await pilot.press("escape")
+        assert not screen.marked and app.screen is screen
+        await pilot.press("ctrl+a", "m", "up", "right", "enter")
+        assert [e.start for e in screen.circuit.elements] == [
+            (x + 0.5, y + 0.5) for x, y in (e.start for e in [*LOOP.elements, far])]
+        assert len(screen.past) == 1 and screen.marked == {0, 1, 2, 3, 4}
+        await pilot.press("ctrl+z")
+        assert screen.circuit == Circuit([*LOOP.elements, far]) and not screen.marked
+        await pilot.press("ctrl+a", "e")
+        assert "de uno en uno" in text_of(screen, "message") and screen.job is None
+        await pilot.press("o")
+        assert [e.label_reversed for e in screen.circuit.elements] == [True, True, False, False, True]
+        await pilot.press("backspace")
+        assert screen.circuit.elements == [] and len(screen.past) == 2
+    run_circuit(steps)
+
+
+def test_four_turns_of_a_group():
+    """Un grupo de 2.5 cm de ancho: su centro cae entre dos puntos, y aun así vuelve a su sitio."""
+    async def steps(app, screen, pilot):
+        elements = [Branch("resistor", (0, 0), (2.5, 0), "R_1"), Branch("wire", (2.5, 0), (2.5, 1))]
+        screen.circuit = Circuit(elements)
+        await pilot.press("ctrl+a", "g")
+        assert screen.circuit.elements != elements
+        await pilot.press("g", "g", "g")
+        assert screen.circuit.elements == elements and len(screen.past) == 4
+    run_circuit(steps)
+
+
+def test_duplicate_a_group_with_the_keyboard():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        await pilot.press("ctrl+a", "d")
+        assert "Duplicar 4 elementos" in text_of(screen, "status") and "R₂" in drawing(screen)
+        await pilot.press("escape")
+        assert screen.circuit is LOOP and screen.marked == {0, 1, 2, 3}
+        await pilot.press("d", *["right"] * 8, "enter")
+        new = screen.circuit.elements[4:]
+        assert screen.circuit.elements[:4] == LOOP.elements and screen.marked == {4, 5, 6, 7}
+        assert [e.name for e in new] == ["V_2", "R_2", "", ""] and new[0].start == (5, -1)
+        assert len(screen.past) == 1
+        await pilot.press("ctrl+z")
+        assert screen.circuit == LOOP
+        await pilot.press("tab", "d", "enter")             # uno solo queda elegido
+        assert screen.picked == 4 and screen.circuit.elements[4].name == "V_2"
+    run_circuit(steps)
+
+
+def test_a_box_with_the_mouse():
+    async def steps(app, screen, pilot):
+        screen.circuit = LOOP
+        await pilot.press("f")
+        await pilot.mouse_down(**at(screen, (-1, 4)))
+        await pilot.hover(**at(screen, (4, 2)))
+        assert screen.box and screen.picked == 1
+        await pilot.hover(**at(screen, (4, -1)))
+        await pilot.mouse_up(**at(screen, (4, -1)))
+        assert screen.box is None and screen.marked == {0, 1, 2, 3}
+        await drag(pilot, screen, (1.5, 3), (3, 4))        # desde uno del grupo: se mueven todos
+        assert screen.circuit.elements[0].start == (1.5, 1) and len(screen.past) == 1
+        await pilot.click(**at(screen, (-1.5, -1)))        # un clic en un hueco lo suelta
+        assert not screen.marked and screen.picked is None and screen.circuit.elements[0].start == (1.5, 1)
+    run_circuit(steps)
+
+
 def test_a_wrong_circuit_can_be_edited_but_not_copied(copied):
     async def steps(app, screen, pilot):
         await pilot.press("ctrl+l")

@@ -76,20 +76,27 @@ def strokes(element: Branch) -> list[list[Point]]:
     return [[element.start, left], [right, element.end], *(place(element, line) for line in lines)]
 
 
-def draw(circuit: Circuit, view: View, tones: dict, picked: int | None = None, cursor: Point | None = None,
-         wrong: tuple[Point, Point] | None = None):
-    """Los caracteres y colores del dibujo. `wrong` es un trazo que no vale, en el color de los errores."""
+def draw(circuit: Circuit, view: View, tones: dict, picked: set[int] = frozenset(), cursor: Point | None = None,
+         wrong: tuple[Point, Point] | None = None, box: tuple[Point, Point] | None = None):
+    """Los caracteres y colores del dibujo, con los elementos elegidos en ámbar.
+
+    `wrong` es un trazo que no vale, en el color de los errores; `box`, el recuadro de selección.
+    """
     lines = []
     for k, element in enumerate(circuit.elements):
-        rank = PICKED if k == picked else WIRE if element.kind == "wire" else ELEMENT
-        tone = tones["active" if k == picked else "data"]
+        rank = PICKED if k in picked else WIRE if element.kind == "wire" else ELEMENT
+        tone = tones["active" if k in picked else "data"]
         lines += [([(*view.dot(p), 0) for p in line], tone, False, rank) for line in strokes(element)]
+    if box:
+        (x1, y1), (x2, y2) = box
+        corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2), (x1, y1)]
+        lines.append(([(*view.dot(p), 0) for p in corners], tones["active"], False, WIRE))
     if wrong:
         lines.append(([(*view.dot(p), 0) for p in wrong], tones["error"], False, PICKED))
     cells = ship_render.paint(ship_render.sheet(view.columns, view.rows), lines=lines, solid=False)
     _grid(cells, view, tones["faint"])
     for k, element in enumerate(circuit.elements):
-        _texts(cells, view, element, tones, tones["active" if k == picked else "data"])
+        _texts(cells, view, element, tones, tones["active" if k in picked else "data"])
     for point in dots(circuit):
         _write(cells, view, point, "●", tones["data"])
     if cursor:

@@ -1,7 +1,7 @@
 """Editar un circuito: añadir, mover, girar, alargar y borrar.
 
-Cada función recibe un Circuit y devuelve otro nuevo, junto con el puesto del elemento tocado:
-deshacer es volver al circuito anterior. Mover y girar no desconectan nunca: los cables se
+Cada función recibe un Circuit y devuelve otro nuevo, junto con el puesto del elemento tocado, o
+con los puestos, si es un grupo: deshacer es volver al circuito anterior. Mover y girar no desconectan nunca: los cables se
 estiran y, si hace falta, aparece uno nuevo. Alargar sí suelta el extremo que se mueve.
 
 De momento solo hay elementos de dos terminales (Branch) entre puntos de la cuadrícula.
@@ -9,9 +9,12 @@ De momento solo hay elementos de dos terminales (Branch) entre puntos de la cuad
 
 import heapq
 import math
-from collections.abc import Sequence
+import re
+from collections.abc import Callable, Sequence
 
-from sextant.circuits import KINDS, Branch, Circuit, Point, check, describe, distance, inside
+from sextant.circuits import (
+    KINDS, Branch, Circuit, Device, End, Point, check, describe, distance, inside, position,
+)
 from sextant.i18n import tr
 
 GRID = 0.5            # cm entre dos puntos de la cuadrícula
@@ -32,6 +35,11 @@ def check_editable(circuit: Circuit) -> None:
 def snap(point: Point) -> Point:
     """El punto de la cuadrícula más cercano: (1.2, 0.4) → (1.0, 0.5)"""
     return tuple(round(value / GRID) * GRID for value in point)
+
+
+def _exact(point: Point) -> Point:
+    """Sin los restos de los redondeos (0.30000000000000004): dos extremos iguales siguen siéndolo."""
+    return tuple(round(value, 9) + 0.0 for value in point)
 
 
 def find(circuit: Circuit, point: Point, reach: float, first: int | None = None) -> int | None:
@@ -139,12 +147,16 @@ def _corners(path: Sequence[Point]) -> list[Point]:
             or not inside(p, points[k - 1], points[k + 1])]
 
 
-def _tidy(elements: list[Branch | None], index: int) -> tuple[list[Branch | None], int]:
-    """Junta en uno los cables que se pisan, y los que siguen en línea sin nada más en su unión."""
+def _tidy(elements: list[Branch | None], picked: set[int]) -> tuple[list[Branch | None], set[int]]:
+    """Junta en uno los cables que se pisan, y los que siguen en línea sin nada más en su unión.
+
+    Los de un grupo no se juntan con los de fuera: el grupo tiene que seguir siendo el mismo.
+    """
     for a, first in enumerate(elements):
         for b, second in enumerate(elements):
             if a >= b or not first or not second or first.kind != "wire" or second.kind != "wire" \
-                    or first.current and second.current or not _in_line(first, second, elements):
+                    or first.current and second.current or not _in_line(first, second, elements) \
+                    or len(picked) > 1 and (a in picked) != (b in picked):
                 continue
             keep = second if second.current else first      # el que da el sentido
             ends = [first.start, first.end, second.start, second.end]
@@ -154,8 +166,8 @@ def _tidy(elements: list[Branch | None], index: int) -> tuple[list[Branch | None
                 start, end = end, start
             merged = list(elements)
             merged[a], merged[b] = Branch("wire", start, end, current=keep.current), None
-            return _tidy(merged, a if index == b else index)
-    return elements, index
+            return _tidy(merged, picked - {b} | {a} if b in picked else picked)
+    return elements, picked
 
 
 def _in_line(a: Branch, b: Branch, elements: list[Branch | None]) -> bool:
@@ -172,7 +184,8 @@ def _cut(elements: list[Branch | None], new: Branch) -> list[Branch | None]:
     """Un elemento puesto encima de un cable lo corta: si no, el cable lo dejaría en corto."""
     result = []
     for wire in elements:
-        if wire and wire.kind == "wire" and _touches(new.start, wire) and _touches(new.end, wire):
+        if wire and wire.kind == "wire" and not isinstance(wire.start, str) and not isinstance(wire.end, str) \
+                and _touches(new.start, wire) and _touches(new.end, wire):
             near, far = sorted((new.start, new.end), key=lambda p: math.dist(p, wire.start))
             pieces = _wires([wire.start, near]) + _wires([far, wire.end])
             if pieces:
@@ -184,10 +197,17 @@ def _cut(elements: list[Branch | None], new: Branch) -> list[Branch | None]:
     return result + elements[len(result):]
 
 
-def _finish(circuit: Circuit, elements: list[Branch | None], index: int) -> tuple[Circuit, int]:
-    elements, index = _tidy(elements, index)
-    kept = [e for e in elements if e]
-    return circuit._replace(elements=kept), index - elements[:index].count(None)
+def _finish(circuit: Circuit, elements: list[Branch | None], picked: set[int]) -> tuple[Circuit, set[int]]:
+    return _without_gaps(circuit, *_tidy(elements, picked))
+
+
+def _without_gaps(circuit: Circuit, elements: list, picked: set[int]) -> tuple[Circuit, set[int]]:
+    """Quita los huecos (None) de los elementos que ya no están."""
+    return circuit._replace(elements=[e for e in elements if e]), {k - elements[:k].count(None) for k in picked}
+
+
+def _only(circuit: Circuit, picked: set[int]) -> tuple[Circuit, int]:
+    return circuit, *picked
 
 
 # --- Operaciones ---
@@ -204,11 +224,11 @@ def add(circuit: Circuit, kind: str, start: Point, end: Point, straight: bool = 
         new = Branch(kind, start, end, f"{letter}_{number}")
         check(Circuit([new]))             # demasiado corto, o sin longitud
         elements = [*_cut(elements, new), new]
-    return _finish(circuit, elements, len(elements) - 1)
+    return _only(*_finish(circuit, elements, {len(elements) - 1}))
 
 
-def delete(circuit: Circuit, index: int) -> Circuit:
-    return circuit._replace(elements=[e for k, e in enumerate(circuit.elements) if k != index])
+def delete(circuit: Circuit, *picked: int) -> Circuit:
+    return circuit._replace(elements=[e for k, e in enumerate(circuit.elements) if k not in picked])
 
 
 def replace(circuit: Circuit, index: int, new: Branch) -> Circuit:
@@ -230,18 +250,88 @@ def flip_label(circuit: Circuit, index: int) -> Circuit:
 
 def move(circuit: Circuit, index: int, dx: float, dy: float) -> tuple[Circuit, int]:
     """Mueve un elemento y se lleva sus conexiones."""
-    e = circuit.elements[index]
-    return _change(circuit, index, e._replace(start=(e.start[0] + dx, e.start[1] + dy),
-                                              end=(e.end[0] + dx, e.end[1] + dy)))
+    return _only(*move_group(circuit, {index}, dx, dy))
+
+
+def move_group(circuit: Circuit, picked: set[int], dx: float, dy: float) -> tuple[Circuit, set[int]]:
+    """Mueve varios elementos a la vez: entre ellos no cambia nada, y los cables de fuera se estiran."""
+    return _change(circuit, picked, lambda point: (point[0] + dx, point[1] + dy))
 
 
 def rotate(circuit: Circuit, index: int, pivot: Point) -> tuple[Circuit, int]:
     """Gira un elemento 90° en sentido antihorario alrededor de uno de sus extremos."""
-    def turned(point: Point) -> Point:
-        return pivot[0] - (point[1] - pivot[1]), pivot[1] + (point[0] - pivot[0])
+    return _only(*rotate_group(circuit, {index}, pivot))
 
-    e = circuit.elements[index]
-    return _change(circuit, index, e._replace(start=turned(e.start), end=turned(e.end)))
+
+def rotate_group(circuit: Circuit, picked: set[int], pivot: Point) -> tuple[Circuit, set[int]]:
+    """Gira varios elementos 90° en sentido antihorario alrededor de un punto."""
+    return _change(circuit, picked, lambda point: (pivot[0] - (point[1] - pivot[1]), pivot[1] + (point[0] - pivot[0])))
+
+
+def centre(circuit: Circuit, picked: set[int]) -> Point:
+    """El centro de un grupo, ajustado a la cuadrícula.
+
+    Para dar varios giros seguidos hay que usar siempre el mismo: si el grupo mide un número impar
+    de pasos, su centro cae entre dos puntos, y después de girar el ajuste podría dar el otro.
+    """
+    points = [p for k in picked for p in (circuit.elements[k].start, circuit.elements[k].end)]
+    return snap(tuple((min(p[k] for p in points) + max(p[k] for p in points)) / 2 for k in (0, 1)))
+
+
+def in_box(circuit: Circuit, a: Point, b: Point) -> set[int]:
+    """Los elementos que caben enteros en el recuadro de esquinas a y b."""
+    low, high = ([pick(a[k], b[k]) for k in (0, 1)] for pick in (min, max))
+    return {n for n, e in enumerate(circuit.elements)
+            if all(low[k] <= point[k] <= high[k] for point in (e.start, e.end) for k in (0, 1))}
+
+
+def duplicate(circuit: Circuit, picked: set[int], dx: float, dy: float) -> tuple[Circuit, set[int]]:
+    """Copia unos elementos, desplazados, con nombres libres: R_1 → R_2.
+
+    La copia conserva sus conexiones: si se copian Q1 y un cable a "Q1.C", el cable nuevo va a
+    "Q2.C". Si Q1 no se copia, el cable acaba en un punto. Con lo demás solo conecta si lo toca.
+    """
+    originals = [circuit.elements[k] for k in sorted(picked)]
+    used = {name for e in circuit.elements for name in _names(e)}
+    names = {"": ""}
+    for name in (name for e in originals for name in _names(e)):
+        if name not in names:
+            names[name] = _free_name(name, used)
+            used.add(names[name])
+    devices = {e.name for e in originals if isinstance(e, Device)}
+
+    def shifted(end: End) -> End:
+        if isinstance(end, str) and end.partition(".")[0] in devices:
+            name, _, terminal = end.partition(".")
+            return f"{names[name]}.{terminal}"
+        x, y = position(end, circuit)
+        return x + dx, y + dy
+
+    elements, copies = list(circuit.elements), []
+    for e in originals:
+        if isinstance(e, Device):
+            copies.append(e._replace(at=shifted(e.at), name=names[e.name]))
+        else:
+            copies.append(e._replace(start=shifted(e.start), end=shifted(e.end), name=names[e.name],
+                                     voltage=names[e.voltage], current=names[e.current]))
+            if e.kind != "wire":
+                elements = _cut(elements, copies[-1])
+    count = len(elements)
+    return _without_gaps(circuit, elements + copies, set(range(count, count + len(copies))))
+
+
+def _names(element: Branch | Device) -> list[str]:
+    """Los nombres que lleva un elemento, el suyo y los de su tensión y su corriente."""
+    names = [element.name] if isinstance(element, Device) else [element.name, element.voltage, element.current]
+    return [name for name in names if name]
+
+
+def _free_name(name: str, used: set[str]) -> str:
+    """El siguiente nombre que no está cogido: R_1 → R_2, Q9 → Q10, E → E_2"""
+    base, number = re.fullmatch(r"(.*?)(\d*)", name).groups()
+    number = int(number) if number else 1
+    base = base if base != name else name + "_"
+    return next(new for new in (f"{base}{number + n}" for n in range(1, len(used) + 2)) if new not in used)
 
 
 def stretch(circuit: Circuit, index: int, which: str, point: Point, straight: bool = False) -> tuple[Circuit, int]:
@@ -254,38 +344,49 @@ def stretch(circuit: Circuit, index: int, which: str, point: Point, straight: bo
         others = elements[:index] + elements[index + 1:]
         elements[index], *rest = _wires(_route(new.start, new.end, others), new.current)
         elements += rest
-    return _finish(circuit, elements, index)
+    return _only(*_finish(circuit, elements, {index}))
 
 
-def _change(circuit: Circuit, index: int, new: Branch) -> tuple[Circuit, int]:
-    """Pone un elemento en otro sitio y lleva detrás todo lo que tenía conectado."""
-    old, elements = circuit.elements[index], list(circuit.elements)
-    elements[index] = new
-    contacts = {old.start: new.start, old.end: new.end}
-    if old.kind == "wire":                # también lo que acababa a mitad del cable
-        length = math.dist(old.start, old.end)
-        for other in circuit.elements:
-            for point in (other.start, other.end):
-                if inside(point, old.start, old.end) and not _touches(point, new):
-                    part = math.dist(old.start, point) / length
-                    contacts[point] = tuple(round(a + part * (b - a), 9) for a, b in zip(new.start, new.end))
-    for k, other in enumerate(elements):  # un cable entre dos puntos que se mueven va con ellos
-        if k != index and other.kind == "wire" and other.start in contacts and other.end in contacts:
-            elements[k] = other._replace(start=contacts[other.start], end=contacts[other.end])
-    moved = {index} | {k for k, e in enumerate(elements) if e is not circuit.elements[k]}
+def _change(circuit: Circuit, picked: set[int], place: Callable[[Point], Point]) -> tuple[Circuit, set[int]]:
+    """Lleva unos elementos a otro sitio, `place(punto)`, y detrás, todo lo que tenían conectado."""
+    elements, contacts, moved = list(circuit.elements), {}, set()
+    waiting = set(picked)
+    while waiting:
+        for k in waiting:
+            old = circuit.elements[k]
+            elements[k] = old._replace(start=_exact(place(old.start)), end=_exact(place(old.end)))
+            contacts |= {old.start: elements[k].start, old.end: elements[k].end}
+        moved |= waiting
+        for k in waiting:                 # también lo que acababa a mitad de un cable
+            old = circuit.elements[k]
+            for point in (p for n, e in enumerate(circuit.elements) if n not in moved for p in (e.start, e.end)):
+                if old.kind == "wire" and point not in contacts and inside(point, old.start, old.end) \
+                        and not _touches(point, elements[k]):
+                    contacts[point] = _exact(place(point))
+        # Un cable entre dos puntos que se mueven va con ellos, y puede llevar algo a la mitad.
+        waiting = {k for k, e in enumerate(circuit.elements)
+                   if k not in moved and e.kind == "wire" and e.start in contacts and e.end in contacts}
     # Solo lo que ya estaba: los cables que van saliendo no cuentan.
-    attached = {at: [k for k, e in enumerate(circuit.elements) if k != index and _touches(at, e)]
+    attached = {at: [k for k, e in enumerate(circuit.elements) if k not in picked and _touches(at, e)]
                 for at in contacts}
-    if new.kind != "wire" and not any(attached.values()):
-        elements = _cut(elements, new)    # suelto, y puesto sobre un cable
-    for at, to in contacts.items():
-        if at != to:
-            _pull(elements, [k for k in attached[at] if k not in moved], at, to)
-    return _finish(circuit, elements, index)
+    if not any(attached.values()):        # suelto, y puesto sobre un cable
+        for k in picked:
+            if elements[k].kind != "wire":
+                elements = _cut(elements, elements[k])
+    left = {at: [k for k in found if k not in moved] for at, found in attached.items()}
+    # Primero, donde solo sale un cable nuevo. Los que se estiran, después, y no lo sueltan.
+    for at in sorted(contacts, key=lambda at: len(left[at]) == 1 and _ends_at(at, elements[left[at][0]])):
+        if at != contacts[at]:
+            _pull(elements, left[at], at, contacts[at], picked)
+    return _finish(circuit, elements, picked)
 
 
-def _pull(elements: list[Branch | None], attached: list[int], at: Point, to: Point) -> None:
-    """Lo que estaba conectado en `at` tiene que llegar a `to`. Cambia la lista."""
+def _ends_at(point: Point, element: Branch) -> bool:
+    return element.kind == "wire" and point in (element.start, element.end)
+
+
+def _pull(elements: list[Branch | None], attached: list[int], at: Point, to: Point, fixed: set[int]) -> None:
+    """Lo que estaba conectado en `at` tiene que llegar a `to`, sin tocar los `fixed`. Cambia la lista."""
     still = [k for k in attached if elements[k] and _touches(at, elements[k])]
     if not still:
         return
@@ -315,7 +416,7 @@ def _pull(elements: list[Branch | None], attached: list[int], at: Point, to: Poi
         return
     meeting = [n for n, e in enumerate(elements) if e and n != k and _touches(far, e)]
     slid = (far[0], to[1]) if level else (to[0], far[1])
-    if len(meeting) == 1 and slid != far:
+    if len(meeting) == 1 and meeting[0] not in fixed and slid != far:
         other = elements[meeting[0]]
         if other.kind == "wire" and far in (other.start, other.end):
             beyond = _far(other, far)

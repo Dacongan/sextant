@@ -24,7 +24,10 @@ from textual.screen import ModalScreen, Screen
 from textual.widgets import Footer, Input, Label, Select, Static
 
 from sextant import recovery
-from sextant.circuit_edit import GRID, add, check_editable, delete, find, flip_label, move, replace, rotate, snap, stretch, swap
+from sextant.circuit_edit import (
+    GRID, add, centre, check_editable, delete, duplicate, find, flip_label, in_box, move_group, replace,
+    rotate, rotate_group, snap, stretch, swap,
+)
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Point, check, circuit_latex, describe
 from sextant.i18n import tr
@@ -149,10 +152,13 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("m", "screen.grab('move')", tr("Mover")),
         Binding("e", "screen.grab('stretch')", tr("Alargar")),
         Binding("g", "screen.rotate", tr("Girar")),
+        Binding("d", "screen.duplicate", tr("Duplicar")),
         Binding("x", "screen.swap", tr("Invertir")),
         Binding("o", "screen.flip_label", tr("Texto al otro lado")),
         Binding("backspace", "screen.delete", tr("Borrar"), key_display="⌫"),
         Binding("delete", "screen.delete", show=False),
+        Binding("space", "screen.mark", tr("Al grupo")),
+        Binding("ctrl+a", "screen.mark_all", tr("Todo")),
         Binding("l", "screen.straight", tr("Codo/recta")),
         Binding("f", "screen.fit", tr("Encajar")),
         Binding("ctrl+z", "screen.undo", tr("Deshacer")),
@@ -220,14 +226,17 @@ class CircuitScreen(Screen):
         self.circuit = START
         self.past: list[Circuit] = []
         self.future: list[Circuit] = []
-        self.picked: int | None = None        # elemento elegido
+        self.picked: int | None = None        # elemento elegido, el que hay bajo el cursor
+        self.marked: set[int] = set()         # los del grupo; si no hay grupo, vale el elegido
         self.cursor: Point = (0, 0)
         self.tool: str | None = None          # elemento que se está poniendo, de KINDS
         self.start: Point | None = None       # y su primer extremo
-        self.job: str | None = None           # "move" o "stretch", con el elemento elegido
+        self.job: str | None = None           # "move", "copy" o "stretch", con lo elegido
         self.which = "end"                    # qué extremo se alarga
         self.grabbed: Point = (0, 0)          # dónde estaba el cursor al empezar a mover
         self.pressed: str | None = None       # lo que hará el ratón si se arrastra
+        self.box: tuple[Point, Point] | None = None      # recuadro que se está dibujando con el ratón
+        self.turning: tuple | None = None     # último giro de un grupo: (circuito, grupo, centro)
         self.straight = False                 # cables rectos en lugar de con codo
         self.note: tuple[str, str] | None = None    # último aviso: (texto, color)
         self.centre: Point = (0, 0)
@@ -266,16 +275,21 @@ class CircuitScreen(Screen):
         size = self.query_one(CircuitCanvas).size
         return View(*self.centre, self.scale, max(size.width, 10), max(size.height, 5))
 
-    def attempt(self) -> tuple[Circuit, int | None]:
+    def chosen(self) -> set[int]:
+        """Los elementos sobre los que actúan las teclas: el grupo o, si no hay, el elegido."""
+        return self.marked or ({self.picked} - {None})
+
+    def attempt(self) -> tuple[Circuit, set[int]]:
         """El circuito como quedaría al confirmar lo que está a medias; ValueError si no se puede."""
+        chosen, new = self.chosen(), None
         if self.start not in (None, self.cursor):
-            return add(self.circuit, self.tool, self.start, self.cursor, self.straight)
-        if self.job == "move" and self.cursor != self.grabbed:
-            dx, dy = self.cursor[0] - self.grabbed[0], self.cursor[1] - self.grabbed[1]
-            return move(self.circuit, self.picked, dx, dy)
-        if self.job == "stretch" and self.cursor != getattr(self.circuit.elements[self.picked], self.which):
-            return stretch(self.circuit, self.picked, self.which, self.cursor, self.straight)
-        return self.circuit, self.picked
+            circuit, new = add(self.circuit, self.tool, self.start, self.cursor, self.straight)
+        elif self.job in ("move", "copy") and self.cursor != self.grabbed:
+            change = move_group if self.job == "move" else duplicate
+            return change(self.circuit, chosen, self.cursor[0] - self.grabbed[0], self.cursor[1] - self.grabbed[1])
+        elif self.job == "stretch" and self.cursor != getattr(self.circuit.elements[self.picked], self.which):
+            circuit, new = stretch(self.circuit, self.picked, self.which, self.cursor, self.straight)
+        return (self.circuit, chosen) if new is None else (circuit, {new})
 
     def show(self) -> None:
         """Dibuja el circuito, con lo que está a medias, y pone los dos renglones de abajo."""
@@ -283,20 +297,21 @@ class CircuitScreen(Screen):
             return
         wrong, message = None, self.note
         try:
-            circuit, picked = self.attempt()
+            circuit, chosen = self.attempt()
             check(circuit)
         except ValueError as error:
             message = message or (str(error), "error")
             try:
-                circuit, picked = self.attempt()
+                circuit, chosen = self.attempt()
             except ValueError:                # no se puede dejar así: se enseña el trazo en rojo
-                circuit, picked = self.circuit, self.picked
-                wrong = (self.start or self.fixed_end(), self.cursor)
+                circuit, chosen = self.circuit, self.chosen()
+                if self.start or self.job == "stretch":
+                    wrong = (self.start or self.fixed_end(), self.cursor)
         if message is None and not circuit.elements:
             message = (HINT, "data")
         text, role = message or ("", "data")
         tones, palette = cell_tones(self.app)
-        cells = draw(circuit, self.view(), tones, picked, self.cursor, wrong)
+        cells = draw(circuit, self.view(), tones, chosen, self.cursor, wrong, self.box)
         self.query_one(CircuitCanvas).show(cells, palette, rich_color(colors(self.app)["background"]))
         self.query_one("#circuit-message", Static).update(Text(text, text_colors(self.app)[role]))
         self.query_one("#circuit-status", Static).update(Text(self.status()))
@@ -322,11 +337,21 @@ class CircuitScreen(Screen):
             if self.start is None:
                 return tr("{} · Enter: poner el primer extremo en {} · Esc: soltar la herramienta", name, where)
             return tr("{} · Enter: acabarlo en {} · Esc: cancelar", name, where)
+        chosen = self.chosen()
+        several = tr("{} elementos", len(chosen)) if len(chosen) > 1 else picked
         if self.job == "move":
-            return tr("Mover {} · Enter: dejarlo aquí, en {} · Esc: cancelar", picked, where)
+            return tr("Mover {} · Enter: dejarlo aquí, en {} · Esc: cancelar", several, where)
+        if self.job == "copy":
+            return tr("Duplicar {} · Enter: dejar la copia en {} · Esc: cancelar", several, where)
         if self.job == "stretch":
             return tr("Alargar {} · Enter: dejar el extremo en {} · e: el otro extremo · Esc: cancelar",
                       picked, where)
+        if self.marked and picked:
+            return tr("Grupo de {} · Enter: cambiar los datos de {} · Espacio: ponerlo o quitarlo · "
+                      "Esc: soltar el grupo · {}", len(self.marked), picked, where)
+        if self.marked:
+            return tr("Grupo de {} · Enter: nada, aquí no hay ningún elemento · Esc: soltar el grupo · {}",
+                      len(self.marked), where)
         if picked:
             return tr("Seleccionar · Enter: cambiar los datos de {} · Tab: el siguiente · {}", picked, where)
         return tr("Seleccionar · Enter: nada, aquí no hay ningún elemento · Tab: elegir uno · {}", where)
@@ -343,18 +368,23 @@ class CircuitScreen(Screen):
 
     # --- Cambios ---
 
-    def commit(self, circuit: Circuit, picked: int | None) -> None:
+    def choose(self, elements: set[int]) -> None:
+        """Deja elegidos unos elementos: uno solo no es un grupo."""
+        self.marked = set(elements) if len(elements) > 1 else set()
+        self.picked = min(elements) if len(elements) == 1 else None
+
+    def commit(self, circuit: Circuit, chosen: set[int]) -> None:
         """Guarda un cambio hecho, para poder deshacerlo."""
         if circuit != self.circuit:
             self.past.append(self.circuit)
             self.future.clear()
             self.circuit = circuit
             self.keep_copy()
-        self.picked = picked
+        self.choose(chosen)
 
     def cancel(self) -> None:
         """Deja lo que esté a medias, sin soltar la herramienta."""
-        self.start = self.job = self.pressed = None
+        self.start = self.job = self.pressed = self.box = None
 
     def finish(self) -> bool:
         """Confirma lo que está a medias; si no se puede, lo dice y sigue a medias."""
@@ -366,20 +396,31 @@ class CircuitScreen(Screen):
         self.cancel()
         return True
 
-    def ready(self) -> bool:
-        """True si hay un elemento elegido y nada a medias; borra el aviso anterior."""
-        self.note = None
-        if self.picked is None:
+    def ready(self, single: bool = False) -> bool:
+        """True si hay algo elegido y nada a medias; borra el aviso anterior.
+
+        Con `single`, tiene que ser un solo elemento, y queda en `picked`.
+        """
+        self.note, chosen = None, self.chosen()
+        if self.job:
+            return False
+        if not chosen:
             self.note = tr("Primero elige un elemento: Tab, un clic o el cursor encima"), "data"
+        elif single and len(chosen) > 1:
+            self.note = tr("Eso se hace de uno en uno: Esc suelta el grupo"), "data"
+        elif single:
+            self.choose(chosen)
+        if self.note:
             self.show()
-        return self.picked is not None and not self.job
+        return not self.note
 
     def restore(self, source: list[Circuit], other: list[Circuit], nothing: str) -> None:
         self.cancel()
         self.note = None if source else (nothing, "data")
         if source:
             other.append(self.circuit)
-            self.circuit, self.picked = source.pop(), None
+            self.circuit = source.pop()
+            self.choose(set())
             self.keep_copy()
         self.show()
 
@@ -489,7 +530,8 @@ class CircuitScreen(Screen):
         """Pone otro circuito en la pantalla, sin nada que deshacer."""
         self.cancel()
         self.circuit, self.path = circuit, path
-        self.past, self.future, self.tool, self.picked = [], [], None, None
+        self.past, self.future, self.tool = [], [], None
+        self.choose(set())
         self.fitted = False
         if self.is_mounted:
             self.action_fit()
@@ -569,6 +611,8 @@ class CircuitScreen(Screen):
             self.cancel()
         elif self.tool:
             self.tool = None
+        elif self.marked:
+            self.marked = set()
         else:
             self.dismiss()
             return
@@ -576,7 +620,8 @@ class CircuitScreen(Screen):
 
     def action_tool(self, kind: str) -> None:
         self.cancel()
-        self.note, self.tool, self.picked = None, kind, None
+        self.note, self.tool = None, kind
+        self.choose(set())
         self.show()
 
     def action_go(self, dx: int, dy: int) -> None:
@@ -617,7 +662,9 @@ class CircuitScreen(Screen):
 
         def answer(new: Branch | None) -> None:
             if new is not None:
-                self.commit(replace(self.circuit, index, new), index)
+                marked = self.marked
+                self.commit(replace(self.circuit, index, new), {index})
+                self.marked = marked
             self.show()
 
         self.app.push_screen(CircuitForm(self.circuit.elements[index]), answer)
@@ -626,7 +673,7 @@ class CircuitScreen(Screen):
         """m y e: coge el elemento elegido, o el extremo más cercano al cursor."""
         if self.job == job == "stretch":
             self.which = "start" if self.which == "end" else "end"
-        elif self.job or not self.ready():
+        elif not self.ready(single=job == "stretch"):
             return
         else:
             self.take(job, self.cursor)
@@ -636,37 +683,76 @@ class CircuitScreen(Screen):
         self.show()
 
     def take(self, job: str, point: Point) -> None:
-        element = self.circuit.elements[self.picked]
         self.tool, self.job, self.grabbed = None, job, self.cursor
-        self.which = "start" if math.dist(point, element.start) < math.dist(point, element.end) else "end"
+        if job == "stretch":
+            element = self.circuit.elements[self.picked]
+            self.which = "start" if math.dist(point, element.start) < math.dist(point, element.end) else "end"
+
+    def action_duplicate(self) -> None:
+        """d: una copia que sigue al cursor hasta Enter. Empieza un poco apartada, para que se vea."""
+        if self.ready():
+            self.take("copy", self.cursor)
+            self.cursor = self.cursor[0] + 2 * GRID, self.cursor[1] - 2 * GRID
+            self.follow()
+            self.show()
+
+    def action_mark(self) -> None:
+        """Espacio: pone en el grupo el elemento elegido, o lo quita."""
+        self.note = None
+        if self.tool or self.job:
+            return
+        if self.picked is None:
+            self.note = tr("Primero elige un elemento: Tab, un clic o el cursor encima"), "data"
+        else:
+            self.marked = self.marked ^ {self.picked}
+        self.show()
+
+    def action_mark_all(self) -> None:
+        self.cancel()
+        self.note = self.tool = None
+        self.choose(set(range(len(self.circuit.elements))))
+        self.show()
 
     def action_rotate(self) -> None:
-        """g: 90° alrededor del extremo más cercano al cursor."""
-        if self.ready():
+        """g: 90° alrededor del extremo más cercano al cursor o, en un grupo, de su centro."""
+        if not self.ready():
+            return
+        if len(self.chosen()) > 1:
+            pivot = centre(self.circuit, self.marked)
+            if self.turning and self.turning[0] is self.circuit and self.turning[1] == self.marked:
+                pivot = self.turning[2]       # giros seguidos: el mismo centro, y a los cuatro queda igual
+            self.commit(*rotate_group(self.circuit, self.marked, pivot))
+            self.turning = self.circuit, self.marked, pivot
+            self.show()
+        elif self.ready(single=True):
             element = self.circuit.elements[self.picked]
             pivot = min(element.end, element.start, key=lambda end: math.dist(end, self.cursor))
-            self.commit(*rotate(self.circuit, self.picked, pivot))
+            circuit, index = rotate(self.circuit, self.picked, pivot)
+            self.commit(circuit, {index})
             self.cursor = pivot
             self.follow()
             self.show()
 
     def action_swap(self) -> None:
-        if self.ready():
-            self.commit(swap(self.circuit, self.picked), self.picked)
+        if self.ready(single=True):
+            self.commit(swap(self.circuit, self.picked), {self.picked})
             self.show()
 
     def action_flip_label(self) -> None:
         """o: el nombre y el valor, al otro lado; la polaridad no cambia."""
         if self.ready():
-            if self.circuit.elements[self.picked].kind == "wire":
+            circuit = self.circuit
+            for k in self.chosen():
+                if circuit.elements[k].kind != "wire":
+                    circuit = flip_label(circuit, k)
+            if circuit is self.circuit:
                 self.note = tr("Un cable no lleva nombre ni valor"), "data"
-            else:
-                self.commit(flip_label(self.circuit, self.picked), self.picked)
+            self.commit(circuit, self.chosen())
             self.show()
 
     def action_delete(self) -> None:
         if self.ready():
-            self.commit(delete(self.circuit, self.picked), None)
+            self.commit(delete(self.circuit, *self.chosen()), set())
             self.show()
 
     def action_undo(self) -> None:
@@ -727,7 +813,7 @@ class CircuitScreen(Screen):
     # --- Ratón ---
 
     def press(self, column: int, row: int) -> None:
-        """Botón apretado: primer extremo de un elemento, o elegir lo que haya debajo."""
+        """Botón apretado: primer extremo de un elemento, elegir lo que haya debajo o empezar un recuadro."""
         self.note = None
         point = self.view().point(column, row)
         self.cursor = snap(point)
@@ -739,19 +825,30 @@ class CircuitScreen(Screen):
             self.pressed = "drop"             # empezado con el teclado: el clic lo deja aquí
         else:
             self.picked = find(self.circuit, point, REACH, self.picked)
-            if self.picked is not None:
+            self.from_point = point
+            if self.picked in self.marked:
+                self.pressed = "move"
+            elif self.picked is None:
+                self.marked, self.pressed = set(), "box"
+            else:
+                self.marked = set()
                 element = self.circuit.elements[self.picked]
                 near = min(math.dist(point, element.start), math.dist(point, element.end))
                 length = math.dist(element.start, element.end)
                 self.pressed = "stretch" if near < min(REACH, length / 4) else "move"
-                self.from_point = point
         self.show()
 
     def drag(self, column: int, row: int, held: bool) -> None:
         """El ratón se mueve: lleva el cursor si hay algo entre manos."""
         if not (self.tool or self.job or held and self.pressed):
             return
-        cursor = snap(self.view().point(column, row))
+        point = self.view().point(column, row)
+        cursor = snap(point)
+        if self.pressed == "box":
+            self.box, self.cursor = (self.from_point, point), cursor
+            self.choose(in_box(self.circuit, *self.box))
+            self.show()
+            return
         if cursor == self.cursor:
             return
         if held and self.pressed in ("move", "stretch") and not self.job:
@@ -763,7 +860,7 @@ class CircuitScreen(Screen):
 
     def release(self) -> None:
         """Botón soltado: acaba lo que se arrastraba. Un clic suelto solo pone el primer extremo."""
-        pressed, self.pressed = self.pressed, None
+        pressed, self.pressed, self.box = self.pressed, None, None
         dragged = self.job if pressed in ("move", "stretch", "drop") else self.start not in (None, self.cursor)
         if dragged and not self.finish():
             self.cancel()
