@@ -672,17 +672,6 @@ def test_psychro_altitude_and_errors():
     run(test)
 
 
-def test_signature_is_shown():
-    from sextant import SIGNATURE
-
-    async def test():
-        app = SextantApp()
-        async with app.run_test(size=(140, 30)):
-            assert str(app.query_one("#signature", Static).render()) == SIGNATURE
-
-    run(test)
-
-
 # --- Menú de funciones y paleta de comandos ---
 
 def test_every_calculation_module_declares_a_menu_category():

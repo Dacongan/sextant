@@ -11,7 +11,7 @@ from textual.binding import Binding
 from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.widgets import (
-    Button, Checkbox, DataTable, Footer, Input, Label, OptionList, Select, Static,
+    Button, Checkbox, DataTable, Input, Label, OptionList, Select, Static,
 )
 from textual_plotext import PlotextPlot
 
@@ -22,6 +22,7 @@ from sextant.modules import psychro
 from sextant.modules.plot_format import set_axes
 from sextant.modules.psychro_format import air_rows
 from sextant.sheet import bracket_units
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.module_tab import Datum, SheetForm, one_panel
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
@@ -335,7 +336,7 @@ class PsychroScreen(Screen):
 
     def compose(self) -> ComposeResult:
         yield PsychroView()
-        yield Footer()
+        yield KeyFooter()
 
     def on_mount(self) -> None:
         for box in self.query(Input):

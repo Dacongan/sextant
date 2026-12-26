@@ -12,12 +12,13 @@ from textual.binding import Binding
 from textual.containers import Horizontal, VerticalScroll
 from textual.message import Message
 from textual.screen import Screen
-from textual.widgets import Footer, Static
+from textual.widgets import Static
 
 from sextant.i18n import tr
 from sextant.names import shown_name
 from sextant.modules.elements import ORBITALS, all_elements, positions, subshells
 from sextant.modules.elements_format import element_rows, mass_text
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.orbital_view import OrbitalScreen, draw, orbital_name
 from sextant.tui.module_tab import next_page
 from sextant.tui.theme import colors, is_ansi, rich_color
@@ -193,7 +194,7 @@ class ElementsScreen(Screen):
             with VerticalScroll(id="element-box", can_focus=False):
                 yield Static(id="element-data")
             yield Static(id="element-orbital")
-        yield Footer()
+        yield KeyFooter()
 
     def on_mount(self) -> None:
         self.query_one(ElementTable).focus()
@@ -203,6 +204,9 @@ class ElementsScreen(Screen):
     def on_resize(self) -> None:
         self.query_one(ElementTable).refresh(layout=True)
         self.call_after_refresh(self.show_element)
+
+    def on_key_footer_resized(self) -> None:
+        self.on_resize()
 
     def on_element_table_picked(self) -> None:
         self.show_element()

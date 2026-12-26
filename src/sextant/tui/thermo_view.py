@@ -12,7 +12,7 @@ from textual.containers import Horizontal, Vertical
 from textual.screen import Screen
 from textual.suggester import SuggestFromList
 from textual.widgets import (
-    Button, DataTable, Footer, Input, Label, OptionList, RadioButton, RadioSet, Select, Static,
+    Button, DataTable, Input, Label, OptionList, RadioButton, RadioSet, Select, Static,
 )
 from textual_plotext import PlotextPlot
 
@@ -27,6 +27,7 @@ from sextant.menu import quote
 from sextant.modules.plot_format import axis_values, set_axes
 from sextant.sheet import bracket_units
 from sextant.tui.fluid_catalog import FluidField
+from sextant.tui.key_bar import KeyFooter
 from sextant.tui.module_tab import Datum, SheetForm, one_panel
 from sextant.tui.theme import plot_colors, plotext_theme, text_colors
 
@@ -387,7 +388,7 @@ class ThermoScreen(Screen):
 
     def compose(self) -> ComposeResult:
         yield ThermoView()
-        yield Footer()
+        yield KeyFooter()
 
     def on_mount(self) -> None:
         for box in self.query(Input):

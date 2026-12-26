@@ -14,6 +14,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Corregido
 - Pantalla naval: salir justo después de cambiar un dato podía cerrar Sextant.
+- El pie de teclas ya no se corta, y la firma no lo tapa: si las teclas no caben en un renglón, ocupan dos. En la pantalla naval, si tampoco caben en dos, las menos usadas quedan en `Ctrl+P` → *Teclas*.
 
 ### In English
 
@@ -25,6 +26,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Fixed**
 - Naval screen: leaving it right after changing a value could close Sextant.
+- The key bar at the bottom is no longer cut off, and the signature does not cover it: if the keys do not fit on one line, they take two. In the naval screen, if two are not enough either, the least used ones stay in `Ctrl+P` → *Keys*.
 
 ## [1.1.0] - 2026-12-25
 
