@@ -58,6 +58,8 @@ class Branch(NamedTuple):
     label_reversed: bool = False      # el nombre y el valor a la derecha de su sentido, no a la izquierda
     state: str = ""                   # de un contacto: "open" o "closed"; vacío, el suyo en reposo
     control: str = ""                 # de una fuente dependiente: el nombre de la tensión o corriente que la controla
+    voltage_value: str = ""           # un dato para hallar una incógnita: "12 [V]" en U_R = 12 [V]
+    current_value: str = ""
 
 
 class Device(NamedTuple):
@@ -174,6 +176,11 @@ KINDS = {
 }
 SIGNED = ("voltage source", "voltage-controlled voltage source", "current-controlled voltage source")   # + y − dentro
 MARKED = ("ac voltage source", "generator")    # + y − fuera, aunque no se nombre su tensión
+
+UNKNOWN = "?"         # el valor que hay que hallar, con el dato de una tensión o de una corriente
+CAN_BE_UNKNOWN = ("resistor", "variable resistor", "thermistor", "photoresistor", "lamp", "impedance", "capacitor",
+                  "polarized capacitor", "variable capacitor", "inductor", "variable inductor", "voltage source",
+                  "ac voltage source", "current source", "ac current source", "battery", "generator")
 
 SIGN = 0.2            # cm del centro de una fuente a su + y a su −
 STYLES = {"resistors": ("european", "american"), "inductors": ("cute", "american", "european")}
@@ -312,6 +319,7 @@ def _check_element(element: Branch | Device) -> None:
                 raise ValueError(tr("{}: solo una fuente dependiente lleva una tensión o corriente de control",
                                     describe(element)))
             names.append(element.control)
+        _check_data(element)
     for name in names:
         if name and not name.isidentifier():
             raise ValueError(tr("El nombre «{}» no vale: usa letras, números y _, como R_1", name))
@@ -321,6 +329,30 @@ def _check_element(element: Branch | Device) -> None:
         value_latex(element)
     if isinstance(element, Device):
         _check_device(element)
+
+
+def _check_data(element: Branch) -> None:
+    """Los datos de una tensión o de una corriente: U_R = 12 [V]."""
+    for name, text, unit in ((element.voltage, element.voltage_value, "volt"),
+                             (element.current, element.current_value, "ampere")):
+        if text and element.kind == "wire":
+            raise ValueError(tr("{}: un cable no lleva datos. Pon un amperímetro", describe(element)))
+        if text and not name:
+            raise ValueError(tr("{}: al dato {} le falta el nombre, como en {}", describe(element), text,
+                                "U_R = 12 [V]" if unit == "volt" else "I_1 = 2 [A]"))
+        if text:
+            _text_latex(describe(element), text, unit)
+
+
+def read_datum(text: str) -> tuple[str, str]:
+    """'U_R = 12 [V]' → ('U_R', '12 [V]'); 'U_R' → ('U_R', '')"""
+    name, _, value = text.partition("=")
+    return name.strip(), value.strip()
+
+
+def datum_text(name: str, value: str) -> str:
+    """Al revés: ('U_R', '12 [V]') → 'U_R = 12 [V]'"""
+    return f"{name} = {value}" if value else name
 
 
 def _check_device(element: Device) -> None:
@@ -424,6 +456,14 @@ def _check_not_over(element: Branch | Device, other: Branch | Device, circuit: C
             raise ValueError(tr("{}: pasa por encima de {} y lo tapa", describe(element), describe(other)))
 
 
+def place(element: Branch, points: list[Point]) -> list[Point]:
+    """Lleva unos puntos, dados respecto al centro del elemento y en su dirección, al plano."""
+    (x1, y1), (x2, y2) = element.start, element.end
+    length = math.dist(element.start, element.end) or 1
+    cos, sin = (x2 - x1) / length, (y2 - y1) / length
+    return [((x1 + x2) / 2 + x * cos - y * sin, (y1 + y2) / 2 + x * sin + y * cos) for x, y in points]
+
+
 # --- Conexiones ---
 
 def nodes(circuit: Circuit) -> list[list[Point]]:
@@ -506,6 +546,10 @@ def value_latex(element: Branch | Device) -> str:
     who, kind = describe(element), KINDS[element.kind]
     if not kind.value_name:
         raise ValueError(tr("{}: no lleva ningún valor", who))
+    if element.value.strip() == UNKNOWN:
+        if element.kind not in CAN_BE_UNKNOWN:
+            raise ValueError(tr("{}: su valor no puede ser la incógnita", who))
+        return "{?}"                      # entre llaves, para que no se pegue al igual
     if kind.unit != "ratio":
         return _text_latex(who, element.value, kind.unit)
     match = RATIO.fullmatch(element.value)
@@ -550,6 +594,13 @@ def _label(element: Branch | Device, used: dict) -> str:
         value = f"{symbol} = {value}" if symbol else value
         return "$" + ",\\ ".join(part for part in (name, value) if part) + "$" if name or value else ""
     return "$" + " = ".join(part for part in (name, value) if part) + "$" if name or value else ""
+
+
+def _datum_latex(element: Branch, what: str, used: dict) -> str:
+    """El nombre de la tensión ("voltage") o de la corriente ("current"), con su dato si lo lleva."""
+    name, text = getattr(element, what), getattr(element, f"{what}_value")
+    value = " = " + _text_latex(describe(element), text, "volt" if what == "voltage" else "ampere") if text else ""
+    return f"${name_latex(name, used)}{value}$"
 
 
 def _tex_point(point: Point) -> str:
@@ -610,10 +661,10 @@ def _contact_latex(element: Branch, used: dict) -> list[str]:
             way = [place((x, -side * 0.25)) for x in (plus * 0.7, -plus * 0.7)]
             lines.append(f"\\draw[-latex] {_tex_point(way[0])} -- {_tex_point(way[1])};")
         if element.voltage:
-            lines.append(beside(0, -side, f"${name_latex(element.voltage, used)}$"))
+            lines.append(beside(0, -side, _datum_latex(element, "voltage", used)))
     if element.current:
         way, where = "<" if element.current_reversed == (out > 0) else ">", "_" if side * out > 0 else "^"
-        arrow = f"i{where}{way}={{${name_latex(element.current, used)}$}}"
+        arrow = f"i{where}{way}={{{_datum_latex(element, 'current', used)}}}"
         lines.append(f"\\draw {_tex_point(place((out * CONTACT, 0)))} to[short, {arrow}] "
                      f"{_tex_point(place((out * reach, 0)))};")
     return lines
@@ -636,7 +687,7 @@ def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict)
 
     # El + está en `start`, salvo en las fuentes.
     plus_first = (not kind.source) != element.voltage_reversed
-    voltage = f"${name_latex(element.voltage, used)}$" if element.voltage else ""
+    voltage = _datum_latex(element, "voltage", used) if element.voltage else ""
     if not voltage and (element.voltage_arrow or element.kind in MARKED):
         voltage = "\\ "           # la flecha, o el + y el − de la alterna, salen aunque no haya nombre
     signs_inside = element.kind in SIGNED
@@ -652,7 +703,7 @@ def _branch_latex(element: Branch, tikz_name: str, circuit: Circuit, used: dict)
     if element.current:   # al lado de la tensión, donde no pisa el nombre; con flecha no cabe ahí
         side = "^" if element.kind == "wire" else near if element.voltage_arrow else away
         way = "<" if element.current_reversed else ">"
-        options.append(f"i{side}{way}={{${name_latex(element.current, used)}$}}")
+        options.append(f"i{side}{way}={{{_datum_latex(element, 'current', used)}}}")
     if element.kind == "ac current source":   # la flecha es la de continua: la onda va aparte
         extra.append(f"\\node at ($({tikz_name}.center)!0.5!({tikz_name}.90)$) {{$\\scriptstyle\\sim$}};")
     if extra:
@@ -756,8 +807,11 @@ DOCUMENT = r"""\documentclass[border=5mm]{standalone}
 """
 
 
-def picture_latex(circuit: Circuit) -> str:
-    """El dibujo, con todo su estilo dentro: sale igual en cualquier documento."""
+def picture_latex(circuit: Circuit, notes: Sequence[tuple[Point, str, str]] = ()) -> str:
+    """El dibujo, con todo su estilo dentro: sale igual en cualquier documento.
+
+    `notes` son textos pequeños: su punto, la esquina del texto que lo toca y el texto.
+    """
     check(circuit)
     used: dict[str, str] = {}
     lines, devices = [], []
@@ -769,6 +823,8 @@ def picture_latex(circuit: Circuit) -> str:
         else:
             devices += _device_latex(element, tikz_name, used)
     marks = [f"\\node[circ] at {_tex_point(point)} {{}};" for point in junctions(circuit)]
+    marks += [f"\\node[anchor={anchor}, inner sep=2pt] at {_tex_point(point)} {{\\scriptsize {text}}};"
+              for point, anchor, text in notes]
     kinds = {element.kind for element in circuit.elements}
     style = ",\n".join("    " + line.format(resistors=circuit.resistors, inductors=circuit.inductors)
                        for line in (*STYLE, *(KIND_STYLE[kind] for kind in KIND_STYLE if kind in kinds)))
