@@ -21,8 +21,8 @@ import warnings
 
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
-from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
-                             systems, thermo, units)
+from sextant.modules import (calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
+                             psychro, stats, systems, thermo, units)
 from sextant.names import to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, has_plus_minus
 
@@ -118,6 +118,7 @@ SHORTCUTS = {
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
     "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
     "rk4_sis": odes.rk4_system,
+    "laplace": laplace.laplace, "laplace_inversa": laplace.inverse,
     "plot": plot.plot, "diagrama": diagram, "barrido": sweep,
     "gauss": systems.gauss, "det": systems.det, "inv": systems.inv,
     "rango": systems.rank, "rank": systems.rank, "autovalores": systems.eigen,

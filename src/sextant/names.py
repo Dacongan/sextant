@@ -19,6 +19,7 @@ ENGLISH_NAMES = {
     "trapezoid": "trapecios",
     "ode": "edo", "midpoint": "punto_medio", "euler_sys": "euler_sis",
     "euler_imp_sys": "euler_imp_sis", "rk4_sys": "rk4_sis",
+    "inverse_laplace": "laplace_inversa",
     "sweep": "barrido", "rank": "rango", "eigen": "autovalores",
     "t_dist": "t_student", "f_dist": "f_snedecor", "exponential": "exponencial", "describe": "describir",
     "ci_mean": "ic_media", "ci_proportion": "ic_proporcion", "ci_variance": "ic_varianza",

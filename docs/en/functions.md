@@ -111,6 +111,22 @@ Matrices are written as in MATLAB: `;` separates rows and a space or a comma sep
 
 The ODE methods all have the same form, `method(f, x0, y0, h, xf)`: `euler` (or `euler_exp`), `euler_imp`, `heun`, `rk2` (or `midpoint`) and `rk4`. For systems, `method("equations", x0, [y0, …], h, xf)`: `euler_sys`, `euler_imp_sys` and `rk4_sys`. The equations go in quotes, separated by commas; the exact solution is only looked for if the system is linear with constant coefficients.
 
+## Laplace
+
+| Type | Result |
+|---|---|
+| `F = laplace(exp(-2*t)*sin(3*t))` | `F(s) = 3/(s² + 4·s + 13)`, with the property applied to each term and where it converges |
+| `f = inverse_laplace((s + 3)/((s + 1)*(s + 2)^2))` | `f(t) = -t·exp(-2·t) + 2·exp(-t) - 2·exp(-2·t)`, with its partial fractions |
+| `laplace("(t - 1)*u(t - 1) + 3*delta(t)")` | in quotes, the step `u` and the impulse `delta` also work |
+| `laplace("exp(-a*t)*cos(w*t)")` | in quotes, parameters with a letter also work; they are assumed to be positive |
+| `inverse_laplace("exp(-2*s)/(s^2 + 1)")` | with a delay: `sin(t - 2)·u(t - 2)` |
+
+- `F.F` and `f.f` are the function, to keep working with it: `inverse_laplace(F.F/s)`, `plot(f.f, (t, 0, 5))`.
+- The function is of `t`, and its transform, of `s`. They take no units.
+- The inverse takes quotients of polynomials, also with delays. Before showing it, Sextant checks that its transform gives F(s) back.
+- If the denominator has no exact roots, they are found with decimals.
+- The steps are also exported to LaTeX.
+
 ## Statistics
 
 Distributions (normal, t, χ² and F and their inverses; binomial, Poisson and exponential), descriptive statistics, confidence intervals, hypothesis tests and least-squares fits. Intervals and tests accept the data or only its summary (mean, s, n).
@@ -221,5 +237,6 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `f_dist` | `f_snedecor` | `ideal_gas` | `gas_ideal` |
 | `gz_curve` | `curva_gz` | `gz_diagram` | `diagrama_gz` |
 | `exponential` | `exponencial` | | |
+| `inverse_laplace` | `laplace_inversa` | | |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

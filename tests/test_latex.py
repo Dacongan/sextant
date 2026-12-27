@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from conftest import wait_until
+from conftest import wait_dialog, wait_until
 from test_i18n import english
 from textual.widgets import Input, Static
 from typer.testing import CliRunner
@@ -290,18 +290,18 @@ def test_ctrl_l(tmp_path):
         async with sextant.run_test(size=(120, 40)) as pilot:
             box = sextant.query_one("#sheet-file", Input)
             await pilot.press("ctrl+l")
-            await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
+            await wait_dialog(pilot)
             await pilot.press("escape")
             await wait_until(pilot, lambda: not isinstance(sextant.screen, Dialog))
             assert not box.has_class("visible")
 
             await pilot.press("ctrl+l")
-            await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
+            await wait_dialog(pilot)
             await pilot.click("#document")
             await wait_until(pilot, lambda: box.has_class("visible"))
             assert box.value == str(tmp_path / "p.tex")
             await pilot.press("enter")
-            await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
+            await wait_dialog(pilot)
             assert "p-1.pdf" in sextant.screen.text and not (tmp_path / "p.tex").exists()
             await pilot.click("#overwrite")
             await wait_until(pilot, lambda: (tmp_path / "p.tex").exists(), seen=lambda: (
@@ -399,8 +399,10 @@ def test_all_kinds_of_results_compile(tmp_path):
         "edo(\"y'' + 4*y = 0\", \"y(0)=1, y'(0)=0\")", "sat('R134a', T=-10)", "normal(1.2)",
         "material('7075-T6')", "integral(x^2, 0, 1)", "gauss([2 1; 1 3], [1; 2])", "a > 2 [m]",
         "aire(T=24, HR=50)", "aire(T=24, HR=50).HR [%]", "[i^2 for i in [1, 2]]", "z^2 = 4",
-        "elemento('Fe')", "binomial(15, 20, 0.35)", "poisson(3, 2.5)", "exponencial(1.5, 0.2)",
-        "anova([5.1, 4.9, 5.3], [5.6, 5.8, 5.5], [5.0, 5.2, 4.8])", "e = gas_ideal('Water', P=10 [bar], T=100 [C])", "agua(P=10, T=300).phase",
+         "elemento('Fe')", "binomial(15, 20, 0.35)", "poisson(3, 2.5)", "exponencial(1.5, 0.2)",
+         "anova([5.1, 4.9, 5.3], [5.6, 5.8, 5.5], [5.0, 5.2, 4.8])",
+         "laplace(t*exp(-0.5*t) + 1)", "laplace_inversa('exp(-s)/(s^2 + 4)^2 + 1/(s + a)')",
+         "e = gas_ideal('Water', P=10 [bar], T=100 [C])", "agua(P=10, T=300).phase",
         "plot(x*y, (x, -1, 1), (y, -1, 1))"])
     export = prepare_export(text, tmp_path / "a.tex", document=True)
     write_export(export)
