@@ -84,6 +84,7 @@ src/sextant/
     ├── psychro.py      moist air, processes and chart (CoolProp)
     ├── calculus.py     antiderivatives, integrals, limits; trapezoidal rule and Simpson
     ├── odes.py         ODEs: dsolve, Euler, Heun, midpoint and RK4
+    ├── laplace.py      Laplace transform and its inverse, with steps
     ├── plot.py         2D and 3D plots; export to PDF, SVG and PNG
     ├── stats.py        distributions, intervals, tests and fits (SciPy)
     ├── materials.py    metals, composites, ceramics, woods and polymers, filters, Ashby indices and diagrams

@@ -111,19 +111,39 @@ Matrices are written as in MATLAB: `;` separates rows and a space or a comma sep
 
 The ODE methods all have the same form, `method(f, x0, y0, h, xf)`: `euler` (or `euler_exp`), `euler_imp`, `heun`, `rk2` (or `midpoint`) and `rk4`. For systems, `method("equations", x0, [y0, …], h, xf)`: `euler_sys`, `euler_imp_sys` and `rk4_sys`. The equations go in quotes, separated by commas; the exact solution is only looked for if the system is linear with constant coefficients.
 
+## Laplace
+
+| Type | Result |
+|---|---|
+| `F = laplace(exp(-2*t)*sin(3*t))` | `F(s) = 3/(s² + 4·s + 13)`, with the property applied to each term and where it converges |
+| `f = inverse_laplace((s + 3)/((s + 1)*(s + 2)^2))` | `f(t) = -t·exp(-2·t) + 2·exp(-t) - 2·exp(-2·t)`, with its partial fractions |
+| `laplace("(t - 1)*u(t - 1) + 3*delta(t)")` | in quotes, the step `u` and the impulse `delta` also work |
+| `laplace("exp(-a*t)*cos(w*t)")` | in quotes, parameters with a letter also work; they are assumed to be positive |
+| `inverse_laplace("exp(-2*s)/(s^2 + 1)")` | with a delay: `sin(t - 2)·u(t - 2)` |
+
+- `F.F` and `f.f` are the function, to keep working with it: `inverse_laplace(F.F/s)`, `plot(f.f, (t, 0, 5))`.
+- The function is of `t`, and its transform, of `s`. They take no units.
+- The inverse takes quotients of polynomials, also with delays. Before showing it, Sextant checks that its transform gives F(s) back.
+- If the denominator has no exact roots, they are found with decimals.
+- The steps are also exported to LaTeX.
+
 ## Statistics
 
-Distributions (normal, t, χ² and F and their inverses), descriptive statistics, confidence intervals, hypothesis tests and least-squares fits. Intervals and tests accept the data or only its summary (mean, s, n).
+Distributions (normal, t, χ² and F and their inverses; binomial, Poisson and exponential), descriptive statistics, confidence intervals, hypothesis tests and least-squares fits. Intervals and tests accept the data or only its summary (mean, s, n).
 
 | Type | Result |
 |---|---|
 | `normal(1.96)` | `P(Z ≤ 1.96) = 0.975`, the right tail, two tails and the density (`mu=`, `sigma=` for another normal) |
 | `zq(0.975)`, `tq(0.975, 10)` | `1.96`, `2.2281`: the value with P(X ≤ q) = p (also `chi2q` and `fq`) |
 | `t_dist(2, 5)`, `chi2(3, 4)`, `f_dist(2, 3, 4)` | probabilities of t, χ² and F |
+| `binomial(2, 5, 0.3)` | `P(X = 2) = 0.3087`, P(X ≤ 2) term by term, the tails, the mean and the variance (k, n, p) |
+| `poisson(3, 2.5)` | the same with a Poisson of mean 2.5 |
+| `exponential(1.5, 2)` | P(X > 1.5), P(X ≤ 1.5) and the density with rate λ = 2 (mean 0.5) |
 | `describe([4.1, 3.9, 4.3, 4.0])` | n, mean, s, s², standard error, quartiles, minimum and maximum |
 | `ci_mean(data)` or `ci_mean(mean=4.1, s=0.2, n=10)` | confidence interval of the mean (z if you give `sigma=`, otherwise t); also `ci_proportion` and `ci_variance` |
 | `test_mean(data, mu0=4, alt='>')` | statistic, p-value, critical region and whether H₀ is rejected (`alpha=0.05`) |
 | `test_proportion`, `test_variance`, `test_two_means`, `test_two_variances` | the other tests (`equal_var=False` for Welch) |
+| `anova([5.1, 4.9, 5.3], [5.6, 5.8, 5.5], [5.0, 5.2, 4.8])` | one-way ANOVA: means, sums of squares, F, p-value and whether the hypothesis that all the means are equal is rejected (`alpha=0.05`) |
 | `fit_linear([1 2.1; 2 3.9; 3 6.2; 4 7.8])` | `y = 1.94*x + 0.15`, m and b ± standard error, intervals, r and r² |
 | `fit_poly(x, y, degree=2)` | least-squares polynomial |
 | `fit_exp(x, y)`, `fit_power(x, y)` | y = a·e^(b·x) and y = a·x^b, linearizing ln y |
@@ -133,6 +153,8 @@ Distributions (normal, t, χ² and F and their inverses), descriptive statistics
 
 - Data go as a list (`[1, 2, 3]`), a row (`[1 2 3]`) or a column (`[1; 2; 3]`). In the fits you can paste a two-column matrix, x and y.
 - `alt` is `'two-sided'` (or `'≠'`), `'<'` or `'>'`; `conf=0.99` changes the confidence level.
+- `anova` assumes normal, independent data with the same variance in every group: Sextant does not check it.
+- The steps of `binomial`, `poisson`, `exponential` and `anova` are also exported to LaTeX.
 - `columns` accepts `,`, `;` or tab as separator; with `;` or tab, also the decimal comma.
 - If a column has missing cells in the middle, it says which rows they are and leaves `nan` in their place, so that each value stays in its row. The fits and their plots use only the complete rows, and say how many are left out. A column may be shorter at the end.
 
@@ -214,5 +236,7 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `t_dist` | `t_student` | `element` | `elemento` |
 | `f_dist` | `f_snedecor` | `ideal_gas` | `gas_ideal` |
 | `gz_curve` | `curva_gz` | `gz_diagram` | `diagrama_gz` |
+| `exponential` | `exponencial` | | |
+| `inverse_laplace` | `laplace_inversa` | | |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

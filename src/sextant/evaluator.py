@@ -25,8 +25,8 @@ from sextant.columns import as_lists, by_rows, field, gap_warning, item, operate
 from sextant import csv_columns
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
-from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
-                             systems, thermo, units)
+from sextant.modules import (calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
+                             psychro, stats, systems, thermo, units)
 from sextant.names import FREE_NAMES, to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, has_plus_minus
 
@@ -122,17 +122,19 @@ SHORTCUTS = {
     "rk2": odes.midpoint, "punto_medio": odes.midpoint, "rk4": odes.rk4,
     "euler_sis": odes.explicit_euler_system, "euler_imp_sis": odes.implicit_euler_system,
     "rk4_sis": odes.rk4_system,
+    "laplace": laplace.laplace, "laplace_inversa": laplace.inverse,
     "plot": plot.plot, "diagrama": diagram, "barrido": sweep,
     "gauss": systems.gauss, "det": systems.det, "inv": systems.inv,
     "rango": systems.rank, "rank": systems.rank, "autovalores": systems.eigen,
     "normal": stats.normal, "zq": stats.zq, "t_student": stats.t_dist, "tq": stats.tq,
     "chi2": stats.chi2, "chi2q": stats.chi2q, "f_snedecor": stats.f_dist, "fq": stats.fq,
+    "binomial": stats.binomial, "poisson": stats.poisson, "exponencial": stats.exponential,
     "media": stats.mean, "desviacion": stats.deviation, "describir": stats.describe,
     "ic_media": stats.ci_mean, "ic_proporcion": stats.ci_proportion,
     "ic_varianza": stats.ci_variance,
     "contraste_media": stats.test_mean, "contraste_proporcion": stats.test_proportion,
     "contraste_varianza": stats.test_variance, "contraste_medias": stats.test_two_means,
-    "contraste_varianzas": stats.test_two_variances,
+    "contraste_varianzas": stats.test_two_variances, "anova": stats.anova,
     "ajuste_lineal": stats.fit_linear, "ajuste_pol": stats.fit_poly,
     "ajuste_exp": stats.fit_exp, "ajuste_pot": stats.fit_power, "ajuste": stats.fit_curve,
     "grafica_ajuste": stats.fit_plot, "columnas": stats.read_columns,

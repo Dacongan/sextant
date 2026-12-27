@@ -56,8 +56,9 @@ def test_every_text_has_a_translation():
     assert not missing
 
 
-# Palabras que delatan un texto en español, y los que no hace falta traducir.
-SPANISH = re.compile(r"[áéíóúñ¿«»]|\b(de|la|el|los|las|con|sin|por|para|que|una|del|hay|más|es|"
+# Palabras que delatan un texto en español, y los que no hace falta traducir. El seno, sin(x) o
+# \\sin, no es la palabra «sin».
+SPANISH = re.compile(r"[áéíóúñ¿«»]|(?<!\\)\bsin\b(?!\()|\b(de|la|el|los|las|con|por|para|que|una|del|hay|más|es|"
                      r"no|solo|se)\b", re.IGNORECASE)
 NOT_FOR_USERS = {"sin", "x^2*sin(x)", "es", "Español", "Idioma · Language: Español", "el", "el [%]",
                  "David Conesa Pagán", "Cerámica", "Polímero", "mínimo", "sí", "sin refuerzo",

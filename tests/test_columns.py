@@ -169,6 +169,7 @@ WITH_GAPS = [
     "sum(d.y)", "max(d.y)", "min(d.y)", "media(d.y)", "desviacion(d.y)", "describir(d.y)", "media(d.y*2)", "sum(d.y/d.x)",
     "ic_media(d.y)", "ic_media(d.y, sigma=1)", "ic_varianza(d.y)", "contraste_media(data=d.y, mu=20)",
     "contraste_varianza(data=d.y, sigma2=4)", "contraste_medias(d.x, d.y)", "contraste_varianzas(d.x, d.y)",
+    "anova(d.x, d.y)",
     "ajuste_lineal(d.x, d.y)", "ajuste_pol(d.x, d.y)", "ajuste_exp(d.x, d.y)", "ajuste_pot(d.x, d.y)",
     "ajuste('a*x + b', d.x, d.y)", "trapecios(d.y, h=1)", "simpson(d.y, h=1)", "simpson38(d.y, h=1)",
     "flotacion(d.y, h=1)", "carena_cuadernas(d.y, h=1)", "carena_flotaciones(d.y, h=1)",
@@ -192,7 +193,7 @@ def test_a_gap_never_gives_nan(gap_csv, code, column):
     line = evaluate_sheet(f"d = columnas('{gap_csv.as_posix()}')\n{code.replace('d.y', f'd.{column}')}")[0][1]
     shown = line.error or f"{result_text(line)}\n{format_result(line.value)}\n{value_latex(line.value)[0]}"
     assert not re.search(r"\bnan\b", shown, re.I), shown
-    if line.error is None and getattr(line.value, "stat", None) in ("describe", "interval", "variance_interval", "test"):
+    if line.error is None and getattr(line.value, "stat", None) in ("describe", "interval", "variance_interval", "test", "anova"):
         assert "Filas sin dato, que no cuentan: 3 (1 de 7)" in line.warning
     if getattr(line.value, "stat", None) == "fit":
         assert "Filas sin usar, porque les falta x o y: 1" in format_result(line.value)

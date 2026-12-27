@@ -271,13 +271,18 @@ def _sweep_table(table) -> str:
 # --- Reparto a los módulos ---
 
 @cache
-def module_formatters() -> list:
-    """Las format_result de los modules/*_format.py, en orden alfabético de archivo."""
+def format_modules() -> list:
+    """Los modules/*_format.py, en orden alfabético de archivo."""
     import sextant.modules
 
     names = sorted(info.name for info in pkgutil.iter_modules(sextant.modules.__path__)
                    if info.name.endswith("_format"))
-    return [importlib.import_module(f"sextant.modules.{name}").format_result for name in names]
+    return [importlib.import_module(f"sextant.modules.{name}") for name in names]
+
+
+def module_formatters() -> list:
+    """Sus format_result(), que dan el texto de cada resultado propio de un módulo."""
+    return [module.format_result for module in format_modules()]
 
 
 def format_result(value) -> str:

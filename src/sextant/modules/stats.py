@@ -146,6 +146,66 @@ def fq(p: float, df1: float, df2: float) -> float:
     return float(stats.f.ppf(p, df1, df2))
 
 
+def _plain(value, name: str) -> float:
+    """El dato como número; error claro si lleva unidades o no es un número."""
+    try:
+        return float(value)
+    except Exception:         # una unidad de Pint, un símbolo, una lista...
+        raise ValueError(tr("{} tiene que ser un número sin unidades", name)) from None
+
+
+def _whole(value, name: str) -> int:
+    number = _plain(value, name)
+    if number != int(number) or number < 0:
+        raise ValueError(tr("{} tiene que ser un número entero, 0 o mayor (no {:g})", name, number))
+    return int(number)
+
+
+def _distribution(kind: str, dist, x: float, mean: float, var: float, **data) -> SimpleNamespace:
+    """Probabilidades hasta x, media, varianza y, si es discreta, los sumandos de P(X ≤ x)."""
+    discrete = kind != "exponential"
+    found = SimpleNamespace(stat="distribution", kind=kind, x=x, mean=mean, var=var, **data)
+    found.left, found.right = float(dist.cdf(x)), float(dist.sf(x))                 # P(X ≤ x), P(X > x)
+    found.density = float(dist.pmf(x) if discrete else dist.pdf(x))                 # P(X = x) o f(x)
+    found.terms = [float(p) for p in dist.pmf(range(x + 1))] if discrete else []
+    found.below = float(dist.cdf(x - 1)) if discrete else found.left                # P(X < x)
+    found.at_least = float(dist.sf(x - 1)) if discrete else found.right             # P(X ≥ x)
+    return found
+
+
+def binomial(k: int, n: int, p: float) -> SimpleNamespace:
+    """Binomial: P(X = k), P(X ≤ k) y colas, con n pruebas de probabilidad p"""
+    from scipy import stats
+
+    k, n, p = _whole(k, "k"), _whole(n, "n"), _plain(p, "p")
+    _check(p, "p")
+    if n == 0 or k > n:
+        raise ValueError(tr("k tiene que estar entre 0 y n, y n ser al menos 1 (k = {}, n = {})", k, n))
+    return _distribution("binomial", stats.binom(n, p), k, n * p, n * p * (1 - p), n=n, p=p)
+
+
+def poisson(k: int, lam: float) -> SimpleNamespace:
+    """Poisson: P(X = k), P(X ≤ k) y colas, con media λ"""
+    from scipy import stats
+
+    k, lam = _whole(k, "k"), _plain(lam, "λ")
+    if not 0 < lam < float("inf"):
+        raise ValueError(tr("λ tiene que ser mayor que 0"))
+    return _distribution("poisson", stats.poisson(lam), k, lam, lam, lam=lam)
+
+
+def exponential(x: float, lam: float) -> SimpleNamespace:
+    """Exponencial: P(X ≤ x), P(X > x) y densidad, con tasa λ (media 1/λ)"""
+    from scipy import stats
+
+    x, lam = _plain(x, "x"), _plain(lam, "λ")
+    if not 0 < lam < float("inf"):
+        raise ValueError(tr("λ tiene que ser mayor que 0"))
+    if x < 0:
+        raise ValueError(tr("x no puede ser negativa en una exponencial"))
+    return _distribution("exponential", stats.expon(scale=1 / lam), x, 1 / lam, 1 / lam**2, lam=lam)
+
+
 # --- Descriptiva ---
 
 def _measured(data) -> tuple[list[float], object, object]:
@@ -160,7 +220,7 @@ def _measured(data) -> tuple[list[float], object, object]:
     return _floats(values), lambda x: make(float(x), units), lambda x: make(float(x), apart)
 
 
-def _whole(data, name: str) -> tuple[list[float], object, object]:
+def _complete(data, name: str) -> tuple[list[float], object, object]:
     """Lo mismo que _measured, con un error si a la columna le faltan datos."""
     from sextant.columns import complete
 
@@ -171,7 +231,7 @@ def _whole(data, name: str) -> tuple[list[float], object, object]:
 
 def mean(data: list[float]) -> float:
     """Media de una columna, con su unidad"""
-    values, place, _ = _whole(data, "media")
+    values, place, _ = _complete(data, "media")
     if not values:
         raise ValueError(tr("Hace falta al menos un dato"))
     return place(fsum(values) / len(values))
@@ -181,7 +241,7 @@ def deviation(data: list[float]) -> float:
     """Desviación típica muestral (n − 1) de una columna, con su unidad"""
     import numpy as np
 
-    values, _, apart = _whole(data, "desviacion")
+    values, _, apart = _complete(data, "desviacion")
     if len(values) < 2:
         raise ValueError(tr("Hacen falta al menos 2 datos"))
     return apart(np.std(values, ddof=1))
@@ -354,6 +414,34 @@ def test_two_variances(data1: list[float] | None = None, data2: list[float] | No
     return _test(stats.f(n1 - 1, n2 - 1), s1**2 / s2**2, "F", tr("F con ({}, {}) g.l.",
                                                                  n1 - 1, n2 - 1),
                  "σ₁²/σ₂²", "1", alt, alpha)
+
+
+def anova(*groups: list[float], alpha: float = 0.05) -> SimpleNamespace:
+    """ANOVA de un factor: ¿tienen la misma media todos los grupos?"""
+    import numpy as np
+    from scipy import stats
+
+    _check(alpha, "alpha")
+    data = [_data(group if isinstance(group, (list, tuple)) or hasattr(group, "tolist") else [group])
+            for group in groups]
+    if len(data) < 2:
+        raise ValueError(tr("Hacen falta al menos 2 grupos: anova([1, 2, 3], [2, 3, 4])"))
+    if any(len(group) < 2 for group in data):
+        raise ValueError(tr("Cada grupo necesita al menos 2 datos"))
+    found = [SimpleNamespace(n=len(group), mean=float(np.mean(group)), var=float(np.var(group, ddof=1)))
+             for group in data]
+    total = sum(group.n for group in found)
+    mean = float(np.mean(np.concatenate(data)))
+    between = sum(group.n * (group.mean - mean)**2 for group in found)
+    within = sum((group.n - 1) * group.var for group in found)
+    df1, df2 = len(found) - 1, total - len(found)
+    if within <= 1e-24 * sum(x**2 for group in data for x in group):
+        raise ValueError(tr("Dentro de cada grupo todos los datos son iguales: no hay variación con la que comparar"))
+    f = (between / df1) / (within / df2)
+    p = float(stats.f.sf(f, df1, df2))
+    return SimpleNamespace(stat="anova", groups=found, n=total, mean=mean, between=between, within=within,
+                           df1=df1, df2=df2, ms1=between / df1, ms2=within / df2, value=f, p=p, alpha=alpha,
+                           crit=float(stats.f.ppf(1 - alpha, df1, df2)), reject=p < alpha)
 
 
 # --- Ajustes por mínimos cuadrados ---

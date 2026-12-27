@@ -2441,6 +2441,76 @@ ENGLISH = {
     "Resolver": "Solve",
     "La otra casilla": "The other box",
     "No se ha resuelto: {}": "Not solved: {}",
+    # Binomial, Poisson, exponencial y ANOVA
+    "{} tiene que ser un número sin unidades": "{} must be a number without units",
+    "{} tiene que ser un número entero, 0 o mayor (no {:g})":
+        "{} must be a whole number, 0 or more (not {:g})",
+    "Binomial: P(X = k), P(X ≤ k) y colas, con n pruebas de probabilidad p":
+        "Binomial: P(X = k), P(X ≤ k) and tails, with n trials of probability p",
+    "k tiene que estar entre 0 y n, y n ser al menos 1 (k = {}, n = {})":
+        "k must be between 0 and n, and n at least 1 (k = {}, n = {})",
+    "Poisson: P(X = k), P(X ≤ k) y colas, con media λ": "Poisson: P(X = k), P(X ≤ k) and tails, with mean λ",
+    "λ tiene que ser mayor que 0": "λ must be greater than 0",
+    "Exponencial: P(X ≤ x), P(X > x) y densidad, con tasa λ (media 1/λ)":
+        "Exponential: P(X ≤ x), P(X > x) and density, with rate λ (mean 1/λ)",
+    "x no puede ser negativa en una exponencial": "x cannot be negative in an exponential",
+    "ANOVA de un factor: ¿tienen la misma media todos los grupos?":
+        "One-way ANOVA: do all the groups have the same mean?",
+    "Hacen falta al menos 2 grupos: anova([1, 2, 3], [2, 3, 4])":
+        "At least 2 groups are needed: anova([1, 2, 3], [2, 3, 4])",
+    "Cada grupo necesita al menos 2 datos": "Each group needs at least 2 values",
+    "Dentro de cada grupo todos los datos son iguales: no hay variación con la que comparar":
+        "Within each group all the values are equal: there is no variation to compare with",
+    "Exponencial(λ = {})": "Exponential(λ = {})",
+    "Solo los últimos {} sumandos de {}": "Only the last {} terms of {}",
+    "todas las medias son iguales": "all the means are equal",
+    "al menos una media es distinta": "at least one mean is different",
+    "grupo": "group",
+    "variación": "variation",
+    "suma de cuadrados": "sum of squares",
+    "g.l.": "d.f.",
+    "cuadrado medio": "mean square",
+    "entre grupos": "between groups",
+    "dentro de los grupos": "within groups",
+    "total": "total",
+    "ANOVA de un factor": "One-way ANOVA",
+    "cuántas veces": "how many times",
+    "número de pruebas": "number of trials",
+    "tasa: 1/media": "rate: 1/mean",
+    # Laplace
+    "Laplace": "Laplace",
+    "La transformada de Laplace va sin unidades: quita el corchete":
+        "The Laplace transform takes no units: remove the bracket",
+    "Escribe una función de {}, como {}": "Type a function of {}, such as {}",
+    "Tiene que ser una función de {}, y aparece {}. Con parámetros, escríbela entre comillas":
+        "It must be a function of {}, but {} appears. With parameters, type it in quotes",
+    "{} no tiene transformada de Laplace, o SymPy no la sabe hallar":
+        "{} has no Laplace transform, or SymPy cannot find it",
+    "Transformada de Laplace de f(t), con sus pasos; el resultado es .F":
+        "Laplace transform of f(t), with its steps; the result is .F",
+    "Transformada inversa de F(s) por fracciones simples; el resultado es .f":
+        "Inverse transform of F(s) by partial fractions; the result is .f",
+    "F(s) lleva e^(a·s) con a positiva: sería una función que empieza antes de t = 0":
+        "F(s) has e^(a·s) with a positive: it would be a function that starts before t = 0",
+    "F(s) tiene que ser un cociente de polinomios en s, quizá con retardos e^(−a·s)":
+        "F(s) must be a quotient of polynomials in s, possibly with delays e^(−a·s)",
+    "El numerador es de mayor grado que el denominador: no es la transformada de una función":
+        "The numerator has a higher degree than the denominator: it is not the transform of a function",
+    "No se pueden hallar las raíces de {}": "The roots of {} cannot be found",
+    "No se sabe si las raíces de {} son reales o complejas: da un valor a los parámetros":
+        "The roots of {} may be real or complex: give the parameters a value",
+    "La función hallada no vuelve a dar F(s): no se enseña. Es un fallo de Sextant":
+        "The function found does not give F(s) back, so it is not shown. This is a bug in Sextant",
+    "raíces complejas repetidas": "repeated complex roots",
+    "Converge para cualquier s": "Converges for any s",
+    "Converge si Re(s) > {}": "Converges if Re(s) > {}",
+    "propiedad": "property",
+    "Transformada de Laplace de {}": "Laplace transform of {}",
+    "retardo": "delay",
+    "fracción simple": "partial fraction",
+    "Transformada inversa de {}, para t ≥ 0": "Inverse transform of {}, for t ≥ 0",
+    "Con retardo, e^(−a·s)·G(s) → g(t − a)·u(t − a)": "With a delay, e^(−a·s)·G(s) → g(t − a)·u(t − a)",
+    "Comprobado: su transformada vuelve a dar F(s)": "Checked: its transform gives F(s) back",
     "No se ha enviado a la Hoja: {}": "Not sent to the Sheet: {}",
     "No se puede enseñar: {}": "It cannot be shown: {}",
     "No se puede dibujar: {}": "It cannot be drawn: {}",
