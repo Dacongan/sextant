@@ -9,7 +9,7 @@ sextant circuits              # el editor, vacío
 sextant filtro.sxc            # abre ese circuito; si no existe, se crea al guardar
 ```
 
-<img src="capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión continua, dos resistencias y otra girada 30 grados, unidas por cables, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido" width="100%">
+<img src="capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión, una de corriente y tres resistencias, una de ellas girada 30 grados, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido" width="100%">
 
 A la derecha está la paleta, con [todos los elementos](#elementos) por grupos. Un clic en un grupo lo pliega o lo despliega, y `/` busca por el nombre: `/`, «volti», `Enter`, y ya tienes el voltímetro en la mano. `b` la oculta. El pie enseña solo las teclas que sirven en cada momento, y se pueden pulsar con el ratón.
 
@@ -99,7 +99,9 @@ V(2)  4.5 V  R₁, R₂, R₃
 V(3)  4 V    R₃, R_L
 ```
 
-Después van la tensión, la corriente y la potencia de cada elemento, si la absorbe o la cede, y el balance de potencias. En alterna, cada valor sale en binómica y en polar, con S, P y Q.
+Después van la tensión, la corriente y la potencia de cada elemento, si la absorbe o la cede, y el balance de potencias. En alterna, cada valor sale en binómica y en polar, con S, P y Q. Así queda el circuito de la captura de arriba:
+
+<img src="capturas/circuitos-resultados.svg" alt="Resultados del mismo circuito: a la izquierda, la tensión de cada elemento sobre el dibujo; a la derecha, las tensiones de los nudos y la tensión, la corriente y la potencia de cada elemento" width="100%">
 
 | Tecla | Qué hace |
 |---|---|

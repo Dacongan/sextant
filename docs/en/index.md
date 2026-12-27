@@ -84,4 +84,12 @@ Sheet functions have a name in each language, such as `state` and `estado`, and 
 | [`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx) | hydrostatics of a barge from its table of offsets (volume, Δ, KB, BM, KM, TPC) |
 | [`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx) | GZ curve of a ship at large angles, with its plot, and what happens if GM is negative |
 
+And circuits, which open the same way and are solved with `Ctrl+R` ([how](circuits.md#solving)):
+
+| Circuit | What it is |
+|---|---|
+| [`two_meshes.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/two_meshes.sxc) | two meshes in DC |
+| [`phasors.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sxc) | an AC circuit, at 50 Hz |
+| [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/thevenin.sxc) | a load and the Thévenin equivalent of the rest |
+
 The tests open every one of them, so they always work with the current version.

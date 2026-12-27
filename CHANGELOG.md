@@ -6,6 +6,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [1.2.0] - 2026-12-27
+
+> **Importante: si has hecho ajustes con un CSV con celdas vacías, repítelos.** Hasta la v1.1.0, si a una columna le faltaban celdas en medio, los valores de debajo subían un puesto y el ajuste emparejaba datos de filas distintas, sin avisar. Lo mismo vale para cualquier otra cuenta que use a la vez dos columnas de un CSV así.
+
 ### Añadido
 - Editor de circuitos en `Ctrl+P` → *Circuitos* o con `sextant circuits`: con una paleta de elementos y sus propiedades al lado. Se maneja entero con el ratón o con el teclado. Al mover, girar o reflejar (`y`), los cables se estiran y nada se desconecta: un cambio que soltara o uniera algo que no toca no se hace, y dice qué. Se pueden elegir varios elementos para moverlos, girarlos, duplicarlos o borrarlos juntos, y girar uno a un ángulo exacto.
 - 60 elementos: conexiones, tierras y alimentaciones, pasivos (también potenciómetro, bobinas acopladas y transformador, con sus puntos de polaridad), fuentes independientes y dependientes, contactos, aparatos de medida, lámpara, motor y semiconductores: diodos, tiristor, triac, transistores y amplificador operacional (estos solo se dibujan). `/` los busca por su nombre.
@@ -17,11 +21,13 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Archivos `.sxc` para los circuitos, con copia de recuperación. Uno dañado o de un formato más nuevo no se abre ni se sobrescribe sin preguntar.
 
 ### Corregido
-- `columnas`: **si a un CSV le faltaban celdas en medio de una columna, los valores de debajo subían un puesto y los ajustes emparejaban datos de filas distintas, sin avisar. Pasaba en la v1.1.0 y en las anteriores: si has hecho un ajuste con un CSV así, repítelo.** Ahora cada dato sigue en su fila, avisa de qué filas tienen huecos y los ajustes y sus gráficas usan solo las filas completas.
+- `columnas`: si a un CSV le faltan celdas en medio de una columna, los datos ya no cambian de fila (mira el aviso de arriba). Cada dato sigue en su fila, avisa de qué filas tienen huecos y los ajustes y sus gráficas usan solo las filas completas.
 - Pantalla naval: salir justo después de cambiar un dato podía cerrar Sextant.
 - El pie de teclas ya no se corta, y la firma no lo tapa: si las teclas no caben en un renglón, ocupan dos. En la pantalla naval, si tampoco caben en dos, las menos usadas quedan en `Ctrl+P` → *Teclas*.
 
 ### In English
+
+> **Important: if you made fits from a CSV with empty cells, do them again.** Up to v1.1.0, if a column had missing cells in the middle, the values below moved up one place and the fit paired data from different rows, without any warning. The same goes for any other calculation that uses two columns of such a CSV together.
 
 **Added**
 - Circuit editor in `Ctrl+P` → *Circuits* or with `sextant circuits`: with a palette of elements and their properties beside it. Everything can be done with the mouse or with the keyboard. When moving, rotating or mirroring (`y`), wires stretch and nothing disconnects: a change that would disconnect or join anything it should not is not made, and it says what. Several elements can be picked to move, rotate, duplicate or delete them together, and one can be turned to an exact angle.
@@ -34,7 +40,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `.sxc` files for circuits, with a recovery copy. A damaged one, or one from a newer format, is not opened or overwritten without asking.
 
 **Fixed**
-- `columns`: **if a CSV had missing cells in the middle of a column, the values below moved up one place and the fits paired data from different rows, without any warning. This happened in v1.1.0 and earlier: if you made a fit from such a CSV, do it again.** Each value now stays in its row, it says which rows have gaps, and the fits and their plots use only the complete rows.
+- `columns`: if a CSV has missing cells in the middle of a column, the data no longer change rows (see the notice above). Each value stays in its row, it says which rows have gaps, and the fits and their plots use only the complete rows.
 - Naval screen: leaving it right after changing a value could close Sextant.
 - The key bar at the bottom is no longer cut off, and the signature does not cover it: if the keys do not fit on one line, they take two. In the naval screen, if two are not enough either, the least used ones stay in `Ctrl+P` → *Keys*.
 
@@ -412,7 +418,8 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.1.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/Dacongan/sextant/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Dacongan/sextant/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Dacongan/sextant/compare/v1.0.0...v1.0.1
 [1.0.0]: https://github.com/Dacongan/sextant/compare/v0.17.0...v1.0.0

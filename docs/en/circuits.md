@@ -9,7 +9,7 @@ sextant circuits              # the editor, empty
 sextant filter.sxc            # opens that circuit; if missing, it is created when saving
 ```
 
-<img src="screenshots/circuits.svg" alt="Circuit editor: a DC voltage source, two resistors and another one turned 30 degrees, joined by wires, with their names, values and polarities; on the right, the palette of elements and the properties of the chosen one" width="100%">
+<img src="screenshots/circuits.svg" alt="Circuit editor: a voltage source, a current source and three resistors, one of them turned 30 degrees, with their names, values and polarities; on the right, the palette of elements and the properties of the chosen one" width="100%">
 
 On the right is the palette, with [every element](#elements) in groups. A click on a group folds or unfolds it, and `/` searches by name: `/`, “volt”, `Enter`, and the element is in your hand. `b` hides it. The footer shows only the keys that are useful at each moment, and they can be clicked.
 
@@ -99,7 +99,9 @@ V(2)  4.5 V  R₁, R₂, R₃
 V(3)  4 V    R₃, R_L
 ```
 
-Then come the voltage, the current and the power of each element, whether it absorbs or delivers it, and the power balance. In AC, each value is shown in rectangular and polar form, with S, P and Q.
+Then come the voltage, the current and the power of each element, whether it absorbs or delivers it, and the power balance. In AC, each value is shown in rectangular and polar form, with S, P and Q. This is the circuit in the screenshot above:
+
+<img src="screenshots/circuit-results.svg" alt="Results of the same circuit: on the left, the voltage of each element on the drawing; on the right, the node voltages and the voltage, current and power of each element" width="100%">
 
 | Key | What it does |
 |---|---|
