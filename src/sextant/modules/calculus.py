@@ -153,6 +153,9 @@ def _samples(f, a, b, n, h) -> tuple[list[float], list[float], float, object]:
             raise ValueError(tr("Con una lista de valores hace falta su paso h"))
         if len(f) < 2:
             raise ValueError(tr("Hacen falta al menos dos valores"))
+        if any(y != y for y in f):        # un nan: una celda vacía de un CSV
+            raise ValueError(tr("Falta el valor {} de la lista: para integrar no puede haber huecos",
+                                next(i for i, y in enumerate(f, 1) if y != y)))
         a, h = float(a), float(h)
         return [a + i * h for i in range(len(f))], [float(y) for y in f], h, None
 

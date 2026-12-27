@@ -1337,6 +1337,14 @@ ENGLISH = {
     "cabecera": "header",
     "primeros": "first values",
     "{} columnas, {} filas · {}\n": "{} columns, {} rows · {}\n",
+    "⚠ A {} le faltan celdas en las filas del archivo: {}": "⚠ {} has missing cells in these rows of the file: {}",
+    "En su sitio queda nan. Los ajustes y sus gráficas usan solo las filas completas.":
+        "They are left as nan. The fits and their plots use only the complete rows.",
+    " y {} más": " and {} more",
+    "Filas sin usar, porque les falta x o y: {}": "Rows not used, because x or y is missing: {}",
+    "Falta el valor {} de la lista: para integrar no puede haber huecos":
+        "Value {} of the list is missing: there can be no gaps when integrating",
+    "{}: falta algún valor": "{}: a value is missing",
 
     # --- modules/systems.py ---
     "Sistemas": "Systems",

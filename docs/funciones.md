@@ -134,6 +134,7 @@ Distribuciones (normal, t, χ² y F y sus inversas), estadística descriptiva, i
 - Los datos van como lista (`[1, 2, 3]`), fila (`[1 2 3]`) o columna (`[1; 2; 3]`). En los ajustes se puede pegar una matriz de dos columnas, x e y.
 - `alt` es `'two-sided'` (o `'≠'`), `'<'` o `'>'`; `conf=0.99` cambia el nivel de confianza.
 - `columnas` acepta `,`, `;` o tabulador como separador; con `;` o tabulador, la coma decimal.
+- Si a una columna le faltan celdas en medio, avisa de qué filas son y en su sitio queda `nan`, para que cada dato siga en su fila. Los ajustes y sus gráficas usan solo las filas completas, y dicen cuántas quedan fuera. Una columna puede ser más corta por el final.
 
 ## Naval
 
