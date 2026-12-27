@@ -78,7 +78,9 @@ def test_a_wire_between_two_terminals_of_a_symbol_stays(group, angle):
 # --- Lo que guarda cada uno ---
 
 def test_what_is_only_drawn():
-    assert {name for name, kind in KINDS.items() if not kind.solved} == {"npn", "varistor", "ohmmeter", "motor"}
+    assert {name for name, kind in KINDS.items() if not kind.solved} == {
+        "npn", "varistor", "ohmmeter", "motor", "diode", "led", "zener", "schottky", "photodiode", "thyristor", "triac",
+        "pnp", "nmos", "pmos", "njfet", "pjfet", "igbt", "op amp"}
 
 
 @pytest.mark.parametrize("kind", CONTACTS)
@@ -258,6 +260,11 @@ def test_find_an_element_by_its_name():
         await pilot.press("slash", *"volti")
         await pilot.click("#put-voltmeter")                   # y también con un clic
         assert screen.tool == "voltmeter" and palette.box.value == ""
+        assert app.focused is canvas and app.mouse_captured is None      # aunque su grupo esté plegado
+        assert palette.query_one("#put-voltmeter").has_class("-active")
+        await pilot.press("escape", "slash", *"volti", "enter")
+        await pilot.pause()
+        assert screen.tool == "voltmeter" and "Buscar" not in text_of(screen, "status")      # sin mover el ratón
     run_circuit(steps)
 
 
@@ -337,3 +344,50 @@ def test_a_dependent_source_from_the_properties():
         await pilot.press("enter")
         assert screen.circuit.elements[0].control == "U_9" and not text_of(screen, "message")
     run_circuit(steps, size=(120, 50))
+
+
+# --- Los electrónicos: solo se dibujan ---
+
+ELECTRONIC = [kind for group, kinds in GROUPS.items() if "npn" in kinds for kind in kinds]
+TRANSISTORS = {"npn": "CE", "pnp": "EC", "nmos": "DS", "pmos": "SD", "njfet": "DS", "pjfet": "SD", "igbt": "CE"}
+
+
+def test_the_electronic_ones():
+    assert len(ELECTRONIC) == 15 and not any(KINDS[kind].solved for kind in ELECTRONIC)
+    for kind, (up, down) in TRANSISTORS.items():      # en los de tipo P, el emisor o la fuente va arriba
+        found = terminals(Device(kind, (0, 0)))
+        assert found[up] == (0, 1) and found[down] == (0, -1) and found["B" if up + down in ("CE", "EC") and kind != "igbt"
+                                                                       else "G"] == (-1, 0)
+    assert terminals(Device("op amp", (0, 0))) == {"N": (-1, 0.5), "P": (-1, -0.5), "OUT": (1, 0)}
+
+
+@pytest.mark.parametrize("kind", ELECTRONIC)
+def test_a_circuit_with_an_electronic_one_is_not_solved(kind):
+    from sextant.circuit_solver import solve
+    element = Device(kind, (0, 9), 0, "X_1") if KINDS[kind].terminals else Branch(kind, (0, 9), (2, 9), "X_1")
+    with pytest.raises(ValueError, match="No se resuelve: X_1"):
+        solve(Circuit([element, Device("ground", (0, 0))]))
+
+
+def test_the_arrow_of_a_transistor():
+    """Hacia el canal en los de tipo N y hacia fuera en los de tipo P; en el diodo, hacia el cátodo."""
+    def arrow(kind: str) -> str:
+        return next(line for line in code(Device(kind, (0, 0))) if "-latex" in line)
+    assert "(0,0) -- (-0.34,0)" in arrow("nmos") and "(-0.34,0) -- (0,0)" in arrow("pmos")
+    assert "(-1,0) -- (-0.34,0)" in arrow("njfet") and "(-0.34,0) -- (-0.65,0)" in arrow("pjfet")
+    triangle = strokes(Branch("diode", (0, 0), (2, 0)))[2]
+    assert max(triangle) == (1.2, 0) and triangle[0] == triangle[-1]
+
+
+def test_the_signs_of_an_op_amp_are_never_turned():
+    for angle in (0, 37, 90, 180):
+        lines = code(Device("op amp", (0, 0), angle))
+        assert sum(line.endswith(("{$+$};", "{$-$};")) and "rotate" not in line for line in lines) == 2
+    assert code(Device("op amp", (0, 0)))[-2:] == [r"\node at (-0.4,0.45) {$-$};", r"\node at (-0.4,-0.45) {$+$};"]
+
+
+def test_values_of_the_electronic_ones():
+    assert r"\qty{5.1}{V}" in code(Branch("zener", (0, 0), (2, 0), "D_1", "5.1 [V]"))[0]
+    assert r"\beta = \num{100}" in code(Device("pnp", (0, 0), 0, "Q_1", "100"))[-1]
+    with pytest.raises(ValueError, match="no lleva ningún valor"):
+        check(Circuit([Branch("led", (0, 0), (2, 0), "D_1", "2 [V]")]))

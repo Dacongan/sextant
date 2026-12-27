@@ -9,7 +9,7 @@ from textual.containers import Horizontal, Vertical
 from textual.widgets import Input, Label, Select, Static
 
 from sextant.circuit_edit import angle_of
-from sextant.circuits import KINDS, Branch, Circuit, Device, _check_element, state_of
+from sextant.circuits import KINDS, Branch, Circuit, Device, _check_element, datum_text, read_datum, state_of
 from sextant.i18n import tr
 from sextant.tui.key_bar import KeyBar
 
@@ -20,10 +20,11 @@ FIELDS = {   # casillas: (rótulo, ejemplo)
     "secondary": (tr("Secundario"), "20 [mH]"),
     "position": (tr("Cursor %"), "50"),
     "control": (tr("Depende de"), ""),
-    "voltage": (tr("Tensión"), "U_R"),
-    "current": (tr("Corriente"), "I_1"),
+    "voltage": (tr("Tensión"), "U_R = 12 [V]"),
+    "current": (tr("Corriente"), "I_1 = 2 [A]"),
     "angle": (tr("Ángulo °"), "30"),
 }
+DATA = ("voltage", "current")      # admiten también un dato, para hallar una incógnita
 LABELS = [(tr("Ambos"), "both"), (tr("El nombre"), "name"), (tr("El valor"), "value")]
 EXAMPLES = {"ohm": "10 [Ω]", "volt": "12 [V]", "ampere": "2 [A]", "farad": "100 [µF]", "henry": "10 [mH]",
             "siemens": "0.5 [S]", "watt": "750 [W]", "ratio": "10:1", "": "100"}
@@ -151,9 +152,11 @@ class CircuitProperties(Vertical):
                 continue
             box = self.query_one(f"#{name}", Input)
             value = angle_of(element) if name == "angle" else getattr(element, name)
+            if name in DATA:              # con su dato, si lo lleva: U_R = 12 [V]
+                value = datum_text(value, getattr(element, f"{name}_value", ""))
             box.value = self.filled[name] = value if isinstance(value, str) else f"{value:g}"
             kind = KINDS[element.kind]
-            box.placeholder = {"value": EXAMPLES[kind.unit], "control": "U_R" if kind.control == "voltage" else "I_1"}.get(
+            box.placeholder = "I_1" if element.kind == "wire" else {"value": EXAMPLES[kind.unit], "control": "U_R" if kind.control == "voltage" else "I_1"}.get(
                 name, FIELDS[name][1])
 
     def edit(self, name: str = "") -> None:
@@ -168,7 +171,11 @@ class CircuitProperties(Vertical):
         if element is None:
             return ""
         texts = {name: self.query_one(f"#{name}", Input).value.strip() for name in self.filled}
-        new = element._replace(**{name: text for name, text in texts.items() if name not in ("angle", "position")})
+        new = element._replace(**{name: text for name, text in texts.items() if name not in ("angle", "position", *DATA)})
+        for name in DATA:
+            if name in texts:
+                text, value = read_datum(texts[name])
+                new = new._replace(**{name: text, f"{name}_value": value})
         if "label" in fields_of(element):
             new = new._replace(label=self.query_one("#label", Select).value)
         angle = None

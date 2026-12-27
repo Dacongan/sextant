@@ -2,7 +2,7 @@
 
 *Available from v1.2.0.*
 
-An editor to draw circuits with the mouse or the keyboard and take them to LaTeX: the [circuitikz](https://ctan.org/pkg/circuitikz) code comes out ready to paste. Open it with `Ctrl+P` → *Circuits* or from the terminal:
+An editor to draw circuits with the mouse or the keyboard, [solve them](#solving) and take them to LaTeX: the [circuitikz](https://ctan.org/pkg/circuitikz) code comes out ready to paste. Open it with `Ctrl+P` → *Circuits* or from the terminal:
 
 ```console
 sextant circuits              # the editor, empty
@@ -17,6 +17,7 @@ On the right is the palette, with [every element](#elements) in groups. A click 
 
 - **Place**: click an element in the palette and take it to the drawing. Each click places one; `Esc` or the right button drops it. You can also drag it from the palette.
 - **Rotate**: `g` rotates it 90°, `G` the other way and `a` asks for any angle, before or after placing it.
+- **Mirror**: `y` mirrors left to right a transistor, an op amp or any other symbol with more than two terminals, also before placing it. For an op amp with the + on top and the output on the right: `y`, `g`, `g`.
 - **Join**: drag from one terminal to another, or to a wire. When the mouse is near, the terminal lights up (◉).
 - **Insert**: drop an element on a wire. The wire is cut and the element is connected on both sides.
 
@@ -30,7 +31,7 @@ Two wires connect if they end at the same point or if one ends on the other. Whe
 
 ## Changing the drawing
 
-Choose an element with a click, with `Tab` or by moving the cursor over it. Its properties appear below the palette: name, value with its unit (`10 [Ω]`, `230∠30° [V]`), names of its voltage and current, angle and what is written on the drawing. `Enter`, moving to another box or clicking on the drawing apply them; `Esc` leaves them as they were.
+Choose an element with a click, with `Tab` or by moving the cursor over it. Its properties appear below the palette: name, value with its unit (`10 [Ω]`, `230∠30° [V]`), names of its voltage and current (with a [given value](#finding-a-value), if there is one), angle and what is written on the drawing. `Enter`, moving to another box or clicking on the drawing apply them; `Esc` leaves them as they were.
 
 | With the mouse | Key | What it does |
 |---|---|---|
@@ -38,6 +39,7 @@ Choose an element with a click, with `Tab` or by moving the cursor over it. Its 
 | dragging by the middle | `m` | move; wires stretch and nothing disconnects |
 | dragging an end of the chosen one | `e` | change its length and angle; that end lets go of whatever it had |
 | | `g` · `G` | rotate 90° around its center, or the other way |
+| | `y` | mirror left to right a symbol with more than two terminals, or a group |
 | | `a` | turn to an exact angle, keeping the length |
 | | `x` | swap the ends: reverses the polarity of a source. In a transformer or coupled inductors, it moves the dot of the secondary to the other side |
 | | `w` | open or close a contact, or change the side of a changeover switch |
@@ -47,11 +49,11 @@ Choose an element with a click, with `Tab` or by moving the cursor over it. Its 
 | | `Ctrl+Z` · `Ctrl+Y` | undo · redo |
 | wheel | `+` `-` · `f` | zoom · fit the whole circuit on the screen |
 
-After moving, rotating, stretching, duplicating or placing a wire, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
+After moving, rotating, mirroring, stretching, duplicating or placing a wire, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
 
 ### Several at once
 
-`Space` adds the picked element to the group, or removes it; `Ctrl+A` picks them all, and dragging from an empty spot picks those entirely inside the box. `m`, `g`, `d`, `o` and `Backspace` act on the whole group and count as a single undo step. A group rotates around its center, so four turns bring it back to its place. `Esc` drops it.
+`Space` adds the picked element to the group, or removes it; `Ctrl+A` picks them all, and dragging from an empty spot picks those entirely inside the box. `m`, `g`, `y`, `d`, `o` and `Backspace` act on the whole group and count as a single undo step. A group rotates around its center, so four turns bring it back to its place. `Esc` drops it.
 
 ## Elements
 
@@ -63,10 +65,11 @@ After moving, rotating, stretching, duplicating or placing a wire, Sextant compa
 | Switches | switch, push button, normally open contact (NO), normally closed contact (NC), changeover switch and fuse |
 | Meters | ammeter, voltmeter, ohmmeter and wattmeter |
 | Lamps and motors | lamp and motor |
-| Semiconductors | NPN transistor |
+| Semiconductors | diode, LED, Zener, Schottky, photodiode, thyristor, triac, NPN and PNP transistors, N- and P-channel MOSFET and JFET, IGBT and operational amplifier |
 
 Some of them keep more data, which is changed in their properties:
 
+- **Zener and bipolar transistors**: the voltage of the Zener (`5.1 [V]`) and the β of the transistor.
 - **Contacts and changeover switch**: their state, which is seen in the drawing.
 - **Potentiometer**: the position of the wiper, from 0 to 100 % from terminal A.
 - **Transformer**: the ratio, such as `10:1`, and the side of each polarity dot.
@@ -75,7 +78,75 @@ Some of them keep more data, which is changed in their properties:
 
 All grounds are the same node, even if no wire joins them. So are the supplies with the same name: two `V_CC` are connected.
 
-The “Analysis” row of the properties says which elements can be solved when Sextant analyses circuits and which are only for drawing: varistor, ohmmeter, motor and transistor. For now Sextant does not solve any.
+Semiconductors are only drawn. In the P types, the emitter or the source is at the top.
+
+## Solving
+
+`Ctrl+R` solves the circuit, in DC or in AC with RMS phasors. It needs a ground, which is node 0. To try it, open [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/thevenin.sxc), a 12 V source and three resistors that feed the load `R_L`:
+
+```console
+sextant examples/en/thevenin.sxc
+```
+
+Press `Ctrl+R`:
+
+```text
+NODE VOLTAGES
+
+V(0)  0 V    ground
+V(1)  12 V   V₁, R₁
+V(2)  4.5 V  R₁, R₂, R₃
+V(3)  4 V    R₃, R_L
+```
+
+Then come the voltage, the current and the power of each element, whether it absorbs or delivers it, and the power balance. In AC, each value is shown in rectangular and polar form, with S, P and Q.
+
+| Key | What it does |
+|---|---|
+| `p` | go from the results to the steps: currents at each node, equations of the voltage sources, matrix and solution |
+| `d` | write the node numbers, the voltages or the currents on the drawing |
+| `t` | find the [Thévenin and Norton equivalent](#thévenin-and-norton) |
+| `n` | see the other solution, if an [unknown](#finding-a-value) has two |
+| `h` | send the data and the equations [to the Sheet](#to-the-sheet) |
+| `Ctrl+E` | save the circuit, the results and the steps to a `.tex` |
+| `f` | change the frequency |
+| `Esc` | go back to the editor |
+
+On the drawing, the arrow of a voltage goes from + to −. In DC, the arrows point the way things really go and the value has no sign. What does not fit is left out, and the count is shown below.
+
+**Frequency**: `f [Hz]` and `ω [rad/s]` have separate boxes; when you type one, the other is worked out. There is one for the whole circuit and it is saved with it.
+
+**In DC**, an inductor is a short circuit and a capacitor, an open one. Closed contacts, fuses and ammeters are 0 V sources, and no current flows through a voltmeter. DC and AC cannot be mixed.
+
+If the circuit has no unique solution (a floating node, two different voltage sources in parallel…), no numbers are shown: it says which node or which elements cause it. The “Analysis” row of the properties says which elements are solved. The varistor, the ohmmeter, the motor and the semiconductors are only drawn.
+
+### Thévenin and Norton
+
+In the results, press `t` and type the load (`R_L`) or two nodes (`3, 0`; the first one is the +). If an element was picked in the editor, it is already filled in. In the example:
+
+```text
+V_th =  6 V
+I_N =   1.5 A
+R_th =  4 Ω
+```
+
+The load is removed and every step is shown: the circuit without it, the open-circuit voltage, the impedance with the independent sources at 0 and a 1 A test source, and both equivalents drawn. At the end it checks that the load gets the same as in the whole circuit.
+
+Sometimes only one exists: if the impedance is infinite there is no Thévenin, and if it is 0 there is no Norton. Nor can you remove an element whose voltage or current controls a dependent source.
+
+### Finding a value
+
+Type `?` as the value of the element you are looking for, and a given value next to the name of a voltage or a current, in its properties: `U_R = 12 [V]`. One of each per circuit. In `thevenin.sxc`, put `?` in `R_L` and `I_L = 0.75 [A]` in its current: you get `R_L = 4 Ω`.
+
+In AC, a given value without an angle is the magnitude (RMS), and there may be two solutions: both are shown. With an angle (`12∠30° [V]`) it is the whole phasor, which is needed to find an impedance or a source. For an R, an L or a C the angle is more than needed: it is checked against the precision of the digits you typed, and the difference is shown.
+
+Negative solutions are discarded, and it says so.
+
+If the given value hardly depends on the one you are looking for, its rounding allows very different values. It then says which ones, and that the given value is not enough: write it with more digits or measure something else.
+
+### To the Sheet
+
+`h` adds the data, the impedances and the node equations at the end of the Sheet. There you can change a value and solve again with `Ctrl+R`. If a name is taken, the new one gets a number: `R_1_2`. With an unknown that has two solutions, the one on screen is sent and the other is written in a comment.
 
 ## Signs
 

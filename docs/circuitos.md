@@ -2,7 +2,7 @@
 
 *Disponible desde la v1.2.0.*
 
-Un editor para dibujar circuitos con el ratón o el teclado y llevarlos a LaTeX: el código [circuitikz](https://ctan.org/pkg/circuitikz) sale listo para pegar. Se abre con `Ctrl+P` → *Circuitos* o desde la terminal:
+Un editor para dibujar circuitos con el ratón o el teclado, [resolverlos](#resolver) y llevarlos a LaTeX: el código [circuitikz](https://ctan.org/pkg/circuitikz) sale listo para pegar. Se abre con `Ctrl+P` → *Circuitos* o desde la terminal:
 
 ```console
 sextant circuits              # el editor, vacío
@@ -17,6 +17,7 @@ A la derecha está la paleta, con [todos los elementos](#elementos) por grupos. 
 
 - **Colocar**: haz clic en un elemento de la paleta y llévalo al dibujo. Cada clic pone uno; `Esc` o el clic derecho lo sueltan. También puedes arrastrarlo desde la paleta.
 - **Girar**: `g` lo gira 90°, `G` al revés y `a` pide cualquier ángulo, antes o después de ponerlo.
+- **Reflejar**: `y` refleja de izquierda a derecha un transistor, un operacional o cualquier otro símbolo de más de dos terminales, también antes de ponerlo. Para tener un operacional con el + arriba y la salida a la derecha: `y`, `g`, `g`.
 - **Unir**: arrastra de un terminal a otro, o hasta un cable. Al acercar el ratón, el terminal se resalta (◉).
 - **Intercalar**: suelta un elemento encima de un cable. El cable se corta y queda conectado a los dos lados.
 
@@ -30,7 +31,7 @@ Dos cables conectan si acaban en el mismo punto o si uno acaba sobre el otro. Do
 
 ## Cambiar lo dibujado
 
-Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de la paleta salen sus propiedades: nombre, valor con su unidad (`10 [Ω]`, `230∠30° [V]`), nombre de su tensión y de su corriente, ángulo y qué se escribe en el dibujo. `Enter`, cambiar de casilla o pulsar en el dibujo las aplican; `Esc` las deja como estaban.
+Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de la paleta salen sus propiedades: nombre, valor con su unidad (`10 [Ω]`, `230∠30° [V]`), nombre de su tensión y de su corriente (con un [dato](#hallar-un-valor), si lo hay), ángulo y qué se escribe en el dibujo. `Enter`, cambiar de casilla o pulsar en el dibujo las aplican; `Esc` las deja como estaban.
 
 | Con el ratón | Tecla | Qué hace |
 |---|---|---|
@@ -38,6 +39,7 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | arrastrar por el centro | `m` | mover; los cables se estiran y nada se desconecta |
 | arrastrar un extremo del elegido | `e` | cambiar su longitud y su ángulo; ese extremo se suelta de lo que tuviera |
 | | `g` · `G` | girar 90° sobre su centro, o al revés |
+| | `y` | reflejar de izquierda a derecha un símbolo de más de dos terminales, o un grupo |
 | | `a` | girar a un ángulo exacto, sin cambiar la longitud |
 | | `x` | invertir los extremos: cambia la polaridad de una fuente. En un transformador o unas bobinas acopladas, pasa el punto del secundario al otro lado |
 | | `w` | abrir o cerrar un contacto, o cambiar de lado un conmutador |
@@ -47,11 +49,11 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | | `Ctrl+Z` · `Ctrl+Y` | deshacer · rehacer |
 | rueda | `+` `-` · `f` | zoom · encajar el circuito entero en la pantalla |
 
-Después de mover, girar, alargar, duplicar o poner un cable, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
+Después de mover, girar, reflejar, alargar, duplicar o poner un cable, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
 
 ### Varios a la vez
 
-`Espacio` pone en el grupo el elemento elegido, o lo quita; `Ctrl+A` los elige todos, y arrastrar desde un hueco elige los que queden enteros dentro del recuadro. `m`, `g`, `d`, `o` y `Retroceso` actúan sobre todo el grupo y cuentan como un solo paso para deshacer. Un grupo gira alrededor de su centro, así que con cuatro giros vuelve a su sitio. `Esc` lo suelta.
+`Espacio` pone en el grupo el elemento elegido, o lo quita; `Ctrl+A` los elige todos, y arrastrar desde un hueco elige los que queden enteros dentro del recuadro. `m`, `g`, `y`, `d`, `o` y `Retroceso` actúan sobre todo el grupo y cuentan como un solo paso para deshacer. Un grupo gira alrededor de su centro, así que con cuatro giros vuelve a su sitio. `Esc` lo suelta.
 
 ## Elementos
 
@@ -63,10 +65,11 @@ Después de mover, girar, alargar, duplicar o poner un cable, Sextant compara la
 | Interruptores | interruptor, pulsador, contacto normalmente abierto (NA), normalmente cerrado (NC), conmutador y fusible |
 | Medida | amperímetro, voltímetro, óhmetro y vatímetro |
 | Lámparas y motores | lámpara y motor |
-| Semiconductores | transistor NPN |
+| Semiconductores | diodo, LED, zener, Schottky, fotodiodo, tiristor, triac, transistores NPN y PNP, MOSFET y JFET de canal N y P, IGBT y amplificador operacional |
 
 Algunos guardan más datos, que se cambian en sus propiedades:
 
+- **Zener y transistores bipolares**: la tensión del zener (`5.1 [V]`) y la β del transistor.
 - **Contactos y conmutador**: su estado, que se ve en el dibujo.
 - **Potenciómetro**: la posición del cursor, de 0 a 100 % desde el terminal A.
 - **Transformador**: la relación, como `10:1`, y el lado de cada punto de polaridad.
@@ -75,7 +78,75 @@ Algunos guardan más datos, que se cambian en sus propiedades:
 
 Todas las tierras son el mismo nudo, aunque no las una ningún cable. También las alimentaciones con el mismo nombre: dos `V_CC` están conectadas.
 
-La fila «Resolución» de las propiedades dice qué elementos se podrán resolver cuando Sextant calcule circuitos y cuáles son solo para dibujar: varistor, óhmetro, motor y transistor. Por ahora Sextant no calcula ninguno.
+Los semiconductores solo se dibujan. En los de tipo P, el emisor o la fuente queda arriba.
+
+## Resolver
+
+`Ctrl+R` resuelve el circuito, en continua o en alterna con fasores en valor eficaz. Necesita una tierra, que es el nudo 0. Para probarlo, abre [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/thevenin.sxc), una fuente de 12 V y tres resistencias que alimentan la carga `R_L`:
+
+```console
+sextant examples/thevenin.sxc
+```
+
+Pulsa `Ctrl+R`:
+
+```text
+TENSIONES DE LOS NUDOS
+
+V(0)  0 V    la tierra
+V(1)  12 V   V₁, R₁
+V(2)  4.5 V  R₁, R₂, R₃
+V(3)  4 V    R₃, R_L
+```
+
+Después van la tensión, la corriente y la potencia de cada elemento, si la absorbe o la cede, y el balance de potencias. En alterna, cada valor sale en binómica y en polar, con S, P y Q.
+
+| Tecla | Qué hace |
+|---|---|
+| `p` | pasar de los resultados a los pasos: corrientes de cada nudo, ecuaciones de las fuentes de tensión, matriz y solución |
+| `d` | escribir sobre el dibujo los números de los nudos, las tensiones o las corrientes |
+| `t` | hallar el [equivalente de Thévenin y de Norton](#thévenin-y-norton) |
+| `n` | ver la otra solución, si hay una [incógnita](#hallar-un-valor) con dos |
+| `h` | enviar los datos y las ecuaciones [a la Hoja](#a-la-hoja) |
+| `Ctrl+E` | guardar el circuito, los resultados y los pasos en un `.tex` |
+| `f` | cambiar la frecuencia |
+| `Esc` | volver al editor |
+
+Sobre el dibujo, la flecha de una tensión va del + al −. En continua, las flechas van en el sentido de verdad y el valor sale sin signo. Lo que no cabe se deja sin escribir, y abajo pone cuántos son.
+
+**Frecuencia**: `f [Hz]` y `ω [rad/s]` van en casillas distintas; al escribir una, la otra se calcula sola. Hay una para todo el circuito y se guarda con él.
+
+**En continua**, la bobina es un cortocircuito y el condensador, un circuito abierto. Los contactos cerrados, el fusible y el amperímetro son fuentes de 0 V, y por el voltímetro no pasa corriente. Continua y alterna no se pueden mezclar.
+
+Si el circuito no tiene una solución única (un nudo suelto, dos fuentes de tensión distintas en paralelo…), no salen números: dice qué nudo o qué elementos lo causan. La fila «Resolución» de las propiedades dice qué elementos se resuelven. El varistor, el óhmetro, el motor y los semiconductores solo se dibujan.
+
+### Thévenin y Norton
+
+En los resultados, pulsa `t` y escribe la carga (`R_L`) o dos nudos (`3, 0`; el primero es el +). Si en el editor tenías un elemento elegido, ya sale puesto. En el ejemplo:
+
+```text
+V_th =  6 V
+I_N =   1.5 A
+R_th =  4 Ω
+```
+
+La carga se quita y cada paso se enseña: el circuito sin ella, la tensión en vacío, la impedancia con las fuentes independientes a 0 y una de prueba de 1 A, y los dos equivalentes dibujados. Al final se comprueba que la carga recibe lo mismo que en el circuito entero.
+
+A veces solo existe uno: si la impedancia es infinita no hay Thévenin, y si es 0 no hay Norton. Tampoco se puede quitar un elemento cuya tensión o corriente controle una fuente dependiente.
+
+### Hallar un valor
+
+Escribe `?` como valor del elemento que buscas y un dato junto al nombre de una tensión o de una corriente, en sus propiedades: `U_R = 12 [V]`. Uno de cada por circuito. En `thevenin.sxc`, pon `?` en `R_L` e `I_L = 0.75 [A]` en su corriente: sale `R_L = 4 Ω`.
+
+En alterna, un dato sin ángulo es el módulo (valor eficaz), y puede haber dos soluciones: salen las dos. Con ángulo (`12∠30° [V]`) es el fasor entero, y hace falta así para hallar una impedancia o una fuente. Para una R, una L o una C, el ángulo sobra: se comprueba con la precisión de las cifras que has escrito, y se enseña la diferencia.
+
+Las soluciones negativas se descartan, y lo dice.
+
+Si el dato casi no depende del valor buscado, su redondeo admite valores muy distintos. Entonces dice cuáles y que el dato no basta: escríbelo con más cifras o mide otra cosa.
+
+### A la Hoja
+
+`h` añade al final de la Hoja los datos, las impedancias y las ecuaciones de los nudos. Allí puedes cambiar un dato y volver a resolver con `Ctrl+R`. Si un nombre ya está cogido, el nuevo lleva un número: `R_1_2`. Con una incógnita que tiene dos soluciones se envía la que estés viendo, y la otra queda escrita en un comentario.
 
 ## Signos
 

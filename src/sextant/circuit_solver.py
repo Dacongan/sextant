@@ -10,12 +10,12 @@ o si algo no cuadra, lanza un ValueError que dice qué lo causa. circuit_report.
 """
 
 import math
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 from typing import NamedTuple
 
 from sextant.circuit_connections import Nets
 from sextant.circuits import (
-    KINDS, RATIO, VALUE, Branch, Circuit, Device, Point, check, inside, local, state_of,
+    KINDS, RATIO, UNKNOWN, VALUE, Branch, Circuit, Device, Point, check, inside, local, state_of,
 )
 from sextant.i18n import tr
 from sextant.modules.units import parse_unit
@@ -77,6 +77,7 @@ class Solution(NamedTuple):
     voltage_noise: list[float]        # lo que el redondeo puede haber cambiado cada tensión y cada corriente
     current_noise: list[float]
     notes: list[str]
+    instead: Mapping[int, tuple[str, complex]] = {}     # los elementos que se han cambiado por una fuente
 
     @property
     def ac(self) -> bool:
@@ -187,16 +188,21 @@ def _joined(names: Sequence[str]) -> str:
     return tr("{} e {}", first, last) if last[0] in "Ii" else tr("{} y {}", first, last)
 
 
-def _check_can_solve(circuit: Circuit, names: list[str]) -> None:
-    """Lo que se puede saber antes de plantear nada."""
+def _check_can_solve(circuit: Circuit, names: list[str], instead: Mapping[int, tuple[str, complex]] = {},
+                     driven: bool = False) -> None:
+    """Lo que se puede saber antes de plantear nada. Con `driven`, las fuentes ya se ponen aparte."""
     check(circuit)
+    unknown = [name for k, (e, name) in enumerate(zip(circuit.elements, names))
+               if e.value.strip() == UNKNOWN and k not in instead]
+    if unknown:
+        raise ValueError(tr("Falta un valor: {}", _joined(unknown)))
     elements = list(zip(circuit.elements, names))
     drawn = [name for e, name in elements if not KINDS[e.kind].solved]
     if drawn:
         raise ValueError(tr("No se resuelve: {}. Sextant solo lo dibuja", _joined(drawn)) if len(drawn) == 1 else
                          tr("No se resuelve: {}. Sextant solo los dibuja", _joined(drawn)))
-    if not any(KINDS[e.kind].source and not KINDS[e.kind].control or KINDS[e.kind].net == "supply"
-               for e in circuit.elements):
+    if not driven and not any(KINDS[e.kind].source and not KINDS[e.kind].control or KINDS[e.kind].net == "supply"
+                              for e in circuit.elements):
         raise ValueError(tr("No hay ninguna fuente independiente: no hay nada que resolver"))
     direct = [name for e, name in elements if e.kind in DC]
     alternating = [name for e, name in elements if e.kind in AC]
@@ -254,8 +260,9 @@ def _ends(element: Branch | Device) -> list[Point]:
 class _Builder:
     """Va apuntando las ramas de cada elemento."""
 
-    def __init__(self, circuit: Circuit, omega: float | None) -> None:
-        self.circuit, self.omega = circuit, omega
+    def __init__(self, circuit: Circuit, omega: float | None,
+                 instead: Mapping[int, tuple[str, complex]] = {}) -> None:
+        self.circuit, self.omega, self.instead = circuit, omega, instead
         self.labels = labels(circuit)
         self.parts: list[Part] = []
         self.split, self.notes = _named_wires(circuit)
@@ -290,7 +297,9 @@ class _Builder:
         plus_first = (not kind.source) != e.voltage_reversed
         ends = (e.start, e.end) if plus_first else (e.end, e.start)
         more = {"leaves_plus": plus_first == e.current_reversed}
-        if e.kind in RESISTORS:
+        if k in self.instead:
+            law, value = self.instead[k]
+        elif e.kind in RESISTORS:
             law, value = "impedance", self.amount(k, e.value, "ohm", "positive")
         elif e.kind == "impedance":
             law, value = "impedance", self.amount(k, e.value, "ohm")
@@ -505,20 +514,35 @@ def _balanced(matrix):
 
 # --- Resolver ---
 
-def solve(circuit: Circuit) -> Solution:
-    """Resuelve el circuito y comprueba la solución. ValueError si no se puede, con lo que lo causa."""
+def turned_off(circuit: Circuit) -> Circuit:
+    """El circuito con las fuentes independientes a 0; las dependientes se quedan."""
+    return circuit._replace(elements=[
+        e._replace(value=f"0 [{'A' if KINDS[e.kind].source == 'current' else 'V'}]")
+        if KINDS[e.kind].source and not KINDS[e.kind].control or KINDS[e.kind].net == "supply" and e.value else e
+        for e in circuit.elements])
+
+
+def solve(circuit: Circuit, added: Sequence[Branch] = (), instead: Mapping[int, tuple[str, complex]] = {},
+          ac: bool | None = None) -> Solution:
+    """Resuelve el circuito y comprueba la solución. ValueError si no se puede, con lo que lo causa.
+
+    Para un Thévenin o una incógnita: `added` son elementos que se añaden, sin mirar si tapan a
+    otros en el dibujo; `instead` cambia un elemento por una fuente, {3: ("current", 1)}; y `ac`
+    dice el régimen, cuando con las fuentes a 0 ya no se sabe.
+    """
     import numpy as np
 
     names = labels(circuit)
-    _check_can_solve(circuit, names)
+    _check_can_solve(circuit, names, instead, driven=bool(added or instead))
+    circuit = circuit._replace(elements=[*circuit.elements, *added])
     omega = None
-    if is_ac(circuit):
+    if is_ac(circuit) if ac is None else ac:
         needed = [name for e, name in zip(circuit.elements, names)
                   if e.kind in (*CAPACITORS, *INDUCTORS, "coupled inductors")]
         if needed and not circuit.frequency:
             raise FrequencyError(tr("Falta la frecuencia: hace falta para {}", _joined(needed)))
         omega = pulsation(circuit.frequency) if circuit.frequency else 0.0
-    builder = _Builder(circuit, omega)
+    builder = _Builder(circuit, omega, instead)
     if omega is None and needs_frequency(circuit):
         builder.notes.append(tr("El generador se ha tomado como de continua. Si es de alterna, escribe la frecuencia"))
     for k in range(len(circuit.elements)):
@@ -561,7 +585,7 @@ def solve(circuit: Circuit) -> Solution:
     currents = [measure(*current_terms(parts, k)) for k in range(len(parts))]
     solution = Solution(circuit, omega, nodes, parts, unknowns, matrix.tolist(), known.tolist(), potentials,
                         [v for v, _ in voltages], [i for i, _ in currents], [noise for _, noise in voltages],
-                        [noise for _, noise in currents], builder.notes)
+                        [noise for _, noise in currents], builder.notes, instead)
     check_solution(solution)
     return solution
 
@@ -694,6 +718,9 @@ def _law(solution: Solution, k: int) -> list[Equation]:
     def ohm(z: complex) -> list[Equation]:
         return [[v, (-z * into, "I", k)]]
 
+    if part.owner in solution.instead:
+        law, value = solution.instead[part.owner]
+        return [[v if law == "voltage" else i, (-value, "", 0)]]
     if kind.control:
         # Una de tensión fija su + menos su −; una de corriente, la de su flecha, que es el sentido de su rama.
         gain = amount(e.value, kind.unit)
