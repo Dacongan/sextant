@@ -7,6 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
+from conftest import wait_until
 from test_circuit_report import EXAMPLES, PHASORS, TWO_MESHES, report, run
 from test_circuit_sheet import RESONANT
 from test_circuit_solver import GROUND, ac, dc, down, solved, wire
@@ -20,6 +21,7 @@ from sextant.circuit_solver import solve
 from sextant.circuit_thevenin import equivalents, killed, thevenin, thevenin_blocks, with_terminals
 from sextant.circuit_unknown import answer_blocks, solve_circuit, unknown_blocks
 from sextant.circuits import Branch, Circuit, check, circuit_latex, datum_text, read_datum
+from sextant.tui import faults
 from sextant.tui.circuit_properties import CircuitProperties
 from sextant.tui.circuit_results import CircuitResults, on_drawing
 
@@ -302,3 +304,67 @@ def test_a_fragment_says_what_it_needs():
 def test_examples_have_a_thevenin():
     found = thevenin(solve(read_circuit(EXAMPLES / "thevenin.sxc")), "R_L")
     assert found.voltage == pytest.approx(6) and found.impedance == pytest.approx(4)
+
+
+# --- Un fallo de Sextant no cierra la app ---
+
+def broken(*args, **kwargs):
+    raise ZeroDivisionError("division by zero")
+
+
+BUG = "es un fallo de Sextant, no tuyo (ZeroDivisionError: division by zero). El circuito sigue abierto"
+
+
+@pytest.mark.parametrize("target, keys, text", [
+    ("sextant.tui.circuit_results.solve_circuit", ["f", "enter"], "No se ha resuelto: "),
+    ("sextant.tui.circuit_results.thevenin", ["t", *"R_1", "enter"], ""),
+    ("sextant.tui.circuit_results.steps", ["p"], "No se puede enseñar: "),
+    ("sextant.tui.circuit_results.on_drawing", ["d"], "No se puede dibujar: "),
+    ("sextant.circuit_sheet.sheet_lines", ["h"], "No se ha enviado a la Hoja: "),
+    ("sextant.circuit_report_latex.report_file", ["ctrl+e", "enter", "enter"], "No se ha guardado: "),
+])
+def test_a_bug_in_the_results_is_a_message(monkeypatch, tmp_path, target, keys, text):
+    monkeypatch.chdir(tmp_path)
+
+    async def steps_(app, editor, pilot):
+        monkeypatch.setattr(faults, "RERAISE", False)
+        monkeypatch.setattr(target, broken)
+        for key in keys:
+            await pilot.press(key)
+            await pilot.pause()
+        shown = " ".join(message(app).split())
+        assert shown == (text + BUG)
+        assert isinstance(app.screen, CircuitResults) and editor.circuit == PHASORS and not list(tmp_path.iterdir())
+        while app.screen is not editor:
+            await pilot.press("escape")
+            await pilot.pause()
+    run(PHASORS, steps_)
+
+
+@pytest.mark.parametrize("target, keys, text", [
+    ("solve_circuit", ["ctrl+r"], "No se ha resuelto: "), ("circuit_latex", ["ctrl+e"], "No se pudo guardar: "),
+    ("circuit_latex", ["ctrl+l"], "No se ha copiado: "), ("compile_pdf", ["p"], "No hay vista previa: ")])
+def test_a_bug_in_the_editor_is_a_message(monkeypatch, target, keys, text):
+    async def steps_(app, editor, pilot):
+        await pilot.press("escape")
+        await pilot.pause()
+        monkeypatch.setattr(faults, "RERAISE", False)
+        monkeypatch.setattr(f"sextant.tui.circuit_view.{target}", broken)
+        await pilot.press(*keys)
+        await wait_until(pilot, lambda: editor.note == (text + BUG, "error"), seen=lambda: editor.note)
+        assert app.screen is editor and editor.circuit == PHASORS
+    run(PHASORS, steps_)
+
+
+def test_a_bug_is_still_an_error_in_the_tests(monkeypatch):
+    """Los demás tests no pueden dar por buena una pantalla que solo dice que hay un fallo."""
+    assert faults.RERAISE
+    with pytest.raises(ZeroDivisionError):
+        faults.safely(broken)
+
+    async def steps_(app, editor, pilot):
+        monkeypatch.setattr("sextant.tui.circuit_results.steps", broken)
+        await pilot.press("p")
+        await pilot.pause()
+    with pytest.raises(ZeroDivisionError):
+        run(PHASORS, steps_)

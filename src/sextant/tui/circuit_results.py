@@ -26,6 +26,7 @@ from sextant.format import number
 from sextant.i18n import tr
 from sextant.tui.circuit_draw import View, draw, fit, number_nodes, write_values
 from sextant.tui.dialogs import Dialog
+from sextant.tui.faults import Fault, safely
 from sextant.tui.key_bar import KeyBar
 from sextant.tui.naval_view import ShipCanvas
 from sextant.tui.theme import cell_tones, colors, rich_color, text_colors
@@ -184,9 +185,11 @@ class CircuitResults(Screen):
     def solve(self) -> None:
         self.which, self.found, self.page = 0, None, "steps" if self.page == "steps" else "results"
         try:
-            self.answer, self.error = solve_circuit(self.circuit), ""
+            self.answer, self.error = safely(solve_circuit, self.circuit), ""
         except ValueError as error:
             self.answer, self.error = None, str(error)
+            if isinstance(error, Fault):
+                self.message = tr("No se ha resuelto: {}", error), "error"
         self.show()
         self.query_one(ReportArea).scroll_home(animate=False)
 
@@ -214,17 +217,28 @@ class CircuitResults(Screen):
             text = Text(no_wrap=True)
             area = self.query_one(ReportArea)
             width = max(area.size.width - area.styles.scrollbar_size_vertical, 30)
-            for line in self.text(width).splitlines():
+            try:
+                lines = safely(self.text, width).splitlines()
+            except ValueError as error:
+                lines, self.message = [], (tr("No se puede enseñar: {}", error), "error")
+            for line in lines:
                 text.append(line + "\n", theme["active"] if HEADING.fullmatch(line) else theme["data"])
         self.query_one("#report", Static).update(text)
         self.query_one(ReportArea).border_title = PAGES[self.page]
-        message, role = self.message
-        self.query_one("#message", Static).update(Text(message, theme[role]))
-        self.query_one("#message").set_class(bool(message), "visible")
         self.show_drawing()
         self.query_one(KeyBar).show(self.keys())
 
     def show_drawing(self) -> None:
+        """El dibujo y, debajo, el mensaje."""
+        try:
+            safely(self.paint_page)
+        except ValueError as error:
+            self.message = tr("No se puede dibujar: {}", error), "error"
+        message, role = self.message
+        self.query_one("#message", Static).update(Text(message, text_colors(self.app)[role]))
+        self.query_one("#message").set_class(bool(message), "visible")
+
+    def paint_page(self) -> None:
         """El circuito, con lo que toque escrito encima; con un Thévenin, sin la carga y con su equivalente debajo."""
         equivalent, box = self.page == "thevenin", self.query_one("#drawing")
         self.query_one("#equivalent").set_class(equivalent, "visible")     # si cambia, los dos se vuelven a dibujar
@@ -305,7 +319,7 @@ class CircuitResults(Screen):
                 self.save_tex(path if path.suffix.lower() == ".tex" else path.with_name(path.name + ".tex"))
             return
         try:
-            self.found = thevenin(self.solution, text)
+            self.found = safely(thevenin, self.solution, text)
         except ValueError as error:
             self.say(str(error), "error")
             return
@@ -339,7 +353,11 @@ class CircuitResults(Screen):
 
         editor = self.app.query_one("SheetTab").editor
         text = editor.text
-        lines = sheet_lines(self.circuit, self.answer, self.which, text)
+        try:
+            lines = safely(sheet_lines, self.circuit, self.answer, self.which, text)
+        except ValueError as error:
+            self.say(tr("No se ha enviado a la Hoja: {}", error), "error")
+            return
         gap = "" if not text else "\n" if text.endswith("\n") else "\n\n"
         editor.insert(gap + lines, editor.document.end)
         self.say(tr("✓ Enviado a la Hoja: {} líneas. Allí, Ctrl+R lo resuelve", lines.count("\n")))
@@ -373,7 +391,8 @@ class CircuitResults(Screen):
         from sextant.circuit_report_latex import report_file
 
         try:
-            path.write_text(report_file(self.circuit, self.answer, self.found, self.document), encoding="utf-8", newline="\n")
+            code = safely(report_file, self.circuit, self.answer, self.found, self.document)
+            path.write_text(code, encoding="utf-8", newline="\n")
         except (OSError, ValueError) as error:
             self.say(tr("No se ha guardado: {}", error), "error")
             return

@@ -6,10 +6,12 @@ import random
 import pytest
 
 from sextant.circuit_edit import (
-    add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, hook, in_box, insert, joined, move,
-    move_group, put, rotate, rotate_group, snap, step, stretch, swap, terminal_at, turn_to,
+    add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, hook, in_box, insert, joined, mirror_group,
+    move, move_group, put, rotate, rotate_group, snap, step, stretch, swap, terminal_at, turn_to,
 )
-from sextant.circuits import KINDS, Branch, Circuit, Device, check, nodes
+from sextant.circuit_solver import solve
+from sextant.circuits import KINDS, Branch, Circuit, Device, check, nodes, terminals
+from sextant.tui.circuit_draw import strokes
 
 EMPTY = Circuit([])
 R = Branch("resistor", (0, 0), (2, 0), "R_1")
@@ -33,6 +35,48 @@ def together(circuit: Circuit) -> dict:
     return {(e.name, which): next(k for k, group in enumerate(groups)
                                   if any(math.dist(getattr(e, which), point) < 1e-6 for point in group))
             for e in circuit.elements if e.name for which in ("start", "end")}
+
+
+# --- Reflejar ---
+
+DEVICES = [name for name, kind in KINDS.items() if kind.terminals]
+
+
+@pytest.mark.parametrize("angle", [0, 37, 90, 180, 270])
+@pytest.mark.parametrize("kind", DEVICES)
+def test_mirror_a_symbol(kind, angle):
+    """Sus terminales y sus trazos quedan como en un espejo, y al volver a reflejarlo queda igual."""
+    old = Device(kind, (2, 1), angle, "A")
+    circuit, chosen = mirror_group(Circuit([old]), {0}, old.at)
+    new = circuit.elements[0]
+    assert new.mirrored and new.at == old.at and new.angle == -angle % 360
+    for name, (x, y) in terminals(old).items():
+        assert terminals(new)[name] == pytest.approx((4 - x, y))
+    for before, after in zip(strokes(old), strokes(new), strict=True):
+        assert after == [pytest.approx((4 - x, y)) for x, y in before]
+    assert mirror_group(circuit, chosen, old.at)[0].elements == [old]
+
+
+def test_an_op_amp_with_the_plus_on_top_and_the_output_on_the_right():
+    circuit = Circuit([Device("op amp", (0, 0), 0, "U_1")])
+    circuit, _ = mirror_group(circuit, {0}, (0, 0))
+    circuit, _ = rotate_group(*rotate_group(circuit, {0}, (0, 0)), (0, 0))
+    assert {name: pytest.approx(p) for name, p in terminals(circuit.elements[0]).items()} == {
+        "P": (-1, 0.5), "N": (-1, -0.5), "OUT": (1, 0)}
+
+
+def test_mirror_a_group_keeps_the_text_and_the_values():
+    """El nombre de la resistencia sigue arriba, y el circuito entero, reflejado, da las mismas tensiones y corrientes."""
+    circuit = Circuit([
+        Branch("voltage source", (0, 0), (0, 3), "V_1", "10 [V]"), R._replace(start=(0, 3), end=(3, 3), value="2 [Ω]"),
+        Device("transformer", (4, 2), 0, "T_1", "2:1"), wire((3, 1), (3, 0)), wire((3, 0), (0, 0)),
+        Branch("resistor", (5, 3), (5, 1), "R_2", "3 [Ω]"), Device("ground", (0, 0)), Device("ground", (5, 1))], frequency="50 [Hz]")
+    circuit = circuit._replace(elements=[e._replace(kind="ac voltage source") if e.name == "V_1" else e for e in circuit.elements])
+    everything = set(range(len(circuit.elements)))
+    after, _ = mirror_group(circuit, everything, (2, 0))
+    assert (after.elements[1].start, after.elements[1].end, after.elements[1].label_reversed) == ((4, 3), (1, 3), True)
+    was, now = solve(circuit), solve(after)
+    assert now.currents == pytest.approx(was.currents) and abs(was.currents[0]) > 0.1
 
 
 # --- Añadir ---

@@ -636,13 +636,17 @@ def _parts_latex(symbol: list[Part], place) -> list[str]:
     def path(points: list[Point], join: str = " -- ") -> str:
         return join.join(_tex_point(place(point)) for point in points)
 
+    (x, y), right, up = place((0, 0)), place((1, 0)), place((0, 1))
+    reflected = (right[0] - x) * (up[1] - y) < (right[1] - y) * (up[0] - x)
     lines = []
     for what, options in (("line", ""), ("arrow", "[-latex]"), ("thick", "[line width=0.8pt]")):
         drawn = [path(part.points) for part in symbol if part.what == what]
         lines += [f"\\draw{options} {' '.join(drawn)};"] if drawn else []
     for part in symbol:
         if part.what in ("R", "L"):
-            lines.append(f"\\draw {path(part.points, f' to[{part.what}] ')};")
+            # circuitikz pone las espiras siempre al mismo lado del sentido: reflejada, se recorre al revés.
+            points = part.points[::-1] if reflected else part.points
+            lines.append(f"\\draw {path(points, f' to[{part.what}] ')};")
         elif part.what == "circle":
             lines.append(f"\\draw[line width=0.8pt] {path(part.points)} circle[radius={RADIUS}];")
         elif part.what in ("open", "dot"):

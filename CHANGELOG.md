@@ -7,12 +7,12 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
-- Editor de circuitos en `Ctrl+P` → *Circuitos* o con `sextant circuits`: con una paleta de elementos y sus propiedades al lado. Se maneja entero con el ratón o con el teclado. Al mover o girar, los cables se estiran y nada se desconecta: un cambio que soltara o uniera algo que no toca no se hace, y dice qué. Se pueden elegir varios elementos para moverlos, girarlos, duplicarlos o borrarlos juntos, y girar uno a un ángulo exacto.
+- Editor de circuitos en `Ctrl+P` → *Circuitos* o con `sextant circuits`: con una paleta de elementos y sus propiedades al lado. Se maneja entero con el ratón o con el teclado. Al mover, girar o reflejar (`y`), los cables se estiran y nada se desconecta: un cambio que soltara o uniera algo que no toca no se hace, y dice qué. Se pueden elegir varios elementos para moverlos, girarlos, duplicarlos o borrarlos juntos, y girar uno a un ángulo exacto.
 - 60 elementos: conexiones, tierras y alimentaciones, pasivos (también potenciómetro, bobinas acopladas y transformador, con sus puntos de polaridad), fuentes independientes y dependientes, contactos, aparatos de medida, lámpara, motor y semiconductores: diodos, tiristor, triac, transistores y amplificador operacional (estos solo se dibujan). `/` los busca por su nombre.
 - El circuito sale en código circuitikz (1.4.6 o posterior): `Ctrl+L` lo copia, `Ctrl+E` lo guarda en un `.tex` y `p` abre una vista previa en PDF si hay LaTeX instalado.
 - `Ctrl+R` en el editor resuelve el circuito, en continua o en alterna con fasores en valor eficaz, por análisis nodal modificado: tensiones de los nudos, y tensión, corriente, S, P y Q de cada elemento, diciendo si las absorbe o las cede. Enseña el balance de potencias y los pasos: corrientes de cada nudo, ecuaciones de las fuentes de tensión, matriz y solución. f [Hz] y ω [rad/s] van en casillas distintas. Si no hay una solución única, dice qué nudo o qué elementos lo causan.
 - Desde los resultados: equivalente de Thévenin y de Norton de una carga o entre dos nudos, con sus pasos y sus dibujos (`t`); tensiones y corrientes sobre el dibujo (`d`); los datos y las ecuaciones, a la Hoja (`h`), y todo a LaTeX (`Ctrl+E`).
-- Hallar un valor del circuito: se escribe `?` en el elemento y un dato en otro, como `U_R = 12 [V]`. Si hay dos soluciones, salen las dos.
+- Hallar un valor del circuito: se escribe `?` en el elemento y un dato en otro, como `U_R = 12 [V]`. Si hay dos soluciones, salen las dos, y si el dato no basta con las cifras que lleva, lo dice.
 - Circuitos de ejemplo: `dos_mallas.sxc`, `fasores.sxc` y `thevenin.sxc`.
 - Archivos `.sxc` para los circuitos, con copia de recuperación. Uno dañado o de un formato más nuevo no se abre ni se sobrescribe sin preguntar.
 
@@ -23,12 +23,12 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### In English
 
 **Added**
-- Circuit editor in `Ctrl+P` → *Circuits* or with `sextant circuits`: with a palette of elements and their properties beside it. Everything can be done with the mouse or with the keyboard. When moving or rotating, wires stretch and nothing disconnects: a change that would disconnect or join anything it should not is not made, and it says what. Several elements can be picked to move, rotate, duplicate or delete them together, and one can be turned to an exact angle.
+- Circuit editor in `Ctrl+P` → *Circuits* or with `sextant circuits`: with a palette of elements and their properties beside it. Everything can be done with the mouse or with the keyboard. When moving, rotating or mirroring (`y`), wires stretch and nothing disconnects: a change that would disconnect or join anything it should not is not made, and it says what. Several elements can be picked to move, rotate, duplicate or delete them together, and one can be turned to an exact angle.
 - 60 elements: connections, grounds and supplies, passive ones (also potentiometer, coupled inductors and transformer, with their polarity dots), independent and dependent sources, contacts, meters, lamp, motor and semiconductors: diodes, thyristor, triac, transistors and operational amplifier (these are only drawn). `/` finds them by name.
 - The circuit comes out as circuitikz code (1.4.6 or later): `Ctrl+L` copies it, `Ctrl+E` saves it to a `.tex` and `p` opens a PDF preview if LaTeX is installed.
 - `Ctrl+R` in the editor solves the circuit, in DC or in AC with RMS phasors, by modified nodal analysis: node voltages, and voltage, current, S, P and Q of each element, saying whether it absorbs or delivers them. It shows the power balance and the steps: currents at each node, equations of the voltage sources, matrix and solution. f [Hz] and ω [rad/s] have separate boxes. If there is no unique solution, it says which node or which elements cause it.
 - From the results: Thévenin and Norton equivalent of a load or between two nodes, with its steps and drawings (`t`); voltages and currents on the drawing (`d`); the data and the equations to the Sheet (`h`), and everything to LaTeX (`Ctrl+E`).
-- Finding a value of the circuit: type `?` in the element and a given value in another, such as `U_R = 12 [V]`. If there are two solutions, both are shown.
+- Finding a value of the circuit: type `?` in the element and a given value in another, such as `U_R = 12 [V]`. If there are two solutions, both are shown, and if the given value is not enough with the digits it has, it says so.
 - Example circuits: `two_meshes.sxc`, `phasors.sxc` and `thevenin.sxc`.
 - `.sxc` files for circuits, with a recovery copy. A damaged one, or one from a newer format, is not opened or overwritten without asking.
 

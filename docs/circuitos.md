@@ -17,6 +17,7 @@ A la derecha está la paleta, con [todos los elementos](#elementos) por grupos. 
 
 - **Colocar**: haz clic en un elemento de la paleta y llévalo al dibujo. Cada clic pone uno; `Esc` o el clic derecho lo sueltan. También puedes arrastrarlo desde la paleta.
 - **Girar**: `g` lo gira 90°, `G` al revés y `a` pide cualquier ángulo, antes o después de ponerlo.
+- **Reflejar**: `y` refleja de izquierda a derecha un transistor, un operacional o cualquier otro símbolo de más de dos terminales, también antes de ponerlo. Para tener un operacional con el + arriba y la salida a la derecha: `y`, `g`, `g`.
 - **Unir**: arrastra de un terminal a otro, o hasta un cable. Al acercar el ratón, el terminal se resalta (◉).
 - **Intercalar**: suelta un elemento encima de un cable. El cable se corta y queda conectado a los dos lados.
 
@@ -38,6 +39,7 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | arrastrar por el centro | `m` | mover; los cables se estiran y nada se desconecta |
 | arrastrar un extremo del elegido | `e` | cambiar su longitud y su ángulo; ese extremo se suelta de lo que tuviera |
 | | `g` · `G` | girar 90° sobre su centro, o al revés |
+| | `y` | reflejar de izquierda a derecha un símbolo de más de dos terminales, o un grupo |
 | | `a` | girar a un ángulo exacto, sin cambiar la longitud |
 | | `x` | invertir los extremos: cambia la polaridad de una fuente. En un transformador o unas bobinas acopladas, pasa el punto del secundario al otro lado |
 | | `w` | abrir o cerrar un contacto, o cambiar de lado un conmutador |
@@ -47,11 +49,11 @@ Elige un elemento con un clic, con `Tab` o llevando el cursor encima. Debajo de 
 | | `Ctrl+Z` · `Ctrl+Y` | deshacer · rehacer |
 | rueda | `+` `-` · `f` | zoom · encajar el circuito entero en la pantalla |
 
-Después de mover, girar, alargar, duplicar o poner un cable, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
+Después de mover, girar, reflejar, alargar, duplicar o poner un cable, Sextant compara las conexiones con las de antes. Si el cambio soltara o uniera algo que no toca, no se hace, y abajo pone qué elementos son.
 
 ### Varios a la vez
 
-`Espacio` pone en el grupo el elemento elegido, o lo quita; `Ctrl+A` los elige todos, y arrastrar desde un hueco elige los que queden enteros dentro del recuadro. `m`, `g`, `d`, `o` y `Retroceso` actúan sobre todo el grupo y cuentan como un solo paso para deshacer. Un grupo gira alrededor de su centro, así que con cuatro giros vuelve a su sitio. `Esc` lo suelta.
+`Espacio` pone en el grupo el elemento elegido, o lo quita; `Ctrl+A` los elige todos, y arrastrar desde un hueco elige los que queden enteros dentro del recuadro. `m`, `g`, `y`, `d`, `o` y `Retroceso` actúan sobre todo el grupo y cuentan como un solo paso para deshacer. Un grupo gira alrededor de su centro, así que con cuatro giros vuelve a su sitio. `Esc` lo suelta.
 
 ## Elementos
 
@@ -139,6 +141,8 @@ Escribe `?` como valor del elemento que buscas y un dato junto al nombre de una 
 En alterna, un dato sin ángulo es el módulo (valor eficaz), y puede haber dos soluciones: salen las dos. Con ángulo (`12∠30° [V]`) es el fasor entero, y hace falta así para hallar una impedancia o una fuente. Para una R, una L o una C, el ángulo sobra: se comprueba con la precisión de las cifras que has escrito, y se enseña la diferencia.
 
 Las soluciones negativas se descartan, y lo dice.
+
+Si el dato casi no depende del valor buscado, su redondeo admite valores muy distintos. Entonces dice cuáles y que el dato no basta: escríbelo con más cifras o mide otra cosa.
 
 ### A la Hoja
 

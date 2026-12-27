@@ -1,5 +1,6 @@
 """El editor de circuitos con el ratón: la paleta, colocar, girar, tirar cables, mover y alargar."""
 
+import math
 import shutil
 import subprocess
 
@@ -8,7 +9,7 @@ from test_circuit_view import LOOP, SMALL, at, drag, drawing, run_circuit, text_
 
 from sextant.circuit_edit import ends
 from sextant.circuit_file import read_circuit, write_circuit
-from sextant.circuits import KINDS, Branch, Circuit, Device, circuit_latex, nodes
+from sextant.circuits import KINDS, Branch, Circuit, Device, circuit_latex, nets, nodes, terminals
 from sextant.tui.circuit_draw import MARK
 from sextant.tui.circuit_palette import GROUPS, CircuitPalette, PaletteGroup, PaletteItem
 from sextant.tui.circuit_properties import CircuitProperties
@@ -222,6 +223,70 @@ def test_four_turns_of_one_with_its_centre_between_two_points():
             await pilot.press("g")
             assert all(2 * x == int(2 * x) for p in ends(screen.circuit.elements[0]) for x in p)
         assert screen.circuit.elements == [before]
+    run_circuit(steps)
+
+
+def test_mirror_a_symbol_in_the_hand_and_placed():
+    async def steps(app, screen, pilot):
+        await pick(pilot, "op amp")
+        await pilot.hover(**at(screen, (-2, 0)))
+        assert "y" in keys_at(screen)
+        await pilot.press("y", "g", "g")
+        await pilot.click(**at(screen, (-2, 0)))
+        placed = screen.circuit.elements[0]
+        assert placed.mirrored and placed.angle == 180
+        await pilot.press("escape")
+        await click(pilot, screen, (-2, 0))
+        assert "y" in keys_at(screen)
+        before = screen.circuit
+        await pilot.press("y")
+        assert not screen.circuit.elements[0].mirrored and len(screen.past) == 2
+        await pilot.press("ctrl+z")
+        assert screen.circuit == before
+    run_circuit(steps)
+
+
+def test_a_mirrored_symbol_keeps_its_wires():
+    """Un transistor con un cable en cada terminal, reflejado: los tres lo siguen."""
+    async def steps(app, screen, pilot):
+        q = Device("npn", (0, 0), 0, "Q_1")
+        loads = [R._replace(start=a, end=b, name=f"R_{n}") for n, (a, b) in enumerate(
+            [((-5, 0), (-3, 0)), ((0, 3), (3, 3)), ((0, -3), (3, -3))])]
+        await start_with(pilot, screen, q, *loads, *(Branch("wire", a, b) for a, b in [((-3, 0), (-1, 0)), ((0, 1), (0, 3)), ((0, -1), (0, -3))]))
+
+        def joined_to() -> set:
+            found = nets(screen.circuit)
+            q = terminals(screen.circuit.elements[0])
+            net = lambda p: next(k for k, group in enumerate(found) if any(math.dist(p, r) < 1e-6 for r in group))
+            return {(name, e.name) for name, p in q.items() for e in screen.circuit.elements if e.kind == "resistor"
+                    for end in ends(e) if net(end) == net(p)}
+
+        assert joined_to() == {("B", "R_0"), ("C", "R_1"), ("E", "R_2")}
+        screen.choose({0})
+        await pilot.press("y")
+        assert terminals(screen.circuit.elements[0])["B"] == (1, 0)
+        assert joined_to() == {("B", "R_0"), ("C", "R_1"), ("E", "R_2")}
+    run_circuit(steps)
+
+
+def test_what_cannot_be_mirrored_says_so(monkeypatch):
+    async def steps(app, screen, pilot):
+        await start_with(pilot, screen, R, Device("npn", (-3, -1), 0, "Q_1"))
+        before = screen.circuit
+        screen.choose({0})
+        await pilot.press("y")
+        assert "Se reflejan los símbolos" in screen.note[0] and "y" not in keys_at(screen)
+        await pilot.press("r", "y")
+        assert "Se reflejan los símbolos" in screen.note[0]
+        await pilot.press("escape")
+
+        def refuse(*args, **kwargs):
+            raise ValueError("Se soltaría algo")
+        monkeypatch.setattr("sextant.tui.circuit_view.check_connections", refuse)
+        screen.choose({1})
+        await pilot.press("y")
+        assert screen.note == ("No se ha reflejado. Se soltaría algo", "error") and screen.circuit == before
+        assert not screen.past or screen.past[-1] != before
     run_circuit(steps)
 
 

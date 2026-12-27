@@ -9,6 +9,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from sextant.circuit_edit import mirror_group
 from sextant.circuits import (
     KINDS, Branch, Circuit, Device, check, circuit_latex, junctions, nodes, picture_latex, position,
     terminals, turn, value_latex,
@@ -381,6 +382,37 @@ def test_same_drawing_with_the_oldest_circuitikz(tmp_path):
         now, oldest = pool.map(pictures, preambles)
     assert len(now) == len(bodies)
     assert [i for i, (a, b) in enumerate(zip(now, oldest, strict=True)) if np.abs(a - b).max() > 40] == []
+
+
+@needs_latex
+@pytest.mark.skipif(shutil.which("pdftoppm") is None, reason="sin poppler instalado")
+def test_mirrored_on_paper(tmp_path):
+    """Cada símbolo reflejado sale en el papel como en un espejo, también las espiras de las bobinas."""
+    old = [Device(kind, (0, 0), angle) for kind in DEVICES if len(KINDS[kind].terminals) > 1 for angle in (0, 37, 90)]
+    new = [mirror_group(Circuit([device]), {0}, (0, 0))[0].elements[0] for device in old]
+    pdf = compile_pages(tmp_path, "mirror", PLAIN, [picture_latex(Circuit([device])) for device in old + new])
+    subprocess.run(["pdftoppm", "-r", "100", "-gray", pdf.name, "mirror"], cwd=tmp_path, check=True, timeout=120)
+
+    def ink(path: Path) -> np.ndarray:
+        """Lo dibujado, sin los márgenes: True donde hay tinta."""
+        size, data = path.read_bytes().split(b"\n", 3)[1], path.read_bytes().split(b"\n", 3)[3]
+        columns, rows = map(int, size.split())
+        dark = np.frombuffer(data, np.uint8).reshape(rows, columns) < 230
+        y, x = np.nonzero(dark)
+        return np.pad(dark[y.min():y.max() + 1, x.min():x.max() + 1], 4)
+
+    def near(a: np.ndarray, b: np.ndarray) -> bool:
+        """True si toda la tinta de `a` está a 2 píxeles o menos de la de `b`."""
+        rows, columns = max(a.shape[0], b.shape[0]), max(a.shape[1], b.shape[1])
+        a, b = (np.pad(m, ((0, rows - m.shape[0]), (0, columns - m.shape[1]))) for m in (a, b))
+        wide = np.any([np.roll(b, (i, j), (0, 1)) for i in range(-2, 3) for j in range(-2, 3)], axis=0)
+        return not (a & ~wide).any()
+
+    pages = [ink(path) for path in sorted(tmp_path.glob("mirror-*.pgm"))]
+    assert len(pages) == 2 * len(old)
+    pairs = zip(old, pages, (page[:, ::-1] for page in pages[len(old):]))
+    different = [(e.kind, e.angle) for e, a, b in pairs if not (near(a, b) and near(b, a))]
+    assert not different, str(different)
 
 
 @needs_latex

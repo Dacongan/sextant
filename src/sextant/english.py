@@ -2065,6 +2065,10 @@ ENGLISH = {
     "{}: ahí se cruza con {}": "{}: it crosses {} there",
     "{}: ahí ya hay uno igual": "{}: there is already one just like it there",
     "No se ha girado. {}": "It was not rotated. {}",
+    "No se ha reflejado. {}": "It was not mirrored. {}",
+    "Reflejar": "Mirror",
+    "Se reflejan los símbolos de más de dos terminales y los grupos. Lo demás: g lo gira y x lo invierte":
+        "Symbols with more than two terminals and groups can be mirrored. For the rest, g rotates and x swaps the ends",
 
     # circuit_connections.py
     "Así, {} se soltaría de {}": "That would disconnect {} from {}",
@@ -2429,6 +2433,11 @@ ENGLISH = {
     "Resolver": "Solve",
     "La otra casilla": "The other box",
     "No se ha resuelto: {}": "Not solved: {}",
+    "No se ha enviado a la Hoja: {}": "Not sent to the Sheet: {}",
+    "No se puede enseñar: {}": "It cannot be shown: {}",
+    "No se puede dibujar: {}": "It cannot be drawn: {}",
+    "es un fallo de Sextant, no tuyo ({}). El circuito sigue abierto":
+        "it is a bug in Sextant, not your mistake ({}). The circuit is still open",
     # Thévenin, la incógnita, la Hoja y LaTeX
     "Corrientes de cada nudo": "Currents at each node",
     "Ecuaciones que añaden las fuentes de tensión": "Equations added by the voltage sources",

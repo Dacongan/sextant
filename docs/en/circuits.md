@@ -17,6 +17,7 @@ On the right is the palette, with [every element](#elements) in groups. A click 
 
 - **Place**: click an element in the palette and take it to the drawing. Each click places one; `Esc` or the right button drops it. You can also drag it from the palette.
 - **Rotate**: `g` rotates it 90°, `G` the other way and `a` asks for any angle, before or after placing it.
+- **Mirror**: `y` mirrors left to right a transistor, an op amp or any other symbol with more than two terminals, also before placing it. For an op amp with the + on top and the output on the right: `y`, `g`, `g`.
 - **Join**: drag from one terminal to another, or to a wire. When the mouse is near, the terminal lights up (◉).
 - **Insert**: drop an element on a wire. The wire is cut and the element is connected on both sides.
 
@@ -38,6 +39,7 @@ Choose an element with a click, with `Tab` or by moving the cursor over it. Its 
 | dragging by the middle | `m` | move; wires stretch and nothing disconnects |
 | dragging an end of the chosen one | `e` | change its length and angle; that end lets go of whatever it had |
 | | `g` · `G` | rotate 90° around its center, or the other way |
+| | `y` | mirror left to right a symbol with more than two terminals, or a group |
 | | `a` | turn to an exact angle, keeping the length |
 | | `x` | swap the ends: reverses the polarity of a source. In a transformer or coupled inductors, it moves the dot of the secondary to the other side |
 | | `w` | open or close a contact, or change the side of a changeover switch |
@@ -47,11 +49,11 @@ Choose an element with a click, with `Tab` or by moving the cursor over it. Its 
 | | `Ctrl+Z` · `Ctrl+Y` | undo · redo |
 | wheel | `+` `-` · `f` | zoom · fit the whole circuit on the screen |
 
-After moving, rotating, stretching, duplicating or placing a wire, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
+After moving, rotating, mirroring, stretching, duplicating or placing a wire, Sextant compares the connections with the previous ones. If the change would disconnect or join anything it should not, it is not made, and the line below says which elements are involved.
 
 ### Several at once
 
-`Space` adds the picked element to the group, or removes it; `Ctrl+A` picks them all, and dragging from an empty spot picks those entirely inside the box. `m`, `g`, `d`, `o` and `Backspace` act on the whole group and count as a single undo step. A group rotates around its center, so four turns bring it back to its place. `Esc` drops it.
+`Space` adds the picked element to the group, or removes it; `Ctrl+A` picks them all, and dragging from an empty spot picks those entirely inside the box. `m`, `g`, `y`, `d`, `o` and `Backspace` act on the whole group and count as a single undo step. A group rotates around its center, so four turns bring it back to its place. `Esc` drops it.
 
 ## Elements
 
@@ -139,6 +141,8 @@ Type `?` as the value of the element you are looking for, and a given value next
 In AC, a given value without an angle is the magnitude (RMS), and there may be two solutions: both are shown. With an angle (`12∠30° [V]`) it is the whole phasor, which is needed to find an impedance or a source. For an R, an L or a C the angle is more than needed: it is checked against the precision of the digits you typed, and the difference is shown.
 
 Negative solutions are discarded, and it says so.
+
+If the given value hardly depends on the one you are looking for, its rounding allows very different values. It then says which ones, and that the given value is not enough: write it with more digits or measure something else.
 
 ### To the Sheet
 
