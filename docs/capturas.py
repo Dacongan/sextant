@@ -22,7 +22,7 @@ if "--lang" not in sys.argv:
 from textual.widgets import Input, RadioButton, Select
 
 from sextant import config
-from sextant.circuits import Branch, Circuit
+from sextant.circuits import Branch, Circuit, Device
 from sextant.i18n import language
 from sextant.names import ENGLISH_NAMES
 from sextant.tui.app import SextantApp
@@ -210,10 +210,19 @@ async def circuits(pilot) -> None:
         Branch("resistor", (4, 3), (4, 0), "R_2", "22 [Ω]"),
         Branch("resistor", (4, 3), (6.598076211, 4.5), "R_3", "47 [Ω]", label="name"),    # a 30°
         Branch("wire", (6.598076211, 4.5), (8, 4.5)),
-        Branch("ac current source", (8, 0), (8, 4.5), "I_2", "2 [A]", label_reversed=True),
-        Branch("wire", (0, 0), (8, 0)),
+        Branch("current source", (8, 0), (8, 4.5), "I_2", "2 [A]", label_reversed=True),
+        Branch("wire", (0, 0), (4, 0)),
+        Branch("wire", (4, 0), (8, 0)),
+        Device("ground", (4, 0)),
     ])
     await pilot.press("f", "tab", "tab")    # la primera resistencia, en ámbar y con sus propiedades
+
+
+async def circuit_results(pilot) -> None:
+    await circuits(pilot)
+    await pilot.press("ctrl+r")
+    await pilot.pause(1)
+    await pilot.press("d")    # las tensiones, sobre el dibujo
 
 
 # (nombre del archivo en español y en inglés, herramienta con la que se abre, pasos)
@@ -230,6 +239,7 @@ CAPTURES = [
     ("tabla-periodica", "periodic-table", "", elements),
     ("orbitales", "orbitals", "", orbitals),
     ("circuitos", "circuits", "circuits", circuits),
+    ("circuitos-resultados", "circuit-results", "circuits", circuit_results),
 ]
 
 
