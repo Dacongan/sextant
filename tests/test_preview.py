@@ -8,7 +8,7 @@ import sys
 from pathlib import Path
 
 import pytest
-from conftest import wait_until
+from conftest import wait_dialog, wait_until
 from textual.widgets import Input, Static
 
 from sextant import preview
@@ -183,7 +183,7 @@ def test_preview_from_the_editor(monkeypatch, tmp_path):
 
 async def export(pilot, app, choice: str, name) -> None:
     await pilot.press("ctrl+e")
-    await wait_until(pilot, lambda: isinstance(app.screen, Dialog) and app.screen.focused)
+    await wait_dialog(pilot)
     app.screen.query_one(f"#{choice}").press()
     await wait_until(pilot, lambda: not isinstance(app.screen, Dialog) and app.screen.asking == "tex")
     app.screen.query_one("#circuit-file", Input).value = str(name)
@@ -198,7 +198,7 @@ def test_save_the_tex(tmp_path):
         assert "Guardado" in message(app) and app.screen.path is None
         (tmp_path / "b.tex").write_text("mío", encoding="utf-8")
         await export(pilot, app, "document", tmp_path / "b.tex")
-        assert isinstance(app.screen, Dialog)
+        await wait_dialog(pilot)
         await pilot.press("enter")                              # Elegir otro nombre: sigue la casilla
         await pilot.pause()
         assert app.screen.asking == "tex" and (tmp_path / "b.tex").read_text(encoding="utf-8") == "mío"

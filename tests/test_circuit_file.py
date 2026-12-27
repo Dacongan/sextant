@@ -6,14 +6,13 @@ import math
 import os
 
 import pytest
-from conftest import wait_until
+from conftest import wait_dialog, wait_until
 from textual.widgets import Input, Static, TextArea
 
 from sextant import recovery
 from sextant.circuit_file import FORMAT, circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Device, nodes, terminals
 from sextant.tui.app import SextantApp
-from sextant.tui.dialogs import Dialog
 
 R = Branch("resistor", (0, 0), (3, 0), "R_1", "10 [Ω]")
 SOURCE = Branch("voltage source", (0, 0), (0, 3), "V_1", "12 [V]")
@@ -114,7 +113,7 @@ def message(app) -> str:
 
 
 async def answer(pilot, app, key: str) -> None:
-    await wait_until(pilot, lambda: isinstance(app.screen, Dialog) and app.screen.focused)
+    await wait_dialog(pilot)
     dialog = app.screen
     dialog.query_one(f"#{key}").press()
     await wait_until(pilot, lambda: app.screen is not dialog)
@@ -194,7 +193,7 @@ def test_a_file_changed_outside_is_not_overwritten_without_asking(tmp_path):
         assert screen.circuit == ONE
         path.write_text("otra cosa", encoding="utf-8")
         await pilot.press("tab", "x", "ctrl+s")
-        await wait_until(pilot, lambda: isinstance(app.screen, Dialog))
+        await wait_dialog(pilot)
         assert "ha cambiado" in str(app.screen.query_one("#dialog-title").render())
         assert path.read_text(encoding="utf-8") == "otra cosa"
         await answer(pilot, app, "overwrite")
@@ -326,7 +325,7 @@ def test_recover_a_circuit(tmp_path):
     assert recovery.find_copies() == []                     # un Sextant sin editor no la ve como hoja
 
     async def steps(app, pilot):
-        await wait_until(pilot, lambda: isinstance(app.screen, Dialog))
+        await wait_dialog(pilot)
         assert "2 elementos: R_1, V_1" in str(app.screen.query_one("#dialog-text").render())
         await answer(pilot, app, "recover")
         screen = app.screen
@@ -343,7 +342,7 @@ def test_recovered_circuit_does_not_overwrite_a_newer_file(tmp_path):
     leave_copy(Circuit([R, SOURCE]), path, circuit_text(ONE))
 
     async def steps(app, pilot):
-        await wait_until(pilot, lambda: isinstance(app.screen, Dialog))
+        await wait_dialog(pilot)
         assert "ha cambiado después de esta copia" in str(app.screen.query_one("#dialog-text").render())
         await answer(pilot, app, "recover")
         await pilot.press("ctrl+s")

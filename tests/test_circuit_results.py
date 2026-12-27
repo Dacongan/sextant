@@ -4,8 +4,10 @@ import asyncio
 import re
 import shutil
 import subprocess
+from collections import defaultdict
 from pathlib import Path
 
+import numpy as np
 import pytest
 from conftest import wait_until
 from test_circuit_report import EXAMPLES, PHASORS, TWO_MESHES, report, run
@@ -22,6 +24,7 @@ from sextant.circuit_thevenin import equivalents, killed, thevenin, thevenin_blo
 from sextant.circuit_unknown import answer_blocks, solve_circuit, unknown_blocks
 from sextant.circuits import Branch, Circuit, check, circuit_latex, datum_text, read_datum
 from sextant.tui import faults
+from sextant.tui.circuit_draw import View, draw, fit, write_values
 from sextant.tui.circuit_properties import CircuitProperties
 from sextant.tui.circuit_results import CircuitResults, on_drawing
 
@@ -368,3 +371,28 @@ def test_a_bug_is_still_an_error_in_the_tests(monkeypatch):
         await pilot.pause()
     with pytest.raises(ZeroDivisionError):
         run(PHASORS, steps_)
+
+
+@pytest.mark.parametrize("name", ["fasores", "dos_mallas", "thevenin"])
+@pytest.mark.parametrize("size", [(60, 20), (76, 26), (100, 40), (160, 60)])
+def test_a_value_is_next_to_its_own_element(name, size):
+    circuit = read_circuit(EXAMPLES / f"{name}.sxc")
+    solution, view = solve(circuit), View(*fit(circuit, *size), *size)
+    middles = {k: view.cell(((e.start[0] + e.end[0]) / 2, (e.start[1] + e.end[1]) / 2))
+               for k, e in enumerate(circuit.elements) if isinstance(e, Branch) and e.kind != "wire"}
+    for what in ("voltages", "currents"):
+        empty = draw(circuit, view, defaultdict(int))
+        for k, text, mark in on_drawing(solution, what):
+            cells = draw(circuit, view, defaultdict(int))
+            if write_values(cells, view, circuit, [(k, text, mark)], 1):
+                continue
+            rows, columns = np.nonzero((cells.chars != empty.chars) & (cells.chars != ord(" ")))
+            near = {n: np.hypot(columns - x, 2 * (rows - y)).min() for n, (x, y) in middles.items()}
+            assert min(near, key=near.get) == k, (name, size, what, text)
+
+
+def test_a_value_with_no_room_of_its_own_is_left_out():
+    """Con otro elemento pegado a cada lado, no se escribe donde parecería del vecino."""
+    circuit = Circuit([Branch("resistor", (x / 2, 1), (x / 2, 0), f"R_{x}", "1 [Ω]") for x in range(5)])
+    view = View(1, 0.5, 4, 40, 12)
+    assert write_values(draw(circuit, view, defaultdict(int)), view, circuit, [(2, " 1 V", "↓")], 1) == 1
