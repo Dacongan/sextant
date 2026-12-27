@@ -281,3 +281,16 @@ def test_latex_says_the_rows_left_out(gap_csv, tmp_path):
     for process in running:
         output = process.communicate(timeout=120)[0].decode("utf-8", "replace")
         assert process.returncode == 0, output[-1500:]
+
+
+@pytest.mark.parametrize("text", ["V = [1, 2] [V]\nI = [1, 4] [A]\nV = R*I", "a = [1, 2]\nb + a = 3",
+                                  "a = [1, 2]\nb + c + a = 3\nb - c + a = 1"])
+def test_an_equation_with_columns_is_not_solved(text):
+    assert "con columnas no se despeja" in error(text) or "sistema" in error(text)
+    with pytest.raises(ValueError, match="con columnas no se despeja"):
+        solve_sheet(text)
+
+
+def test_a_comprehension_keeps_the_uncertainty():
+    line = evaluate_sheet("V = [1, 2] ± 0.1 [V]\nW = [v^2 for v in V]")[0][1]
+    assert line.uncertainty.u == pytest.approx([0.2, 0.4]) and line.uncertainty.unit == "V²"

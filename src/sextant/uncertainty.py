@@ -18,7 +18,7 @@ import math
 import re
 from types import SimpleNamespace
 
-from sextant.columns import is_array, is_column
+from sextant.columns import is_array, is_column, pack
 from sextant.format import EMPTY, electric, is_quantity, number, unit_label
 from sextant.i18n import tr
 from sextant.modules.units import is_fraction, parse_unit, registry
@@ -230,6 +230,7 @@ def _combine_column(value, shifted: list[tuple]) -> SimpleNamespace:
 
     result = SimpleNamespace(value=None, u=None, unit="", parts=[], warning=None, note=None)
     units = None
+    value = pack(value) if isinstance(value, list) else value      # [v^2 for v in V]: cantidades sueltas
     if is_array(value):
         value = electric(value)
         units = value.units
@@ -269,6 +270,7 @@ def _real_rows(column, units, size: int):
 
     if not is_column(column) or len(column) != size:
         return None
+    column = pack(column) if isinstance(column, list) else column
     try:
         if is_array(column):
             if np.iscomplexobj(column.magnitude):

@@ -13,6 +13,7 @@ columnas reciben la lista de siempre, con as_lists().
 import math
 import numbers
 import operator
+from functools import lru_cache
 
 from sextant.format import is_matrix, is_quantity
 from sextant.i18n import tr
@@ -137,8 +138,13 @@ def _check(values: tuple) -> None:
             raise ValueError(NOT_NUMBERS)
 
 
-def by_rows(function):
-    """La función, que con una columna se calcula en cada fila: sin([0, 1, 2]), estado('Water', P=P, T=T)."""
+def by_rows(function, slow: bool = False):
+    """La función, que con una columna se calcula en cada fila: sin([0, 1, 2]), estado('Water', P=P, T=T).
+
+    slow: guarda lo de cada fila. Con ±, la hoja se calcula muchas veces y solo cambia una fila cada vez.
+    """
+    one = lru_cache(maxsize=5000)(function) if slow else function
+
     def call(*args, **named):
         values = (*args, *named.values())
         if not any(map(is_column, values)):
@@ -146,7 +152,7 @@ def by_rows(function):
         _check(tuple(v for v in values if not isinstance(v, str)))
         lists, file = _rows(values)
         return pack([math.nan if any(map(is_gap, row)) else
-                     function(*row[:len(args)], **dict(zip(named, row[len(args):]))) for row in zip(*lists)], file)
+                     one(*row[:len(args)], **dict(zip(named, row[len(args):]))) for row in zip(*lists)], file)
     return call
 
 

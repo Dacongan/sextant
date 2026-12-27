@@ -2603,6 +2603,8 @@ ENGLISH = {
     "Filas sin dato, que no cuentan: {} ({} de {})": "Rows without a value, left out: {} ({} of {})",
     "A u({}) le falta el dato en las filas {}, y {} sí lo tiene": "u({}) has no value in rows {}, but {} does",
     "A la columna le falta el dato [{}]": "The column has no value [{}]",
+    "con columnas no se despeja: escribe la cuenta, como R = V/I":
+        "columns cannot be solved for: write the calculation, such as R = V/I",
     "Hace falta al menos un dato": "At least one value is needed",
     "Media de una columna, con su unidad": "Mean of a column, with its unit",
     "Desviación típica muestral (n − 1) de una columna, con su unidad":

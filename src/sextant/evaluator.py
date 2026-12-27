@@ -169,7 +169,7 @@ def _with_lists(function, convert=as_lists):
     return call
 
 
-CALLS = {name: by_rows(f) if name in ROWS else _with_lists(f, (lambda v: v) if name in MEASURED else as_lists)
+CALLS = {name: by_rows(f, slow=name not in ("conj", "re", "im")) if name in ROWS else _with_lists(f, (lambda v: v) if name in MEASURED else as_lists)
          for name, f in SHORTCUTS.items()}
 CALLS["columnas"] = csv_columns.read
 
