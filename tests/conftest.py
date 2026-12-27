@@ -52,12 +52,19 @@ async def wait_dialog(pilot) -> None:
 
 
 async def wait_drawing(pilot) -> None:
-    """Espera a que el casco esté dibujado a la medida de su hueco, sin otro dibujo pedido."""
+    """Espera a que el casco esté dibujado a la medida de su hueco, sin otro dibujo pedido.
+
+    Al abrir se dibuja antes de que haya hueco, y otra vez cuando el pie coge su alto: tiene que seguir igual un rato.
+    """
     screen = pilot.app.screen
     canvas = screen.query_one("ShipCanvas")
+    sizes = []
 
     def ready() -> bool:
-        hidden = canvas.cells is None or not canvas.region.area      # se ve otra cosa, o no hay casco
-        return not screen.waiting and (hidden or canvas.cells.chars.shape == (canvas.size.height, canvas.size.width))
+        size = (canvas.size.height, canvas.size.width)
+        hidden = canvas.cells is None or not canvas.display      # no hay casco, o se ve otra cosa
+        drawn = hidden or (all(size) and canvas.cells.chars.shape == size)
+        sizes.append(size if drawn and not screen.waiting else None)
+        return len(sizes) >= 3 and sizes[-1] is not None and len(set(sizes[-3:])) == 1
 
     await wait_until(pilot, ready)
