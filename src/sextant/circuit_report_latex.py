@@ -13,7 +13,7 @@ from sextant.circuit_unknown import Answer, answer_blocks, unknown_blocks
 from sextant.circuits import PACKAGES, Branch, Circuit, picture_latex, place
 from sextant.i18n import language, tr
 from sextant.latex import (
-    DOCUMENT, SPANISH_BABEL, _numbers, _quantity, _table, _with_unit, latex_text, name_latex,
+    DOCUMENT, SPANISH_BABEL, _numbers, _quantity, _with_unit, latex_text, name_latex, table_tex,
 )
 
 CORNERS = ((-0.25, 0.25, "south east"), (0.25, 0.25, "south west"), (-0.25, -0.25, "north east"), (0.25, -0.25, "north west"))
@@ -93,9 +93,9 @@ def tables(solution: Solution) -> str:
 
     ac = solution.ac
     forms = [words(tr("binómica")), words(tr("polar"))] if ac else [words(tr("tensión"))]
-    nodes = _table([words(tr("nudo")), *forms],
-                   [[f"$V({n})$", *cells(v, "V")] for n, v in enumerate(solution.potentials)], "l" * (1 + len(forms)),
-                   title=words(tr("Tensiones de los nudos")))
+    nodes = table_tex([words(tr("nudo")), *forms],
+                      [[f"$V({n})$", *cells(v, "V")] for n, v in enumerate(solution.potentials)], "l" * (1 + len(forms)),
+                      title=words(tr("Tensiones de los nudos")))
     rows = []
     for k, part in enumerate(solution.parts):
         if solution.voltages[k] is None:
@@ -103,11 +103,11 @@ def tables(solution: Solution) -> str:
         p, q = power(solution, k)
         rows.append([f"${_name(part.label)}$", cells(solution.voltages[k], "V")[-1], cells(solution.currents[k], "A")[-1],
                      *(f"${_amount(text)}$" for text in ([real_text(p, 'W')] + [real_text(q, 'VAr')] * ac))])
-    elements = _table([words(tr("elemento")), "$V$", "$I$", "$P$", *(["$Q$"] if ac else [])], rows, "l" * (5 if ac else 4),
-                      title=words(tr("Tensión, corriente y potencia de cada elemento")))
+    elements = table_tex([words(tr("elemento")), "$V$", "$I$", "$P$", *(["$Q$"] if ac else [])], rows, "l" * (5 if ac else 4),
+                         title=words(tr("Tensión, corriente y potencia de cada elemento")))
     head, *lines = balance_rows(solution)
-    total = _table([words(cell) for cell in head], [[f"${name}$", *(f"${_amount(text)}$" for text in texts)] for name, *texts in lines],
-                   "llll", title=words(tr("Balance de potencias")))
+    total = table_tex([words(cell) for cell in head], [[f"${name}$", *(f"${_amount(text)}$" for text in texts)] for name, *texts in lines],
+                      "llll", title=words(tr("Balance de potencias")))
     signs = words(tr("Una potencia positiva es absorbida y una negativa, cedida."))
     notes = "".join(f"\n\n{words(note)}" for note in solution.notes)
     return f"{nodes}\n\n{elements}\n\n{signs}\n\n{total}{notes}"
