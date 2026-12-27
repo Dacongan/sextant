@@ -8,7 +8,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import pytest
-from conftest import wait_until
+from conftest import wait_dialog, wait_until
 from test_i18n import english
 from textual.widgets import Input, Static
 from typer.testing import CliRunner
@@ -290,18 +290,18 @@ def test_ctrl_l(tmp_path):
         async with sextant.run_test(size=(120, 40)) as pilot:
             box = sextant.query_one("#sheet-file", Input)
             await pilot.press("ctrl+l")
-            await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
+            await wait_dialog(pilot)
             await pilot.press("escape")
             await wait_until(pilot, lambda: not isinstance(sextant.screen, Dialog))
             assert not box.has_class("visible")
 
             await pilot.press("ctrl+l")
-            await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
+            await wait_dialog(pilot)
             await pilot.click("#document")
             await wait_until(pilot, lambda: box.has_class("visible"))
             assert box.value == str(tmp_path / "p.tex")
             await pilot.press("enter")
-            await wait_until(pilot, lambda: isinstance(sextant.screen, Dialog))
+            await wait_dialog(pilot)
             assert "p-1.pdf" in sextant.screen.text and not (tmp_path / "p.tex").exists()
             await pilot.click("#overwrite")
             await wait_until(pilot, lambda: (tmp_path / "p.tex").exists(), seen=lambda: (

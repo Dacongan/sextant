@@ -36,3 +36,16 @@ async def wait_until(pilot, condition, seconds: float = 30, seen=None) -> None:
             raise AssertionError(f"la pantalla no ha llegado al estado esperado en {seconds} s"
                                  + (f". Se ve: {seen()}" if seen else ""))
         await pilot.pause(0.05)
+
+
+async def wait_dialog(pilot) -> None:
+    """Espera a que haya una pregunta en pantalla con sus botones ya puestos: la pantalla llega antes que ellos."""
+    from sextant.tui.dialogs import Dialog
+
+    def ready() -> bool:
+        screen = pilot.app.screen
+        return (isinstance(screen, Dialog) and screen.focused is not None
+                and len(screen.query("Button")) == len(screen.choices)
+                and all(button.region.area for button in screen.query("Button")))
+
+    await wait_until(pilot, ready)

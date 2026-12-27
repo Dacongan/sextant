@@ -9,10 +9,16 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Añadido
 - Transformada de Laplace directa e inversa en la Hoja: `laplace(exp(-2*t)*sin(3*t))` dice qué propiedad da cada sumando, y `laplace_inversa(...)`, sus fracciones simples. Con escalones, impulsos, retardos y parámetros. Los pasos salen también en LaTeX.
 
+### Corregido
+- Editor de circuitos: con las tensiones o las corrientes sobre el dibujo (`d`), cada valor queda siempre más cerca de su elemento que de cualquier otro. Antes, el de una bobina podía salir junto al condensador de al lado y parecer suyo. El que no cabe así no se escribe, y se dice cuántos faltan.
+
 ### In English
 
 **Added**
 - Laplace transform and its inverse in the Sheet: `laplace(exp(-2*t)*sin(3*t))` says which property gives each term, and `inverse_laplace(...)`, its partial fractions. With steps, impulses, delays and parameters. The steps are also exported to LaTeX.
+
+**Fixed**
+- Circuit editor: with the voltages or currents on the drawing (`d`), each value is always closer to its own element than to any other. Before, the value of an inductor could end up next to the capacitor beside it and look like its own. A value that doesn't fit that way is left out, and the number left out is shown.
 
 ## [1.2.0] - 2026-12-27
 

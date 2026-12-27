@@ -6,6 +6,7 @@ qué trozo del plano se ve.
 """
 
 import math
+from collections import defaultdict
 from typing import NamedTuple
 
 from sextant.circuit_edit import GRID, ends, snap
@@ -103,22 +104,49 @@ def number_nodes(cells, view: View, nodes: list[list[Point]], tone: int) -> None
 def write_values(cells, view: View, circuit: Circuit, values: list[tuple[int, str, str]], tone: int) -> int:
     """Escribe la tensión o la corriente de cada elemento a su lado: (elemento, texto, signo o flecha).
 
-    Lo que no cabe sin pisar nada se deja sin escribir. Devuelve cuántos son.
+    Un valor queda siempre más cerca de su elemento que de cualquier otro, para que no parezca del vecino.
+    El que no cabe así, o pisaría algo, se deja sin escribir. Devuelve cuántos son.
     """
+    drawn = {k: _drawn_cells(view, circuit, element) for k, element in enumerate(circuit.elements)
+             if element.kind != "wire" and not (isinstance(element, Device) and len(KINDS[element.kind].terminals) == 1)}
     missing = 0
     for k, text, mark in values:
-        element = circuit.elements[k]
         text = f" {mark}{text} "          # con aire alrededor, para que no se pegue a nada
-        middle = view.cell(element.at if isinstance(element, Device) else place(element, [(0, 0)])[0])
-        reach = max(3, round(view.scale * 0.6))
-        spots = [(middle[0] + dx, middle[1] + dy) for away in range(1, reach + 1) for dy in (away, -away, 0)
-                 for dx in (-(len(text) // 2), away, -away - len(text) + 1)]
-        free = next(((x, y) for x, y in spots if 0 <= y < view.rows and 0 <= x <= view.columns - len(text)
-                     and all(chr(c) in " ·" for c in cells.chars[y, x:x + len(text)])), None)
+        free = next((spot for spot in _spots(view, circuit.elements[k], len(text))
+                     if all(chr(c) in " ·" for c in cells.chars[spot[1], spot[0]:spot[0] + len(text)])
+                     and _is_nearest(spot, len(text), k, drawn)), None)
         if free:
             ship_render.write(cells, text, *free, tone)
         missing += free is None
     return missing
+
+
+def _drawn_cells(view: View, circuit: Circuit, element: Branch | Device) -> list[tuple[int, int]]:
+    """Las celdas (columna, fila) que ocupa un elemento, con sus patillas y su nombre."""
+    alone = draw(circuit._replace(elements=[element]), view, defaultdict(int))
+    return [(x, y) for y, row in enumerate(alone.chars) for x, c in enumerate(row) if chr(c) not in " ·"]
+
+
+def _spots(view: View, element: Branch | Device, size: int) -> list[tuple[int, int]]:
+    """Dónde puede ir un texto de `size` celdas junto a un elemento, de más cerca de su centro a más lejos."""
+    x, y = view.cell(element.at if isinstance(element, Device) else place(element, [(0, 0)])[0])
+    reach = max(3, round(view.scale * 0.6))
+    side = reach + len(_label(element, view.scale >= DETAIL)) + 2     # también más allá de su nombre
+    spots = [(column, row) for row in range(max(y - reach, 0), min(y + reach + 1, view.rows))
+             for column in range(max(x - side - size, 0), min(x + side, view.columns - size) + 1)]
+    return sorted(spots, key=lambda spot: (_gap(spot, size, (x, y)), abs(spot[0] + size / 2 - x)))
+
+
+def _gap(spot: tuple[int, int], size: int, cell: tuple[int, int]) -> float:
+    """La distancia de un texto a una celda, en columnas: una fila mide como dos. El aire de los lados no cuenta."""
+    left, right = spot[0] + 1, spot[0] + size - 2
+    return math.hypot(max(left - cell[0], cell[0] - right, 0), 2 * (spot[1] - cell[1]))
+
+
+def _is_nearest(spot: tuple[int, int], size: int, k: int, drawn: dict[int, list[tuple[int, int]]]) -> bool:
+    """Si el texto queda más cerca del elemento `k` que de los demás."""
+    own = min((_gap(spot, size, cell) for cell in drawn[k]), default=math.inf)
+    return all(own < _gap(spot, size, cell) for other in drawn if other != k for cell in drawn[other])
 
 
 def _arrow(points: list[Point], size: float = 0.17) -> list[list[Point]]:
