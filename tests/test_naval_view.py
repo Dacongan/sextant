@@ -4,6 +4,7 @@ import asyncio
 
 import numpy as np
 import pytest
+from conftest import wait_drawing
 from textual import events
 from textual.widgets import Input, Static, TextArea
 from textual_plotext import PlotextPlot
@@ -192,6 +193,7 @@ def test_what_was_pending_when_it_is_closed_is_dropped():
 async def settle(pilot):
     """Espera a que se atienda el dibujo pedido."""
     await pilot.pause(naval_view.GATHER * 3)
+    await wait_drawing(pilot)
 
 
 def test_keys_turn_heel_and_move_g():
