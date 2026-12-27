@@ -444,6 +444,7 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
     lines = text.splitlines()
     plain, data, errors = _plain_lines(lines)
     results, session, nominal, uses = _evaluate_lines(plain, [cache.get("nominal", {})])
+    data |= _csv_data(results, uses, data)
     passes = {"nominal": nominal, "moved": {}}
     if data or errors:
         shifted = {}
@@ -612,22 +613,60 @@ def _shifted_lines(plain: list[str], data: dict, results: list[LineResult], old:
     for i, datum in data.items():
         if results[i].error is not None:
             continue
-        if not isinstance(datum.u, list):
+        if hasattr(datum, "fields"):           # d = columnas('ensayo.csv'): cada columna con ±, por su cuenta
+            moves = [(f"{datum.name}.{name}", row, u) for name, us in datum.u.items() for row, u in enumerate(us)]
+        elif isinstance(datum.u, list):
+            moves = [(datum.name, row, u) for row, u in enumerate(datum.u)]
+        else:
             for sign in (1, -1):
                 yield Datum(i, datum.name), sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:], {}
             continue
-        column = results[i].value
-        for row, u in enumerate(datum.u):
+        value = results[i].value
+        for name, row, u in moves:
             if u == 0:
                 continue
             for sign in (1, -1):
-                key = (datum.name, row, sign)
+                key = (name, row, sign)
                 known = (old or {}).get(key)
-                if known is None or known[0] is not column or known[1] != u:
-                    known = (column, u, move(column, row, sign * u))
+                if known is None or known[0] is not value or known[1] != u:
+                    known = (value, u, _with_moved_column(value, name.rpartition(".")[2], row, sign * u)
+                             if hasattr(datum, "fields") else move(value, row, sign * u))
                 if new is not None:
                     new[key] = known
-                yield Datum(i, datum.name, row), sign, kept, {i: known[2]}
+                yield Datum(i, name, row), sign, kept, {i: known[2]}
+
+
+def _with_moved_column(table: SimpleNamespace, name: str, row: int, change: float) -> SimpleNamespace:
+    """Las columnas de un CSV, con un dato de una de ellas movido."""
+    column = getattr(table, name)
+    moved = move(column, row, change)
+    return SimpleNamespace(**{key: moved if value is column else value for key, value in vars(table).items()})
+
+
+def _csv_data(results: list[LineResult], uses: list[set], data: dict) -> dict:
+    """Los datos con ± que vienen de un CSV con una columna u(V): {fila: dato}, como los escritos."""
+    found, names = {}, {results[i].target for i in data}
+    for i, result in enumerate(results):
+        u = getattr(result.value, "uncertain", None)
+        if i in data or not u or uses[i] & names:        # W = d.V ya depende de d
+            continue
+        name = result.target or "ans"
+        found[i] = SimpleNamespace(name=name, u=u)
+        if isinstance(u, dict):                          # d.V también es d.c1
+            found[i].fields = {field for columns in result.value.names for field in columns[:2] if columns[0] in u}
+        names.add(name)
+    return found
+
+
+def _uncertain_fields(data: dict) -> dict:
+    """{nombre: columnas con ±, con sus dos nombres} de los datos que son un CSV entero."""
+    return {datum.name: datum.fields for datum in data.values() if hasattr(datum, "fields")}
+
+
+def _depends(code: str, used: set, names: set, fields: dict) -> bool:
+    """True si la línea usa un nombre con ±. De un CSV, solo si usa una columna que lo lleve: d.V, y no d.t."""
+    return any(name not in fields or re.search(rf"\b{name}\b(?!\s*\.)", code)
+               or set(re.findall(rf"\b{name}\s*\.\s*(\w+)", code)) & fields[name] for name in used & names)
 
 
 def _dependent_lines(results: list[LineResult], uses: list[set], data: dict,
@@ -636,11 +675,11 @@ def _dependent_lines(results: list[LineResult], uses: list[set], data: dict,
 
     `names`: variables que ya se sabe que dependen (con Ctrl+R, las del sistema).
     """
-    names, rows = set(names or ()), set()
+    names, rows, fields = set(names or ()), set(), _uncertain_fields(data)
     for i, result in enumerate(results):
         if result.error is not None or result.value is None or result.kind in ("guess", "limits"):
             continue
-        depends = i in data or bool(uses[i] & names)
+        depends = i in data or _depends(result.code, uses[i], names, fields)
         if depends:
             rows.add(i)
         for name in {result.target, "ans"} - {None}:
@@ -666,7 +705,7 @@ def _add_uncertainty(results: list[LineResult], lines: list[str], data: dict, er
     moved = [datum for datum, sign in shifted if sign == 1]
     for row in rows:
         result = results[row]
-        if is_plot(result.value) or is_sweep_table(result.value):
+        if is_plot(result.value) or is_sweep_table(result.value) or isinstance(getattr(result.value, "uncertain", None), dict):
             continue
         found = combine(result.value, [(datum.name, value(datum, 1, row), value(datum, -1, row))
                                        for datum in moved])
@@ -693,6 +732,7 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     for i, message in errors.items():
         raise line_error(i + 1, message)
     results, session, report, uses = _solve_lines(plain)
+    data |= _csv_data(results, uses, data)
     report.uncertainties = {}
     if not data:
         return results, session, report
@@ -707,9 +747,10 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
             except ValueError:
                 pass
     # Una incógnita depende de un dato si su bloque usa el dato u otra que dependa de él.
-    names = set()
+    names, fields = set(), _uncertain_fields(data)
     for block, block_lines, _ in report.blocks:
-        if any(line - 1 in data or uses[line - 1] & names for line in block_lines):
+        if any(line - 1 in data or _depends(results[line - 1].code, uses[line - 1], names, fields)
+               for line in block_lines):
             names |= set(block)
     results = _add_uncertainty(results, lines, data, errors, shifted,
                                _dependent_lines(results, uses, data, names))

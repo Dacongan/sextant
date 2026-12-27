@@ -7,10 +7,12 @@ Los ajustes aceptan x e y por separado o una matriz de dos columnas [x1 y1; x2 y
 y read_columns() lee las columnas de un CSV.
 """
 
-from math import sqrt
+from math import fsum, sqrt
 from types import SimpleNamespace
 
 from sextant.i18n import tr
+from sextant.modules.units import registry
+from sextant.names import shown_name
 
 CATEGORY = tr("Estadística")
 CATEGORY_ORDER = 70
@@ -146,18 +148,58 @@ def fq(p: float, df1: float, df2: float) -> float:
 
 # --- Descriptiva ---
 
+def _measured(data) -> tuple[list[float], object, object]:
+    """(números, poner la unidad de los datos, poner la de una diferencia entre ellos: °C → Δ°C)."""
+    from sextant.columns import numbers_of     # aquí: columns.py usa este módulo
+
+    values, units = numbers_of(data)
+    if units is None:
+        return _floats(values), float, float
+    make = registry().Quantity
+    apart = (make(1.0, units) - make(0.0, units)).units
+    return _floats(values), lambda x: make(float(x), units), lambda x: make(float(x), apart)
+
+
+def _whole(data, name: str) -> tuple[list[float], object, object]:
+    """Lo mismo que _measured, con un error si a la columna le faltan datos."""
+    from sextant.columns import complete
+
+    if isinstance(data, list) or hasattr(data, "units"):
+        complete(data, shown_name(name))
+    return _measured(data)
+
+
+def mean(data: list[float]) -> float:
+    """Media de una columna, con su unidad"""
+    values, place, _ = _whole(data, "media")
+    if not values:
+        raise ValueError(tr("Hace falta al menos un dato"))
+    return place(fsum(values) / len(values))
+
+
+def deviation(data: list[float]) -> float:
+    """Desviación típica muestral (n − 1) de una columna, con su unidad"""
+    import numpy as np
+
+    values, _, apart = _whole(data, "desviacion")
+    if len(values) < 2:
+        raise ValueError(tr("Hacen falta al menos 2 datos"))
+    return apart(np.std(values, ddof=1))
+
+
 def describe(data: list[float]) -> SimpleNamespace:
     """Media, desviación típica, mediana, cuartiles…"""
     import numpy as np
 
-    values = _data(data)
+    values, place, apart = _measured(data)
+    values = [v for v in values if v == v]     # un nan no es igual a sí mismo
     if len(values) < 2:
         raise ValueError(tr("Hacen falta al menos 2 datos"))
     s = float(np.std(values, ddof=1))
-    q1, median, q3 = (float(q) for q in np.percentile(values, [25, 50, 75]))
-    return SimpleNamespace(stat="describe", n=len(values), mean=float(np.mean(values)),
-                           s=s, var=s**2, se=s / sqrt(len(values)), median=median,
-                           q1=q1, q3=q3, min=min(values), max=max(values))
+    q1, median, q3 = (place(q) for q in np.percentile(values, [25, 50, 75]))
+    return SimpleNamespace(stat="describe", n=len(values), mean=place(np.mean(values)),
+                           s=apart(s), var=apart(s)**2, se=apart(s / sqrt(len(values))), median=median,
+                           q1=q1, q3=q3, min=place(min(values)), max=place(max(values)))
 
 
 # --- Intervalos de confianza ---

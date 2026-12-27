@@ -23,8 +23,11 @@ LENGTHS = tr("Las columnas no tienen los mismos datos: una tiene {} y la otra, {
 AND_MATRIX = tr("Una columna [1, 2] no se opera con una matriz: escribe las dos como matrices, [1; 2]")
 NESTED = tr("Una lista de listas no se opera: para una matriz, separa las filas con punto y coma, [1 2; 3 4]")
 NOT_NUMBERS = tr("Una columna solo se opera con números o con otra columna")
-GAPS = tr("A la columna le faltan datos en las filas {} (de {}): {} no se puede calcular. "
+GAPS = tr("A la columna le falta el dato de estas filas: {} (de {}). Así no se puede calcular {}; "
           "describir(...) usa los que hay")
+
+NO_DATUM = tr("A la columna le falta el dato [{}]")
+LEFT_OUT = tr("Filas sin dato, que no cuentan: {} ({} de {})")
 
 
 def is_array(value) -> bool:
@@ -51,9 +54,18 @@ def is_gap(value) -> bool:
     return isinstance(value, (float, complex)) and value != value
 
 
+def numbers_of(column) -> tuple[list, object]:
+    """(los números de una columna, su unidad o None). A la de un CSV le pueden faltar las últimas celdas."""
+    if isinstance(column, list):
+        column = pack(column, getattr(column, "file", None))
+    if is_array(column):
+        return getattr(column, "written", None) or column.magnitude.tolist(), column.units
+    return column, None
+
+
 def gaps(column) -> list[int]:
     """Las filas sin dato, contando desde 1."""
-    return [n for n, value in enumerate(items(column), 1) if is_gap(value)] if is_column(column) else []
+    return [n for n, value in enumerate(numbers_of(column)[0], 1) if is_gap(value)] if is_column(column) else []
 
 
 def pack(values: list, file: str | None = None):
@@ -180,6 +192,14 @@ def field(value, name: str):
     return getattr(value, name)
 
 
+def item(value, index):
+    """valor[n]. Un dato que falta es un error: suelto, seguiría por la hoja como un nan."""
+    found = _plain(value[index])
+    if is_column(value) and is_gap(found):
+        raise ValueError(NO_DATUM.format(index))
+    return found
+
+
 # --- Cuentas con la columna entera ---
 
 def complete(column, what: str) -> None:
@@ -187,6 +207,12 @@ def complete(column, what: str) -> None:
     missing = gaps(column)
     if missing:
         raise ValueError(GAPS.format(some(missing), len(column), what))
+
+
+def gap_warning(columns) -> str | None:
+    """Las filas sin dato de unas columnas, que no cuentan en describir, los intervalos ni los contrastes."""
+    found = [(gaps(c), len(c)) for c in columns if is_column(c) and not any(isinstance(v, (list, tuple)) for v in c)]
+    return " · ".join(LEFT_OUT.format(some(missing), len(missing), size) for missing, size in found if missing) or None
 
 
 def some(rows: list[int], most: int = 20) -> str:
@@ -201,8 +227,9 @@ def whole(function, name: str):
         for value in args:
             complete(value, name)
         if len(args) == 1 and is_array(args[0]) and function in (sum, min, max) and args[0]._is_multiplicative:
-            return registry().Quantity(function(args[0].magnitude.tolist()), args[0].units)     # más rápido
-        return _plain(function(*(items(v) if is_array(v) else v for v in args), **named))
+            numbers, units = numbers_of(args[0])
+            return registry().Quantity(function(numbers), units)     # más rápido
+        return _plain(function(*(items(v)[:len(numbers_of(v)[0])] if is_array(v) else v for v in args), **named))
     return call
 
 

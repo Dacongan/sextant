@@ -78,7 +78,7 @@ def parse_datum(code: str) -> SimpleNamespace:
 
         raise ValueError(DECIMAL_COMMA if re.search(r"\d,\d", code) else USAGE)
     name, name_unit, value, value_unit, u, u_unit = match.groups()
-    (u,), value_unit = _in_value_unit([float(value)], [float(u)], value_unit, name_unit, u_unit)
+    (u,), value_unit = in_value_unit([float(value)], [float(u)], value_unit, name_unit, u_unit)
     return SimpleNamespace(name=name, head=_head(name, name_unit), value=value, u=u,
                            tail=f" [{value_unit}]" if value_unit else "")
 
@@ -96,7 +96,7 @@ def _parse_column(code: str) -> SimpleNamespace:
         raise ValueError(COLUMN_USAGE) from None
     if len(u) != len(numbers):
         raise ValueError(COLUMN_LENGTHS.format(len(numbers), len(u)))
-    u, value_unit = _in_value_unit(numbers, u, value_unit, name_unit, u_unit)
+    u, value_unit = in_value_unit(numbers, u, value_unit, name_unit, u_unit)
     if value_unit and name_unit:                # V [kV] = [100, 200] ± 1 [V]: la columna queda en kV
         u = [_difference(x, value_unit, name_unit) for x in u]
     return SimpleNamespace(name=name, head=_head(name, name_unit), value=f"[{value.strip()}]", u=u,
@@ -107,7 +107,7 @@ def _head(name: str, unit: str | None) -> str:
     return f"{name} [{unit}] =" if unit else f"{name} ="
 
 
-def _in_value_unit(values: list[float], us: list[float], value_unit: str | None, name_unit: str | None,
+def in_value_unit(values: list[float], us: list[float], value_unit: str | None, name_unit: str | None,
                    u_unit: str | None) -> tuple[list[float], str | None]:
     """(la incertidumbre de cada valor, en la unidad de los valores; la unidad que se les escribe detrás)"""
     if any(u < 0 for u in us):
@@ -142,10 +142,13 @@ def move(column, row: int, change: float):
     if is_array(column):
         magnitude = column.magnitude.copy()
         magnitude[row] += change
-        return type(column)(magnitude, column.units)
+        moved = type(column)(magnitude, column.units)
+        if getattr(column, "written", None) is not None:          # la de un CSV
+            moved.written = move(column.written, row, change)
+        return moved
     moved = column.copy()
     moved[row] += change
-    if type(column) is not list:          # la de un CSV
+    if type(column) is not list:
         moved = type(column)(moved)
         moved.file = column.file
     return moved

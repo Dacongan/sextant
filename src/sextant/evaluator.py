@@ -21,12 +21,13 @@ import tokenize
 import warnings
 from functools import lru_cache, wraps
 
-from sextant.columns import as_lists, by_rows, field, is_array, operate, whole
+from sextant.columns import as_lists, by_rows, field, gap_warning, item, operate, whole
+from sextant import csv_columns
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
                              systems, thermo, units)
-from sextant.names import to_spanish
+from sextant.names import FREE_NAMES, to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, has_plus_minus
 
 
@@ -126,7 +127,7 @@ SHORTCUTS = {
     "rango": systems.rank, "rank": systems.rank, "autovalores": systems.eigen,
     "normal": stats.normal, "zq": stats.zq, "t_student": stats.t_dist, "tq": stats.tq,
     "chi2": stats.chi2, "chi2q": stats.chi2q, "f_snedecor": stats.f_dist, "fq": stats.fq,
-    "describir": stats.describe,
+    "media": stats.mean, "desviacion": stats.deviation, "describir": stats.describe,
     "ic_media": stats.ci_mean, "ic_proporcion": stats.ci_proportion,
     "ic_varianza": stats.ci_variance,
     "contraste_media": stats.test_mean, "contraste_proporcion": stats.test_proportion,
@@ -150,19 +151,27 @@ SHORTCUTS = {
 
 # Los que saben de columnas; los demás reciben la lista de siempre. Los de ROWS no admiten listas:
 # con una columna se calculan en cada fila.
-COLUMN_SHORTCUTS = {"unidad", "media", "desviacion", "describir"}
+MEASURED = {"unidad", "media", "desviacion", "describir"}
 ROWS = {"conj", "re", "im", "agua", "estado", "sat", "gas_ideal", "aire", "altitud"}
 
 
-def _with_lists(function):
+# Resultados de una muestra: si a la columna le faltan datos, dicen cuántas filas quedan fuera.
+SAMPLES = ("describe", "interval", "variance_interval", "test", "anova")
+
+
+def _with_lists(function, convert=as_lists):
     @wraps(function)
     def call(*args, **named):
-        return function(*map(as_lists, args), **{name: as_lists(v) for name, v in named.items()})
+        result = function(*map(convert, args), **{name: convert(v) for name, v in named.items()})
+        if getattr(result, "stat", None) in SAMPLES:
+            result.gap_warning = gap_warning([*args, *named.values()])
+        return result
     return call
 
 
-CALLS = {name: f if name in COLUMN_SHORTCUTS else by_rows(f) if name in ROWS else _with_lists(f)
+CALLS = {name: by_rows(f) if name in ROWS else _with_lists(f, (lambda v: v) if name in MEASURED else as_lists)
          for name, f in SHORTCUTS.items()}
+CALLS["columnas"] = csv_columns.read
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
 FORBIDDEN = re.compile(r"import|__|\b(open|exec|eval|os)\b")
@@ -471,7 +480,7 @@ def _symbolic_namespace() -> dict:
 
 def reserved_names() -> set[str]:
     """Nombres que ya tienen significado: funciones, constantes, atajos y símbolos."""
-    return set(_fast_namespace()) | set(SHORTCUTS) | SYMBOLIC_NAMES | {"ans"}
+    return (set(_fast_namespace()) | set(SHORTCUTS) | SYMBOLIC_NAMES | {"ans"}) - FREE_NAMES
 
 
 def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
@@ -501,7 +510,8 @@ class _Operations(ast.NodeTransformer):
     FUNCTIONS = {"Add": operator.add, "Sub": operator.sub, "Mult": operator.mul, "Div": operator.truediv,
                  "Pow": operator.pow, "Mod": operator.mod, "FloorDiv": operator.floordiv,
                  "USub": operator.neg, "UAdd": operator.pos}
-    NAMESPACE = {"_operate": operate, "_field": field, **{f"_{name}": f for name, f in FUNCTIONS.items()}}
+    NAMESPACE = {"_operate": operate, "_field": field, "_item": item, **{f"_{name}": f for name, f in FUNCTIONS.items()},
+                 **{f"_{name}": CALLS[name] for name in FREE_NAMES}}
 
     def _call(self, node, function: str, *args):
         name = lambda text: ast.Name(text, ast.Load())
@@ -519,6 +529,18 @@ class _Operations(ast.NodeTransformer):
         if kind not in self.FUNCTIONS or isinstance(node.operand, ast.Constant):
             return node
         return self._call(node, "_operate", f"_{kind}", node.operand)
+
+    def visit_Call(self, node):
+        self.generic_visit(node)
+        if isinstance(node.func, ast.Name) and node.func.id in FREE_NAMES:
+            node.func.id = f"_{node.func.id}"       # aunque haya una variable con ese nombre
+        return node
+
+    def visit_Subscript(self, node):
+        self.generic_visit(node)
+        if any(isinstance(n, ast.Slice) for n in ast.walk(node.slice)):       # A[0:2]
+            return node
+        return self._call(node, "_item", node.value, node.slice)
 
     def visit_Attribute(self, node):
         self.generic_visit(node)

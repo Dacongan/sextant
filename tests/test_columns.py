@@ -1,14 +1,20 @@
 """Columnas de la Hoja: cuentas fila a fila, y las funciones que reciben listas, como siempre."""
 import math
+import re
+import shutil
+import subprocess
 
 import pytest
+from test_i18n import english
+from typer.testing import CliRunner
 
+from sextant.cli import app
 from sextant.evaluator import SHORTCUTS, error_text, evaluate
 from sextant.format import format_result
 from sextant.latex import value_latex
 from sextant.modules import calculus, naval, odes, stats, systems
 from sextant.modules.units import registry
-from sextant.sheet import evaluate_sheet, replace_units, solve_sheet
+from sextant.sheet import evaluate_sheet, replace_units, result_text, solve_sheet, write_sheet
 
 Q = registry().Quantity
 NAN = math.nan
@@ -154,5 +160,124 @@ def test_gaps_stay_in_their_row():
     volts = evaluate(replace_units("a*2 [V]"), {"a": a})
     assert format_result(a) == "[1, —, 3, 4]" and format_result(volts) == "[2 V, —, 6 V, 8 V]"
     assert "nan" not in value_latex(volts)[0] and "\\text{—}" in value_latex(volts)[0]
-    with pytest.raises(ValueError, match=r"filas 2 \(de 4\): sum"):
+    with pytest.raises(ValueError, match=r"filas: 2 \(de 4\)\. Así no se puede calcular sum"):
         evaluate("sum(a)", {"a": a})
+
+
+# Todas las cuentas de la Hoja que admiten una columna, con una a la que le falta el tercer dato.
+WITH_GAPS = [
+    "sum(d.y)", "max(d.y)", "min(d.y)", "media(d.y)", "desviacion(d.y)", "describir(d.y)", "media(d.y*2)", "sum(d.y/d.x)",
+    "ic_media(d.y)", "ic_media(d.y, sigma=1)", "ic_varianza(d.y)", "contraste_media(data=d.y, mu=20)",
+    "contraste_varianza(data=d.y, sigma2=4)", "contraste_medias(d.x, d.y)", "contraste_varianzas(d.x, d.y)",
+    "ajuste_lineal(d.x, d.y)", "ajuste_pol(d.x, d.y)", "ajuste_exp(d.x, d.y)", "ajuste_pot(d.x, d.y)",
+    "ajuste('a*x + b', d.x, d.y)", "trapecios(d.y, h=1)", "simpson(d.y, h=1)", "simpson38(d.y, h=1)",
+    "flotacion(d.y, h=1)", "carena_cuadernas(d.y, h=1)", "carena_flotaciones(d.y, h=1)",
+    "linear([[2, 1], [1, 3]], [d.y[1], d.y[2]])", "gauss([[2, 1], [1, 3]], [d.y[1], d.y[2]])",
+    "det([[d.y[2], 1], [1, 3]])", "inv([[d.y[2], 1], [1, 3]])", "autovalores([[d.y[2], 1], [1, 3]])",
+    "d.y*2", "sqrt(d.y)", "d.y", "d.y[2]", "d.y[2]*2", "abs(d.y[2])",
+]
+
+
+@pytest.fixture
+def gap_csv(tmp_path):
+    path = tmp_path / "huecos.csv"
+    path.write_text("x,y,V [V],u(V) [V]\n1,10,1,0.1\n2,20.5,2,0.1\n3,,,\n4,41,4,0.1\n5,49,5,0.1\n6,61,6,0.1\n7,70,7,0.1\n",
+                    encoding="utf-8")
+    return path
+
+
+@pytest.mark.parametrize("column", ["y", "V"])
+@pytest.mark.parametrize("code", WITH_GAPS)
+def test_a_gap_never_gives_nan(gap_csv, code, column):
+    line = evaluate_sheet(f"d = columnas('{gap_csv.as_posix()}')\n{code.replace('d.y', f'd.{column}')}")[0][1]
+    shown = line.error or f"{result_text(line)}\n{format_result(line.value)}\n{value_latex(line.value)[0]}"
+    assert not re.search(r"\bnan\b", shown, re.I), shown
+    if line.error is None and getattr(line.value, "stat", None) in ("describe", "interval", "variance_interval", "test"):
+        assert "Filas sin dato, que no cuentan: 3 (1 de 7)" in line.warning
+    if getattr(line.value, "stat", None) == "fit":
+        assert "Filas sin usar, porque les falta x o y: 1" in format_result(line.value)
+
+
+def test_csv_columns_with_unit_and_uncertainty(tmp_path):
+    path = tmp_path / "ensayo.csv"
+    path.write_text("t [s];V [V];u(V) [mV];I [mA];u(I) [%];T [°C];k;raro [zz]\n0;1,0;20;100;1;20;1;1\n1;2,1;20;200;2;22;2;2\n"
+                    "2;3,0;30;300;1;24;3;3\n", encoding="utf-8")
+    text = (f"d = columnas('{path.as_posix()}')\nd.V\nd.t*2\nd.I\nR = d.V/d.I\nm = media(d.V)\nd.T + 0 [K]\nd.k*2\n"
+            "d.c1*2\nd.raro\nW = d.V\nW - d.V\nW/d.I*d.I")
+    for results in (evaluate_sheet(text)[0], solve_sheet(text)[0]):
+        assert [r.error for r in results if r.error] == []
+        table, V, t, I, R, m, T, k, alias, odd, W, zero, same = results
+        assert result_text(V) == "[1.000 ± 0.020, 2.100 ± 0.020, 3.000 ± 0.030] V"
+        assert t.uncertainty is None and k.uncertainty is None and table.uncertainty is None      # sin u(...), sin ±
+        assert result_text(t) == "[0 s, 2 s, 4 s]" and k.value == [2, 4, 6] and odd.value == [1, 2, 3]
+        assert I.uncertainty.u == pytest.approx([1, 4, 3])                       # el % es de cada valor
+        assert R.value.to("ohm").magnitude.tolist() == pytest.approx([10, 10.5, 10])
+        assert R.uncertainty.u == pytest.approx([10 * math.hypot(0.02, 0.01), 10.5 * math.hypot(0.02 / 2.1, 0.02),
+                                                 10 * math.hypot(0.01, 0.01)], rel=1e-3)
+        assert m.uncertainty.u == pytest.approx(math.sqrt(0.02**2 + 0.02**2 + 0.03**2) / 3)
+        assert [name for name, *_ in m.uncertainty.parts] == ["d.V"]
+        assert alias.uncertainty.u == pytest.approx([0.04, 0.04, 0.06])          # d.c1 es d.V
+        assert W.uncertainty.u == same.uncertainty.u == pytest.approx([0.02, 0.02, 0.03])
+        assert zero.uncertainty.u == pytest.approx([0, 0, 0], abs=1e-15)
+    shown = format_result(results[0].value)
+    assert "Con incertidumbre: V, I" in shown and "no se entiende o falta: raro [zz]" in shown
+
+
+def test_a_csv_with_units_works_as_before_in_the_fits(tmp_path):
+    """Los ajustes no saben todavía de unidades: reciben los números del archivo, como en la v1.2.0."""
+    path = tmp_path / "a.csv"
+    path.write_text("I [A],V [V]\n1,2.1\n2,3.9\n3,\n4,8.1\n5,\n", encoding="utf-8")
+    d = stats.read_columns(str(path))
+    line = evaluate_sheet(f"d = columnas('{path.as_posix()}')\najuste_lineal(d.I, d.V)")[0][1]
+    assert format_result(line.value) == format_result(stats.fit_linear(d.I, d.V)) and line.value.skipped == 2
+
+
+@pytest.mark.parametrize("cells, message", [
+    ("V [V],u(V) [V]\n1,0.1\n2,\n", "A u(V) le falta el dato en las filas 2"),
+    ("V [V],u(V) [V]\n1,-0.1\n", "no puede ser negativa"),
+])
+def test_wrong_uncertainties_in_a_csv(tmp_path, cells, message):
+    path = tmp_path / "a.csv"
+    path.write_text(cells, encoding="utf-8")
+    assert message in error(f"d = columnas('{path.as_posix()}')")
+
+
+def test_mean_and_deviation_with_units():
+    *_, m, s, T, mT, sT, described, m0, s0 = values(
+        "R = [10, 12, 14] [ohm]\nmedia(R)\ndesviacion(R)\nT = [20, 22, 24] [C]\nmean(T)\nstdev(T)\ndescribir(R)\n"
+        "media([1 2 6])\ndesviacion([2, 4, 4, 4, 5, 5, 7, 9])")
+    assert (m, s) == (Q(12.0, "ohm"), Q(2.0, "ohm")) and mT == Q(22.0, "degC") and sT == Q(2.0, "delta_degC")
+    assert (described.mean, described.s, described.max) == (Q(12.0, "ohm"), Q(2.0, "ohm"), Q(14.0, "ohm"))
+    assert described.var == Q(4.0, "ohm**2") and "x̄ = 12 Ω, s = 2 Ω (n = 3)" in format_result(described)
+    assert m0 == 3 and s0 == pytest.approx(math.sqrt(32 / 7))           # entre n − 1, no entre n
+    assert "al menos 2 datos" in error("desviacion([1])")
+
+
+def test_media_can_still_be_a_variable():
+    """Son nombres corrientes: una hoja guardada que los use de variable, también como incógnita, sigue igual."""
+    first, second, both = values("media = media([1, 3])\nmedia([5, 7])\nmedia*2")
+    assert (first, second, both) == (2, 6, 4)
+    _, session, _ = solve_sheet("media + desviacion = 3\nmedia - desviacion = 1")
+    assert session["media"] == pytest.approx(2) and session["desviacion"] == pytest.approx(1)
+
+
+SHEET_WITH_GAPS = "d = columnas('{}')\nf = ajuste_lineal(d.x, d.y)\ns_1 = describir(d.V)\nR = d.V/(2 [A])\nd.V\nV = [1, 2] ± 0.1 [V]\nP = V^2/(3 [ohm])"
+
+
+@pytest.mark.skipif(shutil.which("pdflatex") is None, reason="hace falta LaTeX")
+def test_latex_says_the_rows_left_out(gap_csv, tmp_path):
+    """El resumen de un ajuste y el de describir dicen las filas que sobran, en los dos idiomas, y todo compila."""
+    path = write_sheet(tmp_path / "hoja.sx", SHEET_WITH_GAPS.format(gap_csv.as_posix()))
+    es, en = tmp_path / "es.tex", tmp_path / "en.tex"
+    assert CliRunner().invoke(app, ["latex", str(path), "-d", "-o", str(es)]).exit_code == 0
+    english("latex", str(path), "-d", "-o", str(en))
+    running = []
+    for file, fit, sample in ((es, "Filas sin usar, porque les falta x o y", "Filas sin dato, que no cuentan"),
+                              (en, "Rows not used", "Rows without a value, left out")):
+        text = file.read_text(encoding="utf-8")
+        assert fit in text and sample in text and not re.search(r"\bnan\b", text)
+        running.append(subprocess.Popen(["pdflatex", "-no-shell-escape", "-interaction=nonstopmode", "-halt-on-error", file.name],
+                                        cwd=tmp_path, stdout=subprocess.PIPE))
+    for process in running:
+        output = process.communicate(timeout=120)[0].decode("utf-8", "replace")
+        assert process.returncode == 0, output[-1500:]

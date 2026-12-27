@@ -2597,8 +2597,18 @@ ENGLISH = {
         "A list of lists cannot be used in an operation: for a matrix, separate the rows with a semicolon, [1 2; 3 4]",
     "Una columna solo se opera con números o con otra columna":
         "A column only works with numbers or with another column",
-    "A la columna le faltan datos en las filas {} (de {}): {} no se puede calcular. describir(...) usa los que hay":
-        "The column has missing values in rows {} (of {}): {} cannot be calculated. describe(...) uses the ones there are",
+    "A la columna le falta el dato de estas filas: {} (de {}). Así no se puede calcular {}; describir(...) usa los que hay":
+        "The column has no value in these rows: {} (of {}). {} cannot be calculated like that; describe(...) uses "
+        "the ones there are",
+    "Filas sin dato, que no cuentan: {} ({} de {})": "Rows without a value, left out: {} ({} of {})",
+    "A u({}) le falta el dato en las filas {}, y {} sí lo tiene": "u({}) has no value in rows {}, but {} does",
+    "A la columna le falta el dato [{}]": "The column has no value [{}]",
+    "Hace falta al menos un dato": "At least one value is needed",
+    "Media de una columna, con su unidad": "Mean of a column, with its unit",
+    "Desviación típica muestral (n − 1) de una columna, con su unidad":
+        "Sample standard deviation (n − 1) of a column, with its unit",
+    "Con incertidumbre: {}": "With uncertainty: {}",
+    "Sin unidad, porque no se entiende o falta: {}": "Without a unit, because it is missing or not understood: {}",
     "En una columna, los datos van con comas y la incertidumbre es un número o una lista: V = [1.02, 2.05] ± 0.02 [V]":
         "In a column, the values are separated by commas and the uncertainty is a number or a list: "
         "V = [1.02, 2.05] ± 0.02 [V]",

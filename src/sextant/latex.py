@@ -614,6 +614,8 @@ def _remarks(result: LineResult) -> list[str]:
     remarks = [tr("Aviso: {}", result.warning)] if result.warning else []
     if result.kind == "limits" and result.note and not result.note.startswith("✓"):
         remarks.append(tr("Aviso: {}", result.note.removeprefix("✗ ")))
+    if getattr(result.value, "stat", None) == "fit" and result.value.skipped:
+        remarks.append(tr("Aviso: {}", tr("Filas sin usar, porque les falta x o y: {}", result.value.skipped)))
     if result.kind is None and result.note and " · " in result.note:   # tiene más soluciones
         remarks.append(tr("Nota: {}", result.note))
     return remarks

@@ -108,7 +108,7 @@ def test_search_functions_in_every_category():
 
     menu = catalog()
     names = [name for name, _ in search(menu, "media")]
-    assert names[0] == "ic_media" and "describir" in names      # antes, las del nombre
+    assert names[:2] == ["media", "ic_media"] and "describir" in names      # antes, las del nombre
     assert "limite" in [name for name, _ in search(menu, "LÍMITE")]
     assert {"flotacion", "estabilidad"} <= {name for name, _ in search(menu, "naval")}
     assert search(menu, "nadaquever") == []

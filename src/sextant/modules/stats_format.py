@@ -6,7 +6,7 @@ Las inversas (zq, tq, chi2q, fq) devuelven un float: lo muestra format.py.
 
 from types import SimpleNamespace
 
-from sextant.format import columns, number
+from sextant.format import columns, is_quantity, number, quantity_text
 from sextant.i18n import tr
 
 
@@ -19,12 +19,17 @@ def _probability(r: SimpleNamespace) -> str:
     return f"P({X} ≤ {x}) = {number(r.left)}\n{r.name}\n" + columns(rows)
 
 
+def _value(x) -> str:
+    """Un número, con su unidad si la lleva."""
+    return quantity_text(x) if is_quantity(x) else number(x)
+
+
 def _describe(r: SimpleNamespace) -> str:
-    rows = [["n", str(r.n)], [tr("media"), number(r.mean)], [tr("desv. típica s"), number(r.s)],
-            [tr("varianza s²"), number(r.var)], [tr("error típico s/√n"), number(r.se)],
-            [tr("mínimo"), number(r.min)], ["Q1", number(r.q1)], [tr("mediana"), number(r.median)],
-            ["Q3", number(r.q3)], [tr("máximo"), number(r.max)]]
-    return f"x̄ = {number(r.mean)}, s = {number(r.s)} (n = {r.n})\n" + columns(rows)
+    rows = [["n", str(r.n)], [tr("media"), _value(r.mean)], [tr("desv. típica s"), _value(r.s)],
+            [tr("varianza s²"), _value(r.var)], [tr("error típico s/√n"), _value(r.se)],
+            [tr("mínimo"), _value(r.min)], ["Q1", _value(r.q1)], [tr("mediana"), _value(r.median)],
+            ["Q3", _value(r.q3)], [tr("máximo"), _value(r.max)]]
+    return f"x̄ = {_value(r.mean)}, s = {_value(r.s)} (n = {r.n})\n" + columns(rows)
 
 
 def _percent(conf: float) -> str:
@@ -101,14 +106,19 @@ def _columns(r: SimpleNamespace) -> str:
     rows = [[tr("columna"), tr("también"), tr("cabecera"), tr("datos"), tr("primeros")]]
     for name, alias, header in r.names:
         values = getattr(r, alias)
+        values = getattr(values, "written", values)       # con unidad, los números tal como están en el archivo
         first = ", ".join(number(v) if v == v else "—" for v in values[:3]) + (", …" if len(values) > 3 else "")
         rows.append([name, alias if alias != name else "", header, str(sum(v == v for v in values)), first])
     missing = [tr("⚠ A {} le faltan celdas en las filas del archivo: {}", name, _some(gaps))
                for (name, *_), gaps in zip(r.names, r.gaps) if gaps]
     if missing:
         missing.append(tr("En su sitio queda nan. Los ajustes y sus gráficas usan solo las filas completas."))
+    if getattr(r, "uncertain", None):
+        missing.append(tr("Con incertidumbre: {}", ", ".join(r.uncertain)))
+    if getattr(r, "no_unit", None):
+        missing.append(tr("Sin unidad, porque no se entiende o falta: {}", ", ".join(r.no_unit)))
     summary = tr("{} columnas, {} filas · {}\n", len(r.names), r.rows, r.file)
-    return ("⚠ " if missing else "") + summary + "\n".join([columns(rows), *missing])
+    return ("⚠ " if any(r.gaps) else "") + summary + "\n".join([columns(rows), *missing])
 
 
 FORMATS = {"probability": _probability, "describe": _describe, "interval": _interval,
