@@ -68,6 +68,8 @@ def _values(data, name: str) -> list[float]:
         raise ValueError(tr("{}: deben ser números en metros (sin unidades)", name)) from None
     if any(v < 0 for v in values):
         raise ValueError(tr("{}: no puede haber valores negativos", name))
+    if any(v != v for v in values):       # un nan: una celda vacía de un CSV
+        raise ValueError(tr("{}: falta algún valor", name))
     return values
 
 
