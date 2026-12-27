@@ -49,3 +49,15 @@ async def wait_dialog(pilot) -> None:
                 and all(button.region.area for button in screen.query("Button")))
 
     await wait_until(pilot, ready)
+
+
+async def wait_drawing(pilot) -> None:
+    """Espera a que el casco esté dibujado a la medida de su hueco, sin otro dibujo pedido."""
+    screen = pilot.app.screen
+    canvas = screen.query_one("ShipCanvas")
+
+    def ready() -> bool:
+        hidden = canvas.cells is None or not canvas.region.area      # se ve otra cosa, o no hay casco
+        return not screen.waiting and (hidden or canvas.cells.chars.shape == (canvas.size.height, canvas.size.width))
+
+    await wait_until(pilot, ready)

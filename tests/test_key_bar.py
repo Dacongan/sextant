@@ -175,6 +175,8 @@ def test_the_signature_gives_way_to_the_keys():
 
 
 def test_the_footer_does_not_jump_and_can_be_clicked():
+    from conftest import wait_drawing      # aquí: conftest pone el español, y este archivo se importa también en inglés
+
     async def test():
         app = SextantApp("naval")
         async with app.run_test(size=(120, 40)) as pilot:
@@ -184,6 +186,7 @@ def test_the_footer_does_not_jump_and_can_be_clicked():
             await settled(pilot, app, bar)
             assert bar.region.height == 2
             await pilot.pause(0.3)
+            await wait_drawing(pilot)
             canvas = screen.query_one("ShipCanvas")
             assert canvas.cells.chars.shape == (canvas.size.height, canvas.size.width)      # y el casco, a su medida
             screen.query("Input").first().focus()      # con menos teclas, el dibujo no cambia de tamaño
