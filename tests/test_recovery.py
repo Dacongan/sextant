@@ -9,7 +9,7 @@ import time
 from pathlib import Path
 
 import pytest
-from conftest import HOME, wait_until
+from conftest import HOME, wait_dialog, wait_until
 from textual import events
 from textual.widgets import Input, TextArea
 
@@ -45,7 +45,7 @@ def files(pattern: str) -> list[Path]:
 
 
 async def asked(pilot, app) -> None:
-    await wait_until(pilot, lambda: isinstance(app.screen, Dialog) and app.screen.focused)
+    await wait_dialog(pilot)
 
 
 async def answer(pilot, app, key: str) -> None:
