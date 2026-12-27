@@ -6,6 +6,14 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Corregido
+- Editor de circuitos: con las tensiones o las corrientes sobre el dibujo (`d`), cada valor queda siempre más cerca de su elemento que de cualquier otro. Antes, el de una bobina podía salir junto al condensador de al lado y parecer suyo. El que no cabe así no se escribe, y se dice cuántos faltan.
+
+### In English
+
+**Fixed**
+- Circuit editor: with the voltages or currents on the drawing (`d`), each value is always closer to its own element than to any other. Before, the value of an inductor could end up next to the capacitor beside it and look like its own. A value that doesn't fit that way is left out, and the number left out is shown.
+
 ## [1.2.0] - 2026-12-27
 
 > **Importante: si has hecho ajustes con un CSV con celdas vacías, repítelos.** Hasta la v1.1.0, si a una columna le faltaban celdas en medio, los valores de debajo subían un puesto y el ajuste emparejaba datos de filas distintas, sin avisar. Lo mismo vale para cualquier otra cuenta que use a la vez dos columnas de un CSV así.
