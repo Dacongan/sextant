@@ -11,7 +11,7 @@ from typing import NamedTuple
 from sextant.circuit_edit import GRID, ends, snap
 from sextant.circuit_shapes import CONTACT, RADIUS, Part, circle, parts
 from sextant.circuits import (
-    KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, dots, local, state_of, turn, upright,
+    KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, datum_text, dots, local, place, state_of, turn, upright,
 )
 from sextant.format import pretty_name
 from sextant.tui import ship_render
@@ -22,9 +22,10 @@ BOX = (0.56, 0.21)           # media resistencia: largo y ancho
 CONTACTS = {name for name, kind in KINDS.items() if kind.states and not kind.terminals}
 # Medio ancho de un símbolo, para no escribir encima; el de BOX, si no está aquí.
 HEIGHT = {"capacitor": 0.3, "inductor": 0.2, "polarized capacitor": 0.3, "battery": 0.3, "lamp": RADIUS,
-          "fuse": 0.15, "thermistor": 0.33, "varistor": 0.33, "photoresistor": 0.45,
+          "diode": 0.26, "zener": 0.26, "schottky": 0.26, "led": 0.5, "photodiode": 0.5, "fuse": 0.15, "thermistor": 0.33, "varistor": 0.33, "photoresistor": 0.45,
           **dict.fromkeys(("variable resistor", "variable capacitor", "variable inductor"), 0.4),
           **{name: RADIUS for name, kind in KINDS.items() if kind.source and name != "battery" or kind.letter}}
+DIODES = ("diode", "led", "zener", "schottky", "photodiode")
 CHARS = {"open": "○", "dot": "•"}
 MARK = "◉"                   # un terminal que conecta, o del que se puede tirar
 # Los símbolos de un punto, sin girar. El nudo y el terminal son un carácter.
@@ -34,6 +35,8 @@ SHAPES = {
                [(-0.06, -0.54), (0.06, -0.54)]],
     "npn": [[(-1, 0), (-0.36, 0)], [(-0.36, -0.36), (-0.36, 0.36)], [(-0.36, 0.16), (0, 0.5), (0, 1)],
             [(-0.36, -0.16), (0, -0.5), (0, -1)], [(-0.21, -0.45), (0, -0.5), (-0.05, -0.3)]],
+    "pnp": [[(-1, 0), (-0.36, 0)], [(-0.36, -0.36), (-0.36, 0.36)], [(-0.36, 0.16), (0, 0.5), (0, 1)],
+            [(-0.36, -0.16), (0, -0.5), (0, -1)], [(-0.15, 0.21), (-0.36, 0.16), (-0.31, 0.36)]],
 }
 WIRE, ELEMENT, PICKED = 1, 2, 3   # qué se ve si dos líneas comparten celda
 
@@ -66,8 +69,20 @@ def fit(circuit: Circuit, columns: int, rows: int) -> tuple[float, float, int]:
     """El centro y la mayor escala con la que un circuito cabe entero, con sitio para los nombres."""
     points = [p for e in circuit.elements for p in ends(e)] or [(0, 0)]
     low, high = ([pick(p[k] for p in points) for k in (0, 1)] for pick in (min, max))
-    room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= columns and (high[1] - low[1] + 2) * s / 2 <= rows]
-    return *snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2)), max(room, default=SCALES[0])
+    centre = snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2))
+    room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= columns and (high[1] - low[1] + 2) * s / 2 <= rows
+            and all(_text_reach(e, centre[0], s) <= columns / 2 for e in circuit.elements)]
+    return *centre, max(room, default=SCALES[0])
+
+
+def _text_reach(element: Branch | Device, x: float, scale: int) -> float:
+    """A cuántas columnas de `x` llega el nombre de un elemento: encima si está tumbado, y si no, al lado."""
+    size = len(_label(element, scale >= DETAIL))
+    if isinstance(element, Device):
+        return abs(element.at[0] - x) * scale + 0.8 * scale + size if size else 0
+    (x1, y1), (x2, y2) = element.start, element.end
+    beside = size / 2 if abs(y2 - y1) < abs(x2 - x1) else size + 0.8 * scale
+    return abs((x1 + x2) / 2 - x) * scale + beside if size else 0
 
 
 def number_nodes(cells, view: View, nodes: list[list[Point]], tone: int) -> None:
@@ -83,6 +98,27 @@ def number_nodes(cells, view: View, nodes: list[list[Point]], tone: int) -> None
         free = [(x, y) for x, y in free if not any(chr(c).isalnum() for c in cells.chars[y, max(x - 1, 0):x + size + 1])] or free
         for x, y in (free or inside)[:1]:
             ship_render.write(cells, text, x, y, tone)
+
+
+def write_values(cells, view: View, circuit: Circuit, values: list[tuple[int, str, str]], tone: int) -> int:
+    """Escribe la tensión o la corriente de cada elemento a su lado: (elemento, texto, signo o flecha).
+
+    Lo que no cabe sin pisar nada se deja sin escribir. Devuelve cuántos son.
+    """
+    missing = 0
+    for k, text, mark in values:
+        element = circuit.elements[k]
+        text = f" {mark}{text} "          # con aire alrededor, para que no se pegue a nada
+        middle = view.cell(element.at if isinstance(element, Device) else place(element, [(0, 0)])[0])
+        reach = max(3, round(view.scale * 0.6))
+        spots = [(middle[0] + dx, middle[1] + dy) for away in range(1, reach + 1) for dy in (away, -away, 0)
+                 for dx in (-(len(text) // 2), away, -away - len(text) + 1)]
+        free = next(((x, y) for x, y in spots if 0 <= y < view.rows and 0 <= x <= view.columns - len(text)
+                     and all(chr(c) in " ·" for c in cells.chars[y, x:x + len(text)])), None)
+        if free:
+            ship_render.write(cells, text, *free, tone)
+        missing += free is None
+    return missing
 
 
 def _arrow(points: list[Point], size: float = 0.17) -> list[list[Point]]:
@@ -114,6 +150,13 @@ def symbol(element: Branch) -> tuple[float, list[list[Point]]]:
         a, b = 0.48, HEIGHT["inductor"]
         across = _arrow([(-0.33, -0.3), (0.33, 0.42)]) if kind != "inductor" else []
         return a, [[(a * (t / 16 - 1), b * abs(math.sin(math.pi * t / 8))) for t in range(33)], *across]
+    if kind in DIODES:                    # el triángulo apunta al cátodo
+        a, b = 0.2, 0.26
+        bar = {"zener": [(a - 0.12, -b), (a, -b), (a, b), (a + 0.12, b)],
+               "schottky": [(a - 0.12, -b + 0.1), (a - 0.12, -b), (a, -b), (a, b), (a + 0.12, b), (a + 0.12, b - 0.1)]}
+        light = {"led": [(-0.1, 0.3), (0.12, 0.62)], "photodiode": [(0.12, 0.62), (-0.1, 0.3)]}.get(kind, [])
+        rays = [line for x in (0, 0.2) if light for line in _arrow([(p + x, q) for p, q in light], 0.12)]
+        return a, [[(-a, -b), (-a, b), (a, 0), (-a, -b)], bar.get(kind, [(a, -b), (a, b)]), *rays]
     if kind == "lamp":
         d = RADIUS * math.sqrt(0.5)
         return RADIUS, [circle((0, 0)), [(-d, -d), (d, d)], [(-d, d), (d, -d)]]
@@ -150,14 +193,6 @@ def _lines(symbol_parts: list[Part]) -> list[list[Point]]:
         elif part.what in ("R", "L"):
             lines += strokes(Branch({"R": "resistor", "L": "inductor"}[part.what], *part.points))
     return lines
-
-
-def place(element: Branch, points: list[Point]) -> list[Point]:
-    """Lleva unos puntos, dados respecto al centro del elemento y en su dirección, al plano."""
-    (x1, y1), (x2, y2) = element.start, element.end
-    length = math.dist(element.start, element.end) or 1
-    cos, sin = (x2 - x1) / length, (y2 - y1) / length
-    return [((x1 + x2) / 2 + x * cos - y * sin, (y1 + y2) / 2 + x * sin + y * cos) for x, y in points]
 
 
 def strokes(element: Branch | Device) -> list[list[Point]]:
@@ -244,8 +279,14 @@ def _label(element: Branch | Device, detail: bool) -> str:
     if element.kind == "potentiometer" and element.position != 50:
         value += (", " if value else "") + f"{element.position:g} %"
     if value and shown != "name" and detail:
-        text.append(("β = " if element.kind == "npn" else "") + value)
-    return (", " if element.kind in ("npn", "transformer") else " = ").join(text)
+        text.append(("β = " if KINDS[element.kind].symbol else "") + value)
+    return (", " if KINDS[element.kind].symbol or element.kind == "transformer" else " = ").join(text)
+
+
+def _named(element: Branch, what: str) -> str:
+    """La tensión o la corriente, con su dato si lo lleva: 'U_R = 12 V'"""
+    value = getattr(element, f"{what}_value").replace("[", "").replace("]", "")
+    return datum_text(pretty_name(getattr(element, what)), value)
 
 
 def _device_texts(cells, view: View, element: Device, tone: int) -> None:
@@ -310,7 +351,7 @@ def _texts(cells, view: View, element: Branch, tone: int) -> None:
             _beside(cells, view, element, plus * (half + 0.1), -0.3 * side, "+", tone)
             _beside(cells, view, element, -plus * (half + 0.1), -0.3 * side, "−", tone)
         if element.voltage:
-            _beside(cells, view, element, 0, other, pretty_name(element.voltage), tone)
+            _beside(cells, view, element, 0, other, _named(element, "voltage"), tone)
     if element.current:
         way = -1 if element.current_reversed else 1
         dx, dy = (way * (b - a) for a, b in zip(element.start, element.end))
@@ -318,4 +359,4 @@ def _texts(cells, view: View, element: Branch, tone: int) -> None:
         reach = math.dist(element.start, element.end) / 2
         along = out * (half + reach) / 2 if half else 0
         _write(cells, view, place(element, [(along, 0)])[0], arrow, tone)
-        _beside(cells, view, element, along, -0.5 * side if half else 0.5, pretty_name(element.current), tone)
+        _beside(cells, view, element, along, -0.5 * side if half else 0.5, _named(element, "current"), tone)

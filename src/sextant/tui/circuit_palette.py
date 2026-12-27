@@ -76,7 +76,21 @@ GROUPS = {
         "motor": ("─(M)──", tr("Motor"), ""),
     },
     tr("Semiconductores"): {
+        "diode": ("──▷┤──", tr("Diodo"), "D"),
+        "led": ("──▷┤↗─", tr("LED"), ""),
+        "zener": ("──▷┤──", tr("Diodo zener"), ""),
+        "schottky": ("──▷┤──", tr("Diodo Schottky"), ""),
+        "photodiode": ("──▷┤↙─", tr("Fotodiodo"), ""),
+        "thyristor": ("──▷┤╲ ", tr("Tiristor"), ""),
+        "triac": ("──◁▷╲ ", tr("Triac"), ""),
         "npn": ("──┤<  ", tr("Transistor NPN"), "q"),
+        "pnp": ("──┤<  ", tr("Transistor PNP"), ""),
+        "nmos": ("──╎┠  ", tr("MOSFET canal N"), ""),
+        "pmos": ("──╎┠  ", tr("MOSFET canal P"), ""),
+        "njfet": ("─→┠   ", tr("JFET canal N"), ""),
+        "pjfet": ("─←┠   ", tr("JFET canal P"), ""),
+        "igbt": ("──╎┃< ", tr("IGBT"), ""),
+        "op amp": (" ∓▷── ", tr("Ampl. operacional"), ""),
     },
 }
 UNFOLDED = 3          # los primeros grupos se abren desplegados
@@ -113,6 +127,10 @@ class PaletteItem(Static):
     def on_mouse_up(self, event) -> None:
         if self.app.mouse_captured is self:
             self.release_mouse()
+            palette = self.query_ancestor(CircuitPalette)
+            if palette.box.value:         # ahora, y no al pulsar: si se oculta, no suelta el ratón
+                palette.clear()
+                self.screen.show()
             self.screen.drop_from_palette(event.screen_x, event.screen_y)
 
 
@@ -205,3 +223,4 @@ class CircuitPalette(Vertical):
         event.stop()
         if self.found:
             self.screen.pick_from_palette(self.found[self.place].kind)
+            self.clear()

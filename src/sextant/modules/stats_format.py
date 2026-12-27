@@ -189,16 +189,29 @@ def _fit(r: SimpleNamespace) -> str:
              "   ".join(quality)]
     if r.note:
         lines.append(f"⚠ {r.note}")
+    if r.skipped:
+        lines.append("⚠ " + tr("Filas sin usar, porque les falta x o y: {}", r.skipped))
     return "\n".join(lines)
+
+
+def _some(rows: list[int], most: int = 20) -> str:
+    """'2, 5, 7', o las primeras y cuántas más hay"""
+    text = ", ".join(map(str, rows[:most]))
+    return text + (tr(" y {} más", len(rows) - most) if len(rows) > most else "")
 
 
 def _columns(r: SimpleNamespace) -> str:
     rows = [[tr("columna"), tr("también"), tr("cabecera"), tr("datos"), tr("primeros")]]
     for name, alias, header in r.names:
         values = getattr(r, alias)
-        first = ", ".join(number(v) for v in values[:3]) + (", …" if len(values) > 3 else "")
-        rows.append([name, alias if alias != name else "", header, str(len(values)), first])
-    return (tr("{} columnas, {} filas · {}\n", len(r.names), r.rows, r.file) + columns(rows))
+        first = ", ".join(number(v) if v == v else "—" for v in values[:3]) + (", …" if len(values) > 3 else "")
+        rows.append([name, alias if alias != name else "", header, str(sum(v == v for v in values)), first])
+    missing = [tr("⚠ A {} le faltan celdas en las filas del archivo: {}", name, _some(gaps))
+               for (name, *_), gaps in zip(r.names, r.gaps) if gaps]
+    if missing:
+        missing.append(tr("En su sitio queda nan. Los ajustes y sus gráficas usan solo las filas completas."))
+    summary = tr("{} columnas, {} filas · {}\n", len(r.names), r.rows, r.file)
+    return ("⚠ " if missing else "") + summary + "\n".join([columns(rows), *missing])
 
 
 FORMATS = {"probability": _probability, "describe": _describe, "interval": _interval,

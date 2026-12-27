@@ -2,14 +2,14 @@
 
 <p align="center">
   <b>An engineering calculator for the terminal.</b><br>
-  Equation solving, thermodynamics, psychrometrics, phasors and numerical methods, with units,<br>
+  Equation solving, thermodynamics, psychrometrics, circuits, phasors and numerical methods, with units,<br>
   in a text-based interface or a single command.
 </p>
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 1.1.0" src="https://img.shields.io/badge/version-1.1.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -39,7 +39,7 @@ Sextant's Sheet works like an [EES](https://fchartsoftware.com/ees/) equation wi
 | Uncertainty propagation | Yes (`230 ± 2 [V]`) | Yes |
 | Optimization | No | Yes |
 | Arrays and `Duplicate` loops | Partial (matrices, no `Duplicate`) | Yes |
-| Diagram window (schematic with inputs and results) | No | Yes |
+| Diagram window (schematic with inputs and results) | Partial (circuits only) | Yes |
 | Free | Yes | No |
 | Open source | Yes (MIT) | No |
 | Native on macOS and Linux | Yes | No |
@@ -114,6 +114,14 @@ Sextant works in **English and Spanish**. It follows the language of your system
     <td><b>Materials.</b> About a hundred aerospace alloys, 39 composites, 52 ceramics, 194 woods and 70 polymers, each value with its source, with filters (strength, seawater corrosion…), Ashby charts, rankings and an approximate stress-strain curve.</td>
     <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
   </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/circuits.svg" alt="Circuit editor: a voltage source, a current source and three resistors, one of them turned 30 degrees, with their names, values and polarities; on the right, the palette of elements and the properties of the chosen one"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/circuit-results.svg" alt="Results of the same circuit: on the left, the voltage of each element on the drawing; on the right, the node voltages and the voltage, current and power of each element"></td>
+  </tr>
+  <tr>
+    <td><b>Circuit editor.</b> 60 elements, with the mouse or the keyboard. It comes out as circuitikz code, ready for LaTeX (<code>sextant circuits</code>).</td>
+    <td><b>Results.</b> Ctrl+R solves it in DC or AC, with the steps, the power balance and the Thévenin and Norton equivalents. From there, to the Sheet or to LaTeX.</td>
+  </tr>
 </table>
 
 ## Example: an ideal Rankine cycle
@@ -165,7 +173,7 @@ Other lines:
 11 unknowns in 11 blocks · maximum residual 1.4e-16 (line 3)
 ```
 
-More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air Brayton cycle as an ideal gas ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)), the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)), the GZ curve of a ship at large angles ([`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx)) and the test of a pump with the uncertainty of each measurement ([`pump_test.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/pump_test.sx)). The tests open every one of them.
+More sheets in [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en): the same cycle with a parametric table over the boiler pressure ([`rankine_pressure.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/rankine_pressure.sx)), an air Brayton cycle as an ideal gas ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx)), an air-conditioning process with its psychrometric chart ([`air_conditioning.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/air_conditioning.sx)), an AC circuit with phasors in Ω, A and kVA ([`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx)), the hydrostatics of a barge from its table of offsets ([`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx)), the GZ curve of a ship at large angles ([`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx)) and the test of a pump with the uncertainty of each measurement ([`pump_test.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/pump_test.sx)). There are circuits too: two meshes in DC ([`two_meshes.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/two_meshes.sxc)), one in AC ([`phasors.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sxc)) and a Thévenin equivalent ([`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/thevenin.sxc)). The tests open every file.
 
 ## Checked against NIST
 

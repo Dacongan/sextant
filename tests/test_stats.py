@@ -350,6 +350,73 @@ def test_read_columns_without_header_and_errors(tmp_path):
         st.read_columns(str(tmp_path / "no.csv"))
 
 
+def csv_file(tmp_path, text: str) -> str:
+    path = tmp_path / "huecos.csv"
+    path.write_text(text, encoding="utf-8")
+    return str(path)
+
+
+def test_missing_cells_never_cross_rows(tmp_path):
+    """Hasta la v1.1.0, los valores de debajo de una celda vacía subían, y 2 se emparejaba con 30."""
+    d = st.read_columns(csv_file(tmp_path, "x,y\n1,\n2,20\n3,30\n\n,40\n5,50\n6,61\n"))
+    assert str(d.x) == "[1.0, 2.0, 3.0, nan, 5.0, 6.0]" and str(d.y) == "[nan, 20.0, 30.0, 40.0, 50.0, 61.0]"
+    fit = st.fit_linear(d.x, d.y)
+    assert (fit.x, fit.y, fit.n, fit.skipped) == ([2, 3, 5, 6], [20, 30, 50, 61], 4, 2)
+    assert st.fit_plot(fit).series[0].xs == [2, 3, 5, 6]
+    for other in (st.fit_poly(d.x, d.y), st.fit_exp(d.x, d.y), st.fit_power(d.x, d.y), st.fit_curve("a*x + b", d.x, d.y)):
+        assert other.x == [2, 3, 5, 6] and "Filas sin usar, porque les falta x o y: 2" in format_result(other)
+    text = format_result(d)                # la fila en blanco cuenta: son las del archivo
+    assert text.startswith("⚠ 2 columnas, 6 filas")
+    assert "A x le faltan celdas en las filas del archivo: 6" in text
+    assert "A y le faltan celdas en las filas del archivo: 2" in text
+    assert st.describe(d.y).n == 5 and st.describe(d.y).mean == pytest.approx(40.2)
+
+
+def test_random_missing_cells(tmp_path):
+    """Con y = 10·x en todas las filas, ningún ajuste puede ver otra pareja."""
+    import random
+
+    chance = random.Random(5)
+    for _ in range(60):
+        rows = [(x, 10 * x) for x in chance.sample(range(1, 99), 12)]
+        cells = [[str(v) if chance.random() < 0.75 else "" for v in row] for row in rows]
+        d = st.read_columns(csv_file(tmp_path, "x,y\n" + "\n".join(map(",".join, cells))))
+        whole = [row for row, cell in zip(rows, cells) if all(cell)]
+        if len(whole) > 2:
+            fit = st.fit_linear(d.x, d.y)
+            assert list(zip(fit.x, fit.y)) == whole
+            assert fit.skipped == max(len(d.x), len(d.y)) - len(whole)
+
+
+def test_a_column_shorter_at_the_end(tmp_path):
+    """No es un hueco: no avisa, y el ajuste usa las filas que tienen los dos datos."""
+    d = st.read_columns(csv_file(tmp_path, "x,y\n1,10\n2,20\n3,31\n4,\n5,\n"))
+    assert d.x == [1, 2, 3, 4, 5] and d.y == [10, 20, 31] and "⚠" not in format_result(d)
+    fit = st.fit_linear(d.x, d.y)
+    assert fit.x == [1, 2, 3] and fit.skipped == 2
+    with pytest.raises(ValueError, match="x tiene 5 datos e y tiene 3"):
+        st.fit_linear(list(d.x), list(d.y))        # escritas a mano, no se sabe cuál falta
+    other = st.Column(d.y)                          # y de otro archivo, tampoco
+    with pytest.raises(ValueError, match="x tiene 5 datos e y tiene 3"):
+        st.fit_linear(d.x, other)
+
+
+def test_too_few_complete_rows(tmp_path):
+    d = st.read_columns(csv_file(tmp_path, "x,y\n1,\n2,20\n,30\n4,40\n"))
+    with pytest.raises(ValueError, match="al menos 3 datos"):
+        st.fit_linear(d.x, d.y)
+
+
+def test_integrating_a_column_with_gaps_is_an_error(tmp_path):
+    from sextant.modules import calculus, naval
+
+    d = st.read_columns(csv_file(tmp_path, "x,y\n0,1\n1,\n2,3\n"))
+    with pytest.raises(ValueError, match="Falta el valor 2 de la lista"):
+        calculus.trapezoid(d.y, h=1)
+    with pytest.raises(ValueError, match="falta algún valor"):
+        naval.waterplane(d.y, 1)
+
+
 def test_fit_equation_without_rounding_noise():
     assert st.fit_poly([1, 2, 3, 4], [1, 4, 9, 16], 2).equation == "y = 1.0*x^2"
     assert "0.19*x" in st.fit_poly([1, 2, 3, 4], [1.1, 3.9, 9.2, 15.8], 2).equation

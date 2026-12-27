@@ -17,15 +17,15 @@ Al abrir Sextant estás en la **Hoja**. Las demás pantallas son herramientas y 
 | [Materiales](materiales.md) | catálogo con ficha, filtros y diagramas de Ashby | `sextant materials` |
 | [Tabla periódica](materiales.md#tabla-periódica) | los 118 elementos y sus orbitales | `sextant elements` |
 | [Ingeniería naval](#ingeniería-naval) | casco en 3D, hidrostáticas y estabilidad | `sextant naval` |
-| [Circuitos](circuitos.md) | dibujar un circuito y sacar su código circuitikz (desde la v1.2.0) | `sextant circuits` |
+| [Circuitos](circuitos.md) | dibujar un circuito, resolverlo y llevarlo a LaTeX (desde la v1.2.0) | `sextant circuits` |
 
-Cada una ocupa toda la pantalla. `Esc` vuelve a la Hoja, y si abres otra vez la herramienta, sigue como la dejaste hasta que cierres Sextant. Todas, menos Circuitos, pueden enviar a la Hoja lo que has calculado o elegido.
+Cada una ocupa toda la pantalla. `Esc` vuelve a la Hoja, y si abres otra vez la herramienta, sigue como la dejaste hasta que cierres Sextant. Todas pueden enviar a la Hoja lo que has calculado o elegido.
 
 ## Hoja
 
 <img src="capturas/hoja.svg" alt="La Hoja: a la izquierda las líneas de una turbina de vapor (con una ecuación despejada) y de un circuito de alterna, a la derecha el resultado de cada línea y abajo la tabla completa del estado de la línea del cursor" width="100%">
 
-Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Son texto plano en UTF-8, y la primera línea (`// sx-format: 1 · Sextant 1.1.0`) indica la versión del formato (2 si la hoja tiene [incertidumbres](hoja.md#incertidumbres)); el editor no la muestra. Si abres una hoja guardada con un Sextant más nuevo, la app te avisa. Los `.sx` sin esa línea, de versiones anteriores, se abren igual.
+Es un editor de varias líneas, como en EES: cada línea se calcula sola y su resultado sale a la derecha, a su altura. Se recalcula cuando dejas de escribir, y si cambias una variable se actualizan las líneas que dependen de ella. Debajo aparece el resultado completo de la línea donde está el cursor (una tabla de vapor, los pasos de RK4…). Las hojas se guardan en archivos `.sx`. Son texto plano en UTF-8, y la primera línea (`// sx-format: 1 · Sextant 1.2.0`) indica la versión del formato (2 si la hoja tiene [incertidumbres](hoja.md#incertidumbres)); el editor no la muestra. Si abres una hoja guardada con un Sextant más nuevo, la app te avisa. Los `.sx` sin esa línea, de versiones anteriores, se abren igual.
 
 <img src="capturas/sistemas.svg" alt="La Hoja resuelta con Ctrl+R: una turbina escrita en desorden en la que la presión de salida se itera dentro de estado(), y dos corrientes de malla complejas; a la derecha el valor de cada línea y abajo la tabla de la solución, los bloques y los residuos" width="100%">
 

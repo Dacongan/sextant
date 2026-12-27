@@ -12,6 +12,9 @@ HOME = tempfile.TemporaryDirectory(prefix="sextant-tests-", ignore_cleanup_error
 os.environ["HOME"] = os.environ["USERPROFILE"] = HOME.name
 
 from sextant import config   # noqa: E402
+from sextant.tui import faults   # noqa: E402
+
+faults.RERAISE = True   # un fallo que en la app sale como un mensaje, aquí es un error
 
 
 @pytest.fixture(autouse=True)

@@ -18,7 +18,17 @@ CATEGORY_ORDER = 70
 
 # --- Datos ---
 
+class Column(list):
+    """Una columna de un CSV. Donde falta una celda hay un nan, para que cada dato siga en su fila."""
+    file = ""                         # de qué archivo: dos columnas del mismo se emparejan por filas
+
+
 def _data(values) -> list[float]:
+    """Lo mismo que _floats, sin las celdas vacías."""
+    return [v for v in _floats(values) if v == v]     # un nan no es igual a sí mismo
+
+
+def _floats(values) -> list[float]:
     """Lista, tupla o fila/columna de SymPy → lista de floats."""
     shape = getattr(values, "shape", None)
     if shape is not None and len(shape) == 2 and min(shape) > 1:
@@ -395,7 +405,10 @@ def anova(*groups: list[float], alpha: float = 0.05) -> SimpleNamespace:
 # --- Ajustes por mínimos cuadrados ---
 
 def _pairs(x, y, minimum: int) -> tuple:
-    """(xs, ys) como arrays de numpy, de x e y o de una matriz de dos columnas."""
+    """(xs, ys, cuántas filas sobran) como arrays de numpy, de x e y o de una matriz de dos columnas.
+
+    De un CSV solo entran las filas completas.
+    """
     import numpy as np
 
     if y is None:
@@ -403,13 +416,18 @@ def _pairs(x, y, minimum: int) -> tuple:
         if not rows or not all(isinstance(r, (list, tuple)) and len(r) == 2 for r in rows):
             raise ValueError(tr("Da x e y, o una matriz de dos columnas [x1 y1; x2 y2; …]"))
         x, y = [r[0] for r in rows], [r[1] for r in rows]
-    xs, ys = np.array(_data(x)), np.array(_data(y))
+    rows = max(len(x), len(y))
+    if isinstance(x, Column) and isinstance(y, Column) and x.file == y.file:
+        x, y = x[:len(y)], y[:len(x)]     # a una le faltan las últimas celdas
+    xs, ys = np.array(_floats(x)), np.array(_floats(y))
     if len(xs) != len(ys):
         raise ValueError(tr("x tiene {} datos e y tiene {}: deben ser los mismos",
                             len(xs), len(ys)))
+    whole = ~(np.isnan(xs) | np.isnan(ys))
+    xs, ys = xs[whole], ys[whole]
     if len(xs) < minimum:
         raise ValueError(tr("Hacen falta al menos {} datos para este ajuste", minimum))
-    return xs, ys
+    return xs, ys, rows - len(xs)
 
 
 def _param(name: str, value: float, se: float, crit: float) -> tuple:
@@ -444,13 +462,13 @@ def _without_noise(expr, xs, ys):
     return sp.Add(*terms)
 
 
-def _fit(model, expr, xs, ys, params, conf, r2, s, r=None, note="") -> SimpleNamespace:
+def _fit(model, expr, xs, ys, params, conf, r2, s, skipped, r=None, note="") -> SimpleNamespace:
     """Resultado de un ajuste: expr es la curva en x con los parámetros ya sustituidos."""
     import sympy as sp
 
     return SimpleNamespace(stat="fit", model=model, expr=expr,
                            equation=f"y = {sp.sstr(_rounded(_without_noise(expr, xs, ys)))}".replace("**", "^"),
-                           params=params, n=len(xs), r2=r2, r=r, s=s, conf=conf, note=note,
+                           params=params, n=len(xs), r2=r2, r=r, s=s, conf=conf, note=note, skipped=skipped,
                            x=xs.tolist(), y=ys.tolist())
 
 
@@ -467,14 +485,14 @@ def fit_linear(x: list[float], y: list[float] | None = None,
     import sympy as sp
     from scipy import stats
 
-    xs, ys = _pairs(x, y, 3)
+    xs, ys, skipped = _pairs(x, y, 3)
     crit = _crit(conf, len(xs) - 2)
     line = stats.linregress(xs, ys)
     params = [_param("m", line.slope, line.stderr, crit),
               _param("b", line.intercept, line.intercept_stderr, crit)]
     r2, s = _quality(ys, line.slope * xs + line.intercept, 2)
     expr = sp.Float(line.slope) * sp.Symbol("x") + sp.Float(line.intercept)
-    return _fit(tr("lineal"), expr, xs, ys, params, conf, r2, s, r=float(line.rvalue))
+    return _fit(tr("lineal"), expr, xs, ys, params, conf, r2, s, skipped, r=float(line.rvalue))
 
 
 def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
@@ -486,7 +504,7 @@ def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
     degree = int(degree)
     if degree < 1:
         raise ValueError(tr("El grado debe ser 1 o mayor"))
-    xs, ys = _pairs(x, y, degree + 2)
+    xs, ys, skipped = _pairs(x, y, degree + 2)
     crit = _crit(conf, len(xs) - degree - 1)
     coeffs, cov = np.polyfit(xs, ys, degree, cov=True)
     coeffs, errors = coeffs[::-1], np.sqrt(np.diag(cov))[::-1]   # de a₀ a aₙ
@@ -494,10 +512,10 @@ def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
     r2, s = _quality(ys, np.polyval(coeffs[::-1], xs), degree + 1)
     X = sp.Symbol("x")
     expr = sum(sp.Float(c) * X**i for i, c in enumerate(coeffs))
-    return _fit(tr("polinómico de grado {}", degree), expr, xs, ys, params, conf, r2, s)
+    return _fit(tr("polinómico de grado {}", degree), expr, xs, ys, params, conf, r2, s, skipped)
 
 
-def _log_fit(model, xs, ys, ln_x: bool, conf: float, note: str) -> SimpleNamespace:
+def _log_fit(model, xs, ys, skipped: int, ln_x: bool, conf: float, note: str) -> SimpleNamespace:
     """y = a·e^(b·x) o y = a·x^b, ajustando la recta de ln y frente a x o a ln x."""
     import numpy as np
     import sympy as sp
@@ -518,22 +536,22 @@ def _log_fit(model, xs, ys, ln_x: bool, conf: float, note: str) -> SimpleNamespa
     r2, s = _quality(ly, line.intercept + line.slope * lx, 2)
     X = sp.Symbol("x")
     expr = sp.Float(a) * (X ** sp.Float(b) if ln_x else sp.exp(sp.Float(b) * X))
-    return _fit(model, expr, xs, ys, params, conf, r2, s, r=float(line.rvalue), note=note)
+    return _fit(model, expr, xs, ys, params, conf, r2, s, skipped, r=float(line.rvalue), note=note)
 
 
 def fit_exp(x: list[float], y: list[float] | None = None,
             conf: float = 0.95) -> SimpleNamespace:
     """Exponencial y = a·e^(b·x), linealizando ln y = ln a + b·x"""
-    xs, ys = _pairs(x, y, 3)
-    return _log_fit(tr("exponencial"), xs, ys, False, conf,
+    xs, ys, skipped = _pairs(x, y, 3)
+    return _log_fit(tr("exponencial"), xs, ys, skipped, False, conf,
                     tr("ajuste linealizado: recta ln y = ln a + b·x (r, r² y s son los de la recta)"))
 
 
 def fit_power(x: list[float], y: list[float] | None = None,
               conf: float = 0.95) -> SimpleNamespace:
     """Potencial y = a·x^b, linealizando ln y = ln a + b·ln x"""
-    xs, ys = _pairs(x, y, 3)
-    return _log_fit(tr("potencial"), xs, ys, True, conf,
+    xs, ys, skipped = _pairs(x, y, 3)
+    return _log_fit(tr("potencial"), xs, ys, skipped, True, conf,
                     tr("ajuste linealizado: recta ln y = ln a + b·ln x (r, r² y s son los de la recta)"))
 
 
@@ -558,7 +576,7 @@ def fit_curve(model: str, x: list[float], y: list[float] | None = None,
     names = sorted(expr.free_symbols - {X}, key=str)
     if not names:
         raise ValueError(tr("El modelo no tiene parámetros que ajustar"))
-    xs, ys = _pairs(x, y, len(names) + 1)
+    xs, ys, skipped = _pairs(x, y, len(names) + 1)
     start = [1.0] * len(names) if p0 is None else _data(p0)
     if len(start) != len(names):
         raise ValueError(tr("p0 debe tener {} valores ({})",
@@ -575,7 +593,7 @@ def fit_curve(model: str, x: list[float], y: list[float] | None = None,
     params = [_param(str(n), v, e, crit) for n, v, e in zip(names, values, errors)]
     r2, s = _quality(ys, f(xs, *values) * np.ones_like(xs), len(names))
     fitted = expr.subs({n: sp.Float(float(v)) for n, v in zip(names, values)})
-    return _fit(tr("no lineal: {}", text.strip()), fitted, xs, ys, params, conf, r2, s)
+    return _fit(tr("no lineal: {}", text.strip()), fitted, xs, ys, params, conf, r2, s, skipped)
 
 
 def fit_plot(fit: SimpleNamespace, file: str = "", xlabel: str = "x",
@@ -606,7 +624,7 @@ def fit_plot(fit: SimpleNamespace, file: str = "", xlabel: str = "x",
 
 # --- Datos desde CSV ---
 
-COLUMN_FIELDS = {"stat", "file", "names", "rows"}   # nombres que no puede usar una columna
+COLUMN_FIELDS = {"stat", "file", "names", "rows", "gaps"}   # nombres que no puede usar una columna
 
 
 def _number(text: str, decimal_comma: bool) -> float:
@@ -638,27 +656,34 @@ def read_columns(file: str) -> SimpleNamespace:
     except csv.Error:
         delimiter = ","
     decimal_comma = delimiter != ","
-    rows = [r for r in csv.reader(text.splitlines(), delimiter=delimiter)
-            if any(c.strip() for c in r)]
+    reader = csv.reader(text.splitlines(), delimiter=delimiter)
+    numbered = [(reader.line_num, r) for r in reader if any(c.strip() for c in r)]
+    rows = [r for _, r in numbered]
     if not rows:
         raise ValueError(tr("«{}» está vacío", file))
     try:
         [_number(c, decimal_comma) for c in rows[0] if c.strip()]
         headers = [""] * len(rows[0])
     except ValueError:
-        headers, rows = rows[0], rows[1:]
+        headers, rows, numbered = rows[0], rows[1:], numbered[1:]
     width = max(len(headers), *(len(r) for r in rows)) if rows else len(headers)
-    values = [[] for _ in range(width)]
-    for line, row in enumerate(rows, start=2 if any(headers) else 1):
-        for i, cell in enumerate(row):
-            if cell.strip():
-                try:
-                    values[i].append(_number(cell.strip(), decimal_comma))
-                except ValueError:
-                    raise ValueError(tr("Fila {}, columna {}: «{}» no es un número",
-                                        line, i + 1, cell)) from None
-    result = SimpleNamespace(stat="columns", file=str(path), names=[], rows=len(rows))
+    values = [Column() for _ in range(width)]
+    gaps = [[] for _ in range(width)]     # de cada columna, las filas del archivo sin su celda
+    for line, row in numbered:
+        for i, cell in enumerate(row + [""] * (width - len(row))):
+            try:
+                values[i].append(_number(cell.strip(), decimal_comma) if cell.strip() else float("nan"))
+            except ValueError:
+                raise ValueError(tr("Fila {}, columna {}: «{}» no es un número",
+                                    line, i + 1, cell)) from None
+            if not cell.strip():
+                gaps[i].append(line)
+    result = SimpleNamespace(stat="columns", file=str(path), names=[], rows=len(rows), gaps=gaps)
     for i, column in enumerate(values):
+        column.file = str(path)
+        while column and column[-1] != column[-1]:     # las celdas que faltan al final solo la hacen más corta
+            column.pop()
+            gaps[i].pop()
         header = headers[i] if i < len(headers) else ""
         name = _column_name(header, i)
         if name and not hasattr(result, name):

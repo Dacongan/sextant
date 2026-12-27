@@ -32,11 +32,12 @@ from sextant import recovery
 from sextant.circuit_connections import check_connections, check_wire
 from sextant.circuit_edit import (
     GRID, add, angle_of, by_points, centre, check_place, delete, duplicate, ends, find, flip_dot, flip_label, hook,
-    in_box, insert, joined, move_group, next_state, put, replace, rotate_group, snap, step, stretch, swap, terminal_at,
+    in_box, insert, joined, mirror_group, move_group, next_state, put, replace, rotate_group, snap, step, stretch, swap, terminal_at,
     touched, turn_to,
 )
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit, write_circuit
-from sextant.circuit_solver import FrequencyError, solve
+from sextant.circuit_solver import FrequencyError, labels
+from sextant.circuit_unknown import solve_circuit
 from sextant.circuits import KINDS, Branch, Circuit, Device, Point, check, circuit_latex, describe, state_of
 from sextant.i18n import tr
 from sextant.preview import compile_pdf, open_file
@@ -46,6 +47,7 @@ from sextant.tui.circuit_palette import CircuitPalette
 from sextant.tui.circuit_properties import CircuitProperties, fields_of, read_angle
 from sextant.tui.circuit_results import CircuitResults
 from sextant.tui.dialogs import Dialog
+from sextant.tui.faults import safely
 from sextant.tui.key_bar import Key, KeyBar
 from sextant.tui.naval_view import ShipCanvas
 from sextant.tui.theme import cell_tones, colors, rich_color, text_colors
@@ -58,6 +60,13 @@ HINT = tr("Elige un elemento en la paleta de la derecha y haz clic en el dibujo 
           "Para unir dos terminales, arrastra de uno a otro.")
 NOT_SAVED = tr("No se pudo guardar: {}")
 NO_PREVIEW = tr("No hay vista previa: {}")
+
+
+NO_MIRROR = tr("Se reflejan los símbolos de más de dos terminales y los grupos. Lo demás: g lo gira y x lo invierte")
+
+
+def can_mirror(kind: str) -> bool:
+    return len(KINDS[kind].terminals) > 1
 
 
 def copy_preview(copy) -> str:
@@ -100,6 +109,7 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("h", "screen.tool('inductor')", tr("Bobina")),
         Binding("z", "screen.tool('impedance')", tr("Impedancia")),
         Binding("q", "screen.tool('npn')", tr("Transistor NPN")),
+        Binding("D", "screen.tool('diode')", tr("Diodo"), key_display="D"),
         Binding("n", "screen.tool('node')", tr("Nudo")),
         Binding("t", "screen.tool('ground')", tr("Tierra"), key_display="t"),
         Binding("T", "screen.tool('terminal')", tr("Terminal"), key_display="T"),
@@ -115,6 +125,7 @@ class CircuitCanvas(ShipCanvas, can_focus=True):
         Binding("e", "screen.grab('stretch')", tr("Alargar")),
         Binding("g", "screen.rotate", tr("Girar 90°")),
         Binding("G", "screen.rotate(-1)", tr("Girar −90°"), key_display="G"),
+        Binding("y", "screen.mirror", tr("Reflejar")),
         Binding("a", "screen.angle", tr("Ángulo")),
         Binding("d", "screen.duplicate", tr("Duplicar")),
         Binding("x", "screen.swap", tr("Invertir")),
@@ -211,6 +222,7 @@ class CircuitScreen(Screen):
         self.which = "end"                    # qué extremo se alarga
         self.grabbed: Point = (0, 0)          # dónde estaba el cursor al empezar a mover
         self.pressed: str | None = None       # lo que hará el ratón si se arrastra
+        self.mirrored = False                 # si va reflejado; se conserva igual que el ángulo
         self.angle = 0                        # del elemento que se está poniendo; el siguiente lo conserva
         self.waiting = False                  # True si lo que hay en la mano aún no se enseña
         self.placed: Point | None = None      # dónde se acaba de poner uno: ahí no se enseña el siguiente
@@ -219,7 +231,7 @@ class CircuitScreen(Screen):
         self.mouse: Point | None = None       # dónde está el ratón; None si no está en el dibujo
         self.keyboard = False                 # True si se usan las flechas: entonces se ve el cursor
         self.box: tuple[Point, Point] | None = None      # recuadro que se está dibujando con el ratón
-        self.turning: tuple | None = None     # último giro: (circuito, elementos, centro)
+        self.turning: tuple | None = None     # último giro o reflejo: (circuito, elementos, centro)
         self.straight = False                 # cables rectos en lugar de con codo
         self.note: tuple[str, str] | None = None    # último aviso: (texto, color)
         self.centre: Point = (0, 0)
@@ -282,7 +294,7 @@ class CircuitScreen(Screen):
             circuit, _ = add(self.circuit, "wire", self.start, self.cursor, self.straight)
             return circuit, {k for k, e in enumerate(circuit.elements) if e not in self.circuit.elements}
         if self.tool:
-            circuit, new = put(self.circuit, self.tool, self.cursor, self.angle)
+            circuit, new = put(self.circuit, self.tool, self.cursor, self.angle, self.mirrored)
             return circuit, {new}
         if self.job in ("move", "copy") and self.cursor != self.grabbed:
             change = move_group if self.job == "move" else duplicate
@@ -364,6 +376,7 @@ class CircuitScreen(Screen):
             return [("Enter", tr("Cogerlo"), "screen.take_found"), ("↑↓", tr("Elegir otro"), "screen.choose_found"),
                     ("Esc", tr("Dejar de buscar"), escape)]
         turns = [("g", tr("Girar 90°"), "screen.rotate"), ("G", tr("Girar −90°"), "screen.rotate(-1)")]
+        mirror = ("y", tr("Reflejar"), "screen.mirror")
         angle = ("a", tr("Ángulo"), "screen.angle")
         undo = [("^z", tr("Deshacer"), "screen.undo")] if self.past else []
         if self.asking:
@@ -372,7 +385,7 @@ class CircuitScreen(Screen):
             return [("l", tr("Codo/recta"), "screen.straight"),
                     ("Esc", tr("Soltar") if self.start is None else tr("Cancelar"), escape), *undo, *view]
         if self.tool:
-            return [*turns, angle, ("Esc", tr("Soltar"), escape), *undo, *view]
+            return [*turns, *([mirror] if can_mirror(self.tool) else []), angle, ("Esc", tr("Soltar"), escape), *undo, *view]
         if self.job:
             other = [("e", tr("El otro extremo"), "screen.grab('stretch')")] if self.job == "stretch" else []
             return [("Enter", tr("Dejarlo aquí"), "screen.enter"), *other, ("Esc", tr("Cancelar"), escape), *view]
@@ -389,7 +402,7 @@ class CircuitScreen(Screen):
         move = [("m", tr("Mover"), "screen.grab('move')"), ("d", tr("Duplicar"), "screen.duplicate")]
         delete_it = ("⌫", tr("Borrar"), "screen.delete")
         if len(chosen) > 1:
-            return [*turns, *move, ("o", tr("Texto") + " ⇄", "screen.flip_label"), delete_it,
+            return [*turns, mirror, *move, ("o", tr("Texto") + " ⇄", "screen.flip_label"), delete_it,
                     ("␣", tr("Al grupo"), "screen.mark"), ("Esc", tr("Soltar"), escape), *undo]
         element = self.circuit.elements[min(chosen)]
         data = ("Enter", tr("Propiedades"), "screen.enter")
@@ -398,7 +411,8 @@ class CircuitScreen(Screen):
         change = [("w", state[state_of(element)], "screen.next_state")] if kind.states else []
         if isinstance(element, Device):
             dots = [("x", tr("Cambiar punto"), "screen.swap")] if len(kind.terminals) == 4 and kind.value_name else []
-            return [data, *(turns + [angle] if "angle" in fields_of(element) else []), *move, *change, *dots, delete_it,
+            return [data, *(turns + [mirror] * can_mirror(element.kind) + [angle] if "angle" in fields_of(element) else []),
+                    *move, *change, *dots, delete_it,
                     ("Esc", tr("Soltar"), escape), *undo]
         stretch_it = ("e", tr("Alargar"), "screen.grab('stretch')")
         if element.kind == "wire":
@@ -942,18 +956,36 @@ class CircuitScreen(Screen):
         elif self.tool:
             self.note, self.angle = None, (self.angle + 90 * way) % 360
         elif self.ready():
+            self.turn(partial(rotate_group, way=way), tr("No se ha girado. {}"))
+        self.show()
+
+    def turn(self, change: Callable, failed: str) -> None:
+        """Gira o refleja lo elegido sobre su centro, si no se suelta ni se une nada que no toque."""
+        chosen = self.chosen()
+        pivot = centre(self.circuit, chosen)
+        if self.turning and self.turning[0] is self.circuit and self.turning[1] == chosen:
+            pivot = self.turning[2]           # varios seguidos: el mismo centro, y al volver queda igual
+        circuit, turned = change(self.circuit, chosen, pivot)
+        try:
+            check_connections(self.circuit, chosen, circuit, turned)
+        except ValueError as error:
+            self.note = failed.format(error), "error"
+        else:
+            self.commit(circuit, turned)
+            self.turning = self.circuit, self.chosen(), pivot
+
+    def action_mirror(self) -> None:
+        """y: refleja de izquierda a derecha un símbolo, en la mano o elegido, o un grupo entero."""
+        if self.tool and can_mirror(self.tool):
+            self.note, self.mirrored, self.angle = None, not self.mirrored, -self.angle % 360
+        elif self.tool:
+            self.note = NO_MIRROR, "data"
+        elif self.ready():
             chosen = self.chosen()
-            pivot = centre(self.circuit, chosen)
-            if self.turning and self.turning[0] is self.circuit and self.turning[1] == chosen:
-                pivot = self.turning[2]       # giros seguidos: el mismo centro, y a los cuatro queda igual
-            circuit, turned = rotate_group(self.circuit, chosen, pivot, way)
-            try:
-                check_connections(self.circuit, chosen, circuit, turned)
-            except ValueError as error:
-                self.note = tr("No se ha girado. {}", error), "error"
+            if len(chosen) == 1 and not can_mirror(self.circuit.elements[min(chosen)].kind):
+                self.note = NO_MIRROR, "data"
             else:
-                self.commit(circuit, turned)
-                self.turning = self.circuit, self.chosen(), pivot
+                self.turn(mirror_group, tr("No se ha reflejado. {}"))
         self.show()
 
     def pivot(self) -> Point:
@@ -1071,7 +1103,7 @@ class CircuitScreen(Screen):
         try:
             if not self.circuit.elements:
                 raise ValueError(tr("el circuito está vacío"))
-            return circuit_latex(self.circuit, document)
+            return safely(circuit_latex, self.circuit, document)
         except ValueError as error:
             self.note = failed.format(error), "error"
             self.show()
@@ -1086,7 +1118,7 @@ class CircuitScreen(Screen):
         try:
             if not self.circuit.elements:
                 raise ValueError(tr("el circuito está vacío"))
-            solve(self.circuit)
+            safely(solve_circuit, self.circuit)
         except FrequencyError:
             pass                          # se escribe allí
         except ValueError as error:
@@ -1095,7 +1127,10 @@ class CircuitScreen(Screen):
             return
         self.note = None
         self.show()
-        self.app.push_screen(CircuitResults(self.circuit, self.new_frequency))
+        picked = self.circuit.elements[self.picked] if self.picked is not None else None
+        load = labels(self.circuit)[self.picked] if isinstance(picked, Branch) and picked.kind != "wire" else ""
+        self.app.push_screen(CircuitResults(self.circuit, self.new_frequency, load,
+                                            str(self.path.with_suffix("")) if self.path else ""))
 
     def new_frequency(self, circuit: Circuit) -> None:
         self.commit(circuit, self.chosen())
@@ -1143,8 +1178,8 @@ class CircuitScreen(Screen):
 
     def preview(self, code: str) -> None:
         try:
-            pdf = compile_pdf(code)
-            open_file(pdf)
+            pdf = safely(compile_pdf, code)
+            safely(open_file, pdf)
             note = tr("✓ Vista previa abierta: {}", pdf), "data"
         except (OSError, ValueError) as error:
             note = NO_PREVIEW.format(error), "error"
@@ -1273,9 +1308,8 @@ class CircuitScreen(Screen):
         self.action_tool(kind)
         self.waiting, self.keyboard = True, False
         self.query_one(CircuitCanvas).focus()
-        if self.query_one(CircuitPalette).found:
-            self.query_one(CircuitPalette).clear()
         self.show()
+        self.call_after_refresh(self.show)     # el foco llega después: si no, abajo seguiría «Buscar un elemento»
 
     def carry(self, x: int, y: int) -> None:
         """Arrastrar desde la paleta: cuando llega al dibujo, sigue al ratón. x e y, en la pantalla."""

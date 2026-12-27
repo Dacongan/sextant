@@ -17,15 +17,15 @@ When you open Sextant you are in the **Sheet**. The other screens are tools, and
 | [Materials](materials.md) | catalog with data sheet, filters and Ashby diagrams | `sextant materials` |
 | [Periodic table](materials.md#periodic-table) | the 118 elements and their orbitals | `sextant elements` |
 | [Naval engineering](#naval-engineering) | 3D hull, hydrostatics and stability | `sextant naval` |
-| [Circuits](circuits.md) | draw a circuit and get its circuitikz code (from v1.2.0) | `sextant circuits` |
+| [Circuits](circuits.md) | draw a circuit, solve it and take it to LaTeX (from v1.2.0) | `sextant circuits` |
 
-Each one takes the whole screen. `Esc` goes back to the Sheet, and if you open the tool again, it is as you left it until you close Sextant. All of them except Circuits can send what you have calculated or chosen to the Sheet.
+Each one takes the whole screen. `Esc` goes back to the Sheet, and if you open the tool again, it is as you left it until you close Sextant. All of them can send what you have calculated or chosen to the Sheet.
 
 ## Sheet
 
 <img src="screenshots/sheet.svg" alt="The Sheet: on the left the lines of a steam turbine (with a solved equation) and of an AC circuit, on the right the result of each line and below the full table of the state on the cursor line" width="100%">
 
-It is a multi-line editor, as in EES: each line is calculated on its own and its result appears on the right, at the same height. It recalculates when you stop typing, and if you change a variable, the lines that depend on it are updated. Below is the full result of the line with the cursor (a steam table, the steps of RK4…). Sheets are saved in `.sx` files. They are plain UTF-8 text, and the first line (`// sx-format: 1 · Sextant 1.1.0`) gives the version of the format (2 if the sheet has [uncertainties](sheet.md#uncertainties)); the editor does not show it. If you open a sheet saved with a newer Sextant, the app warns you. `.sx` files without that line, from earlier versions, open just the same.
+It is a multi-line editor, as in EES: each line is calculated on its own and its result appears on the right, at the same height. It recalculates when you stop typing, and if you change a variable, the lines that depend on it are updated. Below is the full result of the line with the cursor (a steam table, the steps of RK4…). Sheets are saved in `.sx` files. They are plain UTF-8 text, and the first line (`// sx-format: 1 · Sextant 1.2.0`) gives the version of the format (2 if the sheet has [uncertainties](sheet.md#uncertainties)); the editor does not show it. If you open a sheet saved with a newer Sextant, the app warns you. `.sx` files without that line, from earlier versions, open just the same.
 
 <img src="screenshots/systems.svg" alt="The Sheet solved with Ctrl+R: a turbine written out of order in which the exit pressure is iterated inside state(), and two complex mesh currents; on the right the value of each line and below the solution table, the blocks and the residuals" width="100%">
 

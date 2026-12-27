@@ -85,4 +85,12 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
 | [`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx) | curva GZ a grandes ángulos de un buque, con su gráfica, y qué pasa si el GM es negativo |
 
+Y circuitos, que se abren igual y se resuelven con `Ctrl+R` ([cómo](circuitos.md#resolver)):
+
+| Circuito | Qué es |
+|---|---|
+| [`dos_mallas.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/dos_mallas.sxc) | dos mallas en continua |
+| [`fasores.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sxc) | un circuito en alterna, a 50 Hz |
+| [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/thevenin.sxc) | una carga y el equivalente de Thévenin del resto |
+
 Las mismas hojas en inglés están en [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en). Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.

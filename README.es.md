@@ -2,14 +2,14 @@
 
 <p align="center">
   <b>Calculadora de ingeniería para la terminal.</b><br>
-  Sistemas de ecuaciones, termodinámica, psicrometría, fasores y métodos numéricos, con unidades,<br>
+  Sistemas de ecuaciones, termodinámica, psicrometría, circuitos, fasores y métodos numéricos, con unidades,<br>
   en una interfaz de texto o en una sola línea de comandos.
 </p>
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 1.1.0" src="https://img.shields.io/badge/versi%C3%B3n-1.1.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 1.2.0" src="https://img.shields.io/badge/versi%C3%B3n-1.2.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -39,7 +39,7 @@ La Hoja de Sextant funciona como la ventana de ecuaciones de [EES](https://fchar
 | Propagación de incertidumbres | Sí (`230 ± 2 [V]`) | Sí |
 | Optimización | No | Sí |
 | Arrays y bucles `Duplicate` | Parcial (matrices, sin `Duplicate`) | Sí |
-| Ventana de diagramas (esquema con datos y resultados) | No | Sí |
+| Ventana de diagramas (esquema con datos y resultados) | Parcial (solo circuitos) | Sí |
 | Gratis | Sí | No |
 | Código abierto | Sí (MIT) | No |
 | Nativo en macOS y Linux | Sí | No |
@@ -114,6 +114,14 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
     <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas, 39 compuestos, 52 cerámicas, 194 maderas y 70 polímeros, cada dato con su fuente, con filtros (tracción, corrosión en agua de mar…), diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
     <td><b>Tabla periódica.</b> Los 118 elementos, en 18 o 32 columnas, con sus propiedades y sus orbitales en 3D.</td>
   </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión, una de corriente y tres resistencias, una de ellas girada 30 grados, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/circuitos-resultados.svg" alt="Resultados del mismo circuito: a la izquierda, la tensión de cada elemento sobre el dibujo; a la derecha, las tensiones de los nudos y la tensión, la corriente y la potencia de cada elemento"></td>
+  </tr>
+  <tr>
+    <td><b>Editor de circuitos.</b> 60 elementos, con el ratón o con el teclado. Sale en código circuitikz, listo para LaTeX (<code>sextant circuits</code>).</td>
+    <td><b>Resultados.</b> Ctrl+R lo resuelve en continua o en alterna, con los pasos, el balance de potencias y los equivalentes de Thévenin y Norton. De ahí, a la Hoja o a LaTeX.</td>
+  </tr>
 </table>
 
 ## Ejemplo: un ciclo Rankine ideal
@@ -165,7 +173,7 @@ Otras líneas:
 11 incógnitas en 11 bloques · residuo máximo 1.4e-16 (línea 3)
 ```
 
-Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), un ciclo Brayton de aire como gas ideal ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)), las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)), la curva GZ de un buque a grandes ángulos ([`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx)) y el ensayo de una bomba con la incertidumbre de cada medida ([`ensayo_bomba.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ensayo_bomba.sx)). Los tests abren cada una de ellas.
+Más hojas en [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples): el mismo ciclo con una tabla paramétrica de la presión de la caldera ([`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx)), un ciclo Brayton de aire como gas ideal ([`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx)), una climatización con su diagrama psicrométrico ([`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx)), un circuito en alterna con fasores en Ω, A y kVA ([`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx)), las hidrostáticas de una gabarra desde su cartilla de semimangas ([`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx)), la curva GZ de un buque a grandes ángulos ([`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx)) y el ensayo de una bomba con la incertidumbre de cada medida ([`ensayo_bomba.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ensayo_bomba.sx)). También hay circuitos: dos mallas en continua ([`dos_mallas.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/dos_mallas.sxc)), uno en alterna ([`fasores.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sxc)) y un equivalente de Thévenin ([`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/thevenin.sxc)). Los tests abren cada archivo.
 
 ## Comprobado frente al NIST
 

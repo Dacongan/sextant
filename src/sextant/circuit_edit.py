@@ -34,7 +34,9 @@ NAMES = {"resistor": "R", "impedance": "Z", "capacitor": "C", "inductor": "L", "
          "voltage-controlled voltage source": "V", "current-controlled voltage source": "V",
          "voltage-controlled current source": "I", "current-controlled current source": "I",
          "switch": "S", "push button": "S", "no contact": "S", "nc contact": "S", "changeover switch": "S",
-         "fuse": "F", "lamp": "H", "motor": "M"}
+         "fuse": "F", "lamp": "H", "motor": "M",
+         **dict.fromkeys(("diode", "led", "zener", "schottky", "photodiode"), "D"), "thyristor": "T", "triac": "T",
+         **dict.fromkeys(("pnp", "nmos", "pmos", "njfet", "pjfet", "igbt"), "Q"), "op amp": "A"}
 SUPPLIES = {"positive supply": "V_CC", "negative supply": "V_EE"}   # todas igual: son el mismo nudo
 
 
@@ -157,7 +159,7 @@ def _solid(elements: Sequence[Branch | Device]) -> list[Branch]:
     for e in elements:
         if isinstance(e, Branch):
             found.append(e)
-        elif e.kind == "npn":
+        elif e.kind in ("npn", "pnp"):
             base, collector, emitter = ends(e)
             found += [Branch(e.kind, collector, emitter), Branch(e.kind, base, e.at)]
         elif len(KINDS[e.kind].terminals) > 1:
@@ -406,12 +408,12 @@ def add(circuit: Circuit, kind: str, start: Point, end: Point, straight: bool = 
     return _only(*_finish(circuit, elements, {len(elements) - 1}))
 
 
-def put(circuit: Circuit, kind: str, at: Point, angle: float = 0) -> tuple[Circuit, int]:
+def put(circuit: Circuit, kind: str, at: Point, angle: float = 0, mirrored: bool = False) -> tuple[Circuit, int]:
     """Pone un elemento entero, centrado en un punto, con su longitud normal y girado."""
     if not KINDS[kind].terminals:
         x, y = turn((LENGTH / 2, 0), angle)
         return add(circuit, kind, _exact((at[0] - x, at[1] - y)), _exact((at[0] + x, at[1] + y)))
-    new = Device(kind, at, angle, _name_for(kind, circuit.elements))
+    new = Device(kind, at, angle, _name_for(kind, circuit.elements), mirrored=mirrored)
     elements = [*_cut(list(circuit.elements), new), new]
     return _only(*_finish(circuit, elements, {len(elements) - 1}))
 
@@ -506,6 +508,11 @@ def rotate_group(circuit: Circuit, picked: set[int], pivot: Point, way: int = 1)
     """Gira varios elementos 90° alrededor de un punto: en sentido antihorario o, con way = -1, al revés."""
     return _change(circuit, picked, lambda point: (pivot[0] - way * (point[1] - pivot[1]),
                                                    pivot[1] + way * (point[0] - pivot[0])))
+
+
+def mirror_group(circuit: Circuit, picked: set[int], pivot: Point) -> tuple[Circuit, set[int]]:
+    """Refleja unos elementos de izquierda a derecha, como en un espejo de pie que pasa por un punto."""
+    return _change(circuit, picked, lambda point: (2 * pivot[0] - point[0], point[1]))
 
 
 def angle_of(element: Branch | Device) -> float:
@@ -627,13 +634,17 @@ def stretch(circuit: Circuit, index: int, which: str, point: Point, straight: bo
 
 
 def _placed(element: Branch | Device, place: Callable[[Point], Point]) -> Branch | Device:
-    """El elemento en su nuevo sitio. Un símbolo gira lo mismo que giren los puntos."""
-    if isinstance(element, Branch):
-        return element._replace(start=_exact(place(element.start)), end=_exact(place(element.end)))
-    (x1, y1), (x2, y2) = place((0, 0)), place((1, 0))
-    away = round(math.degrees(math.atan2(y2 - y1, x2 - x1)), 9)
+    """El elemento en su nuevo sitio. Un símbolo gira lo mismo que giren los puntos, y se refleja con ellos."""
+    (x, y), right, up = place((0, 0)), place((1, 0)), place((0, 1))
+    reflected = (right[0] - x) * (up[1] - y) < (right[1] - y) * (up[0] - x)
+    if isinstance(element, Branch):       # el texto va a un lado de su sentido, que también se refleja
+        return element._replace(start=_exact(place(element.start)), end=_exact(place(element.end)),
+                                label_reversed=element.label_reversed != (reflected and element.kind != "wire"))
+    away = round(math.degrees(math.atan2(right[1] - y, right[0] - x)), 9)
+    if reflected:                         # reflejar algo girado es girar al revés lo reflejado
+        away -= 180 + 2 * element.angle
     angle = round((element.angle + away) % 360, 9) % 360 if away else element.angle
-    return element._replace(at=_exact(place(element.at)), angle=angle)
+    return element._replace(at=_exact(place(element.at)), angle=angle, mirrored=element.mirrored != reflected)
 
 
 def _change(circuit: Circuit, picked: set[int], place: Callable[[Point], Point]) -> tuple[Circuit, set[int]]:
