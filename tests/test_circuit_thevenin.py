@@ -177,6 +177,84 @@ def test_extra_angle_is_compared_with_the_digits_written():
     assert precision("8.32∠33.7° [V]", "volt") == pytest.approx(math.hypot(0.005, 8.32 * math.radians(0.05)))
 
 
+def lc(shape: str, find: str, inductance: float = 0.2, capacitance: float = 47e-6) -> Circuit:
+    """Una bobina y un condensador, sin resistencia: en serie con 10 V, en paralelo con 2 A, o con una fuente dependiente."""
+    l, c = ("?" if find == "L_1" else f"{inductance!r} [H]"), ("?" if find == "C_1" else f"{capacitance!r} [F]")
+    coil, plates = dict(name="L_1", value=l, voltage="U_L", current="I_L"), dict(name="C_1", value=c, voltage="U_C", current="I_C")
+    if shape == "parallel":
+        elements = [Branch("ac current source", (0, 0), (0, 3), "I_1", "2∠0° [A]"), Branch("inductor", (3, 3), (3, 0), **coil),
+                    Branch("capacitor", (6, 3), (6, 0), **plates), *wire((0, 3), (3, 3), (6, 3)), *wire((0, 0), (3, 0), (6, 0))]
+    else:
+        elements = [ac("10∠0°"), Branch("inductor", (0, 3), (3, 3), **coil), Branch("capacitor", (3, 3), (3, 0), **plates),
+                    *wire((3, 0), (0, 0))]
+    if shape == "dependent":
+        elements += [Branch("voltage-controlled current source", (6, 0), (6, 3), "G_1", "0.05 [S]", control="U_L"),
+                     *wire((3, 3), (6, 3)), *wire((3, 0), (6, 0))]
+    return Circuit([*elements, GROUND], frequency="50 [Hz]")
+
+
+def with_datum(circuit: Circuit, name: str, what: str, text: str) -> Circuit:
+    return circuit._replace(elements=[e._replace(**{f"{what}_value": text}) if e.name == name else e for e in circuit.elements])
+
+
+def test_resonance_is_not_a_solution():
+    """10 V, L y 47 µF en serie, 50 Hz: I = 0.1922∠90° A es X_C − X_L = 52.03 Ω. En la resonancia, I es infinita."""
+    circuit = with_datum(lc("series", "L_1"), "C_1", "current", "0.1922∠90° [A]")
+    xc = 1 / (100 * math.pi * 47e-6)
+    assert close(solve_circuit(circuit).unknown.values[0], (xc - 10 / 0.1922) / (100 * math.pi))
+    circuit = with_datum(lc("series", "C_1"), "L_1", "current", "0.1922∠90° [A]")
+    assert close(solve_circuit(circuit).unknown.values[0], 1 / (100 * math.pi * (20 * math.pi + 10 / 0.1922)))
+
+
+@pytest.mark.parametrize("shape", ["series", "parallel", "dependent"])
+def test_lc_circuits_are_found_again(shape):
+    """Con todas las cifras vuelve a salir el valor. Redondeado, también o, si el dato no basta, lo dice."""
+    rng, found, not_enough = random.Random(4), 0, 0
+    for _ in range(150):
+        values = 10 ** rng.uniform(-4, 0), 10 ** rng.uniform(-7, -3)
+        find, name = rng.choice(["L_1", "C_1"]), rng.choice(["L_1", "C_1"])
+        what, unit = rng.choice([("voltage", "V"), ("current", "A")])
+        s = solve(lc(shape, "", *values))
+        x = next(getattr(s, f"{what}s")[k] for k, part in enumerate(s.parts) if part.label == name)
+        size, angle, wanted = abs(x), math.degrees(cmath.phase(x)), values[find == "C_1"]
+        for text in (f"{size!r}∠{angle!r}°", repr(size), f"{size:.3e}∠{angle:.1f}°", f"{size:.3e}", f"{size:.1e}∠{angle:.0f}°"):
+            circuit = with_datum(lc(shape, find, *values), name, what, f"{text} [{unit}]")
+            try:
+                unknown = solve_circuit(circuit).unknown
+            except ValueError as error:       # nunca «ningún valor»: el que se ha borrado sirve
+                assert "no basta para hallar" in str(error) or "no depende de" in str(error), (error, values, circuit)
+                not_enough += "no basta" in str(error)
+                continue
+            away = min(abs(math.log(v.real / wanted)) for v in unknown.values)
+            assert away < math.log(10) or unknown.fitting, (wanted, unknown)
+            assert repr(size) not in text or away < 1e-3 or unknown.fitting, (wanted, unknown)
+            found += 1
+    assert found > 250 and (not_enough > 5 or shape != "dependent"), (found, not_enough)
+
+
+def test_a_datum_that_is_not_enough():
+    """Si el redondeo admite casi cualquier valor, no se da ninguno: se dice cuáles valdrían."""
+    series = rl("1 [kΩ]", "?", current_value="0.230∠0.0° [A]")
+    with pytest.raises(ValueError, match=r"^El dato I = 0.230∠0.0° A no basta para hallar X_1: con su redondeo, sirve cualquier "
+                                         r"valor menor que \d"):
+        solve_circuit(series)
+    with pytest.raises(ValueError, match="El dato I_1 = 0.0 A no basta para hallar R_2: .* cualquier valor mayor que 19[0-9]"):
+        solve_circuit(divider(i="0.0 [A]"))
+    whole = divider(r1="1 [mΩ]", u="10 [V]")
+    with pytest.raises(ValueError, match="no basta para hallar R_2"):
+        solve_circuit(whole)
+    # Un dato exacto da su valor, y se avisa de lo que pasa si está redondeado.
+    exact = solve_circuit(divider(r1="990 [Ω]", i="0.01 [A]"))
+    assert close(exact.unknown.values[0], 10) and exact.unknown.fitting == " menor que 1.01 kΩ"
+    assert not solve_circuit(divider(r1="990 [Ω]", i="0.0100 [A]")).unknown.fitting
+
+
+def test_the_nearest_value_is_the_nearest():
+    """R de 0 a infinito en serie con 50 mH: U_R va de 0 a 230 V, y 240∠0° V se queda más cerca de 230 que de ningún otro."""
+    with pytest.raises(ValueError, match="Lo más parecido que puede ser es 230"):
+        solve_circuit(rl("?", "50 [mH]", voltage_value="240.0∠0.0° [V]"))
+
+
 def test_unknown_impedance_needs_the_angle():
     with pytest.raises(ValueError, match=r"tiene que llevar su ángulo, como 12∠30° \[V\].*infinitas soluciones"):
         solve_circuit(rl("10 [Ω]", "?", "impedance", voltage_value="120 [V]"))

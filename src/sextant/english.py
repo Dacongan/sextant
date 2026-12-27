@@ -2498,6 +2498,14 @@ ENGLISH = {
     "Ningún valor de {} hace que {} sea {}": "No value of {} makes {} equal to {}",
     "Ningún valor de {} hace que {} sea {}: la ecuación da {}, y tiene que ser mayor que 0":
         "No value of {} makes {} equal to {}: the equation gives {}, and it must be greater than 0",
+    "entre {} y {}": "between {} and {}",
+    "mayor que {}": "greater than {}",
+    "menor que {}": "less than {}",
+    "El dato {} = {} no basta para hallar {}: con su redondeo, sirve cualquier valor{}":
+        "The given {} = {} is not enough to find {}: allowing for its rounding, any value{} fits",
+    "Ojo: si el dato está redondeado, no basta: también sirve cualquier valor{}. Escríbelo con más cifras si las tienes.":
+        "Note: if the given value is rounded, it is not enough: any value{} also fits. Write it with more digits if you "
+        "have them.",
     "Ningún valor de {} hace que {} sea {}. Lo más parecido que puede ser es {}":
         "No value of {} makes {} equal to {}. The closest it can get is {}",
     "{} lleva un dato, pero no hay ninguna incógnita. Escribe ? en el valor que buscas":

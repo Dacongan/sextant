@@ -5,6 +5,8 @@ el dato es x = c + d·I. Si se conoce x entero (en continua, o con su ángulo), 
 primer grado. Si solo se conoce su módulo, una de segundo, que puede tener dos soluciones.
 
 Cada una se comprueba en el circuito completo con solve(). circuit_report.py lo escribe.
+
+Un dato medido viene redondeado. Si con ese redondeo sirve casi cualquier valor, no se da ninguno.
 """
 
 import cmath
@@ -22,6 +24,8 @@ from sextant.i18n import tr
 from sextant.modules.units import parse_unit
 
 CLOSE = 1e-6                          # error relativo admitido al comprobar una solución
+UNITS = {"ohm": "Ω", "farad": "F", "henry": "H", "volt": "V", "ampere": "A"}
+WIDE = 10                             # si el mayor valor que admite el redondeo es más de 10 veces el menor, el dato no basta
 
 
 class Unknown(NamedTuple):
@@ -44,6 +48,7 @@ class Unknown(NamedTuple):
     turn: complex                     # Z = R, Z = jX o Z = −jX: 1, j o −j
     leaves_plus: bool                 # la corriente del elemento sale por su +: V = −Z·I
     ac: bool
+    fitting: str = ""                 # si el redondeo del dato admite valores muy distintos, cuáles
 
 
 class Answer(NamedTuple):
@@ -82,7 +87,7 @@ def solve_circuit(circuit: Circuit) -> Answer:
 def with_value(circuit: Circuit, unknown: Unknown, n: int) -> Circuit:
     """El circuito con una de las soluciones en el sitio de la incógnita, con todas sus cifras."""
     value, unit = unknown.values[n], KINDS[circuit.elements[unknown.element].kind].unit
-    unit = {"ohm": "Ω", "farad": "F", "henry": "H", "volt": "V", "ampere": "A"}[unit]
+    unit = UNITS[unit]
     text = repr(value.real) if not value.imag else f"{abs(value)!r}∠{math.degrees(cmath.phase(value))!r}°"
     return circuit._replace(elements=[e._replace(value=f"{text} [{unit}]") if k == unknown.element else e
                                       for k, e in enumerate(circuit.elements)])
@@ -142,6 +147,8 @@ def _find(circuit: Circuit, k: int, m: int, what: str) -> Unknown:
     if element.kind == "impedance":
         bottom = given * gamma - alpha
         z = (beta - given * delta) / bottom if bottom else 0
+        if gamma and delta and all(abs(x - given) <= precision(text, unit) for x in (beta / delta, alpha / gamma)):
+            raise ValueError(_not_enough(name, datum, _plain(text)))
         if not z:
             raise ValueError(tr("Ninguna impedancia hace que {} sea {}", datum, _plain(text)))
         return Unknown(**common, quadratic=None, values=[z], found=[given], discarded=[], places=[z], turn=1)
@@ -150,35 +157,48 @@ def _find(circuit: Circuit, k: int, m: int, what: str) -> Unknown:
     turn = 1 if element.kind in RESISTORS else 1j if element.kind in INDUCTORS else -1j
     alpha, gamma = alpha * turn, gamma * turn
 
+    line = alpha, beta, gamma, delta
+
     def reading(p: float) -> complex:
         return (alpha * p + beta) / (gamma * p + delta)
 
-    if not ac:                            # una recta: el valor sale directamente
-        bottom = given * gamma - alpha
-        quadratic, places = None, [((beta - given * delta) / bottom).real] if bottom else []
-        good = [p for p in places if p > 0]
-    elif phasor:                          # sobra un dato: se busca lo más cercano y se mira si es el redondeo
-        quadratic, places = None, _nearest(alpha, beta, gamma, delta, given)
-        good = [p for p in places if p > 0 and abs(reading(p) - given) <= precision(text, unit) + CLOSE * abs(given)]
-        good = sorted(good, key=lambda p: abs(reading(p) - given))[:1]
+    def away(x: complex) -> float:        # lo que le falta para ser el dato
+        return abs(x - given) if phasor else abs(abs(x) - given.real)
+
+    rounding = precision(text, unit) + CLOSE * abs(given)
+    # Los p donde el dato pasa más cerca. En los polos no: ahí se hace infinito.
+    near = _nearest(*line, given if phasor else 0)
+    if phasor and given * gamma != alpha:     # el que sale de despejar p; muy cerca de un polo es más exacto
+        near.append(((beta - given * delta) / (given * gamma - alpha)).real)
+    near = sorted((p for p in near if p > 0 and not _is_pole(p, gamma, delta)), key=lambda p: away(reading(p)))
+    ends = [x for x in (beta / delta if delta else None, alpha / gamma if gamma else None) if x is not None]
+    quadratic, bad = None, []
+    if ac and phasor:                     # sobra un dato: el más cercano vale si la diferencia es solo del cálculo
+        exact = [p for p in near[:1] if away(reading(p)) <= CLOSE * abs(given)]
     else:
-        m2 = given.real ** 2
-        quadratic = (abs(alpha) ** 2 - m2 * abs(gamma) ** 2,
-                     2 * ((alpha * beta.conjugate()).real - m2 * (gamma * complex(delta).conjugate()).real),
-                     abs(beta) ** 2 - m2 * abs(delta) ** 2)
-        places = _roots(*quadratic)
-        if not places:                    # el dato pasa del máximo, quizá solo por estar redondeado
-            places = [p for p in _nearest(alpha, beta, gamma, delta, 0) if p > 0
-                      and abs(abs(reading(p)) - given.real) <= precision(text, unit)]
-        good = [p for p in places if p > 0]
-    bad = [] if ac and phasor else [p for p in places if p <= 0]
-    if not good:
-        near = sorted((reading(p) for p in places if p > 0), key=lambda x: abs(x - given)) if phasor else []
-        raise ValueError(_no_solution(name, datum, _plain(text), near, bad))
+        if not ac:                        # una recta: el valor sale directamente
+            bottom = given * gamma - alpha
+            places = [((beta - given * delta) / bottom).real] if bottom else []
+        else:
+            quadratic = _edge(line, 0, given.real)
+            places = _roots(*quadratic)
+        exact, bad = [p for p in places if p > 0], [p for p in places if p <= 0]
+    # Si el dato es el mismo que con un valor nulo o infinito, lo que sale es ruido del cálculo.
+    exact = [p for p in exact if all(abs(reading(p) - x) > CLOSE * abs(x) for x in ends)]
+
     omega = pulsation(circuit.frequency) if circuit.frequency else 0
-    values = {1: lambda p: p, 1j: lambda p: p / omega, -1j: lambda p: 1 / (p * omega)}[turn]
+    values = {1: lambda p: p, 1j: lambda p: p / omega, -1j: lambda p: 1 / (p * omega) if p else math.inf}[turn]
+    allowed = _allowed(line, given, rounding, phasor, lambda p: away(reading(p)) <= rounding)
+    wide = any(high > WIDE * low for low, high in allowed)
+    fitting = _ranges([sorted(map(values, limits)) for limits in allowed], KINDS[element.kind].unit) if wide else ""
+    if allowed == [(0, math.inf)] or wide and not exact:
+        raise ValueError(_not_enough(name, datum, _plain(text), fitting))
+    good = exact or [p for p in near[:1] if away(reading(p)) <= rounding]     # puede no llegar solo por el redondeo
+    if not good:
+        closest = sorted([reading(p) for p in near] + ends, key=away) if ac and phasor else []
+        raise ValueError(_no_solution(name, datum, _plain(text), closest, bad))
     return Unknown(**common, quadratic=quadratic, values=[complex(values(p)) for p in good],
-                   found=[reading(p) for p in good], discarded=bad, places=good, turn=turn)
+                   found=[reading(p) for p in good], discarded=bad, places=good, turn=turn, fitting=fitting)
 
 
 def _lines(circuit: Circuit, k: int, m: int, what: str, source: str, ac: bool):
@@ -215,6 +235,35 @@ def _roots(a: float, b: float, c: float) -> list[float]:
     return sorted({q / a, c / q})
 
 
+def _is_pole(p: float, gamma: complex, delta: complex) -> bool:
+    """True si en p se anula γ·p + δ, salvo el redondeo del cálculo."""
+    return abs(gamma * p + delta) <= 1e-9 * (abs(gamma * p) + abs(delta))
+
+
+def _edge(line: tuple[complex, ...], centre: complex, radius: float) -> tuple[float, float, float]:
+    """A, B y C de A·p² + B·p + C = 0: los p en los que |x(p) − centro| = radio."""
+    alpha, beta, gamma, delta = line
+    a, b, delta = alpha - centre * gamma, complex(beta - centre * delta), complex(delta)
+    return (abs(a) ** 2 - radius ** 2 * abs(gamma) ** 2,
+            2 * ((a * b.conjugate()).real - radius ** 2 * (gamma * delta.conjugate()).real),
+            abs(b) ** 2 - radius ** 2 * abs(delta) ** 2)
+
+
+def _allowed(line: tuple[complex, ...], given: complex, rounding: float, phasor: bool, fits) -> list[tuple[float, float]]:
+    """Los tramos de p, de 0 a infinito, que cumplen el dato con su redondeo: [(0, 3.2), (150, inf)]"""
+    edges = [(given, rounding)] if phasor else [(0, given.real + rounding), (0, max(given.real - rounding, 0))]
+    cuts = [0, *sorted({p for edge in edges for p in _roots(*_edge(line, *edge)) if p > 0}), math.inf]
+    found = []
+    for low, high in zip(cuts, cuts[1:]):
+        middle = (low * 2 or 1) if high == math.inf else (low + high) / 2
+        if _is_pole(middle, *line[2:]) or not fits(middle):
+            continue
+        if found and found[-1][1] == low:     # sigue el tramo anterior
+            low = found.pop()[0]
+        found.append((low, high))
+    return found
+
+
 def _nearest(alpha: complex, beta: complex, gamma: complex, delta: complex, given: complex) -> list[float]:
     """Los p en los que |x(p) − dato| es mínimo o máximo, con x = (α·p + β)/(γ·p + δ)."""
     top, low = (alpha - given * gamma, beta - given * delta), (gamma, complex(delta))
@@ -225,6 +274,19 @@ def _nearest(alpha: complex, beta: complex, gamma: complex, delta: complex, give
 
 def _plain(text: str) -> str:
     return text.replace("[", "").replace("]", "")
+
+
+def _ranges(ranges: list[list[float]], unit: str) -> str:
+    """Unos tramos de valores: ' menor que 3 Ω o mayor que 80 Ω'; vacío si es cualquiera."""
+    said = [tr("entre {} y {}", real_text(low, UNITS[unit]), real_text(high, UNITS[unit])) if low and high < math.inf else
+            tr("mayor que {}", real_text(low, UNITS[unit])) if low else tr("menor que {}", real_text(high, UNITS[unit]))
+            for low, high in sorted(ranges) if low or high < math.inf]
+    return " " + tr(" o ").join(said) if said else ""
+
+
+def _not_enough(name: str, datum: str, text: str, fitting: str = "") -> str:
+    """Que el dato no basta, y qué valores admite su redondeo."""
+    return tr("El dato {} = {} no basta para hallar {}: con su redondeo, sirve cualquier valor{}", datum, text, name, fitting)
 
 
 def _no_solution(name: str, datum: str, text: str, near: list[complex], bad: list[float]) -> str:
@@ -244,7 +306,7 @@ def _no_solution(name: str, datum: str, text: str, near: list[complex], bad: lis
 def value_text(circuit: Circuit, unknown: Unknown, n: int, w: Writer = TEXT) -> str:
     """El valor hallado: '9.6066 Ω', '10∠30° V'"""
     kind = KINDS[circuit.elements[unknown.element].kind]
-    unit = {"ohm": "Ω", "farad": "F", "henry": "H", "volt": "V", "ampere": "A"}[kind.unit]
+    unit = UNITS[kind.unit]
     value = unknown.values[n]
     return w.amount(polar_text(value, unit) if kind.source and value.imag else rect_text(value, unit))
 
@@ -265,6 +327,9 @@ def answer_blocks(circuit: Circuit, unknown: Unknown, w: Writer = TEXT) -> list[
                                   "dato.", *(w.inline(text) for text in (
                                       f"{datum} = {w.amount(_datum_text(given, unit))}", w.amount(_datum_text(found, unit)),
                                       w.amount(real_text(abs(given - found), unit)))))))
+    if unknown.fitting:
+        blocks.append(("text", tr("Ojo: si el dato está redondeado, no basta: también sirve cualquier valor{}. Escríbelo con más "
+                                  "cifras si las tienes.", unknown.fitting)))
     return blocks
 
 
