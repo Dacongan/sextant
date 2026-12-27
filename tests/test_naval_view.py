@@ -27,6 +27,7 @@ def run_naval(steps, size=(150, 44), theme="sextant"):
             await pilot.pause()
             screen = app.screen
             assert isinstance(screen, NavalScreen)
+            await wait_drawing(pilot)
             await steps(app, screen, pilot)
     asyncio.run(test())
 
