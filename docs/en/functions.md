@@ -150,6 +150,7 @@ Distributions (normal, t, χ² and F and their inverses), descriptive statistics
 - Data go as a list (`[1, 2, 3]`), a row (`[1 2 3]`) or a column (`[1; 2; 3]`). In the fits you can paste a two-column matrix, x and y.
 - `alt` is `'two-sided'` (or `'≠'`), `'<'` or `'>'`; `conf=0.99` changes the confidence level.
 - `columns` accepts `,`, `;` or tab as separator; with `;` or tab, also the decimal comma.
+- If a column has missing cells in the middle, it says which rows they are and leaves `nan` in their place, so that each value stays in its row. The fits and their plots use only the complete rows, and say how many are left out. A column may be shorter at the end.
 
 ## Naval
 

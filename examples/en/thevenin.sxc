@@ -1,0 +1,16 @@
+{
+"sextant_circuit": 1,
+"made_with": "1.2.0",
+"resistors": "european",
+"inductors": "cute",
+"elements": [
+{"kind": "voltage source", "start": [0, 0], "end": [0, 3], "name": "V_1", "value": "12 [V]"},
+{"kind": "resistor", "start": [0, 3], "end": [3, 3], "name": "R_1", "value": "6 [Ω]"},
+{"kind": "resistor", "start": [3, 3], "end": [3, 0], "name": "R_2", "value": "6 [Ω]"},
+{"kind": "resistor", "start": [3, 3], "end": [6, 3], "name": "R_3", "value": "1 [Ω]"},
+{"kind": "resistor", "start": [6, 3], "end": [6, 0], "name": "R_L", "value": "8 [Ω]", "voltage": "U_L", "current": "I_L"},
+{"kind": "wire", "start": [0, 0], "end": [3, 0]},
+{"kind": "wire", "start": [3, 0], "end": [6, 0]},
+{"kind": "ground", "at": [3, 0]}
+]
+}

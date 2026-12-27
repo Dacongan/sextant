@@ -1,7 +1,7 @@
 """Símbolos hechos con trazos: los que circuitikz no trae, o no como hacen falta.
 
 Son los que cambian con su estado (un interruptor abierto o cerrado, el cursor de un potenciómetro)
-y los de más de dos terminales. Cada símbolo es una lista de partes, en cm y sin girar. De esa misma
+y casi todos los de más de dos terminales. Cada símbolo es una lista de partes, en cm y sin girar. De esa misma
 lista salen el dibujo de la pantalla (circuit_draw.py) y el del papel (circuits.py).
 """
 
@@ -80,7 +80,43 @@ WATTMETER = [Part("line", [(-1, 0), (-RADIUS, 0)]), Part("line", [(RADIUS, 0), (
              Part("circle", [(0, 0)]), Part("text", [(0, 0)], "W"),
              Part("dot", [(-0.6, 0.17)]), Part("dot", [(0.17, 0.6)])]
 BAR = [Part("line", [(0, 0), (0, -0.28)]), Part("thick", [(-0.3, -0.28), (0.3, -0.28)])]
+
+
+def _triangle(x: float, tip: float, y: float) -> Part:
+    """Un diodo: su base está en `x` y su punta, en `tip`."""
+    return Part("thick", [(x, y - 0.24), (x, y + 0.24), (tip, y), (x, y - 0.24)])
+
+
+GATE = Part("line", [(0.2, 0), (0.5, -0.3), (0.5, -0.5)])
+THYRISTOR = [Part("line", [(-1, 0), (-0.2, 0)]), Part("line", [(0.2, 0), (1, 0)]), _triangle(-0.2, 0.2, 0),
+             Part("thick", [(0.2, -0.24), (0.2, 0.24)]), GATE]
+TRIAC = [Part("line", [(-1, 0), (-0.2, 0)]), Part("line", [(0.2, 0), (1, 0)]), _triangle(-0.2, 0.2, 0.24),
+         _triangle(0.2, -0.2, -0.24), *(Part("thick", [(x, -0.48), (x, 0.48)]) for x in (-0.2, 0.2)), GATE]
+PLATE = [Part("line", [(-1, 0), (-0.48, 0)]), Part("thick", [(-0.48, -0.3), (-0.48, 0.3)])]     # la puerta aislada
+CHANNEL = Part("thick", [(-0.34, -0.4), (-0.34, 0.4)])
+LEGS = [Part("line", [(-0.34, side * 0.27), (0, side * 0.27), (0, side)]) for side in (1, -1)]
+
+
+def _mosfet(channel: str) -> list[Part]:
+    """De enriquecimiento, con el sustrato unido a la fuente: abajo en el de canal N y arriba en el de canal P."""
+    channels = [Part("thick", [(-0.34, y - 0.1), (-0.34, y + 0.1)]) for y in (-0.29, 0, 0.29)]
+    bulk = [Part("line", [(0, 0), (0, -0.27)]), Part("arrow", [(0, 0), (-0.34, 0)])] if channel == "n" else [
+        Part("line", [(0, 0), (0, 0.27)]), Part("arrow", [(-0.34, 0), (0, 0)])]
+    return [*PLATE, *channels, *LEGS, *bulk]
+
+
 FIXED = {
+    "thyristor": THYRISTOR,
+    "triac": TRIAC,
+    "nmos": _mosfet("n"),
+    "pmos": _mosfet("p"),
+    "njfet": [CHANNEL, *LEGS, Part("arrow", [(-1, 0), (-0.34, 0)])],
+    "pjfet": [CHANNEL, *LEGS, Part("line", [(-1, 0), (-0.34, 0)]), Part("arrow", [(-0.34, 0), (-0.65, 0)])],
+    "igbt": [*PLATE, CHANNEL, Part("line", [(-0.34, 0.16), (0, 0.5), (0, 1)]), Part("arrow", [(-0.34, -0.16), (0, -0.5)]),
+             Part("line", [(0, -0.5), (0, -1)])],
+    "op amp": [Part("thick", [(-0.6, -0.8), (-0.6, 0.8), (0.7, 0), (-0.6, -0.8)]), Part("line", [(-1, 0.5), (-0.6, 0.5)]),
+               Part("line", [(-1, -0.5), (-0.6, -0.5)]), Part("line", [(0.7, 0), (1, 0)]),
+               Part("text", [(-0.4, 0.45)], "−"), Part("text", [(-0.4, -0.45)], "+")],
     "wattmeter": WATTMETER,
     "signal ground": [BAR[0], Part("thick", [(-0.3, -0.28), (0.3, -0.28), (0, -0.62), (-0.3, -0.28)])],
     "chassis ground": [*BAR, *(Part("thick", [(x, -0.28), (x - 0.14, -0.52)]) for x in (-0.28, 0, 0.28))],

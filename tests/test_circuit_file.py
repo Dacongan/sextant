@@ -29,7 +29,7 @@ def every_kind() -> Circuit:
                          Device(kind, (k, -4))]
         else:
             elements += [Branch(kind, (k, 0.1 + 0.2), (k, 1 / 3), f"X_{k}", "230∠30° [V]", "U_ñ", "I_1", True, True,
-                                True, "value", True, "closed", "U_x"), Branch(kind, (0, -k), (3, -k))]
+                                True, "value", True, "closed", "U_x", "2 [V]", "3 [A]"), Branch(kind, (0, -k), (3, -k))]
     for element in elements[::2]:         # que no se quede fuera ningún campo nuevo
         plain = type(element)("", *element[1:3])
         assert all(a != b for a, b in zip(element[3:], plain[3:])), element

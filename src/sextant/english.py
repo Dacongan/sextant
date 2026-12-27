@@ -1337,6 +1337,14 @@ ENGLISH = {
     "cabecera": "header",
     "primeros": "first values",
     "{} columnas, {} filas · {}\n": "{} columns, {} rows · {}\n",
+    "⚠ A {} le faltan celdas en las filas del archivo: {}": "⚠ {} has missing cells in these rows of the file: {}",
+    "En su sitio queda nan. Los ajustes y sus gráficas usan solo las filas completas.":
+        "They are left as nan. The fits and their plots use only the complete rows.",
+    " y {} más": " and {} more",
+    "Filas sin usar, porque les falta x o y: {}": "Rows not used, because x or y is missing: {}",
+    "Falta el valor {} de la lista: para integrar no puede haber huecos":
+        "Value {} of the list is missing: there can be no gaps when integrating",
+    "{}: falta algún valor": "{}: a value is missing",
 
     # --- modules/systems.py ---
     "Sistemas": "Systems",
@@ -2010,6 +2018,11 @@ ENGLISH = {
     "tierra": "ground",
     "terminal": "terminal",
     "transistor NPN": "NPN transistor",
+    "diodo": "diode", "LED": "LED", "diodo zener": "Zener diode", "diodo Schottky": "Schottky diode",
+    "fotodiodo": "photodiode", "tiristor": "thyristor", "triac": "triac", "transistor PNP": "PNP transistor",
+    "MOSFET de canal N": "N-channel MOSFET", "MOSFET de canal P": "P-channel MOSFET",
+    "JFET de canal N": "N-channel JFET", "JFET de canal P": "P-channel JFET", "IGBT": "IGBT",
+    "amplificador operacional": "operational amplifier",
     "{} en {}": "{} at {}",
     "{} de {} a {}": "{} from {} to {}",
     "«{}»: no hay ningún elemento con terminales que se llame {}":
@@ -2060,6 +2073,10 @@ ENGLISH = {
     "{}: ahí se cruza con {}": "{}: it crosses {} there",
     "{}: ahí ya hay uno igual": "{}: there is already one just like it there",
     "No se ha girado. {}": "It was not rotated. {}",
+    "No se ha reflejado. {}": "It was not mirrored. {}",
+    "Reflejar": "Mirror",
+    "Se reflejan los símbolos de más de dos terminales y los grupos. Lo demás: g lo gira y x lo invierte":
+        "Symbols with more than two terminals and groups can be mirrored. For the rest, g rotates and x swaps the ends",
 
     # circuit_connections.py
     "Así, {} se soltaría de {}": "That would disconnect {} from {}",
@@ -2297,6 +2314,10 @@ ENGLISH = {
     "Corriente continua": "DC current",
     "Corriente alterna": "AC current",
     "Transistor NPN": "NPN transistor",
+    "Diodo": "Diode", "Diodo zener": "Zener diode", "Diodo Schottky": "Schottky diode", "Fotodiodo": "Photodiode",
+    "Tiristor": "Thyristor", "Triac": "Triac", "Transistor PNP": "PNP transistor", "MOSFET canal N": "N-ch. MOSFET",
+    "MOSFET canal P": "P-ch. MOSFET", "JFET canal N": "N-ch. JFET", "JFET canal P": "P-ch. JFET",
+    "Ampl. operacional": "Op amp",
     "Codo/recta": "Elbow/straight",
     "Encajar": "Fit",
     "Deshacer": "Undo",
@@ -2322,10 +2343,6 @@ ENGLISH = {
     "TENSIONES DE LOS NUDOS": "NODE VOLTAGES",
     "ELEMENTOS": "ELEMENTS",
     "BALANCE DE POTENCIAS": "POWER BALANCE",
-    "1. CORRIENTES DE CADA NUDO": "1. CURRENTS AT EACH NODE",
-    "2. ECUACIONES QUE AÑADEN LAS FUENTES DE TENSIÓN": "2. EQUATIONS ADDED BY THE VOLTAGE SOURCES",
-    "3. SISTEMA": "3. SYSTEM",
-    "4. SOLUCIÓN": "4. SOLUTION",
     "ni absorbe ni cede": "neither absorbs nor delivers",
     "absorbe": "absorbs",
     "cede": "delivers",
@@ -2347,8 +2364,6 @@ ENGLISH = {
     "Ninguna: no hay corrientes desconocidas.": "None: there are no unknown currents.",
     "Una fila por ecuación, en el mismo orden, en unidades del SI.":
         "One row per equation, in the same order, in SI units.",
-    "1/(jωC) = {}": "1/(jωC) = {}",
-    "jωL = {}": "jωL = {}",
     "Una por cada corriente desconocida. Un contacto cerrado, un fusible, un amperímetro o una bobina en continua son fuentes de 0 V. Las bobinas acopladas y el transformador añaden dos.":
         "One for each unknown current. A closed contact, a fuse, an ammeter or an inductor in DC are 0 V sources. Coupled inductors and the transformer add two.",
     "la corriente de {}, del nudo {} al {} por dentro del elemento":
@@ -2460,4 +2475,151 @@ ENGLISH = {
     "Transformada inversa de {}, para t ≥ 0": "Inverse transform of {}, for t ≥ 0",
     "Con retardo, e^(−a·s)·G(s) → g(t − a)·u(t − a)": "With a delay, e^(−a·s)·G(s) → g(t − a)·u(t − a)",
     "Comprobado: su transformada vuelve a dar F(s)": "Checked: its transform gives F(s) back",
+    "No se ha enviado a la Hoja: {}": "Not sent to the Sheet: {}",
+    "No se puede enseñar: {}": "It cannot be shown: {}",
+    "No se puede dibujar: {}": "It cannot be drawn: {}",
+    "es un fallo de Sextant, no tuyo ({}). El circuito sigue abierto":
+        "it is a bug in Sextant, not your mistake ({}). The circuit is still open",
+    # Thévenin, la incógnita, la Hoja y LaTeX
+    "Corrientes de cada nudo": "Currents at each node",
+    "Ecuaciones que añaden las fuentes de tensión": "Equations added by the voltage sources",
+    "Sistema": "System",
+    "Solución": "Solution",
+    "Una potencia positiva es absorbida y una negativa, cedida.":
+        "A positive power is absorbed and a negative one is supplied.",
+    "Resultados de la solución {}": "Results of solution {}",
+    "Circuito resuelto por Sextant {}": "Circuit solved by Sextant {}",
+    "binómica": "rectangular",
+    "polar": "polar",
+    "tensión": "voltage",
+    "Tensiones de los nudos": "Node voltages",
+    "elemento": "element",
+    "Tensión, corriente y potencia de cada elemento": "Voltage, current and power of each element",
+    "Balance de potencias": "Power balance",
+    "Circuito: datos y ecuaciones de los nudos. Se resuelve con Ctrl+R":
+        "Circuit: data and node equations. Ctrl+R solves it",
+    "el dato; la parte con j obliga a que {} sea real": "the given value; the j part forces {} to be real",
+    "La otra solución es {} = {}": "The other solution is {} = {}",
+    "el dato": "the given value",
+    "hallado por el editor de circuitos": "found by the circuit editor",
+    "El equivalente no da lo mismo que el circuito: no se enseña. Es un fallo de Sextant":
+        "The equivalent does not match the circuit, so it is not shown. This is a bug in Sextant",
+    "Escribe la carga, como R_1, o dos nudos, como 1, 0": "Type the load, such as R_1, or two nodes, such as 1, 0",
+    "Los dos nudos son el mismo: elige dos distintos": "Both nodes are the same one: choose two different nodes",
+    "No hay ningún elemento que se llame {}": "There is no element called {}",
+    "{} no puede ser la carga: tiene que ser un elemento de dos terminales":
+        "{} cannot be the load: it must be a two-terminal element",
+    "Equivalente entre A y B": "Equivalent between A and B",
+    "A está en el nudo {} y B, en el {}.": "A is at node {} and B, at node {}.",
+    "Las fuentes independientes, a 0: las de tensión son un cable y las de corriente, un circuito abierto. Las dependientes se quedan.":
+        "The independent sources are set to 0: voltage sources become a wire and current sources, an open circuit. Dependent sources stay.",
+    "4. Los equivalentes": "4. The equivalents",
+    "no existe": "does not exist",
+    "infinita": "infinite",
+    "5. Comprobación con la carga": "5. Check with the load",
+    "La tensión de A a B y la corriente que entra en la carga por A son las mismas:":
+        "The voltage from A to B and the current entering the load at A are the same:",
+    "No hay ningún nudo {}. Hay del 0 al {}": "There is no node {}. They go from 0 to {}",
+    "{} depende de {}, que es de {}: si se quita, el circuito cambia. No se puede hallar su equivalente":
+        "{} depends on {}, which belongs to {}: removing it changes the circuit. Its equivalent cannot be found",
+    "La carga es {}, y se quita. A es el terminal del + y B, el del −.":
+        "The load is {}, and it is removed. A is the + terminal and B, the − one.",
+    "No se quita nada. A es el primer nudo elegido, el +, y B, el segundo.":
+        "Nothing is removed. A is the first node chosen, the + one, and B, the second.",
+    "1. Circuito sin la carga": "1. Circuit without the load",
+    "1. El circuito, con A y B": "1. The circuit, with A and B",
+    "2. Tensión en vacío": "2. Open-circuit voltage",
+    "{} es la tensión de A a B sin nada conectado.": "{} is the voltage from A to B with nothing connected.",
+    "2. Corriente de cortocircuito": "2. Short-circuit current",
+    "En vacío, el circuito no tiene solución. {} es la corriente de A a B con los dos unidos por un cable, que en las ecuaciones es A–B.":
+        "With nothing connected, the circuit has no solution. {} is the current from A to B when a wire joins them, called A–B in the equations.",
+    "3. Impedancia equivalente": "3. Equivalent impedance",
+    "3. Resistencia equivalente": "3. Equivalent resistance",
+    "Una fuente de prueba, que en las ecuaciones es A–B, mete 1 A por A y lo saca por B.":
+        "A test source, called A–B in the equations, pushes 1 A into A and takes it out at B.",
+    "Una fuente de prueba de 1 V entre A y B, que en las ecuaciones es A–B, no da corriente: la impedancia es infinita.":
+        "A 1 V test source between A and B, called A–B in the equations, supplies no current: the impedance is infinite.",
+    "No hay equivalente de Thévenin: la impedancia es infinita. El circuito se comporta como una fuente de corriente ideal.":
+        "There is no Thévenin equivalent: the impedance is infinite. The circuit behaves as an ideal current source.",
+    "Sin la carga no hay ningún equivalente. {}": "Without the load there is no equivalent. {}",
+    "No hay equivalente de Norton: la impedancia es 0. El circuito se comporta como una fuente de tensión ideal.":
+        "There is no Norton equivalent: the impedance is 0. The circuit behaves as an ideal voltage source.",
+    "en el circuito entero": "in the whole circuit",
+    "con el equivalente": "with the equivalent",
+    "Ningún valor de {} hace que {} sea {}": "No value of {} makes {} equal to {}",
+    "Ningún valor de {} hace que {} sea {}: la ecuación da {}, y tiene que ser mayor que 0":
+        "No value of {} makes {} equal to {}: the equation gives {}, and it must be greater than 0",
+    "entre {} y {}": "between {} and {}",
+    "mayor que {}": "greater than {}",
+    "menor que {}": "less than {}",
+    "El dato {} = {} no basta para hallar {}: con su redondeo, sirve cualquier valor{}":
+        "The given {} = {} is not enough to find {}: allowing for its rounding, any value{} fits",
+    "Ojo: si el dato está redondeado, no basta: también sirve cualquier valor{}. Escríbelo con más cifras si las tienes.":
+        "Note: if the given value is rounded, it is not enough: any value{} also fits. Write it with more digits if you "
+        "have them.",
+    "Ningún valor de {} hace que {} sea {}. Lo más parecido que puede ser es {}":
+        "No value of {} makes {} equal to {}. The closest it can get is {}",
+    "{} lleva un dato, pero no hay ninguna incógnita. Escribe ? en el valor que buscas":
+        "{} has a given value, but nothing is unknown. Type ? as the value you are looking for",
+    "Hay {} incógnitas ({}), y solo se puede hallar una": "There are {} unknowns ({}), and only one can be found",
+    "{}: en continua, un dato no lleva ángulo ni parte imaginaria":
+        "{}: in DC, a given value has no angle or imaginary part",
+    "{}: un valor eficaz no puede ser negativo": "{}: an RMS value cannot be negative",
+    "Para hallar {}, el dato de {} tiene que llevar su ángulo, como 12∠30° [{}]. Solo con el módulo habría infinitas soluciones":
+        "To find {}, the given value of {} needs its angle, such as 12∠30° [{}]. With the magnitude alone there would be infinitely many solutions",
+    "{} no se puede hallar en continua: su valor no cambia nada":
+        "{} cannot be found in DC: its value changes nothing",
+    "{} no depende de {}: con ese dato no se puede hallar":
+        "{} does not depend on {}: it cannot be found from that value",
+    "La incógnita": "The unknown",
+    "Cómo se halla la incógnita": "How the unknown is found",
+    "Se busca {} con el dato {}. Lo demás no cambia, así que la tensión y la corriente de {} están en una recta, y el dato, en otra. Salen de resolver el circuito dos veces con una fuente en el sitio de {}: a 0, y a 1 con las demás a 0.":
+        "We look for {} given {}. Everything else is fixed, so the voltage and the current of {} lie on a straight line, and the given value on another. They come from solving the circuit twice with a source in the place of {}: at 0, and at 1 with the others at 0.",
+    "En {}, además:": "At {}, also:",
+    "{} es la incógnita: falta un dato, como U_R = 12 [V] en la tensión de un elemento":
+        "{} is unknown: a given value is missing, such as U_R = 12 [V] as the voltage of an element",
+    "Hay {} datos, y con uno basta para hallar {}": "There are {} given values, and one is enough to find {}",
+    "La solución no cumple el dato: no se enseña. Es un fallo de Sextant":
+        "The solution does not match the given value, so it is not shown. This is a bug in Sextant",
+    "Ninguna impedancia hace que {} sea {}": "No impedance makes {} equal to {}",
+    "El dato es {}, y con ese valor sale {}: una diferencia de {}, que cabe en el redondeo del dato.":
+        "The given value is {}, and this one gives {}: a difference of {}, within the rounding of the given value.",
+    "Se busca {} con el dato {}. Lo demás no cambia, así que el dato depende de {} según una recta, que sale de resolver el circuito dos veces: con {} a 0, y a 1 con las demás fuentes a 0.":
+        "We look for {} given {}. Everything else is fixed, so the given value depends on {} along a straight line, which comes from solving the circuit twice: with {} at 0, and at 1 with the other sources at 0.",
+    "Se iguala al dato y se despeja:": "Setting it equal to the given value and solving:",
+    "Del dato solo se conoce el módulo: al elevarlo al cuadrado sale una ecuación de segundo grado.":
+        "Only the magnitude is given: squaring it gives a quadratic equation.",
+    "no vale: tiene que ser mayor que 0": "not valid: it must be greater than 0",
+    "Las dos valen: con cualquiera de ellas, el circuito entero cumple el dato.":
+        "Both are valid: with either of them, the whole circuit matches the given value.",
+    "El dato lleva ángulo y sobra información: se toma el valor que más se acerca a él.":
+        "The given value has an angle, which is more than needed: the value that comes closest to it is taken.",
+    "solución {}": "solution {}",
+    "{}: un cable no lleva datos. Pon un amperímetro": "{}: a wire takes no given values. Use an ammeter",
+    "{}: al dato {} le falta el nombre, como en {}": "{}: the given value {} needs a name, as in {}",
+    "{}: su valor no puede ser la incógnita": "{}: its value cannot be the unknown",
+    "Thévenin": "Thévenin",
+    "Tensiones, del + al −": "Voltages, from + to −",
+    "Corrientes": "Currents",
+    "Qué se ve en el dibujo": "What the drawing shows",
+    "La otra solución": "Other solution",
+    "Enviar a la Hoja": "Send to the Sheet",
+    "Circuito": "Circuit",
+    "{} no caben": "{} do not fit",
+    "✓ Enviado a la Hoja: {} líneas. Allí, Ctrl+R lo resuelve":
+        "✓ Sent to the Sheet: {} lines. Ctrl+R solves it there",
+    "Sin la carga y equivalente": "Without the load, and equivalent",
+    "Entre A y B y equivalente": "Between A and B, and equivalent",
+    "Carga, o dos nudos": "Load, or two nodes",
+    "Escribe la carga que se quita, como R_1, o dos nudos, como 2, 0. El primero es el +":
+        "Type the load to remove, such as R_1, or two nodes, such as 2, 0. The first one is the +",
+    "Guardar la solución en LaTeX": "Save the solution as LaTeX",
+    "El circuito, los resultados y los pasos; y el equivalente, si lo has calculado.\nFragmento: para incluirlo con \\input en tu documento.\nDocumento completo: listo para compilar.":
+        "The circuit, the results and the steps, plus the equivalent if you have found it.\nFragment: to include it with \\input in your document.\nFull document: ready to compile.",
+    "Lo que sigue es de la solución {}. Con n se ve la otra.":
+        "What follows is solution {}. Press n to see the other one.",
+    "No se ha guardado: {}": "Not saved: {}",
+    "Dibujo: {}": "Drawing: {}",
+    "-resuelto": "-solved",
+    "circuito": "circuit",
 }

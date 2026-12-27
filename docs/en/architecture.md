@@ -65,6 +65,12 @@ src/sextant/
 ├── circuit_edit.py     circuits: moving, rotating, duplicating... without disconnecting anything
 ├── circuit_connections.py  and the check that it was so
 ├── circuit_file.py     circuits: .sxc files
+├── circuit_solver.py   circuits: the solver, by modified nodal analysis
+├── circuit_thevenin.py circuits: Thévenin and Norton equivalents
+├── circuit_unknown.py  circuits: finding a value written as ?
+├── circuit_report.py   circuits: results and steps as text
+├── circuit_report_latex.py  and in LaTeX
+├── circuit_sheet.py    circuits: their data and equations, to the Sheet
 ├── preview.py          PDF preview of a circuit
 ├── format.py           output: complex numbers in polar form, tables, units
 ├── i18n.py             language: tr(...) and which language to use

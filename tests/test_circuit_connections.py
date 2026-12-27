@@ -6,7 +6,7 @@ import pytest
 from test_circuit_edit import random_circuit, together
 
 from sextant.circuit_connections import check_connections, check_wire
-from sextant.circuit_edit import add, centre, ends, duplicate, insert, move, move_group, put, rotate, rotate_group, stretch, turn_to
+from sextant.circuit_edit import add, centre, ends, duplicate, insert, mirror_group, move, move_group, put, rotate, rotate_group, stretch, turn_to
 from sextant.circuits import Branch, Circuit, Device, inside, nodes
 
 
@@ -73,6 +73,28 @@ def test_random_changes_are_seldom_refused():
             except ValueError:
                 refused += 1
     assert done == 1200 and refused < 12
+
+
+def test_random_mirrors_lose_nothing():
+    """Reflejar un grupo tampoco suelta nada: si pasara, se rechaza."""
+    done = refused = 0
+    for seed in range(600):
+        chance = random.Random(seed)
+        circuit = random_circuit(chance)
+        count = len(circuit.elements)
+        group = set(chance.sample(range(count), chance.randint(1, count)))
+        after, now = mirror_group(circuit, group, centre(circuit, group))
+        done += 1
+        try:
+            check_connections(circuit, group, after, now)
+        except ValueError:
+            refused += 1
+            continue
+        try:
+            assert not loses(circuit, after), seed
+        except ValueError:                # ha caído encima de otro: el editor lo avisa
+            pass
+    assert done == 600 and refused < 12
 
 
 # --- Lo que se rechaza ---
