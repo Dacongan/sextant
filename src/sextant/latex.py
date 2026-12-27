@@ -483,8 +483,8 @@ def value_latex(value) -> tuple[str, str]:
     if type(value).__module__ == "numpy" and hasattr(value, "tolist"):
         value = value.tolist()
     if is_quantity(value) and getattr(value.magnitude, "ndim", 0):
-        value = list(value)
-    if is_quantity(value):
+        value = list(electric(value))
+    elif is_quantity(value):
         value = electric(value)
         unit, size = unit_label(value.units), value.magnitude
         if is_matrix(size) or (is_sympy(size) and size.free_symbols):
@@ -500,7 +500,8 @@ def value_latex(value) -> tuple[str, str]:
     if isinstance(value, (int, float, complex)):
         return _numbers(format_result(value).lower()), ""
     if isinstance(value, (list, tuple)):
-        parts = [value_latex(v) for v in value[:LONG_LIST]]
+        parts = [(f"\\text{{{EMPTY}}}", "") if getattr(v, "magnitude", v) != getattr(v, "magnitude", v) else value_latex(v)
+                 for v in value[:LONG_LIST]]        # un nan es un dato que falta
         notes = [note for _, note in parts if note]
         if len(value) > LONG_LIST:
             parts.append(("\\dots", ""))

@@ -405,8 +405,8 @@ def test_matrix_elements_and_conversion():
 
 def test_unit_after_a_list_goes_to_each_element():
     x, written = values("linear([[2, 0], [0, 4]], [2, 2]) [mm]\n[20, 30] [%]")
-    assert x == [registry().Quantity(1.0, "mm"), registry().Quantity(0.5, "mm")]
-    assert written == [registry().Quantity(20, "percent"), registry().Quantity(30, "percent")]
+    assert x.tolist() == [registry().Quantity(1.0, "mm"), registry().Quantity(0.5, "mm")]
+    assert written.tolist() == [registry().Quantity(20, "percent"), registry().Quantity(30, "percent")]
 
 
 # --- Valores iniciales, límites y sistemas (v0.7) ---

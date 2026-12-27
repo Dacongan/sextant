@@ -2588,4 +2588,15 @@ ENGLISH = {
     "Dibujo: {}": "Drawing: {}",
     "-resuelto": "-solved",
     "circuito": "circuit",
+    # Columnas
+    "Las columnas no tienen los mismos datos: una tiene {} y la otra, {}":
+        "The columns do not have the same number of values: one has {} and the other, {}",
+    "Una columna [1, 2] no se opera con una matriz: escribe las dos como matrices, [1; 2]":
+        "A column [1, 2] does not work with a matrix: write both as matrices, [1; 2]",
+    "Una lista de listas no se opera: para una matriz, separa las filas con punto y coma, [1 2; 3 4]":
+        "A list of lists cannot be used in an operation: for a matrix, separate the rows with a semicolon, [1 2; 3 4]",
+    "Una columna solo se opera con números o con otra columna":
+        "A column only works with numbers or with another column",
+    "A la columna le faltan datos en las filas {} (de {}): {} no se puede calcular. describir(...) usa los que hay":
+        "The column has missing values in rows {} (of {}): {} cannot be calculated. describe(...) uses the ones there are",
 }

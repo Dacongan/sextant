@@ -13,12 +13,15 @@ Hay dos caminos:
 
 import ast
 import cmath
-import math
 import io
+import math
+import operator
 import re
 import tokenize
 import warnings
+from functools import lru_cache, wraps
 
+from sextant.columns import as_lists, by_rows, field, is_array, operate, whole
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, materials, naval, odes, phasors, plot, psychro, stats,
@@ -144,6 +147,22 @@ SHORTCUTS = {
     "unidad": units.with_unit,
     "convert": units.convert, "converttemp": units.converttemp,
 }
+
+# Los que saben de columnas; los demás reciben la lista de siempre. Los de ROWS no admiten listas:
+# con una columna se calculan en cada fila.
+COLUMN_SHORTCUTS = {"unidad", "media", "desviacion", "describir"}
+ROWS = {"conj", "re", "im", "agua", "estado", "sat", "gas_ideal", "aire", "altitud"}
+
+
+def _with_lists(function):
+    @wraps(function)
+    def call(*args, **named):
+        return function(*map(as_lists, args), **{name: as_lists(v) for name, v in named.items()})
+    return call
+
+
+CALLS = {name: f if name in COLUMN_SHORTCUTS else by_rows(f) if name in ROWS else _with_lists(f)
+         for name, f in SHORTCUTS.items()}
 
 # Texto prohibido. "os", "open"... van como palabra entera para no bloquear "cos".
 FORBIDDEN = re.compile(r"import|__|\b(open|exec|eval|os)\b")
@@ -382,6 +401,20 @@ def _sqrt(f):
     return lambda value: value ** 0.5 if is_quantity(value) else f(value)
 
 
+# Las funciones de un número: con una columna, van fila a fila.
+NUMBER_FUNCTIONS = ["sqrt", "exp", "log", "ln", "log10", "sin", "cos", "tan", "asin", "acos", "atan", "atan2",
+                    "sinh", "cosh", "tanh", "abs", "round", "degrees", "radians", "phase"]
+
+
+def _for_columns(namespace: dict) -> dict:
+    """Las funciones del evaluador, también para columnas: sin(V) en cada fila; sum(V), con toda la columna."""
+    for name in NUMBER_FUNCTIONS:
+        namespace[name] = by_rows(namespace[name])
+    for name in ("sum", "min", "max"):
+        namespace[name] = whole(namespace[name], name)
+    return namespace
+
+
 def _real_if_possible(f):
     """Envuelve una función de cmath para que devuelva float si no hay parte imaginaria."""
 
@@ -407,7 +440,7 @@ def _fast_namespace() -> dict:
         namespace[name] = _real_if_possible(getattr(cmath, name))
     namespace["ln"] = namespace["log"]
     namespace["sqrt"] = _sqrt(namespace["sqrt"])
-    return namespace
+    return _for_columns(namespace)
 
 
 def _symbolic_namespace() -> dict:
@@ -433,7 +466,7 @@ def _symbolic_namespace() -> dict:
     namespace["degrees"] = lambda a: a * 180 / sp.pi
     namespace["radians"] = lambda a: a * sp.pi / 180
     namespace["log10"] = lambda a: sp.log(a, 10)
-    return namespace
+    return _for_columns(namespace)
 
 
 def reserved_names() -> set[str]:
@@ -462,8 +495,39 @@ def _check(tree: ast.Module) -> tuple[str | None, ast.expr]:
     return target, node.value
 
 
-def evaluate(expr: str, session: dict) -> object:
-    """Evalúa una expresión de la Hoja y guarda el resultado en session["ans"]."""
+class _Operations(ast.NodeTransformer):
+    """Cambia a + b por _operate(_Add, a, b), y e.h por _field(e, 'h'): así valen también para columnas."""
+
+    FUNCTIONS = {"Add": operator.add, "Sub": operator.sub, "Mult": operator.mul, "Div": operator.truediv,
+                 "Pow": operator.pow, "Mod": operator.mod, "FloorDiv": operator.floordiv,
+                 "USub": operator.neg, "UAdd": operator.pos}
+    NAMESPACE = {"_operate": operate, "_field": field, **{f"_{name}": f for name, f in FUNCTIONS.items()}}
+
+    def _call(self, node, function: str, *args):
+        name = lambda text: ast.Name(text, ast.Load())
+        call = ast.Call(name(function), [name(a) if isinstance(a, str) else a for a in args], [])
+        return ast.fix_missing_locations(ast.copy_location(call, node))
+
+    def visit_BinOp(self, node):
+        self.generic_visit(node)
+        kind = type(node.op).__name__
+        return self._call(node, "_operate", f"_{kind}", node.left, node.right) if kind in self.FUNCTIONS else node
+
+    def visit_UnaryOp(self, node):
+        self.generic_visit(node)
+        kind = type(node.op).__name__
+        if kind not in self.FUNCTIONS or isinstance(node.operand, ast.Constant):
+            return node
+        return self._call(node, "_operate", f"_{kind}", node.operand)
+
+    def visit_Attribute(self, node):
+        self.generic_visit(node)
+        return self._call(node, "_field", node.value, ast.Constant(node.attr))
+
+
+@lru_cache(maxsize=2000)
+def _prepare(expr: str) -> tuple:
+    """(variable a asignar o None, código compilado, nombres que usa). Con ±, cada línea se evalúa muchas veces."""
     text = expr.strip().replace("^", "**")
     if not text:
         raise ValueError(tr("Expresión vacía"))
@@ -481,19 +545,25 @@ def evaluate(expr: str, session: dict) -> object:
             raise ValueError(tr("Sintaxis no válida")) from None
         to_spanish(tree)
         target, value_node = _check(tree)
-        code = compile(ast.Expression(body=value_node), "<calc>", "eval")
-    if _has_decimal_comma(value_node, text):
-        raise ValueError(DECIMAL_COMMA)
+        if _has_decimal_comma(value_node, text):
+            raise ValueError(DECIMAL_COMMA)
+        names = frozenset(n.id for n in ast.walk(value_node) if isinstance(n, ast.Name))
+        code = compile(ast.Expression(body=_Operations().visit(value_node)), "<calc>", "eval")
+    return target, code, names
 
+
+def evaluate(expr: str, session: dict) -> object:
+    """Evalúa una expresión de la Hoja y guarda el resultado en session["ans"]."""
+    target, code, names = _prepare(expr)
     # Elegir camino: simbólico si aparece un nombre simbólico o una variable de SymPy.
     # Un nombre guardado en la sesión (z = 3+4j) ya no cuenta como símbolo.
-    names = {n.id for n in ast.walk(value_node) if isinstance(n, ast.Name)}
     symbolic = bool((names - session.keys()) & SYMBOLIC_NAMES) or any(
         is_sympy(session[n]) for n in names if n in session
     )
     namespace = _symbolic_namespace() if symbolic else _fast_namespace()
-    namespace.update(SHORTCUTS)
+    namespace.update(CALLS)
     namespace.update(session)
+    namespace.update(_Operations.NAMESPACE)
     namespace["__builtins__"] = {}
 
     try:
@@ -517,7 +587,9 @@ def result_warning(expr: str, value, session: dict) -> str | None:
     De gas_ideal(...).h solo queda un número, sin el aviso de su estado: por eso
     se vuelven a calcular los estados que haya escritos en la expresión.
     """
-    warning = getattr(value, "ideal_warning", None)
+    if isinstance(value, list):     # una columna de estados
+        value = next((v for v in value if getattr(v, "ideal_warning", None)), value)
+    warning = getattr(value, "ideal_warning", None) or getattr(value, "gap_warning", None)
     if warning or not re.search(r"\b(gas_ideal|ideal_gas)\b", expr):
         return warning
     tree = ast.parse(raw_strings(matrices(expr.strip().replace("^", "**"))))
