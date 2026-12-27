@@ -83,12 +83,12 @@ def test_sheet_detail_shows_full_result_of_cursor_line():
 def test_sheet_warns_on_newer_format_at_start(tmp_path):
     async def test():
         path = tmp_path / "futura.sx"
-        path.write_text("// sx-format: 3 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
+        path.write_text("// sx-format: 4 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
         app = SextantApp(path=str(path))
         async with app.run_test(size=(120, 40)) as pilot:
             await settle(pilot, app)
             assert app.query_one(TextArea).text == "a = 1\n"
-            assert "usa el formato 3" in str(app.query_one("#sheet-status").render())
+            assert "usa el formato 4" in str(app.query_one("#sheet-status").render())
 
     run(test)
 
@@ -143,13 +143,13 @@ def test_sheet_save_and_open(tmp_path):
             assert app.focused is app.query_one(TextArea)
 
             newer = tmp_path / "nueva-version.sx"
-            newer.write_text("// sx-format: 3 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
+            newer.write_text("// sx-format: 4 · Sextant 9.0.0\na = 1\n", encoding="utf-8")
             await pilot.press("ctrl+o")
             app.query_one("#sheet-file", Input).value = str(newer)
             await pilot.press("enter")
             await settle(pilot, app)
             assert app.query_one(TextArea).text == "a = 1\n"   # la cabecera no se ve
-            assert "usa el formato 3" in str(app.query_one("#sheet-status").render())
+            assert "usa el formato 4" in str(app.query_one("#sheet-status").render())
 
     run(test)
 

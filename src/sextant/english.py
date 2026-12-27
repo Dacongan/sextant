@@ -2599,4 +2599,9 @@ ENGLISH = {
         "A column only works with numbers or with another column",
     "A la columna le faltan datos en las filas {} (de {}): {} no se puede calcular. describir(...) usa los que hay":
         "The column has missing values in rows {} (of {}): {} cannot be calculated. describe(...) uses the ones there are",
+    "En una columna, los datos van con comas y la incertidumbre es un número o una lista: V = [1.02, 2.05] ± 0.02 [V]":
+        "In a column, the values are separated by commas and the uncertainty is a number or a list: "
+        "V = [1.02, 2.05] ± 0.02 [V]",
+    "La columna tiene {} datos y su incertidumbre, {}: debe haber una por dato, o una sola para todos":
+        "The column has {} values and its uncertainty has {}: there must be one per value, or a single one for all",
 }

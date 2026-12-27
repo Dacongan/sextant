@@ -22,6 +22,7 @@ Sintaxis de una línea:
 
 import ast
 import re
+from functools import lru_cache
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -40,7 +41,7 @@ from sextant.solver import (
 )
 from sextant.sweep import is_sweep, parse_sweep, run_sweep
 from sextant.uncertainty import (
-    combine, datum_line, has_plus_minus, parse_datum, uncertain_text,
+    combine, datum_line, has_plus_minus, is_column_datum, move, parse_datum, uncertain_text,
 )
 
 # «nombre =» al principio de la línea (y no «==»).
@@ -88,6 +89,7 @@ def result_text(result: LineResult) -> str:
 
 # --- Comentarios ---
 
+@lru_cache(maxsize=2000)
 def split_comment(line: str) -> tuple[str, str]:
     """'P = 10 [bar] "presión"' → ('P = 10 [bar]', 'presión')
 
@@ -209,6 +211,7 @@ def _unit_call(expr: str, unit: str) -> str:
     return f"unidad({expr}, {unit!r})"
 
 
+@lru_cache(maxsize=2000)
 def replace_units(code: str, whole: bool = True) -> str:
     """'P = 10 [bar]' → "P = unidad(10, 'bar')"
 
@@ -441,14 +444,14 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
     lines = text.splitlines()
     plain, data, errors = _plain_lines(lines)
     results, session, nominal, uses = _evaluate_lines(plain, [cache.get("nominal", {})])
-    passes = {"nominal": nominal}
+    passes = {"nominal": nominal, "moved": {}}
     if data or errors:
         shifted = {}
-        for i, sign, moved in _shifted_lines(plain, data, results):
-            key = (data[i].name, sign)
+        for datum, sign, moved, fixed in _shifted_lines(plain, data, results, cache.get("moved", {}), passes["moved"]):
+            key = (datum.name, datum.row, sign)
             # Lo que no depende del dato se toma de la pasada normal, sin repetirlo.
-            found, _, passes[key], _ = _evaluate_lines(moved, [nominal, cache.get(key, {})])
-            shifted[i, sign] = found
+            found, _, passes[key], _ = _evaluate_lines(moved, [nominal, cache.get(key, {})], fixed)
+            shifted[datum, sign] = found
         results = _add_uncertainty(results, lines, data, errors, shifted,
                                    _dependent_lines(results, uses, data))
     cache.clear()
@@ -456,13 +459,14 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
     return results, session
 
 
-def _evaluate_lines(lines: list[str], caches: list[dict]) -> tuple[list[LineResult], dict,
-                                                                  dict, list[set]]:
+def _evaluate_lines(lines: list[str], caches: list[dict], fixed: dict | None = None) -> tuple[
+        list[LineResult], dict, dict, list[set]]:
     """Una pasada: resultados, sesión, caché nueva y los nombres que usa cada línea.
 
     Una línea solo se vuelve a calcular si cambia su texto o alguna de las variables que
     usa, así que un rk4 o un agua(...) que no han cambiado no se repiten al escribir otra
     línea. Se busca en las cachés por orden; no se modifican.
+    `fixed` {fila: valor}: líneas que no se calculan, porque ya se sabe lo que valen.
 
     Una línea que falla porque le falta una variable que sale en otra línea
     (definida más abajo, o incógnita de varias ecuaciones) se marca como
@@ -483,6 +487,11 @@ def _evaluate_lines(lines: list[str], caches: list[dict]) -> tuple[list[LineResu
             continue
         if isinstance(found, Exception):
             results.append(LineResult(code, comment, None, error=error_text(found)))
+            continue
+        if fixed and i in fixed:
+            target = line_names(replace_units(unit_to_right(code, session)))[0]
+            session[target] = session["ans"] = fixed[i]
+            results.append(LineResult(code, comment, target, fixed[i]))
             continue
         if found is not None:
             kind, name, value = found
@@ -581,18 +590,44 @@ def _plain_lines(lines: list[str]) -> tuple[list[str], dict, dict]:
     return plain, data, errors
 
 
-def _shifted_lines(plain: list[str], data: dict, results: list[LineResult]):
-    """(fila, signo, hoja con ese dato movido) para cada dato, hacia arriba y hacia abajo.
+class Datum(NamedTuple):
+    """Un dato que se mueve: la línea donde está, su nombre y, en una columna, la fila (desde 0)."""
+    line: int
+    name: str
+    row: int | None = None
 
+
+def _shifted_lines(plain: list[str], data: dict, results: list[LineResult], old: dict | None = None,
+                   new: dict | None = None):
+    """(dato, signo, hoja, {fila: valor movido}) para cada dato, hacia arriba y hacia abajo.
+
+    Un número se mueve en el texto de su línea; una columna, en su valor, que es más rápido.
+    `old` y `new`: las columnas ya movidas la vez anterior y las de esta. Si son las mismas, lo que
+    se calculó con ellas sigue valiendo.
     Sin las líneas que ya fallan ni las gráficas y tablas de un barrido: con file='g.pdf'
     guardarían en el archivo la gráfica del dato movido.
     """
     kept = ["" if r.error is not None or is_plot(r.value) or is_sweep_table(r.value) else line
             for line, r in zip(plain, results)]
     for i, datum in data.items():
-        if results[i].error is None:
+        if results[i].error is not None:
+            continue
+        if not isinstance(datum.u, list):
             for sign in (1, -1):
-                yield i, sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:]
+                yield Datum(i, datum.name), sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:], {}
+            continue
+        column = results[i].value
+        for row, u in enumerate(datum.u):
+            if u == 0:
+                continue
+            for sign in (1, -1):
+                key = (datum.name, row, sign)
+                known = (old or {}).get(key)
+                if known is None or known[0] is not column or known[1] != u:
+                    known = (column, u, move(column, row, sign * u))
+                if new is not None:
+                    new[key] = known
+                yield Datum(i, datum.name, row), sign, kept, {i: known[2]}
 
 
 def _dependent_lines(results: list[LineResult], uses: list[set], data: dict,
@@ -617,10 +652,10 @@ def _add_uncertainty(results: list[LineResult], lines: list[str], data: dict, er
                      shifted: dict, rows: set[int]) -> list[LineResult]:
     """Los resultados con su incertidumbre, y las líneas con ± tal como se escribieron.
 
-    shifted: {(fila del dato, signo): resultados con el dato movido, o None si falla}.
+    shifted: {(dato, signo): resultados con el dato movido, o None si falla}.
     """
-    def value(i, sign, row):
-        found = shifted[i, sign]
+    def value(datum, sign, row):
+        found = shifted[datum, sign]
         return None if found is None or found[row].error is not None else found[row].value
 
     results = list(results)
@@ -628,13 +663,13 @@ def _add_uncertainty(results: list[LineResult], lines: list[str], data: dict, er
         code, comment = split_comment(lines[i])
         results[i] = results[i]._replace(code=code, comment=comment,
                                          error=errors.get(i, results[i].error))
-    moved = [i for i in data if (i, 1) in shifted]
+    moved = [datum for datum, sign in shifted if sign == 1]
     for row in rows:
         result = results[row]
         if is_plot(result.value) or is_sweep_table(result.value):
             continue
-        found = combine(result.value, [(data[i].name, value(i, 1, row), value(i, -1, row))
-                                       for i in moved])
+        found = combine(result.value, [(datum.name, value(datum, 1, row), value(datum, -1, row))
+                                       for datum in moved])
         found.written = row in data
         warnings = [text for text in (result.warning, found.warning) if text]
         results[row] = result._replace(uncertainty=found, warning=" · ".join(warnings) or None)
@@ -663,11 +698,11 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
         return results, session, report
 
     shifted = {}
-    for i, sign, moved in _shifted_lines(plain, data, results):
-        shifted[i, sign] = None   # si no hay solución con el dato movido
+    for datum, sign, moved, fixed in _shifted_lines(plain, data, results):
+        shifted[datum, sign] = None   # si no hay solución con el dato movido
         for near in (report.values, None):   # primero, desde la solución, que está cerca
             try:
-                shifted[i, sign] = _solve_lines(moved, near)[0]
+                shifted[datum, sign] = _solve_lines(moved, near, fixed)[0]
                 break
             except ValueError:
                 pass
@@ -683,16 +718,18 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     return results, session, report
 
 
-def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
+def _solve_lines(lines: list[str], near: dict | None = None, fixed: dict | None = None) -> tuple[
         list[LineResult], dict, SimpleNamespace, list[set]]:
     """Resuelve la hoja una vez: resultados, sesión, informe y los nombres que usa cada línea.
 
     near: valores de los que partir en lugar de los iniciales de la hoja.
+    fixed: {fila: valor} de las líneas que no se resuelven, porque ya se sabe lo que valen.
     """
+    fixed = fixed or {}
     bounds, guesses, limits = _bounds(lines)
     if near is not None:
         guesses = {name: near[name] for name in guesses if name in near}
-    equations, parts = [], []
+    equations, parts, known = [], [], {}
     for number, (line, found) in enumerate(zip(lines, bounds), 1):
         code, comment = split_comment(line)
         if isinstance(found, Exception):
@@ -704,12 +741,16 @@ def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
             right = replace_units(sides[1], whole=whole)
             if NAME_WITH_UNIT.match(sides[0]) and _gives_radians(right):
                 right = f"unidad({right}, 'rad')"   # phi [deg] = atan(Q/P)
-            equations.append((number, replace_units(sides[0], whole=False), right))
+            if number - 1 in fixed:
+                name = NAME_WITH_UNIT.match(sides[0])
+                known[name[1] if name else sides[0].strip()] = fixed[number - 1]
+            else:
+                equations.append((number, replace_units(sides[0], whole=False), right))
         parts.append((code, comment, found, sides))
-    if not equations:
+    if not equations and not known:
         raise ValueError(tr("La hoja no tiene ecuaciones que resolver (líneas con «=»)"))
 
-    names = system_unknowns(equations, {})
+    names = system_unknowns(equations, known) if equations else []
     for number, found in enumerate(bounds, 1):
         if isinstance(found, tuple) and found[1] not in names:
             message = (tr("{} tiene valor inicial, pero no sale en ninguna ecuación", found[1])
@@ -717,8 +758,9 @@ def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
                        tr("{} tiene límites, pero no sale en ninguna ecuación", found[1]))
             raise line_error(number, message)
 
-    report = solve_system(equations, guesses=guesses, limits=limits)
-    session = dict(report.values)
+    report = (solve_system(equations, known, guesses, limits) if equations else
+              SimpleNamespace(values={}, solved={}, blocks=[], residuals=[]))
+    session = known | report.values
     blocks = {line: (block, method) for block, block_lines, method in report.blocks
               for line in block_lines}
     both_sides = {number: f"({left}, {right})" for number, left, right in equations}
@@ -732,6 +774,8 @@ def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
             kind, name, value = found
             note = check_limits(name, value, session) if kind == "limits" else None
             results.append(LineResult(code, comment, name, value, note=note, kind=kind))
+        elif number - 1 in fixed:
+            results.append(LineResult(code, comment, None, fixed[number - 1], kind="solved"))
         elif sides is not None:
             name = report.solved[number]
             block, method = blocks[number]
@@ -859,7 +903,7 @@ def find_assignment(text: str, expr: str) -> str | None:
 
 # Versión más nueva del formato que lee este Sextant. La 2 añade los datos con ±; una hoja
 # sin ellos se guarda con la 1, para que se abra sin avisos en un Sextant anterior.
-SX_FORMAT = 2
+SX_FORMAT = 3
 
 HEADER = "// sx-format: {} · Sextant {}"
 HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
@@ -873,8 +917,9 @@ NEWER_FORMAT = tr("Esta hoja usa el formato {} y este Sextant {} solo lee hasta 
 
 
 def sheet_format(text: str) -> int:
-    """La versión del formato que necesita la hoja: 2 si tiene algún ±; si no, 1."""
-    return 2 if any(has_plus_minus(split_comment(line)[0]) for line in text.splitlines()) else 1
+    """La versión del formato que necesita la hoja: 3 si tiene una columna con ±; 2, si algún ±; si no, 1."""
+    data = [code for code, _ in map(split_comment, text.splitlines()) if has_plus_minus(code)]
+    return 3 if any(map(is_column_datum, data)) else 2 if data else 1
 
 
 def split_header(text: str) -> tuple[str, int]:

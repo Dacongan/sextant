@@ -200,6 +200,8 @@ def whole(function, name: str):
     def call(*args, **named):
         for value in args:
             complete(value, name)
+        if len(args) == 1 and is_array(args[0]) and function in (sum, min, max) and args[0]._is_multiplicative:
+            return registry().Quantity(function(args[0].magnitude.tolist()), args[0].units)     # más rápido
         return _plain(function(*(items(v) if is_array(v) else v for v in args), **named))
     return call
 

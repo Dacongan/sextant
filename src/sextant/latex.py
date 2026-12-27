@@ -209,6 +209,11 @@ def _quantity(text: str, unit: str) -> str:
 
 def uncertain_latex(found: SimpleNamespace) -> str:
     """'(1058 ± 28) W'. El ± va escrito aquí: siunitx, según se configure, pondría 1058(28)."""
+    if isinstance(found.value, list):          # una columna: con la unidad detrás, una sola vez
+        rows = [f"\\text{{{EMPTY}}}" if x != x else uncertain_latex(SimpleNamespace(value=x, u=u, unit="", written=found.written))
+                for x, u in zip(found.value[:LONG_LIST], found.u)]
+        cut = [f"\\dots\\text{{ ({len(found.value)})}}"] if len(found.value) > LONG_LIST else []
+        return _with_unit(f"\\left[{_separator().join(rows + cut)}\\right]", found.unit)
     text = (f"{number(found.value)} ± {number(found.u)}" if found.written
             else rounded(found.value, found.u))
     match = re.fullmatch(r"\((.*)\)e(-?\d+)", text)   # (1.235 ± 0.012)e6

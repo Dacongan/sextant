@@ -7,6 +7,7 @@ from typer.testing import CliRunner
 
 from sextant import sheet
 from sextant.cli import app
+from sextant.latex import sheet_latex
 from sextant.modules.thermo import state
 from sextant.recovery import write_copy
 from sextant.sheet import (
@@ -249,3 +250,95 @@ def test_in_english(tmp_path):
     output = english("solve", str(path))
     assert "What each value contributes to the uncertainty" in output
     assert "does not vary in a straight line with x" in output
+
+
+# --- Columnas ---
+
+COLUMNS = "V = [1.02, 2.05, 2.98] ± 0.02 [V]\nI = [0.10, 0.21, 0.30] ± [0.01, 0.01, 0.02] [A]\n"
+
+
+@both
+def test_a_column_gives_the_same_as_loose_data(results):
+    """La misma tabla con columnas y con un dato suelto por fila: mismos valores y mismas incertidumbres."""
+    whole = results(COLUMNS + "R = V/I\nm = sum(R)/3\nW = sqrt(V*I)*exp(-V/(1 [V]))")
+    loose = "".join(f"V{n} = {v} ± 0.02 [V]\nI{n} = {i} ± {u} [A]\nR{n} = V{n}/I{n}\nW{n} = sqrt(V{n}*I{n})*exp(-V{n}/(1 [V]))\n"
+                    for n, (v, i, u) in enumerate([(1.02, 0.10, 0.01), (2.05, 0.21, 0.01), (2.98, 0.30, 0.02)]))
+    alone = {r.target: r for r in results(loose + "m = (R0 + R1 + R2)/3")}
+    for line in whole[2:]:
+        rows = [alone[f"{line.target}{n}"] for n in range(3)] if line.target != "m" else [alone["m"]]
+        found = line.uncertainty
+        many = isinstance(found.value, list)
+        assert found.unit == rows[0].uncertainty.unit
+        assert (found.value if many else [found.value]) == pytest.approx([r.uncertainty.value for r in rows])
+        assert (found.u if many else [found.u]) == pytest.approx([r.uncertainty.u for r in rows])
+
+
+@both
+def test_the_same_datum_twice_is_one_error(results):
+    """V/I*I tiene la incertidumbre de V, y V - V es 0 ± 0: no se suman como si fueran datos distintos."""
+    _, _, same, zero = results("V = 12 ± 0.5 [V]\nI = 2 ± 0.1 [A]\nB = V/I*I\nC = V - V")
+    assert same.uncertainty.u == pytest.approx(0.5) and result_text(zero) == "0 ± 0 V"
+    assert [name for name, *_ in same.uncertainty.parts] == ["V"]
+    _, _, same, zero, double = results(COLUMNS + "B = V/I*I\nC = V - V\nD = V + V")
+    assert same.uncertainty.u == pytest.approx([0.02] * 3)
+    assert result_text(zero) == "[0 ± 0, 0 ± 0, 0 ± 0] V"
+    assert double.uncertainty.u == pytest.approx([0.04] * 3)       # y no 0.028
+
+
+def test_rows_combine_in_quadrature():
+    _, total, mean = live("x1 = [1, 2, 3, 4] ± 0.1 [m]\nsum(x1)\nsum(x1)/4")
+    assert total.uncertainty.u == pytest.approx(0.2) and mean.uncertainty.u == pytest.approx(0.05)
+    assert [(name, share) for name, _, share in total.uncertainty.parts] == [("x1", pytest.approx(1))]   # sus filas, juntas
+
+
+@pytest.mark.parametrize("text, u, shown", [
+    ("V = [100, 200] [V] ± 1 [%]", [1, 2], "[100 ± 1, 200 ± 2] V"),
+    ("V = [100, 200] ± [1, 2] [mV]", [1, 2], "[100 ± 1, 200 ± 2] mV"),
+    ("V [kV] = [100, 200] [V] ± 1 [V]", [0.001, 0.001], "[0.1 ± 0.001, 0.2 ± 0.001] kV"),
+    ("V = ([1, 2] ± 0.1) [m]", [0.1, 0.1], "[1 ± 0.1, 2 ± 0.1] m"),
+    ("T = [20, 30] [C] +/- 0.5 [K]", [0.5, 0.5], "[20 ± 0.5, 30 ± 0.5] °C"),
+    ("k = [1, 2] ± 0.1", [0.1, 0.1], "[1 ± 0.1, 2 ± 0.1]"),
+    ("p = [40, 50] ± 1 [%]", [1, 1], "[40 ± 1, 50 ± 1] %"),
+])
+@both
+def test_ways_to_write_a_column(results, text, u, shown):
+    line, = results(text)
+    assert line.uncertainty.u == pytest.approx(u) and result_text(line) == shown
+
+
+@pytest.mark.parametrize("text, message", [
+    ("V = [1 2] ± 0.1", "los datos van con comas"), ("V = [1, 2,] ± 0.1", "los datos van con comas"),
+    ("V = [1, 2, 3] ± [0.1, 0.2]", "tiene 3 datos y su incertidumbre, 2"),
+    ("V = [1, 2] ± -1", "no puede ser negativa"), ("V = [1, 2] ± [1, -1]", "no puede ser negativa"),
+    ("T = [20, 30] [C] ± 1 [%]", "no tiene sentido"),
+])
+def test_wrong_columns(text, message):
+    assert message in live(text)[0].error
+
+
+def test_a_row_out_of_the_domain_is_said():
+    line = live("k = [0.5, 0.95] ± 0.1\nasin(k)")[1]
+    assert line.uncertainty.u is None or "k" in line.warning
+
+
+def test_a_sheet_with_a_column_asks_for_a_newer_sextant(tmp_path):
+    path = write_sheet(tmp_path / "a.sx", COLUMNS)
+    assert path.read_text(encoding="utf-8").startswith("// sx-format: 3 ")
+    assert read_sheet(path) == (COLUMNS, 3) and newer_format_warning(3) is None
+
+
+def test_columns_in_latex():
+    text = sheet_latex(live(COLUMNS + "R = V/I"), None, "a")[0]
+    assert "\\num{0.02}" in text and "\\pm" in text and "nan" not in text
+
+
+def test_the_cache_keeps_what_does_not_change():
+    cache = {}
+    evaluate_sheet(COLUMNS + "R = V/I", cache)
+    moved = dict(cache["moved"])
+    results, _ = evaluate_sheet(COLUMNS + "R = V/I\nR*2", cache)
+    assert all(cache["moved"][key][2] is value[2] for key, value in moved.items())
+    fresh, _ = evaluate_sheet(COLUMNS + "R = V/I\nR*2")
+    assert [result_text(r) for r in results] == [result_text(r) for r in fresh]
+    changed, _ = evaluate_sheet(COLUMNS.replace("0.02 [V]", "0.2 [V]") + "R = V/I", cache)
+    assert changed[0].uncertainty.u == pytest.approx([0.2] * 3) and changed[2].uncertainty.u[0] > 1.9
