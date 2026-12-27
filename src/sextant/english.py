@@ -2441,6 +2441,40 @@ ENGLISH = {
     "Resolver": "Solve",
     "La otra casilla": "The other box",
     "No se ha resuelto: {}": "Not solved: {}",
+    # Laplace
+    "Laplace": "Laplace",
+    "La transformada de Laplace va sin unidades: quita el corchete":
+        "The Laplace transform takes no units: remove the bracket",
+    "Escribe una función de {}, como {}": "Type a function of {}, such as {}",
+    "Tiene que ser una función de {}, y aparece {}. Con parámetros, escríbela entre comillas":
+        "It must be a function of {}, but {} appears. With parameters, type it in quotes",
+    "{} no tiene transformada de Laplace, o SymPy no la sabe hallar":
+        "{} has no Laplace transform, or SymPy cannot find it",
+    "Transformada de Laplace de f(t), con sus pasos; el resultado es .F":
+        "Laplace transform of f(t), with its steps; the result is .F",
+    "Transformada inversa de F(s) por fracciones simples; el resultado es .f":
+        "Inverse transform of F(s) by partial fractions; the result is .f",
+    "F(s) lleva e^(a·s) con a positiva: sería una función que empieza antes de t = 0":
+        "F(s) has e^(a·s) with a positive: it would be a function that starts before t = 0",
+    "F(s) tiene que ser un cociente de polinomios en s, quizá con retardos e^(−a·s)":
+        "F(s) must be a quotient of polynomials in s, possibly with delays e^(−a·s)",
+    "El numerador es de mayor grado que el denominador: no es la transformada de una función":
+        "The numerator has a higher degree than the denominator: it is not the transform of a function",
+    "No se pueden hallar las raíces de {}": "The roots of {} cannot be found",
+    "No se sabe si las raíces de {} son reales o complejas: da un valor a los parámetros":
+        "The roots of {} may be real or complex: give the parameters a value",
+    "La función hallada no vuelve a dar F(s): no se enseña. Es un fallo de Sextant":
+        "The function found does not give F(s) back, so it is not shown. This is a bug in Sextant",
+    "raíces complejas repetidas": "repeated complex roots",
+    "Converge para cualquier s": "Converges for any s",
+    "Converge si Re(s) > {}": "Converges if Re(s) > {}",
+    "propiedad": "property",
+    "Transformada de Laplace de {}": "Laplace transform of {}",
+    "retardo": "delay",
+    "fracción simple": "partial fraction",
+    "Transformada inversa de {}, para t ≥ 0": "Inverse transform of {}, for t ≥ 0",
+    "Con retardo, e^(−a·s)·G(s) → g(t − a)·u(t − a)": "With a delay, e^(−a·s)·G(s) → g(t − a)·u(t − a)",
+    "Comprobado: su transformada vuelve a dar F(s)": "Checked: its transform gives F(s) back",
     "No se ha enviado a la Hoja: {}": "Not sent to the Sheet: {}",
     "No se puede enseñar: {}": "It cannot be shown: {}",
     "No se puede dibujar: {}": "It cannot be drawn: {}",
