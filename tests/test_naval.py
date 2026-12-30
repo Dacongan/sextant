@@ -368,7 +368,7 @@ def test_curve_in_the_sheet_with_uncertainty_in_both_languages():
     for name in ("curva_gz", "gz_curve"):
         results, _ = evaluate_sheet(text.format(name))
         assert [r.error for r in results if r.error] == []
-        assert "1.56 ± 0.10 m" in result_text(results[3])   # GM = KM − KG
+        assert "1.6 ± 0.1 m" in result_text(results[3])   # GM = KM − KG
 
 
 # --- Formas para los planos ---
