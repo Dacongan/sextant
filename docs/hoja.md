@@ -116,7 +116,7 @@ Un dato medido se escribe con su incertidumbre, y Sextant la propaga a todo lo q
 ```
 V = 230 ± 2 [V]             → V = 230 ± 2 V
 R = 50 ± 1 [ohm]            → R = 50 ± 1 Ω
-P = V^2/R [W]               → P = 1058 ± 28 W
+P = V^2/R [W]               → P = 1060 ± 30 W
 ```
 
 Con el cursor en la línea de `P`, el panel de abajo dice cuánto aporta cada dato: R, ± 21 W (57 %); V, ± 18 W (43 %). Para mejorar el resultado, lo que más ayuda es medir mejor R.

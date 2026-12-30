@@ -134,10 +134,10 @@ def test_unit_in_the_name():
 def test_plus_minus_is_always_written_out():
     tex = tex_of("V = 230 ± 2 [V]\nR = 50 ± 1 [Ω]\nP = V^2/R [W]\nx = 1234567 ± 12345")
     assert r"V &= (\num{230} \pm \num{2})\,\unit{V}" in tex
-    assert r"= (\num{1058} \pm \num{28})\,\unit{W}" in tex
+    assert r"= (\num{1060} \pm \num{30})\,\unit{W}" in tex
     assert "+-" not in tex and "230(2)" not in tex
     tex = tex_of("x = 1234567 ± 12345\n2*x")
-    assert r"= (\num{2.469} \pm \num{0.025}) \times 10^{6}" in tex
+    assert r"= (\num{2.47} \pm \num{0.02}) \times 10^{6}" in tex
 
 
 def test_sheet_that_needs_ctrl_r_is_solved():
@@ -150,7 +150,7 @@ def test_sheet_that_needs_ctrl_r_is_solved():
 
 def test_solution_table_has_the_uncertainties():
     tex = tex_of("P = V^2/R [W]\nV = 230 ± 2 [V]\nR = 50 ± 1 [Ω]", solve=True)
-    assert r"$P$ & $(\num{1058} \pm \num{28})\,\unit{W}$" in tex
+    assert r"$P$ & $(\num{1060} \pm \num{30})\,\unit{W}$" in tex
 
 
 def test_solved_unknown_guess_and_limits():

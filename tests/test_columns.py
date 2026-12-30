@@ -227,7 +227,7 @@ def test_csv_columns_with_unit_and_uncertainty(tmp_path):
     for results in (evaluate_sheet(text)[0], solve_sheet(text)[0]):
         assert [r.error for r in results if r.error] == []
         table, V, t, I, R, m, T, k, alias, odd, W, zero, same = results
-        assert result_text(V) == "[1.000 ± 0.020, 2.100 ± 0.020, 3.000 ± 0.030] V"
+        assert result_text(V) == "[1.00 ± 0.02, 2.10 ± 0.02, 3.00 ± 0.03] V"
         assert t.uncertainty is None and k.uncertainty is None and table.uncertainty is None      # sin u(...), sin ±
         assert result_text(t) == "[0 s, 2 s, 4 s]" and k.value == [2, 4, 6] and odd.value == [1, 2, 3]
         assert I.uncertainty.u == pytest.approx([1, 4, 3])                       # el % es de cada valor

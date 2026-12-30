@@ -116,7 +116,7 @@ A measured value is written with its uncertainty, and Sextant propagates it to e
 ```
 V = 230 ± 2 [V]             → V = 230 ± 2 V
 R = 50 ± 1 [ohm]            → R = 50 ± 1 Ω
-P = V^2/R [W]               → P = 1058 ± 28 W
+P = V^2/R [W]               → P = 1060 ± 30 W
 ```
 
 With the cursor on the line of `P`, the panel below says what each value contributes: R, ± 21 W (57 %); V, ± 18 W (43 %). To improve the result, what helps most is measuring R better.

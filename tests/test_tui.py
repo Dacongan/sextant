@@ -184,18 +184,23 @@ def test_sheet_uncertainty_column_and_contributions():
             editor.load_text("V = 230 ± 2 [V]\nR_1 = 50 +/- 1 [ohm]\nP = V^2/R_1 [W]\nZ = rect(V, 30)")
             await settle(pilot, app)
             assert sheet_column(app).splitlines()[:3] == ["V = 230 ± 2 V", "R₁ = 50 ± 1 Ω",
-                                                          "P = 1058 ± 28 W"]
+                                                          "P = 1060 ± 30 W"]
 
             def detail():
                 return str(app.query_one("#sheet-detail-text", Static).render())
 
             editor.move_cursor((2, 0))
             await pilot.pause()
-            assert "P = 1058 ± 28 W" in detail() and "Lo que aporta cada dato" in detail()
-            assert "R₁   ± 21 W    57 %" in detail() and "V    ± 18 W    43 %" in detail()
+            assert "P = 1060 ± 30 W" in detail() and "Lo que aporta cada dato" in detail()
+            assert "R₁   ± 20 W    57 %" in detail() and "V    ± 20 W    43 %" in detail()
             editor.move_cursor((0, 0))      # un dato no se aporta a sí mismo
             await pilot.pause()
             assert "Lo que aporta" not in detail()
+            app.change_digits(2)
+            await settle(pilot, app)
+            assert sheet_column(app).splitlines()[2] == "P = 1058 ± 28 W"
+            app.change_digits(1)
+            await settle(pilot, app)
             editor.move_cursor((3, 0))
             await pilot.pause()
             assert "pide uno, como e1.h o abs(Z)" in detail()
@@ -203,8 +208,8 @@ def test_sheet_uncertainty_column_and_contributions():
             await pilot.press("ctrl+r")
             await app.workers.wait_for_complete()
             await pilot.pause()
-            assert sheet_column(app).splitlines()[2] == "P = 1058 ± 28 W"
-            assert "P   =  1058 ± 28 W" in detail()
+            assert sheet_column(app).splitlines()[2] == "P = 1060 ± 30 W"
+            assert "P   =  1060 ± 30 W" in detail()
 
     run(test)
 

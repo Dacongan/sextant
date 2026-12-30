@@ -7,6 +7,7 @@ from typer.testing import CliRunner
 
 from sextant import sheet
 from sextant.cli import app
+from sextant.config import load_config, save_digits
 from sextant.latex import sheet_latex
 from sextant.modules.thermo import state
 from sextant.recovery import write_copy
@@ -88,9 +89,9 @@ def test_plus_minus_in_comments_and_texts_is_not_a_datum():
 def test_power(results):
     voltage, resistance, power = results(POWER)
     assert [result_text(r) for r in (voltage, resistance, power)] == [
-        "230 ± 2 V", "50 ± 1 Ω", "1058 ± 28 W"]
+        "230 ± 2 V", "50 ± 1 Ω", "1060 ± 30 W"]
     assert power.uncertainty.u == pytest.approx(math.hypot(2*230/50*2, 230**2/50**2), rel=1e-3)
-    assert part_rows(power.uncertainty) == [("R", "21 W", "57 %"), ("V", "18 W", "43 %")]
+    assert part_rows(power.uncertainty) == [("R", "20 W", "57 %"), ("V", "20 W", "43 %")]
     assert voltage.code == "V = 230 ± 2 [V]" and power.warning is None
 
 
@@ -122,25 +123,25 @@ def test_temperature_in_celsius_and_coolprop(results):
 
     parts = [(enthalpy(10.1, 300) - enthalpy(9.9, 300)) / 2, (enthalpy(10, 302) - enthalpy(10, 298)) / 2]
     assert h.uncertainty.u == pytest.approx(math.hypot(*parts), rel=1e-6)
-    assert result_text(h) == "3051.6 ± 4.3 kJ/kg"
+    assert result_text(h) == "3052 ± 4 kJ/kg"
 
 
 def test_system_with_unknowns():
     text = "x + y = a\nx - y = b\na = 10 ± 0.3 [m]\nb = 2 ± 0.4 [m]\nx*1"
     results, _, report = solve_sheet(text)
-    assert result_text(results[-1]) == "6.00 ± 0.25 m"       # u = √(0.3² + 0.4²)/2
+    assert result_text(results[-1]) == "6.0 ± 0.3 m"       # u = √(0.3² + 0.4²)/2
     assert report.uncertainties["y"].u == pytest.approx(0.25)
-    assert dict(sheet.solution_rows(report))["y"] == "4.00 ± 0.25 m"
+    assert dict(sheet.solution_rows(report))["y"] == "4.0 ± 0.3 m"
 
 
 def test_system_keeps_the_solution_near_the_guess():
     results = solved("x^2 = a\na = 4 ± 0.4\nx ~ -1")
-    assert result_text(results[0]) == "-2.00 ± 0.10"
+    assert result_text(results[0]) == "-2.0 ± 0.1"
 
 
 def test_live_equation():
     *_, volume = live("W = 100 ± 3 [kJ]\nP = 2 [bar]\nP * V [m^3] = W")
-    assert result_text(volume) == "0.500 ± 0.015 m³"
+    assert result_text(volume) == "0.50 ± 0.02 m³"
 
 
 # --- Cuándo no es de fiar, o no la hay ---
@@ -167,7 +168,7 @@ def test_only_real_numbers():
     _, complex_, module, state_ = live(
         "r = 3 ± 1\nZ = rect(r, 30)\nm = abs(Z)\ne = estado('Water', P=1 [bar], T=r*100 [K])")
     assert "números reales" in complex_.uncertainty.note and complex_.warning is None
-    assert result_text(module) == "3.0 ± 1.0"
+    assert result_text(module) == "3 ± 1"
     assert state_.error or "números reales" in state_.uncertainty.note
 
 
@@ -195,7 +196,7 @@ def test_cache_does_not_repeat_the_shifted_sheets(monkeypatch):
     assert len(calls) == 4 + 8        # la hoja y, por cada dato, su línea y P dos veces
     calls.clear()
     results, _ = evaluate_sheet(POWER + "\nq = 6", cache)
-    assert calls == ["q = 6"] and result_text(results[2]) == "1058 ± 28 W"
+    assert calls == ["q = 6"] and result_text(results[2]) == "1060 ± 30 W"
 
 
 # --- Redondeo ---
@@ -210,8 +211,39 @@ def test_cache_does_not_repeat_the_shifted_sheets(monkeypatch):
     (3e-9, 3e-11, "(3.000 ± 0.030)e-9"),
     (0, 0, "0 ± 0"),
 ])
-def test_rounded(x, u, text):
+def test_rounded_to_two_digits(x, u, text):
+    assert rounded(x, u, 2) == text
+
+
+@pytest.mark.parametrize("x, u, text", [
+    (1058, 28.05, "1060 ± 30"),
+    (3.14159, 0.0123, "3.14 ± 0.01"),
+    (3.14159, 0.096, "3.1 ± 0.1"),             # 0.096 pasa a 0.1, no a 0.10
+    (10584, 283, "10600 ± 300"),
+    (2.34, 0.25, "2.3 ± 0.3"),                 # la mitad sube, aunque en binario quede por debajo
+    (2.35, 0.15, "2.4 ± 0.2"),
+    (-0.001, 0.25, "0.0 ± 0.3"),
+    (99.96, 0.96, "100 ± 1"),
+    (1234567, 12345, "(1.23 ± 0.01)e6"),
+    (3e-9, 3e-11, "(3.00 ± 0.03)e-9"),
+    (5, 1000, "0 ± 1000"),
+    (3, 0, "3 ± 0"),
+])
+def test_rounded_to_one_digit(x, u, text):
     assert rounded(x, u) == text
+
+
+def test_two_digits_are_a_preference():
+    """Cambia solo lo que se enseña: por dentro, la cuenta lleva todas las cifras."""
+    before = evaluate_sheet(POWER)[0][2]
+    assert result_text(before) == "1060 ± 30 W"
+    save_digits(2)
+    after = evaluate_sheet(POWER)[0][2]
+    assert result_text(before) == result_text(after) == "1058 ± 28 W"
+    assert before.uncertainty.u == after.uncertainty.u == pytest.approx(28.05, abs=0.01)
+    assert part_rows(after.uncertainty)[0] == ("R", "21 W", "57 %") and load_config()["digits"] == 2
+    save_digits(1)
+    assert result_text(after) == "1060 ± 30 W"
 
 
 # --- Archivos, CLI e idioma ---
@@ -236,7 +268,7 @@ def test_solve_command(tmp_path):
     path = write_sheet(tmp_path / "p.sx", POWER + "\n2*P")
     result = CliRunner().invoke(app, ["solve", str(path)])
     assert result.exit_code == 0
-    assert "1058 ± 28 W" in result.output and "2*P  →  2116 ± 56 W" in result.output
+    assert "1060 ± 30 W" in result.output and "2*P  →  2120 ± 60 W" in result.output
     assert "P: R 57 % · V 43 %" in result.output
 
 

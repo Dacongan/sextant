@@ -13,14 +13,16 @@ La incertidumbre del aparato, ± comun(0.01), es un solo dato que mueve todas la
 la media no la reduce y V - V[0] la cancela.
 
 Funciones puras: sheet.py separa las líneas y las evalúa; aquí se lee el dato, se
-combinan los resultados y se escribe «1058 ± 28 W».
+combinan los resultados y se escribe «1060 ± 30 W».
 """
 
 import math
 import re
+from decimal import ROUND_HALF_UP, Decimal
 from types import SimpleNamespace
 
 from sextant.columns import is_array, is_column, pack
+from sextant.config import uncertainty_digits
 from sextant.format import EMPTY, electric, is_quantity, number, unit_label
 from sextant.i18n import tr
 from sextant.modules.units import is_fraction, parse_unit, registry
@@ -300,26 +302,37 @@ def _real_rows(column, units, size: int):
 
 # --- Texto ---
 
-def rounded(x: float, u: float) -> str:
-    """'1058 ± 28': la incertidumbre con 2 cifras y el valor con los mismos decimales.
+def _exponent(u: Decimal, digits: int) -> int:
+    """La posición de la última cifra que se enseña: -2 son las centésimas. 0.096 pasa a 0.1, y no a 0.10."""
+    last = u.adjusted() - digits + 1
+    return last + (u.quantize(Decimal(1).scaleb(last), ROUND_HALF_UP).adjusted() > u.adjusted())
 
-    Con números muy grandes o muy pequeños, con exponente: (1.235 ± 0.012)e6.
+
+def rounded(x: float, u: float, digits: int | None = None) -> str:
+    """'1060 ± 30': la incertidumbre con 1 cifra (o las elegidas) y el valor, hasta la misma posición.
+
+    Solo para enseñarlo: por dentro nunca se redondea. Con números muy grandes o muy pequeños,
+    con exponente: (1.23 ± 0.01)e6.
     """
     if u == 0:
         return f"{number(x)} ± 0"
     size = max(abs(x), u)
     power = math.floor(math.log10(size))
     if not -4 <= power < 6:
-        return f"({rounded(x / 10**power, u / 10**power)})e{power}"
-    digits = 1 - int(f"{u:.1e}".split("e")[1])   # decimales de la segunda cifra de u
-    if digits <= 0:
-        return f"{round(x, digits):.0f} ± {round(u, digits):.0f}".replace("-0 ±", "0 ±")
-    x = round(x, digits) + 0.0   # + 0.0: sin «-0.00»
-    return f"{x:.{digits}f} ± {u:.{digits}f}"
+        return f"({rounded(x / 10**power, u / 10**power, digits)})e{power}"
+    x, u = (Decimal(f"{v:.12g}") for v in (x, u))
+    place = Decimal(1).scaleb(_exponent(u, digits or uncertainty_digits()))
+    x, u = (v.quantize(place, ROUND_HALF_UP) + 0 for v in (x, u))      # + 0: sin «-0.00»
+    return f"{x:f} ± {u:f}"
+
+
+def rounded_alone(u: float, digits: int | None = None) -> str:
+    """Una incertidumbre sin su valor, con las mismas cifras: '30'."""
+    return rounded(0, u, digits).partition(" ± ")[2] if -4 <= math.log10(u or 1) < 6 else number(float(f"{u:.{(digits or uncertainty_digits()) - 1}e}"))
 
 
 def uncertain_text(result: SimpleNamespace, written: bool = False) -> str:
-    """'1058 ± 28 W'. Con written (la línea del dato), los números tal cual: '230 ± 2 V'."""
+    """'1060 ± 30 W'. Con written (la línea del dato), los números tal cual: '230 ± 2 V'."""
     def text(x: float, u: float) -> str:
         if x != x:
             return EMPTY
@@ -331,6 +344,6 @@ def uncertain_text(result: SimpleNamespace, written: bool = False) -> str:
 
 
 def part_rows(result: SimpleNamespace) -> list[tuple[str, str, str]]:
-    """[('R', '21 W', '57 %')]: lo que aporta cada dato, de más a menos."""
-    return [(name, f"{number(float(f'{part:.1e}'))} {result.unit}".rstrip(), f"{100 * share:.0f} %")
+    """[('R', '20 W', '57 %')]: lo que aporta cada dato, de más a menos."""
+    return [(name, f"{rounded_alone(part)} {result.unit}".rstrip(), f"{100 * share:.0f} %")
             for name, part, share in result.parts]
