@@ -1,9 +1,7 @@
 <h1 align="center">Sextant</h1>
 
 <p align="center">
-  <b>An engineering calculator for the terminal.</b><br>
-  Equation solving, thermodynamics, psychrometrics, circuits, phasors and numerical methods, with units,<br>
-  in a text-based interface or a single command.
+  <b>Equation solver for the terminal, with units, thermodynamics and circuits, that exports to LaTeX</b>
 </p>
 
 <p align="center">
@@ -76,6 +74,7 @@ s       7.1246  kJ/kg·K
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
 | `sextant latex cycle.sx` | exports a sheet to LaTeX: formulas, results and plots |
 | `sextant thermo`, `sextant psychro` | open the Thermodynamics or Psychrometrics screen |
+| `sextant circuits` | circuit editor: draw it with the mouse or the keyboard, solve it (DC and AC) and take it to LaTeX as `circuitikz` code |
 | `sextant materials` | materials catalog: alloys, composites, ceramics, woods and polymers, with filters, their source, Ashby charts and stress-strain curve |
 | `sextant materials 7075-T6` | the data of one material |
 | `sextant elements` | periodic table, 18 or 32 columns |
