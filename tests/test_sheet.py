@@ -210,11 +210,11 @@ def test_sx_bom_and_crlf(tmp_path):
 
 def test_sx_newer_format_warns(tmp_path):
     path = tmp_path / "futura.sx"
-    path.write_text("// sx-format: 3 · Sextant 2.0.0\na = 1\n", encoding="utf-8")
+    path.write_text("// sx-format: 4 · Sextant 2.0.0\na = 1\n", encoding="utf-8")
     text, version = read_sheet(path)
-    assert (text, version) == ("a = 1\n", 3)
+    assert (text, version) == ("a = 1\n", 4)
     warning = newer_format_warning(version)
-    assert "usa el formato 3" in warning and "solo lee hasta el 2" in warning
+    assert "usa el formato 4" in warning and "solo lee hasta el 3" in warning
     assert newer_format_warning(1) is None
 
 
@@ -405,8 +405,8 @@ def test_matrix_elements_and_conversion():
 
 def test_unit_after_a_list_goes_to_each_element():
     x, written = values("linear([[2, 0], [0, 4]], [2, 2]) [mm]\n[20, 30] [%]")
-    assert x == [registry().Quantity(1.0, "mm"), registry().Quantity(0.5, "mm")]
-    assert written == [registry().Quantity(20, "percent"), registry().Quantity(30, "percent")]
+    assert x.tolist() == [registry().Quantity(1.0, "mm"), registry().Quantity(0.5, "mm")]
+    assert written.tolist() == [registry().Quantity(20, "percent"), registry().Quantity(30, "percent")]
 
 
 # --- Valores iniciales, límites y sistemas (v0.7) ---

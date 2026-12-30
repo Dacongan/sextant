@@ -116,10 +116,10 @@ Un dato medido se escribe con su incertidumbre, y Sextant la propaga a todo lo q
 ```
 V = 230 ± 2 [V]             → V = 230 ± 2 V
 R = 50 ± 1 [ohm]            → R = 50 ± 1 Ω
-P = V^2/R [W]               → P = 1058 ± 28 W
+P = V^2/R [W]               → P = 1060 ± 30 W
 ```
 
-Con el cursor en la línea de `P`, el panel de abajo dice cuánto aporta cada dato: R, ± 21 W (57 %); V, ± 18 W (43 %). Para mejorar el resultado, lo que más ayuda es medir mejor R.
+Con el cursor en la línea de `P`, el panel de abajo dice cuánto aporta cada dato: R, ± 20 W (57 %); V, ± 20 W (43 %). Para mejorar el resultado, lo que más ayuda es medir mejor R.
 
 | Escribe | Es |
 |---|---|
@@ -130,16 +130,49 @@ Con el cursor en la línea de `P`, el panel de abajo dice cuánto aporta cada da
 | `T1 = 25 ± 0.5 [C]` | 25 °C, con ± 0.5 °C |
 
 - **`±` solo va en un dato**, en una línea `nombre = número ± número`. En las demás se usa la variable. Ojo con `+-`: `230 +- 2` es una resta y da 228.
-- **Un solo corchete al final es de los dos números**: `230 ± 1 [%]` es 230 % con ± 1 %. Si el valor ya va en %, `50 [%] ± 2 [%]` va de 48 % a 52 %.
+- **Un solo corchete al final es de los dos números**: `230 ± 1 [%]` es 230 % con ± 1 %. Con dos, `230 ± 1 [%] [V]` son 230 V con ± 1 %, igual que `230 [V] ± 1 [%]`. Si el valor ya va en %, `50 [%] ± 2 [%]` va de 48 % a 52 %.
 - **Cómo se calcula**: la hoja se repite con cada dato en su valor más u y menos u. La mitad de la diferencia es lo que aporta ese dato, y las aportaciones se suman en cuadratura: u² = u₁² + u₂² + … Es el método numérico de la guía [GUM](https://www.bipm.org/en/committees/jc/jcgm/publications) (JCGM 100:2008, apartado 5.1.3), y vale para cualquier función, también las de CoolProp y los sistemas de ecuaciones.
 - **Los datos tienen que ser independientes.** Si dos medidas comparten error (el mismo termómetro mal calibrado), el resultado no vale. En cambio, una variable que sale varias veces se trata bien: `V - V` da 0 ± 0.
 - **Todas las ± tienen que significar lo mismo**: todas incertidumbres típicas, o todas con el mismo nivel de confianza. El resultado sale en ese mismo sentido.
-- **Redondeo**: la incertidumbre sale con 2 cifras significativas, y el valor, con los mismos decimales. Con números muy grandes o muy pequeños, con exponente: `(1.235 ± 0.012)e6`. Por dentro no se redondea nada.
+- **Redondeo**: la incertidumbre sale con 1 cifra significativa, y el valor, redondeado a la misma posición: `1060 ± 30 W`. Con `Ctrl+P` → *Incertidumbre con 2 cifras* sale `1058 ± 28 W`, y se guarda para la próxima vez. Con números muy grandes o muy pequeños, con exponente: `(1.23 ± 0.01)e6`. Es solo lo que se enseña: por dentro no se redondea nada.
 - **Avisos (⚠)**: si el resultado es muy curvo en ese margen (`x^2` con `x = 0 ± 1`) o solo existe hacia un lado (un título que pasaría de 1), la incertidumbre es orientativa.
-- Solo la llevan los **números reales**. Un estado, una matriz o un complejo salen sin ella; pide un número: `e1.h`, `abs(Z)`. Las gráficas y `barrido(...)` usan el valor central.
-- Una hoja con `±` se guarda con la versión 2 del formato `.sx`: Sextant 1.0.1 y anteriores avisan al abrirla y no entienden esas líneas. Las demás hojas no cambian.
+- Solo la llevan los **números reales**. Un estado, una matriz o un complejo salen sin ella; pide un número: `e1.h`, `abs(Z)`. `barrido(...)` y las gráficas de una función usan el valor central; las de datos, `plot(I, V)`, dibujan sus barras de error.
+- Una hoja con `±` se guarda con la versión 2 del formato `.sx`: Sextant 1.0.1 y anteriores avisan al abrirla y no entienden esas líneas. Con `±` en una columna, la 3, que entiende la v1.3. Las demás hojas no cambian.
 
 La hoja de ejemplo [`ensayo_bomba.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ensayo_bomba.sx) calcula el rendimiento de una bomba a partir de cinco medidas.
+
+## Columnas de datos
+
+Una lista con comas es una columna, y las cuentas entre columnas van fila a fila, con sus unidades:
+
+```
+V = [1.02, 2.05, 2.98] ± 0.02 [V]
+I = [0.101, 0.205, 0.301] ± [0.001, 0.002, 0.003] [A]
+R = V/I                          → [10.1 ± 0.2, 10.0 ± 0.1, 9.9 ± 0.1] Ω
+media(R)                         → 10.0 ± 0.1 Ω
+tabla_datos(V, I, R)             la tabla, también en LaTeX
+f = ajuste_lineal(I, V)          la recta, con sus unidades
+plot(I, V, f)                    los puntos con sus barras de error y la recta
+```
+
+| Escribe | Es |
+|---|---|
+| `V = [1.02, 2.05] ± 0.02 [V]` | la misma incertidumbre en todas las filas |
+| `V = [1.02, 2.05] ± [0.02, 0.03] [V]` | una por fila |
+| `V = [1.02, 2.05] ± 1 [%] [V]` | el 1 % de cada valor |
+| `V = [1.02, 2.05] ± comun(0.01) [V]` | la del aparato, igual en todas las filas; también `comun(1 [%])` |
+| `V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]` | la de cada lectura y la del aparato |
+| `d = columnas('ensayo.csv')` | un CSV con las cabeceras `V [V]`, `u(V) [V]` y `u_comun(V) [V]`: `d.V` ya lleva su unidad y su ± |
+
+- **La incertidumbre de cada lectura es independiente** de las demás filas: al hacer la media de n datos, baja como 1/√n. **La del aparato, `comun(...)`, no**: mueve todas las filas a la vez, así que la media no la reduce y una resta como `V - V[0]` la cancela. Un `comun(1 [%])` es un error de escala: alarga o acorta todos los valores en la misma proporción, y se cancela en `V/V[0]`.
+- **Dos columnas medidas con el mismo aparato no comparten su error.** Si `V1` y `V2` salen del mismo voltímetro y las dos llevan `comun(...)`, Sextant las trata como dos aparatos distintos, y en `V1 - V2` o `V1/V2` la incertidumbre sale mayor de lo que es. Para que se cancele, pon las dos medidas en la misma columna.
+- **`tabla_datos`** redondea cada valor según su incertidumbre. `tabla_datos(V, I, cifras=2)` enseña 2 cifras solo en esa tabla, y `names=['U', 'I']` cambia las cabeceras.
+- **Las gráficas, los ajustes ponderados y `tabla_datos` necesitan que la columna tenga nombre**: en `plot(t, V/I)` no se sabe el ± de `V/I`, y un aviso lo dice. Escribe antes `R = V/I`. Tampoco llevan barras las columnas que dependen de una incógnita de `Ctrl+R` o de un ajuste ponderado.
+- **Un dato que falta** en un CSV sale como «—» y no se rellena. `media`, `sum`, `max` y `min` dan un error si falta alguno; `describir`, los ajustes y las gráficas dicen cuántas filas no cuentan.
+- Las matrices con punto y coma siguen con su producto: `[1 2; 3 4]*[5; 6]`.
+- **Hasta la v1.2.0, `[1, 2]*2` repetía la lista** y `[1, 2] + [3, 4]` las unía, como en Python. Ahora dan `[2, 4]` y `[4, 6]`.
+
+Los pesos de un ajuste y el error típico están en [Estadística](funciones.md#estadística), y las barras, en [Gráficas](graficas.md). La hoja de ejemplo [`ley_de_ohm.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ley_de_ohm.sx) lo junta todo, con datos inventados.
 
 ## Tablas paramétricas (barrido)
 
@@ -171,6 +204,8 @@ La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/bl
 |---|---|
 | `P = V^2/R [kW]` | la fórmula tal como la escribiste, sin simplificar, y su resultado con la unidad |
 | `V = 230 ± 2 [V]` | (230 ± 2) V; los resultados, redondeados según su incertidumbre |
+| `tabla_datos(V, I, R)` | la tabla, con `booktabs` y `siunitx` |
+| un ajuste | la ecuación con los nombres y las unidades de sus columnas, V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V, la tabla de los parámetros y cómo se ha hecho |
 | `"comentario"` | texto |
 | una hoja resuelta con `Ctrl+R` | las ecuaciones y, al final, una tabla con la solución |
 | `barrido(...)` | la tabla y su gráfica |

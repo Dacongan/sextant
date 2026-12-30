@@ -4,7 +4,7 @@ La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fós
 
 Se puede cambiar de tema con `Ctrl+P` → *Tema*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
 
-El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)).
+El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)), y las cifras con que se enseña una [incertidumbre](hoja.md#incertidumbres), 1 o 2.
 
 ## La Hoja y las herramientas
 
@@ -125,7 +125,7 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `e` (Termodinámica, Psicrometría) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
 | `Ctrl+T` (Termodinámica, Psicrometría, en terminales pequeñas) | cambia entre el diagrama y la tabla |
 | `Ctrl+L` (en la casilla de la sustancia de Termodinámica o del menú de funciones) | abre el catálogo de sustancias |
-| `Ctrl+P` | herramientas y ajustes: escribe el nombre de una herramienta para abrirla, *Tema* para cambiar de tema o *Idioma* para cambiar de idioma |
+| `Ctrl+P` | herramientas y ajustes: escribe el nombre de una herramienta para abrirla, *Tema* para cambiar de tema *Idioma* para cambiar de idioma o *Incertidumbre* para verla con 1 o 2 cifras |
 | `Esc` (en una herramienta) | vuelve a la Hoja |
 | `Ctrl+Q` | sale de la app; si hay cambios sin guardar, pregunta antes |
 

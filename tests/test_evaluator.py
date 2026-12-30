@@ -335,7 +335,7 @@ def test_fit_shortcuts(tmp_path):
     assert f.params[1][1] == pytest.approx(1.0, abs=0.01)
     (tmp_path / "d.csv").write_text("t (s);T [°C]\n0;20,1\n1;25,9\n2;32,2\n3;37,8\n", encoding="utf-8")
     d = calc(f"columnas('{tmp_path / 'd.csv'}')")
-    assert d.T == [20.1, 25.9, 32.2, 37.8]
+    assert d.T.magnitude.tolist() == [20.1, 25.9, 32.2, 37.8] and str(d.T.units) == "degree_Celsius"
 
 
 def test_naval_shortcuts():

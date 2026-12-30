@@ -9,7 +9,11 @@
 | `plot(rk4(y, 0, 1, 0.2, 1), euler(y, 0, 1, 0.2, 1))` | los puntos de cada método y la solución exacta |
 | `plot(rk4_sis("y'' + 4*y = 0", 0, [1, 0], 0.2, 5))` | cada incógnita del sistema (y1 e y2) con su solución exacta |
 | `plot(edo("y'' + 4*y = 0", "y(0)=1, y'(0)=0"), (x, 0, 5))` | la solución de `dsolve` |
+| `plot(I, V)` | datos: los puntos de dos columnas, con sus barras de error si llevan ± |
+| `plot(I, V, f)` | además, la recta de `f = ajuste_lineal(I, V)` |
 | `plot(x^2 - y^2, (x, -1, 1), (y, -1, 1), view=(20, 45), file="silla.pdf")` | exporta en 3D con la vista que elijas |
+
+Con datos, las columnas van por parejas, x e y: `plot(t, V1, t, V2)` dibuja dos series, en las unidades de la primera. Los ejes llevan el nombre y la unidad de sus columnas; `xlabel='corriente [A]'` e `ylabel=` los cambian. Las barras son la incertidumbre total, la de cada lectura y la de `comun(...)`. En la terminal, una barra más corta que el punto no se ve; en el PDF, sí.
 
 En la Hoja, una gráfica sale como «▸ gráfica 2D» y `Ctrl+G` la abre en un **visor**; en la CLI, `sextant plot "…"` abre el mismo visor (`sextant calc "plot(…)"` la saca en texto).
 

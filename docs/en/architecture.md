@@ -59,6 +59,8 @@ src/sextant/
 ├── solver.py           solves the equations of the Sheet: one unknown and systems by blocks
 ├── sweep.py            parametric tables
 ├── uncertainty.py      uncertainties: V = 230 ± 2 [V]
+├── columns.py          columns of data: calculations row by row
+├── csv_columns.py      columns of a CSV, with the unit and the ± of their headers
 ├── latex.py            the sheet in LaTeX: sextant latex and Ctrl+L
 ├── circuits.py         circuits: model, connections and circuitikz code
 ├── circuit_shapes.py   circuits: symbols drawn the same way on the screen and on paper

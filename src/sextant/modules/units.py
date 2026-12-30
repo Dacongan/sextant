@@ -227,15 +227,22 @@ def is_angle(unit: str) -> bool:
 def with_unit(value, unit: str, written: bool = False) -> "pint.Quantity":
     """unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte
 
-    Una matriz lleva una sola unidad para todos sus elementos; en una lista, la
-    lleva cada elemento.
+    Una matriz lleva una sola unidad para todos sus elementos. Una lista de números queda
+    en un array con su unidad, que se opera fila a fila (ver columns.py); en las demás
+    listas, la lleva cada elemento.
 
     Con %, ppm…, un número calculado se convierte (0.25 → 25 %) y uno escrito tal
     cual, que la Hoja pasa como texto, ya está en esa unidad ('50' → 50 %). Con
     una matriz o una lista de números escritos, la Hoja pasa written=True.
     """
     if isinstance(value, (list, tuple)):
-        return [with_unit(v, unit, written) for v in value]
+        if not value or not all(type(v) in (int, float) for v in value):
+            from sextant.columns import pack     # aquí: columns.py usa este módulo
+
+            return pack([with_unit(v, unit, written) for v in value])
+        import numpy as np
+
+        value = np.array(value, dtype=float)
     target = parse_unit(unit)
     ureg = registry()
     if isinstance(value, str):

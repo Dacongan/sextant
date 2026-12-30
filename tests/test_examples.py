@@ -3,11 +3,13 @@ import re
 from pathlib import Path
 
 import pytest
+from results_v120 import RESULTS
 
-from sextant.format import format_result, is_plot
+from sextant.format import format_result, is_plot, is_quantity, short_result
 from sextant.sheet import evaluate_sheet, read_sheet, sheet_format, solve_sheet
 
-EXAMPLES = sorted((Path(__file__).parent.parent / "examples").rglob("*.sx"))
+FOLDER = Path(__file__).parent.parent / "examples"
+EXAMPLES = sorted(FOLDER.rglob("*.sx"))
 
 
 def test_there_are_examples():
@@ -34,10 +36,24 @@ def test_example_sheet_solves_with_ctrl_r(path):
     assert [(r.code, r.error) for r in results if r.error] == []
 
 
+@pytest.mark.parametrize("name", RESULTS)
+def test_example_gives_the_same_as_v120(name):
+    lines = [r for r in solve_sheet(read_sheet(FOLDER / name)[0])[0] if r.value is not None]
+    assert len(lines) == len(RESULTS[name])
+    for line, old in zip(lines, RESULTS[name]):
+        if isinstance(old, str):
+            assert short_result(line.value) == old, line.code
+            continue
+        value, u, unit = old
+        assert (str(line.value.units) if is_quantity(line.value) else "") == unit, line.code
+        assert float(line.value.magnitude if unit else line.value) == pytest.approx(value, rel=1e-6, abs=1e-9), line.code
+        assert (line.uncertainty and line.uncertainty.u) == (u if u is None else pytest.approx(u, rel=1e-3)), line.code
+
+
 # Las hojas en inglés calculan lo mismo que las españolas.
 PAIRS = {"rankine": "rankine", "rankine_pressure": "rankine_presion", "phasors": "fasores",
          "brayton": "brayton", "air_conditioning": "climatizacion", "hydrostatics": "hidrostatica",
-         "pump_test": "ensayo_bomba", "stability": "estabilidad"}
+         "pump_test": "ensayo_bomba", "ohms_law": "ley_de_ohm", "stability": "estabilidad"}
 
 
 @pytest.mark.parametrize("english, spanish", PAIRS.items())

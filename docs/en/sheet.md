@@ -116,10 +116,10 @@ A measured value is written with its uncertainty, and Sextant propagates it to e
 ```
 V = 230 ± 2 [V]             → V = 230 ± 2 V
 R = 50 ± 1 [ohm]            → R = 50 ± 1 Ω
-P = V^2/R [W]               → P = 1058 ± 28 W
+P = V^2/R [W]               → P = 1060 ± 30 W
 ```
 
-With the cursor on the line of `P`, the panel below says what each value contributes: R, ± 21 W (57 %); V, ± 18 W (43 %). To improve the result, what helps most is measuring R better.
+With the cursor on the line of `P`, the panel below says what each value contributes: R, ± 20 W (57 %); V, ± 20 W (43 %). To improve the result, what helps most is measuring R better.
 
 | Write | It is |
 |---|---|
@@ -130,16 +130,49 @@ With the cursor on the line of `P`, the panel below says what each value contrib
 | `T1 = 25 ± 0.5 [C]` | 25 °C, with ± 0.5 °C |
 
 - **`±` only goes in an input value**, on a line `name = number ± number`. The other lines use the variable. Careful with `+-`: `230 +- 2` is a subtraction and gives 228.
-- **A single bracket at the end belongs to both numbers**: `230 ± 1 [%]` is 230 % with ± 1 %. If the value is already in %, `50 [%] ± 2 [%]` goes from 48 % to 52 %.
+- **A single bracket at the end belongs to both numbers**: `230 ± 1 [%]` is 230 % with ± 1 %. With two, `230 ± 1 [%] [V]` is 230 V with ± 1 %, the same as `230 [V] ± 1 [%]`. If the value is already in %, `50 [%] ± 2 [%]` goes from 48 % to 52 %.
 - **How it is calculated**: the sheet is repeated with each input at its value plus u and minus u. Half the difference is what that input contributes, and the contributions add up in quadrature: u² = u₁² + u₂² + … This is the numerical method of the [GUM](https://www.bipm.org/en/committees/jc/jcgm/publications) guide (JCGM 100:2008, clause 5.1.3), and it works for any function, including those of CoolProp and systems of equations.
 - **The inputs have to be independent.** If two measurements share an error (the same badly calibrated thermometer), the result is not valid. A variable that appears several times, however, is handled well: `V - V` gives 0 ± 0.
 - **Every ± has to mean the same thing**: all standard uncertainties, or all with the same confidence level. The result has that same meaning.
-- **Rounding**: the uncertainty has 2 significant figures, and the value, the same decimals. Very large or very small numbers use an exponent: `(1.235 ± 0.012)e6`. Nothing is rounded internally.
+- **Rounding**: the uncertainty has 1 significant figure, and the value is rounded to the same place: `1060 ± 30 W`. With `Ctrl+P` → *Uncertainty with 2 digits* it shows `1058 ± 28 W`, and the choice is saved for next time. Very large or very small numbers use an exponent: `(1.23 ± 0.01)e6`. This is only what is shown: nothing is rounded internally.
 - **Warnings (⚠)**: if the result is strongly curved over that range (`x^2` with `x = 0 ± 1`) or only exists on one side (a quality that would go above 1), the uncertainty is approximate.
-- Only **real numbers** have it. A state, a matrix or a complex number come out without it; ask for a number: `e1.h`, `abs(Z)`. Plots and `sweep(...)` use the central value.
-- A sheet with `±` is saved with version 2 of the `.sx` format: Sextant 1.0.1 and earlier warn when opening it and do not understand those lines. Other sheets do not change.
+- Only **real numbers** have it. A state, a matrix or a complex number come out without it; ask for a number: `e1.h`, `abs(Z)`. `sweep(...)` and plots of a function use the central value; plots of data, `plot(I, V)`, draw their error bars.
+- A sheet with `±` is saved with version 2 of the `.sx` format: Sextant 1.0.1 and earlier warn when opening it and do not understand those lines. With `±` in a column it is version 3, which v1.3 understands. Other sheets do not change.
 
 The example sheet [`pump_test.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/pump_test.sx) calculates the efficiency of a pump from five measurements.
+
+## Columns of data
+
+A list with commas is a column, and calculations between columns go row by row, with their units:
+
+```
+V = [1.02, 2.05, 2.98] ± 0.02 [V]
+I = [0.101, 0.205, 0.301] ± [0.001, 0.002, 0.003] [A]
+R = V/I                          → [10.1 ± 0.2, 10.0 ± 0.1, 9.9 ± 0.1] Ω
+mean(R)                          → 10.0 ± 0.1 Ω
+data_table(V, I, R)              the table, also in LaTeX
+f = fit_linear(I, V)             the line, with its units
+plot(I, V, f)                    the points with their error bars, and the line
+```
+
+| Write | It is |
+|---|---|
+| `V = [1.02, 2.05] ± 0.02 [V]` | the same uncertainty in every row |
+| `V = [1.02, 2.05] ± [0.02, 0.03] [V]` | one per row |
+| `V = [1.02, 2.05] ± 1 [%] [V]` | 1 % of each value |
+| `V = [1.02, 2.05] ± common(0.01) [V]` | that of the instrument, the same in every row; also `common(1 [%])` |
+| `V = [1.02, 2.05] ± 0.02 ± common(0.01) [V]` | that of each reading and that of the instrument |
+| `d = columns('test.csv')` | a CSV with the headers `V [V]`, `u(V) [V]` and `u_common(V) [V]`: `d.V` already has its unit and its ± |
+
+- **The uncertainty of each reading is independent** of the other rows: in the mean of n values it goes down as 1/√n. **That of the instrument, `common(...)`, does not**: it moves every row at once, so the mean does not reduce it and a difference such as `V - V[0]` cancels it. A `common(1 [%])` is a scale error: it stretches or shrinks every value in the same proportion, and cancels in `V/V[0]`.
+- **Two columns measured with the same instrument do not share their error.** If `V1` and `V2` come from the same voltmeter and both have `common(...)`, Sextant treats them as two different instruments, and in `V1 - V2` or `V1/V2` the uncertainty comes out larger than it is. For it to cancel, put both measurements in the same column.
+- **`data_table`** rounds each value according to its uncertainty. `data_table(V, I, digits=2)` shows 2 digits in that table only, and `names=['U', 'I']` changes the headings.
+- **Plots, weighted fits and `data_table` need the column to have a name**: in `plot(t, V/I)` the ± of `V/I` is not known, and a warning says so. Write `R = V/I` first. Columns that depend on an unknown of `Ctrl+R` or on a weighted fit have no bars either.
+- **A missing value** in a CSV shows as “—” and is not filled in. `mean`, `sum`, `max` and `min` give an error if one is missing; `describe`, the fits and the plots say how many rows do not count.
+- Matrices with semicolons keep their product: `[1 2; 3 4]*[5; 6]`.
+- **Up to v1.2.0, `[1, 2]*2` repeated the list** and `[1, 2] + [3, 4]` joined them, as in Python. Now they give `[2, 4]` and `[4, 6]`.
+
+The weights of a fit and the standard error are in [Statistics](functions.md#statistics), and the bars, in [Plots](plots.md). The example sheet [`ohms_law.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/ohms_law.sx) puts it all together, with made-up data.
 
 ## Parametric tables (sweep)
 
@@ -171,6 +204,8 @@ The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/bl
 |---|---|
 | `P = V^2/R [kW]` | the formula as you wrote it, not simplified, and its result with the unit |
 | `V = 230 ± 2 [V]` | (230 ± 2) V; the results, rounded according to their uncertainty |
+| `data_table(V, I, R)` | the table, with `booktabs` and `siunitx` |
+| a fit | the equation with the names and units of its columns, V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V, the table of parameters and how it was done |
 | `"comment"` | text |
 | a sheet solved with `Ctrl+R` | the equations and, at the end, a table with the solution |
 | `sweep(...)` | the table and its plot |

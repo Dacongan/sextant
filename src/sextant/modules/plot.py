@@ -151,13 +151,89 @@ def _ode_series(r: SimpleNamespace, exacts: set) -> tuple:
     return series, r.x, (xs[0], xs[-1])
 
 
-def plot(*items, file: str = "", view: tuple = VIEW) -> SimpleNamespace:
-    """Gráfica 2D de y(x) o 3D de z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" la exporta"""
+def _is_data(item) -> bool:
+    """True si es una columna de datos: [1, 2] o [1, 2] [V]."""
+    import sympy as sp
+
+    if isinstance(item, list):
+        return bool(item) and not any(isinstance(i, (sp.Basic, list, tuple)) and not getattr(i, "is_number", False) for i in item)
+    return hasattr(item, "units") and getattr(item.magnitude, "ndim", 0) == 1
+
+
+def _converted(values, unit, target, u=None) -> list:
+    """Los números, en la unidad del eje; con u, su incertidumbre."""
+    import numpy as np
+
+    from sextant.modules.units import registry
+
+    if unit == target or u is None and values is None:
+        return u if u is not None else values
+    make = lambda numbers: registry().Quantity(np.array(numbers, dtype=float), unit or "").to(target or "").magnitude
+    return (make(values) if u is None else make(np.add(values, u)) - make(values)).tolist()
+
+
+def _data_series(items: list, names: list) -> tuple[list, list, list, int]:
+    """(puntos con sus barras y rectas de los ajustes, los demás datos de plot, el nombre de cada eje, filas sin dato).
+
+    Las columnas van por parejas, x e y: plot(I, V). Todas, en las unidades de la primera pareja.
+    """
+    import numpy as np
+    import sympy as sp
+
+    from sextant.format import pretty_name
+    from sextant.modules.stats import _pairs, axis_label, short_name
+
+    rest, series, fits, labels, units, skipped = [], [], [], [], None, 0
+    pending = list(zip(items, names, range(len(items))))
+    while pending:
+        item, name, n = pending.pop(0)
+        if getattr(item, "stat", None) == "fit":
+            fits.append(item)
+        elif not _is_data(item):
+            rest.append(item)
+        elif not pending or not _is_data(pending[0][0]):
+            raise ValueError(tr("Para dibujar datos hacen falta dos columnas, x e y: plot(I, V)"))
+        else:
+            y, y_name, _ = pending.pop(0)
+            xs, ys, data = _pairs(item, y, 1)
+            units = units or data.units
+            skipped += data.skipped
+            (x_unit, y_unit), (x_axis, y_axis) = data.units, units
+            label = pretty_name(short_name(y_name)) if y_name else tr("datos")
+            labels = labels or [axis_label(pretty_name(short_name(text)) if text else axis, unit)
+                                for text, axis, unit in zip((name, y_name), "xy", units)]
+            series.append(SimpleNamespace(
+                kind="points", style="data", label=label, tex=label, xs=_converted(xs.tolist(), x_unit, x_axis),
+                ys=_converted(ys.tolist(), y_unit, y_axis),
+                ux=None if data.ux is None else _converted(xs, x_unit, x_axis, data.ux.tolist()),
+                uy=None if data.uy is None else _converted(ys, y_unit, y_axis, data.uy.tolist())))
+            series[-1].without_u = [i for i, u in ((n, data.ux), (n + 1, data.uy)) if u is None]
+    for fit in fits:
+        if not series:          # el ajuste solo: también sus puntos
+            units = fit.data_units
+            labels = [axis_label(axis, unit) for axis, unit in zip("xy", units)]
+            series.append(SimpleNamespace(kind="points", style="data", label=tr("datos"), tex=tr("datos"),
+                                          xs=fit.x, ys=fit.y, ux=fit.ux, uy=fit.uy, without_u=[]))
+        xs = np.linspace(min(fit.x), max(fit.x), POINTS_2D)
+        ys = sp.lambdify(sp.Symbol("x"), fit.expr, "numpy")(xs) * np.ones_like(xs)
+        series.append(SimpleNamespace(kind="line", label=fit.equation, tex=f"$y = {sp.latex(fit.shown)}$",
+                                      xs=_converted(xs.tolist(), fit.data_units[0], units[0]),
+                                      ys=_converted(ys.tolist(), fit.data_units[1], units[1])))
+    return series, rest, labels, skipped
+
+
+def plot(*items, file: str = "", view: tuple = VIEW, xlabel: str = "", ylabel: str = "",
+         names: tuple = ()) -> SimpleNamespace:
+    """Gráfica 2D de y(x), 3D de z(x, y) o de datos: plot(sin(x), (x, 0, 2*pi)), plot(I, V); file="g.pdf" la exporta"""
     import numpy as np
     import sympy as sp
 
     ranges, exprs, series, exacts = [], [], [], set()
     ode_var, ode_span = None, None
+    points, items, axes, skipped = _data_series(items, [*names, *[""] * (len(items) - len(names))])
+    if points:
+        xs = [x for s in points for x in s.xs]
+        ode_span = (min(xs), max(xs)) if min(xs) < max(xs) else None
     for item in items:
         if _is_range(item):
             ranges.append(_range(item))
@@ -170,7 +246,7 @@ def plot(*items, file: str = "", view: tuple = VIEW) -> SimpleNamespace:
             exprs += [_expression(i) for i in item]
         else:
             exprs.append(_expression(item))
-    if not exprs and not series:
+    if not exprs and not series and not points:
         raise ValueError(tr("Nada que dibujar: plot(sin(x), (x, 0, 2*pi))"))
 
     names = {s for e, _, _ in exprs for s in e.free_symbols}
@@ -182,7 +258,7 @@ def plot(*items, file: str = "", view: tuple = VIEW) -> SimpleNamespace:
                             ', '.join(sorted(map(str, names)))))
 
     if len(names) == 2:
-        if series:
+        if series or points:
             raise ValueError(tr("Las EDOs se dibujan en 2D: no las mezcles con superficies"))
         return _plot_3d(exprs, ranges, names, file, view)
 
@@ -196,8 +272,14 @@ def plot(*items, file: str = "", view: tuple = VIEW) -> SimpleNamespace:
         if s.kind == "exact":
             s.kind, s.xs, s.ys = "line", xs.tolist(), _evaluate(s.expr, [var], [xs]).tolist()
             del s.expr, s.var
-    result = SimpleNamespace(dim=2, labels=(str(var), "y"), series=curves + series,
+    result = SimpleNamespace(dim=2, labels=(str(var), "y"), series=points + curves + series,
                              view=None, file="")
+    if points or xlabel or ylabel:
+        axes = axes or result.labels
+        result.labels = result.tex_labels = (xlabel or axes[0], ylabel or axes[1])
+        result.without_u = [n for s in points for n in getattr(s, "without_u", ())]
+        if skipped:
+            result.gap_warning = tr("Filas sin usar, porque les falta x o y: {}", skipped)
     if file:
         result.file = export(result, file)
     return result
@@ -333,6 +415,10 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
     drawn = 0   # curvas con color propio: las guías no cuentan
     for s in p.series:
         style = getattr(s, "style", "main")
+        ux, uy = getattr(s, "ux", None), getattr(s, "uy", None)
+        if ux or uy:
+            ax.errorbar(s.xs, s.ys, xerr=ux, yerr=uy, fmt="none", elinewidth=0.8, capsize=2,
+                        ecolor="black" if style == "dots" else COLORS[drawn % len(COLORS)])
         if style == "guide":
             ax.plot(s.xs, s.ys, color="0.45", linewidth=0.8)
         elif style == "faint":
@@ -346,7 +432,7 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
                 ax.plot(s.xs, s.ys, color=color, linestyle="none", markersize=3,
                         marker=shape, label=_subscripts(s.tex) or None)
             elif s.kind == "points":
-                ax.plot(s.xs, s.ys, color=color, linestyle=":", linewidth=0.8, markerfacecolor="white",
+                ax.plot(s.xs, s.ys, color=color, linestyle="none" if style == "data" else ":", linewidth=0.8, markerfacecolor="white",
                         marker=MARKERS[drawn % len(MARKERS)], label=_subscripts(s.tex) or None)
             else:
                 ax.plot(s.xs, s.ys, color=color, linestyle=LINES[drawn % len(LINES)], label=_subscripts(s.tex) or None)

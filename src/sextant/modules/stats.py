@@ -7,10 +7,13 @@ Los ajustes aceptan x e y por separado o una matriz de dos columnas [x1 y1; x2 y
 y read_columns() lee las columnas de un CSV.
 """
 
-from math import sqrt
+import warnings
+from math import fsum, sqrt
 from types import SimpleNamespace
 
 from sextant.i18n import tr
+from sextant.modules.units import registry
+from sextant.names import shown_name
 
 CATEGORY = tr("Estadística")
 CATEGORY_ORDER = 70
@@ -206,18 +209,58 @@ def exponential(x: float, lam: float) -> SimpleNamespace:
 
 # --- Descriptiva ---
 
+def _measured(data) -> tuple[list[float], object, object]:
+    """(números, poner la unidad de los datos, poner la de una diferencia entre ellos: °C → Δ°C)."""
+    from sextant.columns import numbers_of     # aquí: columns.py usa este módulo
+
+    values, units = numbers_of(data)
+    if units is None:
+        return _floats(values), float, float
+    make = registry().Quantity
+    apart = (make(1.0, units) - make(0.0, units)).units
+    return _floats(values), lambda x: make(float(x), units), lambda x: make(float(x), apart)
+
+
+def _complete(data, name: str) -> tuple[list[float], object, object]:
+    """Lo mismo que _measured, con un error si a la columna le faltan datos."""
+    from sextant.columns import complete
+
+    if isinstance(data, list) or hasattr(data, "units"):
+        complete(data, shown_name(name))
+    return _measured(data)
+
+
+def mean(data: list[float]) -> float:
+    """Media de una columna, con su unidad"""
+    values, place, _ = _complete(data, "media")
+    if not values:
+        raise ValueError(tr("Hace falta al menos un dato"))
+    return place(fsum(values) / len(values))
+
+
+def deviation(data: list[float]) -> float:
+    """Desviación típica muestral (n − 1) de una columna, con su unidad"""
+    import numpy as np
+
+    values, _, apart = _complete(data, "desviacion")
+    if len(values) < 2:
+        raise ValueError(tr("Hacen falta al menos 2 datos"))
+    return apart(np.std(values, ddof=1))
+
+
 def describe(data: list[float]) -> SimpleNamespace:
     """Media, desviación típica, mediana, cuartiles…"""
     import numpy as np
 
-    values = _data(data)
+    values, place, apart = _measured(data)
+    values = [v for v in values if v == v]     # un nan no es igual a sí mismo
     if len(values) < 2:
         raise ValueError(tr("Hacen falta al menos 2 datos"))
     s = float(np.std(values, ddof=1))
-    q1, median, q3 = (float(q) for q in np.percentile(values, [25, 50, 75]))
-    return SimpleNamespace(stat="describe", n=len(values), mean=float(np.mean(values)),
-                           s=s, var=s**2, se=s / sqrt(len(values)), median=median,
-                           q1=q1, q3=q3, min=min(values), max=max(values))
+    q1, median, q3 = (place(q) for q in np.percentile(values, [25, 50, 75]))
+    return SimpleNamespace(stat="describe", n=len(values), mean=place(np.mean(values)),
+                           s=apart(s), var=apart(s)**2, se=apart(s / sqrt(len(values))), median=median,
+                           q1=q1, q3=q3, min=place(min(values)), max=place(max(values)))
 
 
 # --- Intervalos de confianza ---
@@ -404,10 +447,19 @@ def anova(*groups: list[float], alpha: float = 0.05) -> SimpleNamespace:
 
 # --- Ajustes por mínimos cuadrados ---
 
-def _pairs(x, y, minimum: int) -> tuple:
-    """(xs, ys, cuántas filas sobran) como arrays de numpy, de x e y o de una matriz de dos columnas.
+def _numbers(column) -> tuple[list, object]:
+    """(los números de una columna, su unidad o None). Lo demás (tuplas, filas de SymPy) va tal cual, sin unidad."""
+    from sextant.columns import numbers_of     # aquí: columns.py usa este módulo
 
-    De un CSV solo entran las filas completas.
+    return numbers_of(column) if isinstance(column, list) or hasattr(column, "units") else (column, None)
+
+
+def _pairs(x, y, n_params: int, weighted: bool = False) -> tuple:
+    """(xs, ys, lo demás de los datos) con arrays de numpy, de x e y o de una matriz de dos columnas.
+
+    Lo demás: skipped (cuántas filas sobran), units (la de x y la de y, o None), ux y uy (las barras
+    de error, o None) y w (1/u, si se pondera). De un CSV solo entran las filas completas.
+    Con tantos datos como parámetros no hay dispersión: solo vale si llevan su ±.
     """
     import numpy as np
 
@@ -416,18 +468,43 @@ def _pairs(x, y, minimum: int) -> tuple:
         if not rows or not all(isinstance(r, (list, tuple)) and len(r) == 2 for r in rows):
             raise ValueError(tr("Da x e y, o una matriz de dos columnas [x1 y1; x2 y2; …]"))
         x, y = [r[0] for r in rows], [r[1] for r in rows]
+    # Las incertidumbres las pone la Hoja en las columnas: ver uncertainty.with_u().
+    errors = [getattr(x, "u_rows", None), getattr(y, "u_rows", None), getattr(y, "u_own", None)]
+    (x, x_unit), (y, y_unit) = _numbers(x), _numbers(y)
     rows = max(len(x), len(y))
-    if isinstance(x, Column) and isinstance(y, Column) and x.file == y.file:
+    if isinstance(x, Column) and isinstance(y, Column) and x.file and x.file == y.file:
         x, y = x[:len(y)], y[:len(x)]     # a una le faltan las últimas celdas
     xs, ys = np.array(_floats(x)), np.array(_floats(y))
     if len(xs) != len(ys):
         raise ValueError(tr("x tiene {} datos e y tiene {}: deben ser los mismos",
                             len(xs), len(ys)))
     whole = ~(np.isnan(xs) | np.isnan(ys))
+    ux, uy, own = (None if u is None else np.array(u[:len(xs)])[whole] for u in errors)
+    if weighted and own is None:
+        raise ValueError(tr("Para ponderar, y tiene que llevar su ±: V = [1.02, 2.05] ± 0.02 [V]. "
+                            "Si es una cuenta, dale antes un nombre: R = V/I"))
+    if weighted and not own.all():
+        raise ValueError(tr("Para ponderar, la incertidumbre de cada lectura no puede ser 0 (la de comun(...) no cuenta)"))
     xs, ys = xs[whole], ys[whole]
-    if len(xs) < minimum:
-        raise ValueError(tr("Hacen falta al menos {} datos para este ajuste", minimum))
-    return xs, ys, rows - len(xs)
+    if len(xs) < n_params + (ux is None and uy is None):
+        raise ValueError(tr("Hacen falta al menos {} datos para este ajuste", n_params + 1))
+    return xs, ys, SimpleNamespace(skipped=rows - len(xs), units=(x_unit, y_unit), ux=ux, uy=uy,
+                                   w=1 / own if weighted else None)
+
+
+def _unit(data, y_power: int, x_power: int):
+    """La unidad de un parámetro: y^a·x^b, con °C como una diferencia. None si los datos no llevan."""
+    if data.units == (None, None):
+        return None
+    from sextant.format import electric
+
+    result = registry().Quantity(1.0)
+    for unit, power in zip(data.units, (x_power, y_power)):
+        if unit is not None:
+            make = registry().Quantity
+            result = result * make(1.0, (make(1.0, unit) - make(0.0, unit)).units) ** power
+    named = electric(result)       # V/A es Ω, pero V/mA se queda como está
+    return named.units if abs(named.magnitude - 1) < 1e-9 else result.units
 
 
 def _param(name: str, value: float, se: float, crit: float) -> tuple:
@@ -435,14 +512,25 @@ def _param(name: str, value: float, se: float, crit: float) -> tuple:
     return name, float(value), float(se), float(value - crit * se), float(value + crit * se)
 
 
-def _quality(ys, fitted, n_params: int) -> tuple[float, float]:
-    """r² y desviación típica residual s = √(SSres / (n − parámetros))."""
+def _params(names: list[str], values, cov, crit: float | None) -> list[tuple]:
+    """[(nombre, valor, error típico, extremo inferior, extremo superior)]; sin cov, None en los tres últimos."""
+    if cov is None:
+        return [(name, float(value), None, None, None) for name, value in zip(names, values)]
+    return [_param(name, value, sqrt(cov[i, i]), crit) for i, (name, value) in enumerate(zip(names, values))]
+
+
+def _quality(ys, fitted, n_params: int, w=None) -> tuple[float, float | None]:
+    """r² y desviación típica residual s = √(SSres / (n − parámetros)). Con pesos w = 1/u, s² es χ²/ν.
+
+    Con tantos datos como parámetros no hay s: la curva pasa por todos.
+    """
     import numpy as np
 
-    ss_res = float(np.sum((ys - fitted) ** 2))
-    ss_tot = float(np.sum((ys - np.mean(ys)) ** 2))
+    w = np.ones_like(ys) if w is None else w
+    ss_res = float(np.sum((w * (ys - fitted)) ** 2))
+    ss_tot = float(np.sum((w * (ys - np.average(ys, weights=w**2))) ** 2))
     r2 = 1 - ss_res / ss_tot if ss_tot > 0 else 1.0
-    return r2, sqrt(ss_res / (len(ys) - n_params))
+    return r2, sqrt(ss_res / (len(ys) - n_params)) if len(ys) > n_params else None
 
 
 def _rounded(expr):
@@ -462,41 +550,87 @@ def _without_noise(expr, xs, ys):
     return sp.Add(*terms)
 
 
-def _fit(model, expr, xs, ys, params, conf, r2, s, skipped, r=None, note="") -> SimpleNamespace:
-    """Resultado de un ajuste: expr es la curva en x con los parámetros ya sustituidos."""
+def _line(xs, ys, w=None) -> tuple:
+    """(m, b, covarianza de m y b, r) de la recta. Ponderada, los pesos solo cuentan entre sí, y no hay r.
+
+    La covarianza sale de la dispersión de los puntos: sus diagonales son los errores típicos al
+    cuadrado. Con dos puntos es None.
+    """
+    import numpy as np
+    from scipy import stats
+
+    if w is not None:
+        (m, b), cov = np.polyfit(xs, ys, 1, w=w, cov=True) if len(xs) > 2 else (np.polyfit(xs, ys, 1, w=w), None)
+        return m, b, cov, None
+    line = stats.linregress(xs, ys)
+    both = -np.mean(xs) * line.stderr**2
+    cov = np.array([[line.stderr**2, both], [both, line.intercept_stderr**2]])
+    return line.slope, line.intercept, cov if len(xs) > 2 else None, line.rvalue
+
+
+def _fit(model, expr, xs, ys, params, cov, conf, r2, s, data, units=None, r=None, note="", form="") -> SimpleNamespace:
+    """Resultado de un ajuste: expr es la curva en x con los parámetros ya sustituidos.
+
+    cov: la covarianza de los parámetros, por la dispersión. units: la unidad de cada uno.
+    Cada parámetro se usa como f.m, y su error típico, como f.se_m.
+    form: qué curva es, para escribirla en LaTeX: "poly", "exp", "power" o la expresión del modelo.
+    """
     import sympy as sp
 
-    return SimpleNamespace(stat="fit", model=model, expr=expr,
+    units = units or [None] * len(params)
+    fit = SimpleNamespace(stat="fit", model=model, expr=expr, shown=_rounded(_without_noise(expr, xs, ys)),
                            equation=f"y = {sp.sstr(_rounded(_without_noise(expr, xs, ys)))}".replace("**", "^"),
-                           params=params, n=len(xs), r2=r2, r=r, s=s, conf=conf, note=note, skipped=skipped,
-                           x=xs.tolist(), y=ys.tolist())
+                           params=params, n=len(xs), r2=r2, r=None if r is None else float(r), s=s, conf=conf, note=note,
+                           skipped=data.skipped, x=xs.tolist(), y=ys.tolist(), weighted=data.w is not None,
+                           ux=None if data.ux is None else data.ux.tolist(), uy=None if data.uy is None else data.uy.tolist(),
+                           param_units=units, data_units=data.units, cov=cov, form=form,
+                           bars=None)     # bars: lo que sale de propagar los ±
+    make = registry().Quantity
+    fit.fields = [name for name, *_ in params if not hasattr(fit, name)]      # en 'n*x', f.n son los datos
+    for (name, value, se, *_), unit in zip(params, units):
+        shown = [value if unit is None else make(value, unit)]
+        if se is not None:
+            shown.append(se if unit is None else make(value + se, unit) - make(value, unit))
+        for field, quantity in zip((name, f"se_{name}"), shown):
+            if field in fit.fields or not hasattr(fit, field):
+                setattr(fit, field, quantity)
+    return fit
 
 
-def _crit(conf: float, df: int) -> float:
+def moved_fit(fit: SimpleNamespace, n: int, change: float) -> SimpleNamespace:
+    """El ajuste con el valor de un parámetro (f.m) cambiado, para propagar su dispersión en la Hoja."""
+    moved = SimpleNamespace(**vars(fit))
+    (name, value, *_), unit = fit.params[n], fit.param_units[n]
+    if name in fit.fields:
+        setattr(moved, name, value + change if unit is None else registry().Quantity(value + change, unit))
+    return moved
+
+
+def _crit(conf: float, df: int) -> float | None:
     from scipy import stats
 
     _check(conf, "conf")
+    if df == 0:
+        return None
     return float(stats.t.ppf((1 + conf) / 2, df))
 
 
 def fit_linear(x: list[float], y: list[float] | None = None,
-               conf: float = 0.95) -> SimpleNamespace:
+               conf: float = 0.95, weighted: bool = False) -> SimpleNamespace:
     """Recta y = m·x + b con ± error típico de m y b, r y r²"""
     import sympy as sp
-    from scipy import stats
 
-    xs, ys, skipped = _pairs(x, y, 3)
-    crit = _crit(conf, len(xs) - 2)
-    line = stats.linregress(xs, ys)
-    params = [_param("m", line.slope, line.stderr, crit),
-              _param("b", line.intercept, line.intercept_stderr, crit)]
-    r2, s = _quality(ys, line.slope * xs + line.intercept, 2)
-    expr = sp.Float(line.slope) * sp.Symbol("x") + sp.Float(line.intercept)
-    return _fit(tr("lineal"), expr, xs, ys, params, conf, r2, s, skipped, r=float(line.rvalue))
+    xs, ys, data = _pairs(x, y, 2, weighted)
+    m, b, cov, r = _line(xs, ys, data.w)
+    params = _params(["m", "b"], (m, b), cov, _crit(conf, len(xs) - 2))
+    r2, s = _quality(ys, m * xs + b, 2, data.w)
+    expr = sp.Float(m) * sp.Symbol("x") + sp.Float(b)
+    return _fit(tr("lineal"), expr, xs, ys, params, cov, conf, r2, s, data, [_unit(data, 1, -1), data.units[1]],
+                r=r, form="poly")
 
 
 def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
-             conf: float = 0.95) -> SimpleNamespace:
+             conf: float = 0.95, weighted: bool = False) -> SimpleNamespace:
     """Polinomio de grado n: coeficientes a₀, a₁… ± error típico y r²"""
     import numpy as np
     import sympy as sp
@@ -504,22 +638,25 @@ def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
     degree = int(degree)
     if degree < 1:
         raise ValueError(tr("El grado debe ser 1 o mayor"))
-    xs, ys, skipped = _pairs(x, y, degree + 2)
-    crit = _crit(conf, len(xs) - degree - 1)
-    coeffs, cov = np.polyfit(xs, ys, degree, cov=True)
-    coeffs, errors = coeffs[::-1], np.sqrt(np.diag(cov))[::-1]   # de a₀ a aₙ
-    params = [_param(f"a{i}", c, e, crit) for i, (c, e) in enumerate(zip(coeffs, errors))]
-    r2, s = _quality(ys, np.polyval(coeffs[::-1], xs), degree + 1)
+    xs, ys, data = _pairs(x, y, degree + 1, weighted)
+    if len(xs) > degree + 1:
+        coeffs, cov = np.polyfit(xs, ys, degree, w=data.w, cov=True)
+        cov = cov[::-1, ::-1]
+    else:
+        coeffs, cov = np.polyfit(xs, ys, degree, w=data.w), None
+    coeffs = coeffs[::-1]          # de a₀ a aₙ
+    params = _params([f"a{i}" for i in range(degree + 1)], coeffs, cov, _crit(conf, len(xs) - degree - 1))
+    r2, s = _quality(ys, np.polyval(coeffs[::-1], xs), degree + 1, data.w)
     X = sp.Symbol("x")
     expr = sum(sp.Float(c) * X**i for i, c in enumerate(coeffs))
-    return _fit(tr("polinómico de grado {}", degree), expr, xs, ys, params, conf, r2, s, skipped)
+    return _fit(tr("polinómico de grado {}", degree), expr, xs, ys, params, cov, conf, r2, s, data,
+                [data.units[1], *(_unit(data, 1, -i) for i in range(1, degree + 1))], form="poly")
 
 
-def _log_fit(model, xs, ys, skipped: int, ln_x: bool, conf: float, note: str) -> SimpleNamespace:
+def _log_fit(model, xs, ys, data, ln_x: bool, conf: float, note: str) -> SimpleNamespace:
     """y = a·e^(b·x) o y = a·x^b, ajustando la recta de ln y frente a x o a ln x."""
     import numpy as np
     import sympy as sp
-    from scipy import stats
 
     if np.any(ys <= 0):
         raise ValueError(tr("El ajuste {} necesita y > 0 (se toma ln y)", model))
@@ -527,40 +664,45 @@ def _log_fit(model, xs, ys, skipped: int, ln_x: bool, conf: float, note: str) ->
         raise ValueError(tr("El ajuste {} necesita x > 0 (se toma ln x)", model))
     crit = _crit(conf, len(xs) - 2)
     lx, ly = (np.log(xs) if ln_x else xs), np.log(ys)
-    line = stats.linregress(lx, ly)
-    a, b = float(np.exp(line.intercept)), float(line.slope)
-    se_a = a * line.intercept_stderr   # propagación: σ(a) ≈ a·σ(ln a)
-    margin = crit * line.intercept_stderr
-    params = [("a", a, se_a, a * float(np.exp(-margin)), a * float(np.exp(margin))),
-              _param("b", b, line.stderr, crit)]
-    r2, s = _quality(ly, line.intercept + line.slope * lx, 2)
+    w = None if data.w is None else data.w * ys       # u(ln y) = u(y)/y
+    b, ln_a, cov, r = _line(lx, ly, w)
+    a, b = float(np.exp(ln_a)), float(b)
+    if cov is not None:
+        cov = cov[::-1, ::-1] * np.outer([a, 1], [a, 1])   # de (ln a, b) a (a, b): σ(a) ≈ a·σ(ln a)
+    params = _params(["a", "b"], (a, b), cov, crit)
+    if cov is not None:
+        margin = crit * params[0][2] / a
+        params[0] = (*params[0][:3], a * float(np.exp(-margin)), a * float(np.exp(margin)))
+    r2, s = _quality(ly, ln_a + b * lx, 2, w)
     X = sp.Symbol("x")
     expr = sp.Float(a) * (X ** sp.Float(b) if ln_x else sp.exp(sp.Float(b) * X))
-    return _fit(model, expr, xs, ys, params, conf, r2, s, skipped, r=float(line.rvalue), note=note)
+    return _fit(model, expr, xs, ys, params, cov, conf, r2, s, data, [None if ln_x else data.units[1], None if ln_x else _unit(data, 0, -1)],
+                r=r, note=note, form="power" if ln_x else "exp")
 
 
 def fit_exp(x: list[float], y: list[float] | None = None,
-            conf: float = 0.95) -> SimpleNamespace:
+            conf: float = 0.95, weighted: bool = False) -> SimpleNamespace:
     """Exponencial y = a·e^(b·x), linealizando ln y = ln a + b·x"""
-    xs, ys, skipped = _pairs(x, y, 3)
-    return _log_fit(tr("exponencial"), xs, ys, skipped, False, conf,
+    xs, ys, data = _pairs(x, y, 2, weighted)
+    return _log_fit(tr("exponencial"), xs, ys, data, False, conf,
                     tr("ajuste linealizado: recta ln y = ln a + b·x (r, r² y s son los de la recta)"))
 
 
 def fit_power(x: list[float], y: list[float] | None = None,
-              conf: float = 0.95) -> SimpleNamespace:
+              conf: float = 0.95, weighted: bool = False) -> SimpleNamespace:
     """Potencial y = a·x^b, linealizando ln y = ln a + b·ln x"""
-    xs, ys, skipped = _pairs(x, y, 3)
-    return _log_fit(tr("potencial"), xs, ys, skipped, True, conf,
+    xs, ys, data = _pairs(x, y, 2, weighted)
+    return _log_fit(tr("potencial"), xs, ys, data, True, conf,
                     tr("ajuste linealizado: recta ln y = ln a + b·ln x (r, r² y s son los de la recta)"))
 
 
 def fit_curve(model: str, x: list[float], y: list[float] | None = None,
-              p0: list[float] | None = None, conf: float = 0.95) -> SimpleNamespace:
+              p0: list[float] | None = None, conf: float = 0.95,
+              weighted: bool = False) -> SimpleNamespace:
     """Ajuste no lineal de un modelo en x: 'a*exp(-b*x) + c' (curve_fit)"""
     import numpy as np
     import sympy as sp
-    from scipy.optimize import curve_fit
+    from scipy.optimize import OptimizeWarning, curve_fit
     from sympy.parsing.sympy_parser import parse_expr
 
     text = model.split("=", 1)[1] if "=" in model else model   # admite "y = a*x + b"
@@ -576,24 +718,35 @@ def fit_curve(model: str, x: list[float], y: list[float] | None = None,
     names = sorted(expr.free_symbols - {X}, key=str)
     if not names:
         raise ValueError(tr("El modelo no tiene parámetros que ajustar"))
-    xs, ys, skipped = _pairs(x, y, len(names) + 1)
+    xs, ys, data = _pairs(x, y, len(names), weighted)
     start = [1.0] * len(names) if p0 is None else _data(p0)
     if len(start) != len(names):
         raise ValueError(tr("p0 debe tener {} valores ({})",
                             len(names), ', '.join(map(str, names))))
     f = sp.lambdify([X, *names], expr, "numpy")
     try:
-        values, cov = curve_fit(lambda xv, *p: f(xv, *p) * np.ones_like(xv), xs, ys, p0=start)
+        with warnings.catch_warnings():
+            if len(xs) == len(names):         # sin puntos de más no hay dispersión, y ya se dice
+                warnings.simplefilter("ignore", OptimizeWarning)
+            values, cov = curve_fit(lambda xv, *p: f(xv, *p) * np.ones_like(xv), xs, ys, p0=start,
+                                    sigma=None if data.w is None else 1 / data.w)
     except RuntimeError as error:
         raise ValueError(tr("curve_fit no converge: prueba otros valores iniciales con p0")) from error
-    errors = np.sqrt(np.diag(cov))
-    if not np.all(np.isfinite(errors)):
+    if len(xs) == len(names):
+        cov = None
+    elif not np.all(np.isfinite(cov)):
         raise ValueError(tr("No se pueden estimar los errores: faltan datos o sobran parámetros"))
-    crit = _crit(conf, len(xs) - len(names))
-    params = [_param(str(n), v, e, crit) for n, v, e in zip(names, values, errors)]
-    r2, s = _quality(ys, f(xs, *values) * np.ones_like(xs), len(names))
+    params = _params([str(n) for n in names], values, cov, _crit(conf, len(xs) - len(names)))
+    r2, s = _quality(ys, f(xs, *values) * np.ones_like(xs), len(names), data.w)
     fitted = expr.subs({n: sp.Float(float(v)) for n, v in zip(names, values)})
-    return _fit(tr("no lineal: {}", text.strip()), fitted, xs, ys, params, conf, r2, s, skipped)
+    return _fit(tr("no lineal: {}", text.strip()), fitted, xs, ys, params, cov, conf, r2, s, data, form=expr)
+
+
+def axis_label(name: str, unit) -> str:
+    """'I [A]'; el nombre solo si no lleva unidad o si ya la tiene escrita"""
+    from sextant.format import unit_label
+
+    return name if unit is None or "[" in name or not unit_label(unit) else f"{name} [{unit_label(unit)}]"
 
 
 def fit_plot(fit: SimpleNamespace, file: str = "", xlabel: str = "x",
@@ -609,10 +762,11 @@ def fit_plot(fit: SimpleNamespace, file: str = "", xlabel: str = "x",
     ys = sp.lambdify(X, fit.expr, "numpy")(xs) * np.ones_like(xs)
     tex = f"$y = {sp.latex(_rounded(fit.expr))}$"
     series = [SimpleNamespace(kind="points", style="dots", label=tr("datos"), tex=tr("datos"),
-                              xs=list(fit.x), ys=list(fit.y)),
+                              xs=list(fit.x), ys=list(fit.y), ux=fit.ux, uy=fit.uy),
               SimpleNamespace(kind="line", style="main", label=fit.equation, tex=tex,
                               xs=xs.tolist(), ys=ys.tolist())]
-    result = SimpleNamespace(dim=2, labels=(xlabel, ylabel), tex_labels=(xlabel, ylabel),
+    labels = tuple(axis_label(name, unit) for name, unit in zip((xlabel, ylabel), fit.data_units))
+    result = SimpleNamespace(dim=2, labels=labels, tex_labels=labels,
                              series=series, view=None, file="",
                              title=tr("Ajuste {} · r² = {:.5g}", fit.model.split(':')[0], fit.r2))
     if file:
@@ -622,9 +776,52 @@ def fit_plot(fit: SimpleNamespace, file: str = "", xlabel: str = "x",
     return result
 
 
+# --- La tabla de los datos ---
+
+def short_name(name: str) -> str:
+    """El nombre de una columna sin el de su CSV: d.V → V, d.V/d.I → V/I"""
+    import re
+
+    return re.sub(r"[A-Za-z_]\w*\.", "", name)
+
+
+def data_table(*columns: list[float], digits: int = 0, names: tuple = ()) -> SimpleNamespace:
+    """Tabla con los datos de varias columnas, su unidad y su ±: tabla_datos(V, I, V/I, cifras=2)"""
+    from sextant.columns import is_array, is_column, pack
+    from sextant.format import electric, unit_label
+
+    if not columns or not all(map(is_column, columns)):
+        raise ValueError(tr("tabla_datos necesita columnas: tabla_datos(V, I)"))
+    if digits not in (0, 1, 2):
+        raise ValueError(tr("La incertidumbre se enseña con 1 o 2 cifras: cifras=2"))
+    names = [*names, *[""] * (len(columns) - len(names))]
+    short = [short_name(name) for name in names]
+    names = short if len(set(short) - {""}) == len([name for name in short if name]) else names      # d.V y e.V
+    rows = max(map(len, columns))
+    found = []
+    for n, (column, name) in enumerate(zip(columns, names), 1):
+        file = getattr(column, "file", "")
+        if len(column) != rows and not file:
+            raise ValueError(tr("Las columnas no tienen los mismos datos: una tiene {} y la otra, {}", rows, len(column)))
+        u, unit = getattr(column, "u_rows", None), None
+        column = pack(column) if type(column) is list else column
+        if is_array(column):
+            shown = electric(column)
+            make = registry().Quantity
+            scale = (make(1.0, column.units) - make(0.0, column.units)).to((make(1.0, shown.units) - make(0.0, shown.units)).units)
+            u = None if u is None else [x * scale.magnitude for x in u]
+            values, unit = shown.magnitude.tolist(), unit_label(shown.units)
+        else:
+            values = _floats(column)
+        lost = [float("nan")] * (rows - len(values))
+        found.append(SimpleNamespace(name=name or tr("columna {}", n), values=values + lost, u=u and [*u, *lost], unit=unit or ""))
+    return SimpleNamespace(stat="data_table", columns=found, rows=rows, digits=digits,
+                           without_u=[n for n, c in enumerate(found) if c.u is None])
+
+
 # --- Datos desde CSV ---
 
-COLUMN_FIELDS = {"stat", "file", "names", "rows", "gaps"}   # nombres que no puede usar una columna
+COLUMN_FIELDS = {"stat", "file", "names", "rows", "gaps", "uncertain", "common", "no_unit"}   # nombres que no puede usar una columna
 
 
 def _number(text: str, decimal_comma: bool) -> float:

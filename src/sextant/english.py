@@ -364,6 +364,9 @@ ENGLISH = {
         "The comma separates values: decimals take a point (1.5)",
     "Las unidades no cuadran: {} frente a {}": "The units do not match: {} versus {}",
     "sin unidad": "no unit",
+    "Para sumar o restar 5 grados: T + (5 [ΔC])": "To add or subtract 5 degrees: T + (5 [ΔC])",
+    "No se puede comparar un valor con unidad con otro sin ella":
+        "A value with a unit cannot be compared with one without it",
     "Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin":
         "With °C or °F that calculation is ambiguous: convert the temperatures to kelvin first",
     "Ese valor está fuera del dominio de la función (por ejemplo, log(0))":
@@ -1099,9 +1102,6 @@ ENGLISH = {
         "The solution has free constants ({}): give initial conditions in ode()",
     "exacta: {} = {}": "exact: {} = {}",
     "exacta: ${}$": "exact: ${}$",
-    'Gráfica 2D de y(x) o 3D de z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" la exporta':
-        '2D plot of y(x) or 3D plot of z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" '
-        "exports it",
     "Nada que dibujar: plot(sin(x), (x, 0, 2*pi))": "Nothing to draw: plot(sin(x), (x, 0, 2*pi))",
     "Demasiadas variables ({}): una para 2D, dos para 3D":
         "Too many variables ({}): one for 2D, two for 3D",
@@ -1329,7 +1329,6 @@ ENGLISH = {
     "región crítica": "critical region",
     "p-valor": "p-value",
     "parámetro": "parameter",
-    "± error típico": "± standard error",
     "IC {}": "CI {}",
     "Ajuste {}": "Fit: {}",
     "columna": "column",
@@ -1520,6 +1519,29 @@ ENGLISH = {
     "demás líneas":
         "± only goes in a named value written with numbers: V = 230 ± 2 [V]. Then use V in the "
         "other lines",
+    "comun(...) es la incertidumbre del aparato en una columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]. "
+    "Un dato suelto lleva una sola: V = 230 ± 2 [V]":
+        "common(...) is the instrument's uncertainty in a column: V = [1.02, 2.05] ± 0.02 ± common(0.01) [V]. "
+        "A single datum takes only one: V = 230 ± 2 [V]",
+    "{} (dispersión)": "{} (scatter)",
+    "este ± es el error típico de la dispersión; el que sale de propagar las barras de error es {}":
+        "this ± is the standard error from the scatter; the one from propagating the error bars is {}",
+    "este ± es el error típico de la dispersión: los datos no llevan ±":
+        "this ± is the standard error from the scatter: the data have no ±",
+    "este ± sale de propagar las barras de error: con tantos puntos como parámetros no hay error típico":
+        "this ± comes from propagating the error bars: with as many points as parameters there is no standard error",
+    "este ± sale solo de propagar las barras de error: para contar también la dispersión, dale antes un "
+    "nombre al ajuste, como f = ajuste_lineal(I, V), y usa f.m":
+        "this ± comes only from propagating the error bars: to include the scatter too, name the fit first, "
+        "as in f = fit_linear(I, V), and use f.m",
+    "Sin el ± de {}: depende de una incógnita, y las barras se calculan antes de resolver el sistema":
+        "Without the ± of {}: it depends on an unknown, and the bars are calculated before solving the system",
+    "Sin el ± de {}: depende de un ajuste que ya usa las barras, y se calculan antes que él":
+        "Without the ± of {}: it depends on a fit that already uses the bars, and they are calculated before it",
+    "Con tantos puntos como parámetros no hay dispersión, ni error típico":
+        "With as many points as parameters there is no scatter, and no standard error",
+    "En la ecuación, {} va en {} y {}, en {}": "In the equation, {} is in {} and {}, in {}",
+    "{} (aparato)": "{} (instrument)",
     "La incertidumbre no puede ser negativa": "The uncertainty cannot be negative",
     "Un % de una temperatura en °C o °F no tiene sentido: escribe la incertidumbre en grados, "
     "como 25 ± 0.5 [C]":
@@ -1571,6 +1593,10 @@ ENGLISH = {
     "Cambiar los colores de la interfaz": "Change the colors of the interface",
     "Abrir Sextant en español": "Open Sextant in Spanish",
     "Abrir Sextant en inglés": "Open Sextant in English",
+    "Incertidumbre con {} cifras": "Uncertainty with {} digits",
+    "Incertidumbre con 1 cifra": "Uncertainty with 1 digit",
+    "P = 1058 ± 28 W, en vez de 1060 ± 30 W": "P = 1058 ± 28 W, instead of 1060 ± 30 W",
+    "P = 1060 ± 30 W, en vez de 1058 ± 28 W": "P = 1060 ± 30 W, instead of 1058 ± 28 W",
     "Teclas": "Keys",
     "Ocultar el panel de teclas": "Hide the keys panel",
     "Ver las teclas que se pueden usar aquí": "Show the keys you can use here",
@@ -2658,4 +2684,59 @@ ENGLISH = {
     "Dibujo: {}": "Drawing: {}",
     "-resuelto": "-solved",
     "circuito": "circuit",
+    # Columnas
+    "Las columnas no tienen los mismos datos: una tiene {} y la otra, {}":
+        "The columns do not have the same number of values: one has {} and the other, {}",
+    "Una columna [1, 2] no se opera con una matriz: escribe las dos como matrices, [1; 2]":
+        "A column [1, 2] does not work with a matrix: write both as matrices, [1; 2]",
+    "Una lista de listas no se opera: para una matriz, separa las filas con punto y coma, [1 2; 3 4]":
+        "A list of lists cannot be used in an operation: for a matrix, separate the rows with a semicolon, [1 2; 3 4]",
+    "Una columna solo se opera con números o con otra columna":
+        "A column only works with numbers or with another column",
+    "A la columna le falta el dato de estas filas: {} (de {}). Así no se puede calcular {}; describir(...) usa los que hay":
+        "The column has no value in these rows: {} (of {}). {} cannot be calculated like that; describe(...) uses "
+        "the ones there are",
+    "Filas sin dato, que no cuentan: {} ({} de {})": "Rows without a value, left out: {} ({} of {})",
+    "A {}({}) le falta el dato en las filas {}, y {} sí lo tiene": "{}({}) has no value in rows {}, but {} does",
+    "A la columna le falta el dato [{}]": "The column has no value [{}]",
+    "con columnas no se despeja: escribe la cuenta, como R = V/I":
+        "columns cannot be solved for: write the calculation, such as R = V/I",
+    "Hace falta al menos un dato": "At least one value is needed",
+    "Media de una columna, con su unidad": "Mean of a column, with its unit",
+    "Desviación típica muestral (n − 1) de una columna, con su unidad":
+        "Sample standard deviation (n − 1) of a column, with its unit",
+    "Con incertidumbre: {}": "With uncertainty: {}",
+    "Sin unidad, porque no se entiende o falta: {}": "Without a unit, because it is missing or not understood: {}",
+    "En una columna, los datos van con comas y la incertidumbre es un número o una lista: V = [1.02, 2.05] ± 0.02 [V]":
+        "In a column, the values are separated by commas and the uncertainty is a number or a list: "
+        "V = [1.02, 2.05] ± 0.02 [V]",
+    "La columna tiene {} datos y su incertidumbre, {}: debe haber una por dato, o una sola para todos":
+        "The column has {} values and its uncertainty has {}: there must be one per value, or a single one for all",
+    "Tabla con los datos de varias columnas, su unidad y su ±: tabla_datos(V, I, V/I, cifras=2)":
+        "Table with the data of several columns, their unit and their ±: data_table(V, I, V/I, digits=2)",
+    "Gráfica 2D de y(x), 3D de z(x, y) o de datos: plot(sin(x), (x, 0, 2*pi)), plot(I, V); file=\"g.pdf\" la exporta":
+        "2D plot of y(x), 3D plot of z(x, y) or data plot: plot(sin(x), (x, 0, 2*pi)), plot(I, V); file=\"g.pdf\" exports it",
+    "Incertidumbre del aparato, igual en toda la columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]":
+        "Instrument uncertainty, shared by the whole column: V = [1.02, 2.05] ± 0.02 ± common(0.01) [V]",
+    "Para dibujar datos hacen falta dos columnas, x e y: plot(I, V)": "Plotting data takes two columns, x and y: plot(I, V)",
+    "Para ponderar, y tiene que llevar su ±: V = [1.02, 2.05] ± 0.02 [V]. Si es una cuenta, dale antes un nombre: R = V/I":
+        "To weight the fit, y must have its ±: V = [1.02, 2.05] ± 0.02 [V]. If it is a calculation, name it first: R = V/I",
+    "Para ponderar, la incertidumbre de cada lectura no puede ser 0 (la de comun(...) no cuenta)":
+        "To weight the fit, the uncertainty of each reading cannot be 0 (the one in common(...) does not count)",
+    "tabla_datos necesita columnas: tabla_datos(V, I)": "data_table takes columns: data_table(V, I)",
+    "La incertidumbre se enseña con 1 o 2 cifras: cifras=2": "The uncertainty is shown with 1 or 2 digits: digits=2",
+    "columna {}": "column {}",
+    "valor ± error típico": "value ± standard error",
+    "± de las barras": "± from the bars",
+    "En la ecuación, x va en {} e y, en {}": "In the equation, x is in {} and y in {}",
+    "Ponderado con 1/u²: u es la incertidumbre de cada lectura de y (ni la de x ni la del aparato)":
+        "Weighted with 1/u²: u is the uncertainty of each y reading (not that of x or of the instrument)",
+    "Sin ponderar: todos los puntos cuentan igual, lleven la barra que lleven":
+        "Not weighted: every point counts the same, whatever its error bar",
+    "El error típico sale de la dispersión de los puntos; «± de las barras», de propagar los ± de los datos":
+        "The standard error comes from the scatter of the points; “± from the bars”, from propagating the ± of the data",
+    "Tabla de datos: {} filas": "Data table: {} rows",
+    "este ± sale de propagar las barras de error; el error típico de la dispersión es {} ({})":
+        "this ± comes from propagating the error bars; the standard error from the scatter is {} ({})",
+    "Sin el ± de {}: dale antes un nombre, como R = V/I": "Without the ± of {}: name it first, like R = V/I",
 }

@@ -103,6 +103,13 @@ def _segments(xs: list, ys: list) -> list:
     return pieces
 
 
+def error_bars(s: SimpleNamespace) -> list:
+    """[([x, x], [y - u, y + u])...]: las barras de error de una serie de puntos."""
+    ux, uy = getattr(s, "ux", None), getattr(s, "uy", None)
+    return ([([x, x], [y - u, y + u]) for x, y, u in zip(s.xs, s.ys, uy or ()) if u]
+            + [([x - u, x + u], [y, y]) for x, y, u in zip(s.xs, s.ys, ux or ()) if u])
+
+
 def _style(palette: list | None, i: int) -> dict:
     return {"color": palette[i % len(palette)]} if palette else {}
 
@@ -119,15 +126,18 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
     cloud = is_cloud(p)
     # En una nube las rectas van primero, para que no tapen los puntos.
     series = sorted(p.series, key=lambda s: getattr(s, "style", "") != "guide") if cloud else p.series
-    i = 0   # las series "guide" y "faint" no gastan colores de la paleta
-    for s in series:
+    # Las series "guide" y "faint" no gastan colores de la paleta.
+    colors = {id(s): i for i, s in enumerate(s for s in series if getattr(s, "style", "main") not in ("guide", "faint"))}
+    # Los datos medidos, al final: así la recta de su ajuste no los tapa.
+    for s in sorted(series, key=lambda s: bool(getattr(s, "style", "") == "data" or getattr(s, "uy", None))):
         kind = getattr(s, "style", "main")
         if kind in ("guide", "faint"):
             for xs, ys in segments(s):
                 plt.plot(xs, ys, marker="braille", **guide)
             continue
-        style = _style(palette, i)
-        i += 1
+        style = _style(palette, colors[id(s)])
+        for xs, ys in error_bars(s):
+            plt.plot(axis_values(xs, xlog), axis_values(ys, ylog), marker="braille", **style)
         if kind == "dots":
             for xs, ys in segments(s):
                 plt.scatter(xs, ys, marker="●", label=s.label or None, **style)
@@ -150,8 +160,9 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
                                 if axes_color else {}))
 
     # El rango pedido entero, aunque la curva tenga huecos (log(x) con x < 0).
-    xs = [x for s in p.series for x in s.xs]
-    ys = [y for s in p.series for y in s.ys]
+    bars = [bar for s in p.series for bar in error_bars(s)]
+    xs = [x for s in p.series for x in s.xs] + [x for xs, _ in bars for x in xs]
+    ys = [y for s in p.series for y in s.ys] + [y for _, ys in bars for y in ys]
     set_axes(plt, xs, ys, p.labels, xlog=xlog, ylog=ylog,
              xlim=getattr(p, "xlim", None), ylim=getattr(p, "ylim", None))
     if getattr(p, "title", ""):

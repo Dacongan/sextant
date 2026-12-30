@@ -13,6 +13,7 @@ from textual.system_commands import SystemCommandsProvider
 from textual.theme import ThemeProvider
 
 from sextant import SIGNATURE, __version__, recovery
+from sextant.config import save_digits, uncertainty_digits
 from sextant.i18n import save_language, tr
 from sextant.tui.dialogs import Dialog, offer_copies
 from sextant.tui.key_bar import KeyFooter
@@ -174,6 +175,10 @@ class SextantApp(App):
                             partial(self.change_language, "es"))
         yield SystemCommand("Idioma · Language: English", tr("Abrir Sextant en inglés"),
                             partial(self.change_language, "en"))
+        other = 3 - uncertainty_digits()
+        yield SystemCommand(tr("Incertidumbre con {} cifras", 2) if other == 2 else tr("Incertidumbre con 1 cifra"),
+                            tr("P = 1058 ± 28 W, en vez de 1060 ± 30 W") if other == 2 else
+                            tr("P = 1060 ± 30 W, en vez de 1058 ± 28 W"), partial(self.change_digits, other))
         if screen.query("HelpPanel"):
             yield SystemCommand(tr("Teclas"), tr("Ocultar el panel de teclas"), self.action_hide_help_panel)
         else:
@@ -225,6 +230,11 @@ class SextantApp(App):
         """Guarda el idioma; los textos se eligen al arrancar, así que vale desde la próxima vez."""
         save_language(name)
         self.notify(tr("Idioma guardado: cierra Sextant y vuelve a abrirlo"))
+
+    def change_digits(self, digits: int) -> None:
+        """Guarda las cifras de la incertidumbre y vuelve a escribir los resultados de la Hoja."""
+        save_digits(digits)
+        self.query_one(SheetTab).repaint()
 
     def search_themes(self) -> None:
         self.push_screen(CommandPalette(providers=[ThemeProvider], placeholder=SEARCH_THEMES))

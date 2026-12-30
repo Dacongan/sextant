@@ -9,7 +9,11 @@
 | `plot(rk4(y, 0, 1, 0.2, 1), euler(y, 0, 1, 0.2, 1))` | the points of each method and the exact solution |
 | `plot(rk4_sys("y'' + 4*y = 0", 0, [1, 0], 0.2, 5))` | each unknown of the system (y1 and y2) with its exact solution |
 | `plot(ode("y'' + 4*y = 0", "y(0)=1, y'(0)=0"), (x, 0, 5))` | the solution from `dsolve` |
+| `plot(I, V)` | data: the points of two columns, with their error bars if they have ± |
+| `plot(I, V, f)` | also the line of `f = fit_linear(I, V)` |
 | `plot(x^2 - y^2, (x, -1, 1), (y, -1, 1), view=(20, 45), file="saddle.pdf")` | exports in 3D with the view you choose |
+
+With data, the columns go in pairs, x and y: `plot(t, V1, t, V2)` draws two series, in the units of the first one. The axes show the name and unit of their columns; `xlabel='current [A]'` and `ylabel=` change them. The bars are the total uncertainty, that of each reading and that of `common(...)`. In the terminal, a bar shorter than the point cannot be seen; in the PDF, it can.
 
 In the Sheet, a plot shows as "▸ 2D plot" and `Ctrl+G` opens it in a **viewer**; in the CLI, `sextant plot "…"` opens the same viewer (`sextant calc "plot(…)"` prints it as text).
 

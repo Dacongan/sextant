@@ -167,7 +167,11 @@ def electric(q):
     if target is None:
         return q   # V/m, Ω·m...: sin unidad con nombre
     q = q.to(target)
-    size = abs(complex(q.magnitude)) if not is_sympy(q.magnitude) else 0
+    size = 0
+    if getattr(q.magnitude, "ndim", 0):          # una columna: el mayor, sin contar los datos que faltan
+        size = max((abs(x) for x in q.magnitude.ravel().tolist() if x == x), default=0)
+    elif not is_sympy(q.magnitude):
+        size = abs(complex(q.magnitude))
     if not size or not math.isfinite(size):
         return q
     power = min(max(3 * math.floor(math.log10(size) / 3), -12), 9)
@@ -288,7 +292,9 @@ def format_result(value) -> str:
     if type(value).__module__ == "numpy" and hasattr(value, "tolist"):
         value = value.tolist()
     if is_quantity(value) and getattr(value.magnitude, "ndim", 0):
-        value = list(value)   # [1, 2]*(3 [m]): Pint lo guarda como un array de NumPy
+        value = electric(value)   # una columna: toda en la misma unidad
+        return "[" + ", ".join(EMPTY if x != x else quantity_text(type(value)(x, value.units))
+                               for x in value.magnitude.tolist()) + "]"
     if is_quantity(value):
         return quantity_text(value)
     if isinstance(value, bool):
@@ -304,7 +310,7 @@ def format_result(value) -> str:
     if is_sympy(value):
         return _sympy(value)
     if isinstance(value, list):
-        return "[" + ", ".join(format_result(v) for v in value) + "]"
+        return "[" + ", ".join(EMPTY if type(v) is float and v != v else format_result(v) for v in value) + "]"
     if isinstance(value, tuple):
         return "(" + ", ".join(format_result(v) for v in value) + ")"
     if isinstance(value, dict):

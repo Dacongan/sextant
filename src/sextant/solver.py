@@ -21,6 +21,7 @@ import ast
 import re
 from types import SimpleNamespace
 
+from sextant.columns import is_column
 from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
 from sextant.format import is_quantity, pretty_name, short_result
 from sextant.i18n import tr
@@ -183,11 +184,20 @@ def _unknown(value, unit: str):
     return registry().Quantity(value, unit) if unit else value
 
 
+def _both(left: str, right: str, values: dict) -> tuple:
+    """Los dos lados de una ecuación, que tienen que ser números: de una columna no se despeja."""
+    sides = evaluate(left, dict(values)), evaluate(right, dict(values))
+    if any(map(is_column, sides)):
+        raise ValueError(tr("con columnas no se despeja: escribe la cuenta, como R = V/I"))
+    return sides
+
+
 def _residual(left: str, right: str, session: dict, name: str, value):
     """Lado izquierdo menos lado derecho, en SI y sin unidades, con la incógnita valiendo `value`."""
     values = dict(session)
     values[name] = value
-    difference = evaluate(left, dict(values)) - evaluate(right, dict(values))
+    l_value, r_value = _both(left, right, values)
+    difference = l_value - r_value
     return difference.to_base_units().magnitude if is_quantity(difference) else difference
 
 
@@ -379,7 +389,8 @@ def _with_unit(number, unit: str, wanted: str | None, left: str, right: str,
 
 def _message(error: Exception) -> str:
     """El texto de un error, con los de unidades de Pint en español."""
-    if type(error).__name__ == "DimensionalityError":
+    # Pint no siempre da las dimensiones (2 [m] + 3): entonces, las unidades del error.
+    if type(error).__name__ == "DimensionalityError" and error.dim1 and error.dim2:
         return tr("las unidades no cuadran: {} frente a {}",
                 _unit_text(_si_unit(error.dim1)), _unit_text(_si_unit(error.dim2)))
     return error_text(error)
@@ -655,7 +666,7 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
     scales = []
     for line, left, right in rest:
         try:
-            l_value, r_value = evaluate(left, dict(values)), evaluate(right, dict(values))
+            l_value, r_value = _both(left, right, values)
         except Exception as error:
             hint = (tr(". Da un valor inicial con su unidad, por ejemplo {} ~ 300 [C]",
                        nameless[0])

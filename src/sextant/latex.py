@@ -29,7 +29,7 @@ from sextant.format import (
 from sextant.i18n import language, tr
 from sextant.modules.units import is_fraction, parse_unit
 from sextant.sheet import (
-    ARC_FUNCTIONS, GUESS, NAME_WITH_UNIT, LineResult, evaluate_sheet, is_unit, replace_units,
+    ARC_FUNCTIONS, FIT_CALL, GUESS, NAME_WITH_UNIT, LineResult, evaluate_sheet, is_unit, replace_units,
     solve_sheet,
 )
 from sextant.solver import split_equation
@@ -207,10 +207,15 @@ def _quantity(text: str, unit: str) -> str:
     return f"\\qty{{{text}}}{{{unit_latex(unit)}}}" if unit else f"\\num{{{text}}}"
 
 
-def uncertain_latex(found: SimpleNamespace) -> str:
+def uncertain_latex(found: SimpleNamespace, digits: int = 0) -> str:
     """'(1058 ± 28) W'. El ± va escrito aquí: siunitx, según se configure, pondría 1058(28)."""
+    if isinstance(found.value, list):          # una columna: con la unidad detrás, una sola vez
+        rows = [f"\\text{{{EMPTY}}}" if x != x else uncertain_latex(SimpleNamespace(value=x, u=u, unit="", written=found.written))
+                for x, u in zip(found.value[:LONG_LIST], found.u)]
+        cut = [f"\\dots\\text{{ ({len(found.value)})}}"] if len(found.value) > LONG_LIST else []
+        return _with_unit(f"\\left[{_separator().join(rows + cut)}\\right]", found.unit)
     text = (f"{number(found.value)} ± {number(found.u)}" if found.written
-            else rounded(found.value, found.u))
+            else rounded(found.value, found.u, digits))
     match = re.fullmatch(r"\((.*)\)e(-?\d+)", text)   # (1.235 ± 0.012)e6
     value, u = (match[1] if match else text).split(" ± ")
     tex = f"{_numbers(value)} \\pm {_numbers(u)}"
@@ -483,8 +488,8 @@ def value_latex(value) -> tuple[str, str]:
     if type(value).__module__ == "numpy" and hasattr(value, "tolist"):
         value = value.tolist()
     if is_quantity(value) and getattr(value.magnitude, "ndim", 0):
-        value = list(value)
-    if is_quantity(value):
+        value = list(electric(value))
+    elif is_quantity(value):
         value = electric(value)
         unit, size = unit_label(value.units), value.magnitude
         if is_matrix(size) or (is_sympy(size) and size.free_symbols):
@@ -500,7 +505,8 @@ def value_latex(value) -> tuple[str, str]:
     if isinstance(value, (int, float, complex)):
         return _numbers(format_result(value).lower()), ""
     if isinstance(value, (list, tuple)):
-        parts = [value_latex(v) for v in value[:LONG_LIST]]
+        parts = [(f"\\text{{{EMPTY}}}", "") if getattr(v, "magnitude", v) != getattr(v, "magnitude", v) else value_latex(v)
+                 for v in value[:LONG_LIST]]        # un nan es un dato que falta
         notes = [note for _, note in parts if note]
         if len(value) > LONG_LIST:
             parts.append(("\\dots", ""))
@@ -611,11 +617,28 @@ def _row(result: LineResult, used: dict) -> tuple[str, list[str], str]:
     if sides is not None and result.note:                        # despejada
         parts.append(f"\\Rightarrow {name_latex(result.target, used)} = {shown}")
     else:
-        sign = "\\to" if _is_text(value) else "="
+        sign = "\\to" if _is_text(value) or getattr(value, "stat", None) == "fit" else "="
         if _is_text(value) and _width(shown) > LONG_TEXT:   # en varios renglones
             shown = shown.replace("\\text{", "\\parbox[t]{0.75\\linewidth}{\\raggedright ", 1)
         parts.append(f"{sign} {shown}")
     return left, parts, note
+
+
+def _with_names(result: LineResult, used: dict) -> LineResult:
+    """Un ajuste con los nombres de sus dos columnas, para su ecuación: ajuste_lineal(I, V) → I y V."""
+    try:
+        node, python = _parse(replace_units((split_equation(result.code) or ("", result.code))[1]))
+        calls = [n for n in ast.walk(node) if isinstance(n, ast.Call) and FIT_CALL.match(f"{_call_name(n)}(")]
+        given = calls[0].args[1 if _call_name(calls[0]) in ("ajuste", "fit", "fit_curve") else 0:][:2]
+        given += [k.value for name in ("x", "y")[len(given):] for k in calls[0].keywords if k.arg == name]
+        if len(given) < 2 or not all(_has_variables(n) for n in given):
+            return result          # ajuste_lineal([1 2; 3 4]): x e y
+        x, y = (_Formula(python, used).tex(n) for n in given)
+        if not isinstance(given[0], (ast.Name, ast.Attribute)):
+            x = f"\\left({x}\\right)"
+    except (SyntaxError, ValueError, KeyError, AttributeError, IndexError):
+        return result
+    return result._replace(value=SimpleNamespace(**vars(result.value) | {"names": (x, y)}))
 
 
 def _remarks(result: LineResult) -> list[str]:
@@ -623,6 +646,8 @@ def _remarks(result: LineResult) -> list[str]:
     remarks = [tr("Aviso: {}", result.warning)] if result.warning else []
     if result.kind == "limits" and result.note and not result.note.startswith("✓"):
         remarks.append(tr("Aviso: {}", result.note.removeprefix("✗ ")))
+    if getattr(result.value, "stat", None) == "fit" and result.value.skipped:
+        remarks.append(tr("Aviso: {}", tr("Filas sin usar, porque les falta x o y: {}", result.value.skipped)))
     if result.kind is None and result.note and " · " in result.note:   # tiene más soluciones
         remarks.append(tr("Nota: {}", result.note))
     return remarks
@@ -658,6 +683,27 @@ def _sweep_latex(table: SimpleNamespace, used: dict) -> str:
             reason = latex_text(str(reason), numbers=True)
             text += f"\\\\\n{head[0].split(' [')[0]} $= {value_latex(point)[0]}$: {reason}"
     return text
+
+
+def _data_latex(table: SimpleNamespace, used: dict) -> str:
+    """La tabla de tabla_datos(...): el ± va escrito, y los números, con siunitx."""
+    def title(column):
+        try:
+            name = f"${formula(column.name, used)}$"
+        except (SyntaxError, ValueError):      # un nombre puesto a mano: «columna 1»
+            name = latex_text(column.name)
+        return name + (f" [\\unit{{{unit_latex(column.unit)}}}]" if column.unit else "")
+
+    def cell(column, n):
+        x = column.values[n]
+        if x != x:
+            return "\\textemdash{}"
+        if column.u is None:
+            return f"${_numbers(number(x))}$"
+        return f"${uncertain_latex(SimpleNamespace(value=x, u=column.u[n], unit='', written=False), table.digits)}$"
+
+    rows = [[cell(column, n) for column in table.columns] for n in range(table.rows)]
+    return table_tex([title(column) for column in table.columns], rows, "r" * len(table.columns))
 
 
 def _solution_latex(report: SimpleNamespace, used: dict) -> str:
@@ -728,16 +774,21 @@ def sheet_latex(results: list[LineResult], report: SimpleNamespace | None, stem:
             else:
                 close()
             continue
-        if is_plot(result.value) or is_sweep_table(result.value):
+        table = getattr(result.value, "stat", None) == "data_table"
+        if is_plot(result.value) or is_sweep_table(result.value) or table:
             if comment:
                 paragraph(comment)
             close()
-            if is_sweep_table(result.value):
+            if table:
+                blocks.append(f"% {result.code}\n{_data_latex(result.value, used)}")
+            elif is_sweep_table(result.value):
                 blocks.append(f"% {result.code}\n{_sweep_latex(result.value, used)}")
                 picture(result.value.plot, result.code)
             else:
                 picture(result.value, result.code)
             continue
+        if getattr(result.value, "stat", None) == "fit":
+            result = _with_names(result, used)
         left, parts, note = _row(result, used)
         width = _width(left + "".join(parts))
         if comment and width + len(result.comment) > WIDE:

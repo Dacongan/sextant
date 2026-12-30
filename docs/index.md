@@ -80,6 +80,7 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | [`rankine_presion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/rankine_presion.sx) | tabla paramétrica: rendimiento y título a la salida de la turbina según la presión de la caldera |
 | [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx) | ciclo Brayton de aire como gas ideal con cp variable, con rendimientos isentrópicos y diagrama T-s |
 | [`ensayo_bomba.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ensayo_bomba.sx) | ensayo de una bomba: rendimiento con la incertidumbre de cada medida |
+| [`ley_de_ohm.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ley_de_ohm.sx) | ley de Ohm con datos inventados: columnas con ±, tabla, recta y barras de error |
 | [`climatizacion.sx`](https://github.com/Dacongan/sextant/blob/main/examples/climatizacion.sx) | mezcla de aire exterior y de retorno, batería de frío y recalentamiento, con su diagrama psicrométrico |
 | [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |

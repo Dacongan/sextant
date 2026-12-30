@@ -21,7 +21,9 @@ Sintaxis de una línea:
 """
 
 import ast
+import math
 import re
+from functools import lru_cache, partial
 from pathlib import Path
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -30,9 +32,11 @@ from sextant import __version__
 from sextant.evaluator import (
     error_text, evaluate, matrices, raw_strings, reserved_names, result_warning,
 )
-from sextant.format import is_plot, is_sweep_table, pretty_name, short_result
+from sextant.columns import is_column, with_u
+from sextant.format import is_plot, is_sweep_table, pretty_name, short_result, unit_label
 from sextant.i18n import tr
 from sextant.names import used_names
+from sextant.modules.stats import moved_fit
 from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
     SYMBOLS, TOLERANCE, line_error, names_in, si_value, solve_equation, solve_system,
@@ -40,7 +44,8 @@ from sextant.solver import (
 )
 from sextant.sweep import is_sweep, parse_sweep, run_sweep
 from sextant.uncertainty import (
-    combine, datum_line, has_plus_minus, parse_datum, uncertain_text,
+    FROM_DEVICE, changes, combine, datum_line, half, has_plus_minus, is_column_datum, move, parse_datum,
+    rounded_alone, row_u, uncertain_text, with_scatter,
 )
 
 # «nombre =» al principio de la línea (y no «==»).
@@ -88,6 +93,7 @@ def result_text(result: LineResult) -> str:
 
 # --- Comentarios ---
 
+@lru_cache(maxsize=2000)
 def split_comment(line: str) -> tuple[str, str]:
     """'P = 10 [bar] "presión"' → ('P = 10 [bar]', 'presión')
 
@@ -209,6 +215,7 @@ def _unit_call(expr: str, unit: str) -> str:
     return f"unidad({expr}, {unit!r})"
 
 
+@lru_cache(maxsize=2000)
 def replace_units(code: str, whole: bool = True) -> str:
     """'P = 10 [bar]' → "P = unidad(10, 'bar')"
 
@@ -441,28 +448,53 @@ def evaluate_sheet(text: str, cache: dict | None = None) -> tuple[list[LineResul
     lines = text.splitlines()
     plain, data, errors = _plain_lines(lines)
     results, session, nominal, uses = _evaluate_lines(plain, [cache.get("nominal", {})])
-    passes = {"nominal": nominal}
-    if data or errors:
-        shifted = {}
-        for i, sign, moved in _shifted_lines(plain, data, results):
-            key = (data[i].name, sign)
-            # Lo que no depende del dato se toma de la pasada normal, sin repetirlo.
-            found, _, passes[key], _ = _evaluate_lines(moved, [nominal, cache.get(key, {})])
-            shifted[i, sign] = found
-        results = _add_uncertainty(results, lines, data, errors, shifted,
-                                   _dependent_lines(results, uses, data))
+    data |= _csv_data(results, uses, data)
+    passes = {"nominal": nominal, "moved": {}}
+    shifted = {}
+    for datum, sign, moved, fixed in _shifted_lines(plain, data, results, cache.get("moved", {}), passes["moved"]):
+        key = (datum.name, datum.row, sign)
+        # Lo que no depende del dato se toma de la pasada normal, sin repetirlo.
+        found, _, passes[key], _ = _evaluate_lines(moved, [nominal, cache.get(key, {})], fixed)
+        shifted[datum, sign] = found
+
+    def fit_pass(key, moved, fixed):
+        found, _, passes[key], _ = _evaluate_lines(moved, [nominal, cache.get(key, {})], fixed)
+        return found
+
+    raw = results
+    passes["fits"] = {}
+    fits = _fit_sources(plain, raw, shifted, partial(_dependent_lines, raw, uses), fit_pass,
+                        cache.get("fits", {}), passes["fits"])
+    results = _add_uncertainty(raw, uses, lines, data, errors, shifted, fits, partial(_dependent_lines, raw, uses))
+    few = any(result.error is not None and FIT_CALL.search(result.code) for result in raw)
+    if (data or fits) and (few or any(map(NEEDS_U.search, plain))):      # otra pasada, y las columnas ya saben su ±
+        passes["columns"] = columns = _column_u(raw, data, shifted, fits, cache.get("columns", {}))
+        again, session, passes["again"], used = _evaluate_lines(
+            plain, [nominal, cache.get("again", {})], {row: column for row, (*_, column) in columns.items()})
+        again = [raw[i] if i in columns else result for i, result in enumerate(again)]
+        uses = [uses[i] if i in columns else names for i, names in enumerate(used)]
+        depends = partial(_dependent_lines, again, uses)
+        if any(getattr(result.value, "stat", None) == "fit" and raw[i].error is not None for i, result in enumerate(again)):
+            # Un ajuste que necesita el ±: hasta ahora no se sabía qué depende de él.
+            shifted = {(datum, sign): _evaluate_lines(moved, [], fixed)[0]
+                       for datum, sign, moved, fixed in _moved_with_u(plain, data, again, shifted, columns)}
+            fits = _fit_sources(plain, again, shifted, depends,
+                                lambda key, moved, fixed: _evaluate_lines(moved, [passes["again"]], fixed)[0],
+                                {}, {}, columns, fits)
+        results = _add_uncertainty(again, uses, lines, data, errors, shifted, fits, depends)
     cache.clear()
     cache.update(passes)
     return results, session
 
 
-def _evaluate_lines(lines: list[str], caches: list[dict]) -> tuple[list[LineResult], dict,
-                                                                  dict, list[set]]:
+def _evaluate_lines(lines: list[str], caches: list[dict], fixed: dict | None = None) -> tuple[
+        list[LineResult], dict, dict, list[set]]:
     """Una pasada: resultados, sesión, caché nueva y los nombres que usa cada línea.
 
     Una línea solo se vuelve a calcular si cambia su texto o alguna de las variables que
     usa, así que un rk4 o un agua(...) que no han cambiado no se repiten al escribir otra
     línea. Se busca en las cachés por orden; no se modifican.
+    `fixed` {fila: valor}: líneas que no se calculan, porque ya se sabe lo que valen.
 
     Una línea que falla porque le falta una variable que sale en otra línea
     (definida más abajo, o incógnita de varias ecuaciones) se marca como
@@ -483,6 +515,11 @@ def _evaluate_lines(lines: list[str], caches: list[dict]) -> tuple[list[LineResu
             continue
         if isinstance(found, Exception):
             results.append(LineResult(code, comment, None, error=error_text(found)))
+            continue
+        if fixed and i in fixed:
+            target = line_names(replace_units(unit_to_right(code, session)))[0]
+            session[target] = session["ans"] = fixed[i]
+            results.append(LineResult(code, comment, target, fixed[i]))
             continue
         if found is not None:
             kind, name, value = found
@@ -581,62 +618,307 @@ def _plain_lines(lines: list[str]) -> tuple[list[str], dict, dict]:
     return plain, data, errors
 
 
-def _shifted_lines(plain: list[str], data: dict, results: list[LineResult]):
-    """(fila, signo, hoja con ese dato movido) para cada dato, hacia arriba y hacia abajo.
+# Lo que usa el ± de las columnas para calcular o dibujar, y no solo lo propaga.
+NEEDS_U = re.compile(r"\b(plot|grafica_ajuste|fit_plot|tabla_datos|data_table|ponderado|weighted)\b")
+FIT_CALL = re.compile(r"\b(ajuste|fit)\w*\s*\(")
+# De dónde sale el ± de f.m: lo mayor, o el error típico o lo de propagar las barras.
+BARS_NOTE = tr("este ± sale de propagar las barras de error; el error típico de la dispersión es {} ({})")
+SCATTER_NOTE = tr("este ± es el error típico de la dispersión; el que sale de propagar las barras de error es {}")
+ONLY_SCATTER = tr("este ± es el error típico de la dispersión: los datos no llevan ±")
+ONLY_BARS = tr("este ± sale de propagar las barras de error: con tantos puntos como parámetros no hay error típico")
+NO_FIT_NAME = tr("este ± sale solo de propagar las barras de error: para contar también la dispersión, dale antes un "
+                 "nombre al ajuste, como f = ajuste_lineal(I, V), y usa f.m")
+NO_NAME = tr("Sin el ± de {}: dale antes un nombre, como R = V/I")
+AFTER_UNKNOWN = tr("Sin el ± de {}: depende de una incógnita, y las barras se calculan antes de resolver el sistema")
+AFTER_FIT = tr("Sin el ± de {}: depende de un ajuste que ya usa las barras, y se calculan antes que él")
 
-    Sin las líneas que ya fallan ni las gráficas y tablas de un barrido: con file='g.pdf'
-    guardarían en el archivo la gráfica del dato movido.
+
+def _put_u(value, u, own):
+    """La columna con sus incertidumbres. De un CSV, u y own son {nombre de la columna: las suyas}."""
+    if not isinstance(own, dict):
+        return with_u(value, u, own)
+    copies = {id(getattr(value, name)): with_u(getattr(value, name), u[name], own[name]) for name in own}
+    return SimpleNamespace(**{key: copies.get(id(v), v) for key, v in vars(value).items()})
+
+
+def _column_u(raw: list[LineResult], data: dict, shifted: dict, fits: list, old: dict) -> dict:
+    """{fila: (valor, u, u de cada lectura, el valor con ellas)} de las columnas con ± y de los CSV.
+
+    `old`: lo de la vez anterior. Si no cambia, se devuelve lo mismo, y lo ya calculado con ello vale.
     """
-    kept = ["" if r.error is not None or is_plot(r.value) or is_sweep_table(r.value) else line
+    found = {}
+    for row, value in ((i, r.value) for i, r in enumerate(raw) if r.error is None):
+        if hasattr(data.get(row), "fields"):
+            own, common = data[row].u, data[row].common
+            u = {name: [math.hypot(a, b) for a, b in zip(us, common.get(name) or [0.0] * len(us))]
+                 for name, us in own.items()}
+        elif is_column(value) and len(value):
+            moves = _row_moves(row, value, shifted, fits)
+            u = row_u(value, [(up, down) for _, up, down in moves])
+            read = [datum.row is not None for datum, sign in shifted if sign == 1]        # lo que es de cada lectura
+            own = row_u(value, [(up, down) for (_, up, down), yes in zip(moves, read) if yes])
+            if not u or not own or not any(u):
+                continue
+        else:
+            continue
+        before = old.get(row)
+        same = before is not None and before[0] is value and before[1:3] == (u, own)
+        found[row] = before if same else (value, u, own, _put_u(value, u, own))
+    return found
+
+
+def _moved_with_u(plain: list[str], data: dict, results: list[LineResult], shifted: dict, columns: dict):
+    """Lo mismo que _shifted_lines(), con el ± en las columnas: lo necesitan los ajustes ponderados.
+
+    Al mover un dato no cambian los pesos: son los de los datos tal cual.
+    """
+    for datum, sign, moved, fixed in _shifted_lines(plain, data, results):
+        before = shifted[datum, sign]
+        yield datum, sign, moved, fixed | {row: _put_u(before[row].value, u, own)
+                                           for row, (_, u, own, _) in columns.items() if before[row].value is not None}
+
+
+class Datum(NamedTuple):
+    """Un dato que se mueve: la línea, su nombre y, en una columna, la fila (desde 0; None, todas a la vez)."""
+    line: int
+    name: str
+    row: int | None = None
+
+
+def _kept(plain: list[str], results: list[LineResult]) -> list[str]:
+    """La hoja que se repite: sin las líneas que ya fallan ni las gráficas y tablas de un barrido.
+
+    Con file='g.pdf' guardarían en el archivo la gráfica del dato movido.
+    """
+    return ["" if r.error is not None or is_plot(r.value) or is_sweep_table(r.value) else line
             for line, r in zip(plain, results)]
+
+
+def _shifted_lines(plain: list[str], data: dict, results: list[LineResult], old: dict | None = None,
+                   new: dict | None = None):
+    """(dato, signo, hoja, {fila: valor movido}) para cada dato, hacia arriba y hacia abajo.
+
+    Un número se mueve en el texto de su línea; una columna, en su valor, que es más rápido.
+    `old` y `new`: las columnas ya movidas la vez anterior y las de esta. Si son las mismas, lo que
+    se calculó con ellas sigue valiendo.
+    """
+    kept = _kept(plain, results)
     for i, datum in data.items():
-        if results[i].error is None:
+        if results[i].error is not None:
+            continue
+        if hasattr(datum, "fields"):           # d = columnas('ensayo.csv'): cada columna con ±, por su cuenta
+            moves = [(f"{datum.name}.{name}", *m) for name in datum.u for m in _moves(datum.u[name], datum.common.get(name))]
+        elif isinstance(datum.u, list):
+            moves = [(datum.name, *m) for m in _moves(datum.u, datum.common)]
+        else:
             for sign in (1, -1):
-                yield i, sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:]
+                yield Datum(i, datum.name), sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:], {}
+            continue
+        value = results[i].value
+        for name, row, u in moves:
+            label = name if row is not None else FROM_DEVICE.format(name)
+            for sign in (1, -1):
+                key = (name, row, sign)
+                known = (old or {}).get(key)
+                if known is None or known[0] is not value or known[1] != u:
+                    change = [sign * x for x in u] if row is None else sign * u
+                    known = (value, u, _with_moved_column(value, name.rpartition(".")[2], row, change)
+                             if hasattr(datum, "fields") else move(value, row, change))
+                if new is not None:
+                    new[key] = known
+                yield Datum(i, label, row), sign, kept, {i: known[2]}
+
+
+def _moves(us: list[float], common: list[float] | None) -> list[tuple]:
+    """[(fila, lo que se mueve)] de una columna: cada fila por su cuenta y, con la fila None, todas a la vez."""
+    return [(row, u) for row, u in enumerate(us) if u] + ([(None, common)] if common and any(common) else [])
+
+
+def _with_moved_column(table: SimpleNamespace, name: str, row: int | None, change) -> SimpleNamespace:
+    """Las columnas de un CSV, con un dato de una de ellas movido."""
+    column = getattr(table, name)
+    moved = move(column, row, change)
+    return SimpleNamespace(**{key: moved if value is column else value for key, value in vars(table).items()})
+
+
+def _csv_data(results: list[LineResult], uses: list[set], data: dict) -> dict:
+    """Los datos con ± que vienen de un CSV con una columna u(V): {fila: dato}, como los escritos."""
+    found, names = {}, {results[i].target for i in data}
+    for i, result in enumerate(results):
+        u = getattr(result.value, "uncertain", None)
+        if i in data or not u or uses[i] & names:        # W = d.V ya depende de d
+            continue
+        name = result.target or "ans"
+        found[i] = SimpleNamespace(name=name, u=u, common=result.value.common)
+        if isinstance(u, dict):                          # d.V también es d.c1
+            found[i].fields = {field for columns in result.value.names for field in columns[:2] if columns[0] in u}
+        names.add(name)
+    return found
+
+
+def _uncertain_fields(data: dict) -> dict:
+    """{nombre: columnas con ±, con sus dos nombres} de los datos que son un CSV entero."""
+    return {datum.name: datum.fields for datum in data.values() if hasattr(datum, "fields")}
+
+
+def _depends(code: str, used: set, names: set, fields: dict) -> bool:
+    """True si la línea usa un nombre con ±. De un CSV, solo si usa una columna que lo lleve: d.V, y no d.t."""
+    return any(name not in fields or re.search(rf"\b{name}\b(?!\s*\.)", code)
+               or set(re.findall(rf"\b{name}\s*\.\s*(\w+)", code)) & fields[name] for name in used & names)
 
 
 def _dependent_lines(results: list[LineResult], uses: list[set], data: dict,
-                     names: set | None = None) -> set[int]:
-    """Filas cuyo resultado depende de algún dato con ±, leyendo la hoja de arriba abajo.
+                     names: set | None = None) -> dict[int, set]:
+    """{fila cuyo resultado depende de algún dato con ±: los nombres que dependen hasta ahí}, de arriba abajo.
 
     `names`: variables que ya se sabe que dependen (con Ctrl+R, las del sistema).
     """
-    names, rows = set(names or ()), set()
+    names, rows, fields = set(names or ()), {}, _uncertain_fields(data)
     for i, result in enumerate(results):
         if result.error is not None or result.value is None or result.kind in ("guess", "limits"):
             continue
-        depends = i in data or bool(uses[i] & names)
+        depends = i in data or _depends(result.code, uses[i], names, fields)
         if depends:
-            rows.add(i)
+            rows[i] = set(names)
         for name in {result.target, "ans"} - {None}:
             (names.add if depends else names.discard)(name)
     return rows
 
 
-def _add_uncertainty(results: list[LineResult], lines: list[str], data: dict, errors: dict,
-                     shifted: dict, rows: set[int]) -> list[LineResult]:
+def _row_moves(row: int, value, shifted: dict, fits: list, part=lambda value: value) -> list[tuple]:
+    """[(nombre, valor con +u, valor con -u)] de una línea, con la dispersión de los ajustes (ver with_scatter).
+
+    `part`: lo que se mira de su valor, como un parámetro de un ajuste.
+    """
+    def take(found):
+        return None if found is None or found[row].error is not None or found[row].value is None else part(found[row].value)
+
+    moves = [(datum.name, take(up), take(shifted[datum, -1])) for (datum, sign), up in shifted.items() if sign == 1]
+    return with_scatter(value, moves, [(fit, [(take(up), take(down)) for up, down in fit.passes] if row in fit.rows else None)
+                                       for fit in fits])
+
+
+def _fit_sources(plain: list[str], results: list[LineResult], shifted: dict, depends, run, old: dict, new: dict,
+                 columns: dict | None = None, before: list | None = None) -> list[SimpleNamespace]:
+    """Los ajustes de los que depende otra línea, con la hoja repetida al mover cada parámetro por su error típico.
+
+    Cada uno lleva lo que pide with_scatter() y además row, rows (las líneas que dependen de él) y passes
+    [(resultados con el parámetro hacia arriba, hacia abajo)].
+    depends: {fila: ...} → las líneas que dependen de ella. run(clave, hoja, {fila: valor}) la repite.
+    `old` y `new`: los ajustes ya movidos, como en _shifted_lines(). columns y before: las columnas que ya
+    llevan su ± y lo que dio esta función sin él.
+    """
+    kept = _kept(plain, results)
+    fits, seen = [], []
+    for row, result in enumerate(results):
+        fit = result.value
+        if getattr(fit, "stat", None) != "fit" or any(fit is value and row in rows for value, rows in seen):
+            continue           # h = f no es otro ajuste
+        rows = depends({row: None}).keys() - {row}
+        seen.append((fit, rows))
+        name = result.target or "ans"
+        if not any(kept[i] and getattr(results[i].value, "stat", None) != "data_table" for i in rows):
+            continue
+        source = SimpleNamespace(name=name, row=row, rows=rows, cov=fit.cov, passes=[], steps=[], changes=[])
+        first = next((other for other in before or () if other.row == row), None)
+        for n, (_, value, se, *_) in enumerate(fit.params):
+            parts = [half(up, down) for up, down in zip(*changes(value, _row_moves(row, value, shifted, fits, lambda f: f.params[n][1])))]
+            source.changes.append(parts)
+            step = se or math.hypot(*parts)
+            source.steps.append(step or 1.0)
+            pair = []
+            for side, sign in enumerate((1, -1)):
+                key = ("fit", name, n, sign)
+                known = old.get(key)
+                if known is None or known[0] is not fit or known[1] != step:
+                    known = (fit, step, moved_fit(fit, n, sign * step))
+                new[key] = known
+                fixed = {i: column if first is None or i not in first.rows or first.passes[n][side] is None
+                         else _put_u(first.passes[n][side][i].value, u, own) for i, (_, u, own, column) in (columns or {}).items()}
+                pair.append(run(key, kept, fixed | {row: known[2]}) if step else results)
+            source.passes.append(tuple(pair))
+        fits.append(source)
+    return fits
+
+
+def _arguments(code: str, places: list[int]) -> list[str]:
+    """Lo escrito en esos sitios de una llamada: de plot(I, V/I), el 1 es «V/I»."""
+    if not places:
+        return []
+    tree = ast.parse(raw_strings(matrices(replace_units(code).strip().replace("^", "**"))))
+    call = next(node for node in ast.walk(tree) if isinstance(node, ast.Call) and len(node.args) > max(places))
+    return [ast.unparse(call.args[n]).replace(" ", "") for n in places]
+
+
+def _source_note(code: str, fits: dict) -> str | None:
+    """De una línea que es solo un parámetro, R = f.m: de dónde sale su ±, y cuánto vale el otro."""
+    direct = re.fullmatch(r"(?:\w+\s*(?:\[[^\]]*\]\s*)?=\s*)?(\w+)\s*\.\s*(\w+)\s*(?:\[[^\]]*\])?", code)
+    fit = fits.get(direct[1]) if direct else None
+    if fit is None or direct[2] not in fit.fields:
+        return None
+    n = [name for name, *_ in fit.params].index(direct[2])
+    se, bar = fit.params[n][2], fit.bars[n]
+    if not bar:
+        return ONLY_SCATTER if se else None
+    if se is None:
+        return ONLY_BARS
+    unit = "" if fit.param_units[n] is None else f" {unit_label(getattr(fit, f'se_{direct[2]}').units)}".rstrip()
+    if se > bar:
+        return SCATTER_NOTE.format(rounded_alone(bar) + unit)
+    return BARS_NOTE.format(rounded_alone(se) + unit if se else f"0{unit}", f"{direct[1]}.se_{direct[2]}")
+
+
+def _add_uncertainty(results: list[LineResult], uses: list[set], lines: list[str], data: dict, errors: dict,
+                     shifted: dict, fits: list, depends) -> list[LineResult]:
     """Los resultados con su incertidumbre, y las líneas con ± tal como se escribieron.
 
-    shifted: {(fila del dato, signo): resultados con el dato movido, o None si falla}.
+    shifted: {(dato, signo): resultados con el dato movido, o None si falla}. fits: lo que da
+    _fit_sources(). depends: {fila: dato} → las líneas que dependen de alguno.
     """
-    def value(i, sign, row):
-        found = shifted[i, sign]
-        return None if found is None or found[row].error is not None else found[row].value
-
     results = list(results)
+    measured = depends(data)
+    rows = depends(data | {fit.row: None for fit in fits})
     for i in data.keys() | errors.keys():
         code, comment = split_comment(lines[i])
         results[i] = results[i]._replace(code=code, comment=comment,
                                          error=errors.get(i, results[i].error))
-    moved = [i for i in data if (i, 1) in shifted]
-    for row in rows:
+    named = {}       # {nombre: su ajuste}
+    late = {row: None for row, result in enumerate(results) if getattr(result.value, "stat", None) == "fit"
+            and (result.value.weighted or result.value.cov is None)}
+    late = {results[row].target for row in depends(late)} if late else set()      # lo que depende de un ajuste con barras
+    for row in rows:         # primero los ajustes: con Ctrl+R pueden ir debajo de lo que los usa
         result = results[row]
-        if is_plot(result.value) or is_sweep_table(result.value):
+        if getattr(result.value, "stat", None) != "fit":
             continue
-        found = combine(result.value, [(data[i].name, value(i, 1, row), value(i, -1, row))
-                                       for i in moved])
-        found.written = row in data
-        warnings = [text for text in (result.warning, found.warning) if text]
+        fit = SimpleNamespace(**vars(result.value))
+        found = [combine(param[1], _row_moves(row, param[1], shifted, fits, lambda f: f.params[n][1]))
+                 for n, param in enumerate(fit.params)]
+        fit.bars = [param.u for param in found]
+        named[result.target or "ans"] = fit
+        warnings = dict.fromkeys(filter(None, [result.warning, *(param.warning for param in found)]))
+        results[row] = result._replace(value=fit, warning=" · ".join(warnings) or None)
+    for row, names in rows.items():
+        result = results[row]
+        stat = getattr(result.value, "stat", None)
+        bare = [text for text in _arguments(result.code, getattr(result.value, "without_u", ()))
+                if _depends(text, set(names_in(text)), names, _uncertain_fields(data))]
+        if bare:        # plot(I, V/I): no se sabe el ± de una cuenta sin nombre
+            why = {}
+            for text in bare:
+                note = NO_NAME if not text.isidentifier() else AFTER_FIT if text in late else AFTER_UNKNOWN
+                why.setdefault(note, []).append(text)
+            results[row] = result = result._replace(warning=" · ".join(filter(None, [
+                result.warning, *(note.format(", ".join(texts)) for note, texts in why.items())])))
+        if stat in ("fit", "data_table"):
+            continue
+        if is_plot(result.value) or is_sweep_table(result.value) or isinstance(getattr(result.value, "uncertain", None), dict):
+            continue
+        found = combine(result.value, _row_moves(row, result.value, shifted, fits))
+        if row not in measured and not found.warning and not (any(found.u) if isinstance(found.u, list) else found.u):
+            continue         # f.r2, sin datos con ±: la dispersión no lo cambia
+        found.written = row in data and not data[row].common      # con comun, el ± es la suma de los dos
+        inline = NO_FIT_NAME if found.u and re.search(FIT_CALL.pattern + r".*\)\s*\.\s*(?!se_)\w", result.code) else None
+        warnings = [text for text in (result.warning, found.warning, _source_note(result.code, named), inline) if text]
         results[row] = result._replace(uncertainty=found, warning=" · ".join(warnings) or None)
     return results
 
@@ -657,42 +939,75 @@ def solve_sheet(text: str) -> tuple[list[LineResult], dict, SimpleNamespace]:
     plain, data, errors = _plain_lines(lines)
     for i, message in errors.items():
         raise line_error(i + 1, message)
-    results, session, report, uses = _solve_lines(plain)
-    report.uncertainties = {}
-    if not data:
-        return results, session, report
+    need = any(NEEDS_U.search(line) or FIT_CALL.search(line) for line in plain)
+    columns, before, before_fits = _columns_to_solve(plain, data) if need else ({}, {}, [])
+    results, session, report, uses = _solve_lines(plain, fixed={row: column for row, (*_, column, _) in columns.items()})
+    for row, (*_, result) in columns.items():
+        results[row] = result._replace(kind="solved")
+        report.values = {result.target: result.value} | report.values
+    data |= _csv_data(results, uses, data)
+    columns = {row: column[:4] for row, column in columns.items()}
 
-    shifted = {}
-    for i, sign, moved in _shifted_lines(plain, data, results):
-        shifted[i, sign] = None   # si no hay solución con el dato movido
+    def solve_moved(moved, fixed):
         for near in (report.values, None):   # primero, desde la solución, que está cerca
             try:
-                shifted[i, sign] = _solve_lines(moved, near)[0]
-                break
+                return _solve_lines(moved, near, fixed)[0]
             except ValueError:
                 pass
-    # Una incógnita depende de un dato si su bloque usa el dato u otra que dependa de él.
-    names = set()
-    for block, block_lines, _ in report.blocks:
-        if any(line - 1 in data or uses[line - 1] & names for line in block_lines):
-            names |= set(block)
-    results = _add_uncertainty(results, lines, data, errors, shifted,
-                               _dependent_lines(results, uses, data, names))
+        return None   # no hay solución con el dato movido
+
+    def depends(sources):
+        """Una incógnita depende de un dato si su bloque usa el dato u otra que dependa de él."""
+        rows = {row for (datum, sign), found in before.items() if datum.line in sources
+                for row in columns if found[row].value is not columns[row][0]}
+        rows |= {row for fit in before_fits if fit.row in sources for row in fit.rows & columns.keys()}
+        names, fields = {results[row].target for row in rows}, _uncertain_fields(sources)
+        for block, block_lines, _ in report.blocks:
+            if any(line - 1 in sources or _depends(results[line - 1].code, uses[line - 1], names, fields)
+                   for line in block_lines):
+                names |= set(block)
+        return _dependent_lines(results, uses, sources, names)
+
+    shifted = {(datum, sign): solve_moved(moved, fixed) for datum, sign, moved, fixed in (
+        _moved_with_u(plain, data, results, before, columns) if columns else _shifted_lines(plain, data, results))}
+    fits = _fit_sources(plain, results, shifted, depends, lambda key, moved, fixed: solve_moved(moved, fixed),
+                        {}, {}, columns, before_fits)
+    results = _add_uncertainty(results, uses, lines, data, errors, shifted, fits, depends)
     report.uncertainties = {r.target: r.uncertainty for r in results
                             if r.kind == "solved" and r.uncertainty is not None}
     return results, session, report
 
 
-def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
+def _columns_to_solve(plain: list[str], data: dict) -> tuple[dict, dict, list]:
+    """Con Ctrl+R: lo que da _column_u(), con el resultado de su línea detrás, las pasadas con cada dato
+    movido y las de cada ajuste.
+
+    Las columnas no se despejan, así que las que no dependen de una incógnita ya se saben al escribir.
+    Lo que dibuja o guarda un archivo se deja para después: aquí lo haría dos veces.
+    """
+    plain = ["" if NEEDS_U.search(line) or re.search(r"\bfile\b", line) else line for line in plain]
+    raw, _, nominal, uses = _evaluate_lines(plain, [])
+    data = data | _csv_data(raw, uses, data)
+    shifted = {(datum, sign): _evaluate_lines(moved, [nominal], fixed)[0]
+               for datum, sign, moved, fixed in _shifted_lines(plain, data, raw)}
+    fits = _fit_sources(plain, raw, shifted, partial(_dependent_lines, raw, uses),
+                        lambda key, moved, fixed: _evaluate_lines(moved, [nominal], fixed)[0], {}, {})
+    columns = _column_u(raw, data, shifted, fits, {})
+    return {row: (*column, raw[row]) for row, column in columns.items() if raw[row].target}, shifted, fits
+
+
+def _solve_lines(lines: list[str], near: dict | None = None, fixed: dict | None = None) -> tuple[
         list[LineResult], dict, SimpleNamespace, list[set]]:
     """Resuelve la hoja una vez: resultados, sesión, informe y los nombres que usa cada línea.
 
     near: valores de los que partir en lugar de los iniciales de la hoja.
+    fixed: {fila: valor} de las líneas que no se resuelven, porque ya se sabe lo que valen.
     """
+    fixed = fixed or {}
     bounds, guesses, limits = _bounds(lines)
     if near is not None:
         guesses = {name: near[name] for name in guesses if name in near}
-    equations, parts = [], []
+    equations, parts, known = [], [], {}
     for number, (line, found) in enumerate(zip(lines, bounds), 1):
         code, comment = split_comment(line)
         if isinstance(found, Exception):
@@ -704,12 +1019,16 @@ def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
             right = replace_units(sides[1], whole=whole)
             if NAME_WITH_UNIT.match(sides[0]) and _gives_radians(right):
                 right = f"unidad({right}, 'rad')"   # phi [deg] = atan(Q/P)
-            equations.append((number, replace_units(sides[0], whole=False), right))
+            if number - 1 in fixed:
+                name = NAME_WITH_UNIT.match(sides[0])
+                known[name[1] if name else sides[0].strip()] = fixed[number - 1]
+            else:
+                equations.append((number, replace_units(sides[0], whole=False), right))
         parts.append((code, comment, found, sides))
-    if not equations:
+    if not equations and not known:
         raise ValueError(tr("La hoja no tiene ecuaciones que resolver (líneas con «=»)"))
 
-    names = system_unknowns(equations, {})
+    names = system_unknowns(equations, known) if equations else []
     for number, found in enumerate(bounds, 1):
         if isinstance(found, tuple) and found[1] not in names:
             message = (tr("{} tiene valor inicial, pero no sale en ninguna ecuación", found[1])
@@ -717,8 +1036,9 @@ def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
                        tr("{} tiene límites, pero no sale en ninguna ecuación", found[1]))
             raise line_error(number, message)
 
-    report = solve_system(equations, guesses=guesses, limits=limits)
-    session = dict(report.values)
+    report = (solve_system(equations, known, guesses, limits) if equations else
+              SimpleNamespace(values={}, solved={}, blocks=[], residuals=[]))
+    session = known | report.values
     blocks = {line: (block, method) for block, block_lines, method in report.blocks
               for line in block_lines}
     both_sides = {number: f"({left}, {right})" for number, left, right in equations}
@@ -732,6 +1052,10 @@ def _solve_lines(lines: list[str], near: dict | None = None) -> tuple[
             kind, name, value = found
             note = check_limits(name, value, session) if kind == "limits" else None
             results.append(LineResult(code, comment, name, value, note=note, kind=kind))
+        elif number - 1 in fixed:
+            results.append(LineResult(code, comment, None, fixed[number - 1], kind="solved"))
+            if sides is None:
+                session["ans"] = fixed[number - 1]
         elif sides is not None:
             name = report.solved[number]
             block, method = blocks[number]
@@ -859,7 +1183,7 @@ def find_assignment(text: str, expr: str) -> str | None:
 
 # Versión más nueva del formato que lee este Sextant. La 2 añade los datos con ±; una hoja
 # sin ellos se guarda con la 1, para que se abra sin avisos en un Sextant anterior.
-SX_FORMAT = 2
+SX_FORMAT = 3
 
 HEADER = "// sx-format: {} · Sextant {}"
 HEADER_LINE = re.compile(r"^//\s*sx-format:\s*(\d+)\b.*(\n|$)")
@@ -873,8 +1197,9 @@ NEWER_FORMAT = tr("Esta hoja usa el formato {} y este Sextant {} solo lee hasta 
 
 
 def sheet_format(text: str) -> int:
-    """La versión del formato que necesita la hoja: 2 si tiene algún ±; si no, 1."""
-    return 2 if any(has_plus_minus(split_comment(line)[0]) for line in text.splitlines()) else 1
+    """La versión del formato que necesita la hoja: 3 si tiene una columna con ±; 2, si algún ±; si no, 1."""
+    data = [code for code, _ in map(split_comment, text.splitlines()) if has_plus_minus(code)]
+    return 3 if any(map(is_column_datum, data)) else 2 if data else 1
 
 
 def split_header(text: str) -> tuple[str, int]:

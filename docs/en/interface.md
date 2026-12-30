@@ -4,7 +4,7 @@ The interface has a classic terminal theme: black background, data in phosphor g
 
 You can change the theme with `Ctrl+P` → *Theme*: text and diagrams take the colors of the chosen theme, including ANSI ones such as `ansi-dark`, which use the colors of your terminal. The chosen theme is saved in `~/.config/sextant/config.json` and applied next time. To try one without saving it: `sextant --theme ansi-dark`. Plots exported to PDF, SVG or PNG always have a white background, whatever the theme.
 
-The language is also changed from `Ctrl+P` (see [Language](index.md#language)).
+The language is also changed from `Ctrl+P` (see [Language](index.md#language)), and so are the digits shown in an [uncertainty](sheet.md#uncertainties), 1 or 2.
 
 ## The Sheet and the tools
 
@@ -123,7 +123,7 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 | `e` (Thermodynamics, Psychrometrics) | opens the diagram in the viewer to export it to PDF, SVG or PNG |
 | `Ctrl+T` (Thermodynamics, Psychrometrics, in small terminals) | switches between the diagram and the table |
 | `Ctrl+L` (in the substance box of Thermodynamics or of the function menu) | opens the substance catalog |
-| `Ctrl+P` | tools and settings: type the name of a tool to open it, *Theme* to change the theme or *Language* to change the language |
+| `Ctrl+P` | tools and settings: type the name of a tool to open it, *Theme* to change the theme *Language* to change the language or *Uncertainty* to see it with 1 or 2 digits |
 | `Esc` (in a tool) | goes back to the Sheet |
 | `Ctrl+Q` | quits the app; if there are unsaved changes, it asks first |
 

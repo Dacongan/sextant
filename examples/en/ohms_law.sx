@@ -1,0 +1,16 @@
+// sx-format: 3 · Sextant 1.2.0
+"Ohm's law: the resistance of a coil, from six voltage and current readings"
+"MADE-UP DATA for this example: they do not come from any real test"
+"Each reading has its ±, and common(...), the error of each instrument, which is the same in every row"
+V = [1.01, 2.04, 2.97, 4.05, 4.98, 6.03] ± [0.01, 0.01, 0.02, 0.02, 0.05, 0.05] ± common(0.5 [%]) [V]
+I = [0.101, 0.203, 0.299, 0.404, 0.497, 0.605] ± 0.002 ± common(1 [%]) [A]
+"The resistance at each point"
+R = V/I
+R_mean = mean(R)
+data_table(V, I, R)
+"The line V = m·I + b: the slope is the resistance"
+f = fit_linear(I, V)
+R_fit = f.m
+plot(I, V, f)
+"The same, giving more weight to the points with less uncertainty in V"
+g = fit_linear(I, V, weighted=True)
