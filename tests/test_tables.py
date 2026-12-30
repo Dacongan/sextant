@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 from sextant.cli import app
 from sextant.config import save_digits
 from sextant.format import format_result
-from sextant.latex import sheet_latex
+from sextant.latex import sheet_latex, uncertain_latex
 from sextant.modules import plot as plots
 from sextant.modules import stats
 from sextant.sheet import evaluate_sheet, result_text, solve_sheet, write_sheet
@@ -319,6 +319,61 @@ def test_fit_plot_has_the_bars_and_the_units():
     assert plot.labels == ("x [A]", "y [V]") and plot.series[0].ux == pytest.approx([0.002] * 4)
 
 
+# --- La leyenda del ajuste ---
+
+@both
+def test_legend_has_the_names_and_the_digits_of_the_uncertainty(results):
+    """Los coeficientes, con las cifras de f.m y f.b: manda el ± de las barras, que es el mayor."""
+    text = OHM + "f = ajuste_lineal(I, V)\nf.m\nplot(I, V, f)"
+    *_, m, plot = results(text)
+    line = plot.value.series[-1]
+    assert m.uncertainty.u == pytest.approx(0.2, abs=0.05)
+    assert line.label == "V = 10.0·I + 0.00" and line.tex == r"$V = 10.0 \cdot I + 0.00$"
+    save_digits(2)
+    assert re.fullmatch(r"V = 10\.0\d·I [+-] 0\.00\d", results(text)[-1].value.series[-1].label)
+
+
+@pytest.mark.parametrize("line, label", [
+    ("ajuste_pol(x_1, y, 2)", r"y = [\d.]+·x₁\^2 [+-] [\d.]+·x₁ [+-] [\d.]+"),
+    ("ajuste_exp(x_1, y)", r"y = [\d.]+·e\^\([\d.]+·x₁\)"),
+    ("ajuste_pot(x_1, y)", r"y = [\d.]+·x₁\^[\d.]+"),
+    ("ajuste('a*x^2 + b*sin(2.5*x)', x_1, y)", r"y = [\d.]+·x₁\^2 \+ .*·sin\(2\.5·x₁\)"),
+])
+def test_legend_of_other_fits(tmp_path, line, label):
+    plot = live(f"x_1 = [1, 2, 3, 4, 5]\ny = [1.1, 3.8, 9.3, 15.8, 25.4]\nf = {line}\nplot(x_1, y, f)")[-1].value
+    assert re.fullmatch(label, plot.series[-1].label), plot.series[-1].label
+    assert plots.export(plot, str(tmp_path / "g.pdf coma"))
+
+
+def test_legend_says_the_units_if_they_are_not_those_of_the_axes():
+    text = "I = [100, 200, 300] [mA]\nV = [1, 2, 3.1] [V]\nA1 = [0.1, 0.2, 0.3] [A]\nf = ajuste_lineal(I, V)\n"
+    assert live(text + "plot(A1, V, f)")[-1].value.series[-1].label.endswith(" (I [mA], V [V])") is False
+    label = live(text + "plot(A1, V, I, V, f)")[-1].value.series[-1].label
+    assert label.startswith("V = ") and label.endswith(" (I [mA], V [V])")
+
+
+@pytest.mark.filterwarnings("error")
+def test_legend_with_special_names(tmp_path):
+    for x, y in (("año", "Q_dot_in"), ("eta_t", "m_dot_1"), ("dT", "V_e/I_1")):
+        first = "V_e = [1, 2, 3.1]\nI_1 = [1, 1, 1]" if "/" in y else f"{y} = [1, 2, 3.1]"
+        plot = live(f"{first}\n{x} = [1, 2, 3]\nf = ajuste_lineal({x}, {y})\nplot({x}, {y}, f)")[-1]
+        assert plot.error is None and plots.export(plot.value, str(tmp_path / "g.pdf"))
+
+
+def test_the_saved_file_has_the_final_legend(tmp_path):
+    file = (tmp_path / "g.svg").as_posix()
+    text = OHM + f"f = ajuste_lineal(I, V)\nplot(I, V, f, file='{file} coma')"
+    cache = {}
+    plot = evaluate_sheet(text, cache)[0][-1].value
+    saved = (tmp_path / "g.svg").read_bytes()
+    stamp = (tmp_path / "g.svg").stat().st_mtime_ns
+    evaluate_sheet(text + "\n1 + 1", cache)              # sin cambios, no se guarda otra vez
+    assert (tmp_path / "g.svg").stat().st_mtime_ns == stamp
+    plots.export(plot, f"{file} coma")
+    strip = lambda data: re.sub(rb"<dc:date>.*?</dc:date>|#?\b[mpC]\w*[0-9a-f]{8,}\w*", b"", data)
+    assert len(strip(saved)) == len(strip((tmp_path / "g.svg").read_bytes()))
+
+
 # --- tabla_datos ---
 
 @both
@@ -393,9 +448,13 @@ def equation(text: str) -> tuple[str, list[str]]:
 
 
 def test_equation_in_latex():
-    """Con los nombres y las unidades de las columnas, y cada coeficiente redondeado según su error típico."""
+    """Con los nombres y las unidades de las columnas, y cada coeficiente con el mismo ± que f.m y f.b, el mayor de los dos."""
     tex, notes = equation(OHM + "ajuste_lineal(I, V)")
-    assert tex == (r"V = (\num{10.0} \pm \num{0.1})\,\unit{\ohm} \cdot I + (\num{0.00} \pm \num{0.04})\,\unit{V}")
+    assert tex == (r"V = (\num{10.0} \pm \num{0.2})\,\unit{\ohm} \cdot I + (\num{0.00} \pm \num{0.04})\,\unit{V}")
+    for text in (OHM, OHM.replace("0.101, 0.205", "0.151, 0.185")):       # ganan las barras, o la dispersión
+        tex = equation(text + "ajuste_lineal(I, V)")[0]
+        for own in live(text + "f = ajuste_lineal(I, V)\nm = f.m\nb = f.b")[-2:]:
+            assert uncertain_latex(own.uncertainty) in tex
     assert notes[0].count(" = ") == 4 and notes[0].startswith("Ajuste lineal: n = ")        # los estadísticos, juntos
     assert not any("En la ecuación" in note for note in notes)
     tex, _ = equation(OHM + "ajuste_pol(I, V, 2)")

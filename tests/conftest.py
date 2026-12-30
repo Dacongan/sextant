@@ -1,4 +1,5 @@
 import os
+import re
 import tempfile
 import time
 
@@ -68,3 +69,27 @@ async def wait_drawing(pilot) -> None:
         return len(sizes) >= 3 and sizes[-1] is not None and len(set(sizes[-3:])) == 1
 
     await wait_until(pilot, ready)
+
+
+# --- Los tests que compilan con LaTeX (el trabajo «LaTeX» de la CI) ---
+
+def pytest_addoption(parser):
+    parser.addoption("--no-skip", action="store_true", help="un test que se salta es un fallo")
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "latex: compila con LaTeX; lo llevan solos los que se saltan si no está instalado")
+
+
+def pytest_collection_modifyitems(items):
+    for item in items:
+        if any(re.search("LaTeX|poppler", mark.kwargs.get("reason", "")) for mark in item.iter_markers("skipif")):
+            item.add_marker("latex")
+
+
+@pytest.hookimpl(wrapper=True)
+def pytest_runtest_makereport(item, call):
+    report = yield
+    if report.skipped and item.config.getoption("--no-skip"):
+        report.outcome, report.longrepr = "failed", f"{item.nodeid} se ha saltado: {call.excinfo.value}"
+    return report

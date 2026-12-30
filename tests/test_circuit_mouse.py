@@ -563,6 +563,7 @@ def test_every_element_has_its_key():
 
 # --- Todos los elementos ---
 
+@pytest.mark.latex       # sin LaTeX hace todo menos compilar
 def test_every_element_from_the_palette_is_saved_opened_and_compiled(tmp_path):
     kinds = [kind for kind in KINDS if kind != "wire"]
 

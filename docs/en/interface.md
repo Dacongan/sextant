@@ -4,7 +4,7 @@ The interface has a classic terminal theme: black background, data in phosphor g
 
 You can change the theme with `Ctrl+P` → *Theme*: text and diagrams take the colors of the chosen theme, including ANSI ones such as `ansi-dark`, which use the colors of your terminal. The chosen theme is saved in `~/.config/sextant/config.json` and applied next time. To try one without saving it: `sextant --theme ansi-dark`. Plots exported to PDF, SVG or PNG always have a white background, whatever the theme.
 
-The language is also changed from `Ctrl+P` (see [Language](index.md#language)), and so are the digits shown in an [uncertainty](sheet.md#uncertainties), 1 or 2.
+The language is also changed from `Ctrl+P` (see [Language](index.md#language)), and so are the digits shown in an [uncertainty](sheet.md#uncertainties), 1 or 2, and the decimal comma or point of [exported plots](plots.md#size-and-resolution-for-reports).
 
 ## The Sheet and the tools
 

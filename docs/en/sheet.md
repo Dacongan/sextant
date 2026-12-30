@@ -195,6 +195,8 @@ The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/bl
 
 ## Exporting to LaTeX
 
+This exports the whole sheet. To cite single values in your text, with `\sx{P}`, see [Reports in LaTeX](report.md).
+
 `Ctrl+L` in the Sheet, or `sextant latex cycle.sx` in the terminal, writes the sheet to a `.tex` file. It is also in `Ctrl+P`. There are two forms:
 
 - **Fragment**: to include it with `\input{cycle}` in your document. Its first comment says what your preamble needs.
@@ -205,7 +207,7 @@ The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/bl
 | `P = V^2/R [kW]` | the formula as you wrote it, not simplified, and its result with the unit |
 | `V = 230 ± 2 [V]` | (230 ± 2) V; the results, rounded according to their uncertainty |
 | `data_table(V, I, R)` | the table, with `booktabs` and `siunitx` |
-| a fit | the equation with the names and units of its columns, V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V, the table of parameters and how it was done |
+| a fit | the equation with the names and units of its columns, V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V, the table of parameters and how it was done |
 | `"comment"` | text |
 | a sheet solved with `Ctrl+R` | the equations and, at the end, a table with the solution |
 | `sweep(...)` | the table and its plot |

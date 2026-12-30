@@ -10,6 +10,8 @@ vista clásica (30°, -60°) y la TUI deja girarla con las teclas antes de expor
 Detrás del nombre del archivo se pueden dar el tamaño y la resolución, en cualquier
 file= de Sextant: "g.pdf 12x6" (cm), "g.png 1x1 600dpi" (proporción). La gráfica se
 guarda con ese tamaño exacto y el texto a 9 pt, para ponerla en LaTeX sin escalarla.
+Con "coma" o "punto" se elige cómo se escriben los decimales: "g.pdf 12x6 coma". Sin nombre
+de archivo ("coma"), no se guarda, pero vale para cuando se exporte en un informe.
 
 Campos opcionales de una gráfica 2D, para que otros módulos (los diagramas de Termo
 y Psicro) preparen sus series y usen este mismo exportador:
@@ -46,13 +48,15 @@ LARGEST = 100.0            # cm
 DPI, DPI_RANGE = 300, (50, 1200)   # solo cuenta en los PNG: PDF y SVG son vectoriales
 CM_PER_INCH = 2.54
 
-FILE_AND_OPTIONS = re.compile(r"^(.*?\.(?:pdf|svg|png))((?:\s+[\d.,]+\s*(?:[x×:]\s*[\d.,]+\s*(?:cm|in)?|dpi))*)\s*$",
-                              re.IGNORECASE)
+OPTION = r"(?:[\d.,]+\s*(?:[x×:]\s*[\d.,]+\s*(?:cm|in)?|dpi)|coma|punto|comma|point)"
+FILE_AND_OPTIONS = re.compile(rf"^(.*?\.(?:pdf|svg|png))((?:\s+{OPTION})*)\s*$", re.IGNORECASE)
+ONLY_OPTIONS = re.compile(rf"\s*{OPTION}(?:\s+{OPTION})*\s*", re.IGNORECASE)
 SIZE_OPTION = re.compile(r"([\d.,]+)\s*[x×:]\s*([\d.,]+)\s*(cm|in)?", re.IGNORECASE)
 DPI_OPTION = re.compile(r"([\d.,]+)\s*dpi", re.IGNORECASE)
+DECIMAL_OPTION = re.compile(r"\s(coma|punto|comma|point)\b", re.IGNORECASE)
 
 WRONG_FILE = tr("No entiendo «{}». Escribe un archivo .pdf, .svg o .png y, si quieres, el tamaño en cm "
-              "y la resolución: grafica.pdf 12x6 600dpi")
+              "y la resolución: grafica.pdf 12x6 600dpi. Con «coma» o «punto» detrás eliges los decimales")
 WRONG_SIZE = tr("El tamaño {} no vale: cada lado, entre 3 y 100 cm")
 WRONG_DPI = tr("La resolución {} dpi no vale: entre 50 y 1200")
 
@@ -182,8 +186,10 @@ def _data_series(items: list, names: list) -> tuple[list, list, list, int]:
 
     from sextant.format import pretty_name
     from sextant.modules.stats import _pairs, axis_label, short_name
+    from sextant.modules.stats_format import fit_label
 
     rest, series, fits, labels, units, skipped = [], [], [], [], None, 0
+    pairs = []       # (x, y, nombre de x, nombre de y) de cada pareja de columnas
     pending = list(zip(items, names, range(len(items))))
     while pending:
         item, name, n = pending.pop(0)
@@ -198,6 +204,7 @@ def _data_series(items: list, names: list) -> tuple[list, list, list, int]:
             xs, ys, data = _pairs(item, y, 1)
             units = units or data.units
             skipped += data.skipped
+            pairs.append((xs.tolist(), ys.tolist(), *(short_name(text) if text else axis for text, axis in ((name, "x"), (y_name, "y")))))
             (x_unit, y_unit), (x_axis, y_axis) = data.units, units
             label = pretty_name(short_name(y_name)) if y_name else tr("datos")
             labels = labels or [axis_label(pretty_name(short_name(text)) if text else axis, unit)
@@ -216,7 +223,11 @@ def _data_series(items: list, names: list) -> tuple[list, list, list, int]:
                                           xs=fit.x, ys=fit.y, ux=fit.ux, uy=fit.uy, without_u=[]))
         xs = np.linspace(min(fit.x), max(fit.x), POINTS_2D)
         ys = sp.lambdify(sp.Symbol("x"), fit.expr, "numpy")(xs) * np.ones_like(xs)
-        series.append(SimpleNamespace(kind="line", label=fit.equation, tex=f"$y = {sp.latex(fit.shown)}$",
+        # Los nombres de sus columnas; si no están en la gráfica, los de los ejes.
+        found = [names for *data, names in ((x, y, names) for x, y, *names in pairs) if data == [fit.x, fit.y]]
+        names = (found or [pair[2:] for pair in pairs] or [("x", "y")])[0]
+        label, tex = fit_label(fit, *names, units)
+        series.append(SimpleNamespace(kind="line", label=label, tex=tex, fit=fit, legend=(*names, units),
                                       xs=_converted(xs.tolist(), fit.data_units[0], units[0]),
                                       ys=_converted(ys.tolist(), fit.data_units[1], units[1])))
     return series, rest, labels, skipped
@@ -281,8 +292,28 @@ def plot(*items, file: str = "", view: tuple = VIEW, xlabel: str = "", ylabel: s
         if skipped:
             result.gap_warning = tr("Filas sin usar, porque les falta x o y: {}", skipped)
     if file:
+        result.asked = file
         result.file = export(result, file)
     return result
+
+
+def update_legend(p: SimpleNamespace, fits: dict) -> None:
+    """Vuelve a escribir la ecuación de cada ajuste, cuando la Hoja ya sabe el ± de sus parámetros.
+
+    fits: {id del ajuste dibujado: el mismo, con bars}. Si cambia, se guarda otra vez el archivo de file=.
+    """
+    from sextant.modules.stats_format import fit_label
+
+    changed = False
+    for s in p.series:
+        fit = fits.get(id(getattr(s, "fit", None)))
+        if fit is None:
+            continue
+        label, tex = fit_label(fit, *s.legend)
+        changed = changed or label != s.label
+        s.label, s.tex = label, tex
+    if changed and p.file:
+        export(p, p.asked)
 
 
 def _plot_3d(exprs, ranges, names, file, view) -> SimpleNamespace:
@@ -369,13 +400,45 @@ def export_options(file: str) -> tuple[str, tuple[float, float], int]:
     return name, size, dpi
 
 
+def _with_comma(text: str) -> str:
+    """'r² = 0.99' → 'r² = 0,99'; dentro de una fórmula, '$0{,}99$', para que no deje un hueco."""
+    parts = text.split("$")
+    return "$".join(re.sub(r"(?<=\d)\.(?=\d)", "{,}" if i % 2 else ",", part) for i, part in enumerate(parts))
+
+
+def _comma_ticks(ax) -> None:
+    """Los números de los ejes, con coma decimal."""
+    from matplotlib.ticker import ScalarFormatter
+
+    class CommaFormatter(ScalarFormatter):
+        def __call__(self, x, pos=None):
+            return _with_comma(super().__call__(x, pos))
+
+        def get_offset(self):
+            return _with_comma(super().get_offset())
+
+    for name in "xyz":
+        axis = getattr(ax, f"{name}axis", None)
+        if axis is not None and type(axis.get_major_formatter()) is ScalarFormatter:
+            axis.set_major_formatter(CommaFormatter())
+
+
 def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
     """Guarda la gráfica en PDF, SVG o PNG y devuelve la ruta.
 
-    file lleva el nombre y, si se quiere, el tamaño y la resolución: "g.png 12x6 600dpi".
+    file lleva el nombre y, si se quiere, el tamaño, la resolución y los decimales: "g.png 12x6 600dpi coma".
+    Con las opciones solas no se guarda nada: la gráfica recuerda sus decimales para cuando se exporte.
     """
     from pathlib import Path
 
+    from sextant.config import decimal_mark
+
+    if found := DECIMAL_OPTION.search(f" {file}" if ONLY_OPTIONS.fullmatch(file) else FILE_AND_OPTIONS.sub(r"\2", file)):
+        p.decimal = "," if found.group(1).lower() in ("coma", "comma") else "."
+    if ONLY_OPTIONS.fullmatch(file):
+        export_options(f"g.pdf {file}")      # un tamaño que no vale es un error también aquí
+        return ""
+    comma = (getattr(p, "decimal", "") or decimal_mark()) == ","
     name, size, dpi = export_options(file)
     path = Path(name).expanduser()
 
@@ -393,9 +456,11 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         figure = Figure(figsize=[cm / CM_PER_INCH for cm in size], facecolor="white",
                         layout="constrained")
         if p.dim == 2:
-            _export_2d(figure, p)
+            _export_2d(figure, p, comma)
         else:
             _export_3d(figure, p, view or p.view)
+        if comma:
+            _comma_ticks(figure.axes[0])
         figure.savefig(path, dpi=dpi)
     return str(path.resolve())
 
@@ -408,9 +473,12 @@ def _subscripts(text: str) -> str:
                   text)
 
 
-def _export_2d(figure, p: SimpleNamespace) -> None:
+def _export_2d(figure, p: SimpleNamespace, comma: bool = False) -> None:
     from sextant.modules.plot_format import near_right
 
+    # En los diagramas de materiales no se cambian los textos: 356.0 es el nombre de una aleación.
+    comma = comma and not hasattr(p, "references")
+    written = lambda text: _with_comma(_subscripts(text)) if comma else _subscripts(text)
     ax = figure.add_subplot()
     drawn = 0   # curvas con color propio: las guías no cuentan
     for s in p.series:
@@ -424,22 +492,22 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
         elif style == "faint":
             ax.plot(s.xs, s.ys, color="0.75", linewidth=0.4)
         elif style == "dots":
-            ax.plot(s.xs, s.ys, "o", color="black", zorder=3, label=_subscripts(s.tex) or None)
+            ax.plot(s.xs, s.ys, "o", color="black", zorder=3, label=written(s.tex) or None)
         else:
             color = COLORS[drawn % len(COLORS)]
             if style == "cloud":    # con más series que colores, cambia también la forma
                 shape = MARKERS[(drawn + drawn // len(COLORS)) % len(MARKERS)]
                 ax.plot(s.xs, s.ys, color=color, linestyle="none", markersize=3,
-                        marker=shape, label=_subscripts(s.tex) or None)
+                        marker=shape, label=written(s.tex) or None)
             elif s.kind == "points":
                 ax.plot(s.xs, s.ys, color=color, linestyle="none" if style == "data" else ":", linewidth=0.8, markerfacecolor="white",
-                        marker=MARKERS[drawn % len(MARKERS)], label=_subscripts(s.tex) or None)
+                        marker=MARKERS[drawn % len(MARKERS)], label=written(s.tex) or None)
             else:
-                ax.plot(s.xs, s.ys, color=color, linestyle=LINES[drawn % len(LINES)], label=_subscripts(s.tex) or None)
+                ax.plot(s.xs, s.ys, color=color, linestyle=LINES[drawn % len(LINES)], label=written(s.tex) or None)
             drawn += 1
     for text, x, y in getattr(p, "texts", []):
         left = near_right(p, x)
-        ax.annotate(_subscripts(text), (x, y), xytext=(-3 if left else 3, 3),
+        ax.annotate(written(text), (x, y), xytext=(-3 if left else 3, 3),
                     textcoords="offset points", fontsize=7, ha="right" if left else "left")
 
     tex_labels = getattr(p, "tex_labels", None) or [f"${name}$" for name in p.labels]
@@ -456,7 +524,7 @@ def _export_2d(figure, p: SimpleNamespace) -> None:
     if getattr(p, "ylim", None):
         ax.set_ylim(*p.ylim)
     if getattr(p, "title", ""):
-        ax.set_title(_subscripts(p.title))
+        ax.set_title(written(p.title))
     ax.grid(True)
     if ax.get_legend_handles_labels()[0]:
         ax.legend()

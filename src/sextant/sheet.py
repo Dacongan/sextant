@@ -36,6 +36,7 @@ from sextant.columns import is_column, with_u
 from sextant.format import is_plot, is_sweep_table, pretty_name, short_result, unit_label
 from sextant.i18n import tr
 from sextant.names import used_names
+from sextant.modules.plot import update_legend
 from sextant.modules.stats import moved_fit
 from sextant.modules.units import GAUGE_UNITS, is_angle, is_fraction, parse_unit
 from sextant.solver import (
@@ -883,6 +884,7 @@ def _add_uncertainty(results: list[LineResult], uses: list[set], lines: list[str
         results[i] = results[i]._replace(code=code, comment=comment,
                                          error=errors.get(i, results[i].error))
     named = {}       # {nombre: su ajuste}
+    drawn = {}       # {id del ajuste sin barras: el mismo con ellas}, para la leyenda de sus gráficas
     late = {row: None for row, result in enumerate(results) if getattr(result.value, "stat", None) == "fit"
             and (result.value.weighted or result.value.cov is None)}
     late = {results[row].target for row in depends(late)} if late else set()      # lo que depende de un ajuste con barras
@@ -894,7 +896,7 @@ def _add_uncertainty(results: list[LineResult], uses: list[set], lines: list[str
         found = [combine(param[1], _row_moves(row, param[1], shifted, fits, lambda f: f.params[n][1]))
                  for n, param in enumerate(fit.params)]
         fit.bars = [param.u for param in found]
-        named[result.target or "ans"] = fit
+        named[result.target or "ans"] = drawn[id(result.value)] = fit
         warnings = dict.fromkeys(filter(None, [result.warning, *(param.warning for param in found)]))
         results[row] = result._replace(value=fit, warning=" · ".join(warnings) or None)
     for row, names in rows.items():
@@ -911,7 +913,10 @@ def _add_uncertainty(results: list[LineResult], uses: list[set], lines: list[str
                 result.warning, *(note.format(", ".join(texts)) for note, texts in why.items())])))
         if stat in ("fit", "data_table"):
             continue
-        if is_plot(result.value) or is_sweep_table(result.value) or isinstance(getattr(result.value, "uncertain", None), dict):
+        if is_plot(result.value):
+            update_legend(result.value, drawn)
+            continue
+        if is_sweep_table(result.value) or isinstance(getattr(result.value, "uncertain", None), dict):
             continue
         found = combine(result.value, _row_moves(row, result.value, shifted, fits))
         if row not in measured and not found.warning and not (any(found.u) if isinstance(found.u, list) else found.u):

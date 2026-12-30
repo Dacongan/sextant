@@ -204,6 +204,10 @@ def test_sheet_uncertainty_column_and_contributions():
             editor.move_cursor((3, 0))
             await pilot.pause()
             assert "pide uno, como e1.h o abs(Z)" in detail()
+            titles = lambda: [command.title for command in app.get_system_commands(app.screen)]
+            assert "Gráficas con coma decimal" in titles()
+            app.change_decimal(",")
+            assert "Gráficas con punto decimal" in titles() and "Gráficas con coma decimal" not in titles()
 
             await pilot.press("ctrl+r")
             await app.workers.wait_for_complete()

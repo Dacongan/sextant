@@ -51,6 +51,7 @@ sextant                              # opens the interface on the Sheet
 sextant cycle.sx                     # opens that sheet (or: sextant sheet cycle.sx)
 sextant solve cycle.sx               # solves the sheet as a system, without opening the interface
 sextant latex cycle.sx               # exports the sheet to LaTeX (cycle.tex)
+sextant report sheets/               # their values, to cite them in your LaTeX document
 sextant thermo                       # opens the interface on Thermodynamics
 sextant psychro                      # opens the interface on Psychrometrics
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # opens a plot in the viewer
@@ -84,6 +85,8 @@ Sheet functions have a name in each language, such as `state` and `estado`, and 
 | [`phasors.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sx) | AC circuit with impedances in Ω, currents in A and powers in kW, kVAr and kVA |
 | [`hydrostatics.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/hydrostatics.sx) | hydrostatics of a barge from its table of offsets (volume, Δ, KB, BM, KM, TPC) |
 | [`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx) | GZ curve of a ship at large angles, with its plot, and what happens if GM is negative |
+
+In [`examples/en/report/`](https://github.com/Dacongan/sextant/tree/main/examples/en/report) there is a lab report in LaTeX, with made-up data, that takes its numbers from a sheet ([how](report.md)).
 
 And circuits, which open the same way and are solved with `Ctrl+R` ([how](circuits.md#solving)):
 

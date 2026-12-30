@@ -55,6 +55,7 @@ nav:
   - "Sheet: line-by-line calculation": sheet.md
   - Sheet functions: functions.md
   - 2D and 3D plots: plots.md
+  - Reports in LaTeX: report.md
   - Thermodynamics: thermodynamics.md
   - Psychrometrics: psychrometrics.md
   - Units: units.md

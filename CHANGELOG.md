@@ -7,15 +7,17 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
+- **Informes en LaTeX**: `sextant informe hojas/` exporta a un solo `sextant.tex` los valores, las tablas y las gráficas de tus hojas. En el documento, `\sx{P}` escribe el valor de `P` con su ± y su unidad; `\sxtabla`, una tabla; `\sxgrafica`, una gráfica, y `\sx[ecuacion]{f}`, la ecuación de un ajuste. Un nombre que no existe da error al compilar. Solo se exporta lo que ha cambiado, y `--check` dice si falta algo por exportar. Hay un informe de ejemplo en `examples/informe/`.
 - Transformada de Laplace directa e inversa en la Hoja: `laplace(exp(-2*t)*sin(3*t))` dice qué propiedad da cada sumando, y `laplace_inversa(...)`, sus fracciones simples. Con escalones, impulsos, retardos y parámetros. Los pasos salen también en LaTeX.
 - `binomial`, `poisson` y `exponencial`, con sus probabilidades, su media y su varianza, y `anova`, el ANOVA de un factor. Enseñan las cuentas, también en LaTeX.
 - **Columnas de datos** con unidades e incertidumbre: con `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` se calcula fila a fila. Un CSV con las cabeceras `V [V]` y `u(V) [V]` las trae ya puestas. `media` y `desviacion`.
 - **La incertidumbre del aparato**, igual en todas las filas: `± 0.02 ± comun(0.01)`, o `u_comun(V)` en un CSV. La media no la reduce y una resta entre filas la cancela.
 - `± 1 [%] [V]`: un tanto por ciento de cada valor, con la unidad de la medida detrás.
 - **Ajustes con unidades**: cada parámetro sale con la suya y se usa como `f.m`. `ponderado=True` pondera con 1/u². El error típico y lo que sale de propagar las barras van aparte, cada uno con su nombre, y `f.m` lleva el mayor de los dos.
-- `plot(I, V, f)` dibuja los datos con sus barras de error y la recta del ajuste, en la terminal y al exportar.
+- `plot(I, V, f)` dibuja los datos con sus barras de error y la recta del ajuste, en la terminal y al exportar. La leyenda lleva los nombres de las columnas y los coeficientes redondeados según su incertidumbre: `V = 10.0·I + 0.01`.
+- **Coma decimal en las gráficas exportadas**: con `Ctrl+P` para todas, o en una con `file='g.pdf coma'`. Por defecto siguen con punto.
 - `tabla_datos(V, I, R)`: la tabla de los datos, en pantalla y en LaTeX.
-- En LaTeX, un ajuste sale con la tabla de sus parámetros, y su ecuación, con los nombres y las unidades de las columnas: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V.
+- En LaTeX, un ajuste sale con la tabla de sus parámetros, y su ecuación, con los nombres y las unidades de las columnas: V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V. Cada ± es el mismo que el de `f.m` y `f.b`.
 - Ejemplo nuevo: `ley_de_ohm.sx`, con datos inventados.
 
 ### Cambiado
@@ -30,15 +32,17 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### In English
 
 **Added**
+- **Reports in LaTeX**: `sextant report sheets/` exports the values, tables and plots of your sheets to a single `sextant.tex`. In the document, `\sx{P}` writes the value of `P` with its ± and its unit; `\sxtable`, a table; `\sxplot`, a plot, and `\sx[equation]{f}`, the equation of a fit. A name that does not exist gives an error when compiling. Only what has changed is exported, and `--check` says if anything is left to export. There is an example report in `examples/en/report/`.
 - `binomial`, `poisson` and `exponential`, with their probabilities, mean and variance, and `anova`, the one-way ANOVA. They show the working, also in LaTeX.
 - Laplace transform and its inverse in the Sheet: `laplace(exp(-2*t)*sin(3*t))` says which property gives each term, and `inverse_laplace(...)`, its partial fractions. With steps, impulses, delays and parameters. The steps are also exported to LaTeX.
 - **Columns of data** with units and uncertainty: with `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` is calculated row by row. A CSV with the headers `V [V]` and `u(V) [V]` already brings them. `mean` and `stdev`.
 - **The uncertainty of the instrument**, the same in every row: `± 0.02 ± common(0.01)`, or `u_common(V)` in a CSV. The mean does not reduce it and a difference between rows cancels it.
 - `± 1 [%] [V]`: a percentage of each value, followed by the unit of the measurement.
 - **Fits with units**: each parameter comes out with its own and is used as `f.m`. `weighted=True` weights with 1/u². The standard error and what comes from propagating the bars go apart, each with its name, and `f.m` carries the larger of the two.
-- `plot(I, V, f)` draws the data with their error bars and the fitted line, in the terminal and when exporting.
+- `plot(I, V, f)` draws the data with their error bars and the fitted line, in the terminal and when exporting. The legend has the names of the columns and the coefficients rounded to their uncertainty: `V = 10.0·I + 0.01`.
+- **Decimal comma in exported plots**: with `Ctrl+P` for all of them, or in one with `file='g.pdf comma'`. By default they still have a point.
 - `data_table(V, I, R)`: the table of the data, on screen and in LaTeX.
-- In LaTeX, a fit comes out with the table of its parameters, and its equation, with the names and units of the columns: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V.
+- In LaTeX, a fit comes out with the table of its parameters, and its equation, with the names and units of the columns: V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V. Each ± is the same as that of `f.m` and `f.b`.
 - New example: `ohms_law.sx`, with made-up data.
 
 **Changed**

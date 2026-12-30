@@ -73,6 +73,7 @@ s       7.1246  kJ/kg·K
 | `sextant cycle.sx` | opens a sheet |
 | `sextant solve cycle.sx` | solves a sheet without opening the interface |
 | `sextant latex cycle.sx` | exports a sheet to LaTeX: formulas, results and plots |
+| `sextant report sheets/` | the values, tables and plots of your sheets, to cite them in LaTeX with `\sx{P}` |
 | `sextant thermo`, `sextant psychro` | open the Thermodynamics or Psychrometrics screen |
 | `sextant circuits` | circuit editor: draw it with the mouse or the keyboard, solve it (DC and AC) and take it to LaTeX as `circuitikz` code |
 | `sextant materials` | materials catalog: alloys, composites, ceramics, woods and polymers, with filters, their source, Ashby charts and stress-strain curve |

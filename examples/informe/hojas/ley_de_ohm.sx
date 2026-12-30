@@ -1,0 +1,16 @@
+// sx-format: 3 · Sextant 1.2.0
+"Ley de Ohm: la resistencia de una bobina, con seis medidas de tensión y corriente"
+"DATOS INVENTADOS para el ejemplo: no son de ningún ensayo real"
+"Cada lectura lleva su ±, y comun(...), el error de cada aparato, que es el mismo en todas las filas"
+V = [1.01, 2.04, 2.97, 4.05, 4.98, 6.03] ± [0.01, 0.01, 0.02, 0.02, 0.05, 0.05] ± comun(0.5 [%]) [V]
+I = [0.101, 0.203, 0.299, 0.404, 0.497, 0.605] ± 0.002 ± comun(1 [%]) [A]
+"La resistencia en cada punto"
+R = V/I
+R_media = media(R)
+lecturas = tabla_datos(V, I, R)
+"La recta V = m·I + b: la pendiente es la resistencia"
+f = ajuste_lineal(I, V)
+R_ajuste = f.m
+recta = plot(I, V, f, file='coma')
+"Lo mismo, contando más los puntos con menos incertidumbre en V"
+g = ajuste_lineal(I, V, ponderado=True)
