@@ -1,5 +1,6 @@
 """Ajustes con unidades y ponderados, barras de error en plot y tabla_datos."""
 import math
+import re
 import shutil
 import subprocess
 from types import SimpleNamespace
@@ -13,7 +14,7 @@ from typer.testing import CliRunner
 from sextant.cli import app
 from sextant.config import save_digits
 from sextant.format import format_result
-from sextant.latex import value_latex
+from sextant.latex import sheet_latex
 from sextant.modules import plot as plots
 from sextant.modules import stats
 from sextant.sheet import evaluate_sheet, result_text, solve_sheet, write_sheet
@@ -88,7 +89,7 @@ def test_slope_in_degrees_is_a_difference():
 
 @both
 def test_standard_error_and_propagated_bars_are_apart(results):
-    """La pendiente lleva el error típico; lo que sale de propagar las barras, en su columna y con su nombre."""
+    """En la tabla van los dos, cada uno en su columna; f.m lleva el mayor, aquí el de las barras."""
     *_, line, slope, standard, _ = results(OHM + "f = ajuste_lineal(I, V)\nR = f.m\nf.se_m\ngrafica_ajuste(f)")
     fit, v, i = line.value, np.array([1.02, 2.05, 2.98, 4.01]), np.array([0.101, 0.205, 0.301, 0.398])
     plain = stats.fit_linear(i.tolist(), v.tolist())
@@ -101,10 +102,114 @@ def test_standard_error_and_propagated_bars_are_apart(results):
     moved = [slope_of(i, v + du) - slope_of(i, v) for du in np.diag([0.02, 0.02, 0.03, 0.05])]
     moved += [(slope_of(i + du, v) - slope_of(i - du, v)) / 2 for du in np.eye(4) * 0.002]    # la común no la cambia
     assert fit.bars[0] == slope.uncertainty.u == pytest.approx(math.hypot(*moved), rel=1e-6)
-    assert "este ± sale de propagar las barras" in slope.warning and "f.se_m" in slope.warning
+    assert plain.params[0][2] < fit.bars[0]
+    assert "este ± sale de propagar las barras" in slope.warning and "0.1 Ω (f.se_m)" in slope.warning
     assert standard.value.magnitude == pytest.approx(plain.params[0][2])
     shown = format_result(fit)
     assert "valor ± error típico" in shown and "± de las barras" in shown and "Sin ponderar" in shown
+
+
+SPREAD = "I = [1, 2, 3, 4, 5] ± 0.001 [A]\nV = [1.5, 4.6, 5.0, 8.1, 9.0] ± 0.004 [V]\nk = 2 ± 0.1\n"
+SPREAD_I, SPREAD_V = [1, 2, 3, 4, 5], [1.5, 4.6, 5.0, 8.1, 9.0]
+
+
+@both
+@pytest.mark.parametrize("weighted", ["", ", ponderado=True"])
+def test_scatter_larger_than_the_bars(results, weighted):
+    """f.m lleva el error típico, que es una fuente más en lo que se calcule después. Nunca se suma a las barras."""
+    *_, line, slope, double, again = results(SPREAD + f"f = ajuste_lineal(I, V{weighted})\nR = f.m\nP = k*R\nf.m + R")
+    se = stats.fit_linear(SPREAD_I, SPREAD_V).params[0][2]
+    assert 0 < line.value.bars[0] < 0.002 < 0.2 < se
+    assert slope.uncertainty.u == pytest.approx(se)                    # y no √(se² + barras²)
+    assert [name for name, *_ in slope.uncertainty.parts] == ["f (dispersión)"]
+    assert "este ± es el error típico de la dispersión; el que sale de propagar las barras de error es 0.001 Ω" == slope.warning
+    assert double.uncertainty.u == pytest.approx(math.hypot(2 * se, 0.1 * line.value.params[0][1]))
+    assert {name for name, *_ in double.uncertainty.parts} == {"k", "f (dispersión)"}
+    assert again.uncertainty.u == pytest.approx(2 * se)                # el mismo ajuste por dos caminos
+    shown = format_result(line.value)
+    assert "1.9 ± 0.2 Ω" in shown and "0.001 Ω" in shown               # en la tabla siguen los dos
+
+
+@both
+def test_scatter_without_bars(results):
+    line, slope, value, r2 = results(f"f = ajuste_pol({SPREAD_I}, {SPREAD_V}, 1)\nf.a1\nP = 3*f.a1\nf.r2")
+    se = stats.fit_linear(SPREAD_I, SPREAD_V).params[0][2]
+    assert slope.uncertainty.u == pytest.approx(se) and value.uncertainty.u == pytest.approx(3 * se)
+    assert slope.warning == "este ± es el error típico de la dispersión: los datos no llevan ±"
+    assert "± 0.2" in result_text(slope) and "barras" not in format_result(line.value) and r2.uncertainty is None
+
+
+@both
+def test_scatter_moves_all_the_parameters_together(results):
+    """La recta en un punto: el error típico de la predicción, s·√(1/n + (x − x̄)²/Sxx), y no m y b por separado."""
+    text = SPREAD + "f = ajuste_lineal(I, V)\nm = f.m\ny = m*(9 [A]) + f.b\nW = f.m*I + f.b\nplot(I, W)"
+    *_, y, column, plot = results(text)
+    s = stats.fit_linear(SPREAD_I, SPREAD_V).s
+    assert y.uncertainty.u == pytest.approx(s * math.sqrt(1 / 5 + 6**2 / 10), rel=1e-6)
+    expected = [s * math.sqrt(1 / 5 + (x - 3)**2 / 10) for x in SPREAD_I]
+    assert column.uncertainty.u == pytest.approx(expected, rel=1e-3) and plot.warning is None
+    assert plot.value.series[0].uy == pytest.approx(column.uncertainty.u)
+
+
+@both
+@pytest.mark.parametrize("call, name", [("ajuste_pol({}, 2)", "a2"), ("ajuste_exp({})", "b"), ("ajuste_exp({})", "a"),
+                                        ("ajuste_pot({})", "a"), ("ajuste('a*x^2 + b*x + c', {})", "a")])
+def test_every_fit_carries_the_larger_one(results, call, name):
+    for data in (SPREAD, SPREAD.replace("0.004", "1.4").replace("0.001", "0.4")):
+        for weighted in ("", ", ponderado=True"):
+            line, value = results(data + f"f = {call.format('I, V')[:-1]}{weighted})\nf.{name}")[-2:]
+            n = [param[0] for param in line.value.params].index(name)
+            se, bar = line.value.params[n][2], line.value.bars[n]
+            assert (se > bar) == (data is SPREAD) and value.uncertainty.u == pytest.approx(max(se, bar), rel=1e-6)
+
+
+def test_each_fit_chooses_its_own():
+    """Un cociente de dos pendientes: de una cuenta la dispersión y de la otra, las barras."""
+    *_, f, g, ratio = live(SPREAD + "U = [1.5, 4.6, 5.0, 8.1, 9.0] ± 1.4 [V]\nf = ajuste_lineal(I, V)\n"
+                           "g = ajuste_lineal(I, U)\nq = f.m/g.m")
+    m = f.value.params[0][1]
+    assert ratio.uncertainty.u == pytest.approx(math.hypot(f.value.params[0][2] / m, g.value.bars[0] / m), rel=0.03)
+    assert {name for name, *_ in ratio.uncertainty.parts} >= {"U", "f (dispersión)"}
+    assert "g (dispersión)" not in {name for name, *_ in ratio.uncertainty.parts}
+
+
+def test_the_same_fit_twice_and_with_two_names():
+    text = SPREAD + "f = ajuste_lineal(I, V)\ng = ajuste_lineal(I, V)\nh = f\ng.m\nh.m - f.m\nh.m"
+    cache = {}
+    for extra in ("", "\n1", "\n1\n2"):                 # también con lo ya calculado de la vez anterior
+        results = evaluate_sheet(text + extra, cache)[0]
+        se = results[3].value.params[0][2]
+        assert results[6].uncertainty.u == results[8].uncertainty.u == pytest.approx(se)
+        assert results[7].uncertainty.u == 0
+
+
+@both
+def test_two_points_use_the_bars(results):
+    data = "V = [1, 3] ± 0.1 [V]\nI = [1, 2] ± 0 [A]\n"
+    *_, line, slope = results(data + "f = ajuste_lineal(I, V)\nR = f.m")
+    assert line.value.params[0] == ("m", pytest.approx(2), None, None, None)
+    assert slope.uncertainty.u == line.value.bars[0] == pytest.approx(0.1 * math.sqrt(2))
+    assert slope.warning.endswith("con tantos puntos como parámetros no hay error típico")
+    shown = format_result(line.value)
+    assert "no hay dispersión, ni error típico" in shown and "nan" not in shown and "None" not in shown
+    weighted = results(data + "f = ajuste_lineal(I, V, ponderado=True)\nR = f.m")[-1]
+    assert weighted.uncertainty.u == pytest.approx(slope.uncertainty.u)
+    assert "al menos 3 datos" in error("ajuste_lineal([1, 2], [1, 3])")          # sin ±, como siempre
+
+
+def test_a_fit_without_a_name_says_it_has_only_the_bars():
+    assert "dale antes un nombre al ajuste" in live(SPREAD + "R = ajuste_lineal(I, V).m")[-1].warning
+
+
+def test_why_a_column_has_no_bars():
+    """Con Ctrl+R, U ya tiene nombre: el motivo es la incógnita."""
+    text = "V = [1, 2, 3.1] ± 0.1 [V]\nt = [0, 1, 2] [s]\n"
+    *_, unknown, inline = solved("a + b = 3\na - b = 1\n" + text + "U = V*a\nplot(t, U)\nplot(t, V*2)")
+    assert unknown.warning == "Sin el ± de U: depende de una incógnita, y las barras se calculan antes de resolver el sistema"
+    assert inline.warning == "Sin el ± de V*2: dale antes un nombre, como R = V/I"
+    for results in (live, solved):
+        fit = results(text + "g = ajuste_lineal(t, V, ponderado=True)\nU = g.m*t\nplot(t, U)")[-1]
+        assert fit.warning.startswith("Sin el ± de U: depende de un ajuste que ya usa las barras")
 
 
 def test_without_bars_there_is_nothing_about_them():
@@ -263,7 +368,7 @@ def test_everything_compiles_in_latex(tmp_path):
             + "\n".join(call.format("I, V") for call in FITS) + "\n"
             + "\n".join(call.format("I, V").replace(")", ", ponderado=True)") for call in FITS)
             + "\nplot(I, V, ajuste_lineal(I, V))\nT = [20, 30, 41] ± comun(0.5) [C]\nL = [1, 2, 3] [m]\najuste_pol([1, 2, 3, 4], V, 2)\n"
-            + "ajuste_lineal(L, T)\n" + CSV_SHEET.format((tmp_path / "ensayo.csv").as_posix()))
+            + "ajuste_lineal(L, T)\nC = [1, 2] ± 0.1\nf = ajuste_lineal(C, C)\nf.m\n" + CSV_SHEET.format((tmp_path / "ensayo.csv").as_posix()))
     sheet = write_sheet(tmp_path / "hoja.sx", text)
     result = CliRunner().invoke(app, ["latex", str(sheet), "-d", "-o", str(tmp_path / "es.tex")])
     assert result.exit_code == 0, result.output
@@ -278,7 +383,32 @@ def test_everything_compiles_in_latex(tmp_path):
     assert r"$V$ [\unit{V}] & $I$ [\unit{A}] & $R$ [\unit{\ohm}]" in tex and r"\toprule" in tex
     assert r"$\num{1.02} \pm \num{0.02}$" in tex and r"$\num{1.020} \pm \num{0.022}$" in tex
     assert "Ponderado con" in tex and "Weighted with" in (tmp_path / "en.tex").read_text(encoding="utf-8")
-    assert "nan" not in tex and value_latex(evaluate_sheet(OHM + "ajuste_lineal(I, V)")[0][-1].value)[1] == ""
+    assert "nan" not in tex and r"ajuste\_lineal}\left(I;\ V\right) \to V = " in tex
+
+
+def equation(text: str) -> tuple[str, list[str]]:
+    results = live(text)
+    body = sheet_latex(results, None, "g")[0]
+    return body.split(r"\to ")[-1].split("\n")[0], body.split(r"\noindent ")[1:]
+
+
+def test_equation_in_latex():
+    """Con los nombres y las unidades de las columnas, y cada coeficiente redondeado según su error típico."""
+    tex, notes = equation(OHM + "ajuste_lineal(I, V)")
+    assert tex == (r"V = (\num{10.0} \pm \num{0.1})\,\unit{\ohm} \cdot I + (\num{0.00} \pm \num{0.04})\,\unit{V}")
+    assert notes[0].count(" = ") == 4 and notes[0].startswith("Ajuste lineal: n = ")        # los estadísticos, juntos
+    assert not any("En la ecuación" in note for note in notes)
+    tex, _ = equation(OHM + "ajuste_pol(I, V, 2)")
+    assert r"\cdot {I}^{2}" in tex and r"\unit{V/A^{2}}" in tex
+    assert re.fullmatch(r"V = \(.*\)\\,\\unit\{V\} \\cdot e\^\{\(.*\)\\,\\unit\{1/A\} \\cdot I\}", equation(OHM + "ajuste_exp(I, V)")[0])
+    tex, notes = equation(OHM + "ajuste_pot(I, V)")
+    assert re.fullmatch(r"V = \(.*\) \\cdot I\^\{\(.*\)\}", tex) and any("va en" in note for note in notes)
+    tex, _ = equation(OHM + "ajuste('a*x^2 + b*sin(2.5*x)', I, V)")
+    assert r"\cdot I^{2}" in tex and r"\sin{\left(\num{2.5} \cdot I \right)}" in tex and "sx" not in tex
+    assert equation("ajuste_lineal([1 2.1; 2 3.9; 3 6.2; 4 7.8])")[0].startswith("y = ")
+    assert equation(OHM + "R = V/I\najuste_lineal(V/I, R)")[0].startswith("R = ")
+    for call in FITS:
+        assert "*" not in equation(OHM + call.format("I, V"))[0]
 
 
 def test_result_in_one_line():

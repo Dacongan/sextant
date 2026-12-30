@@ -193,36 +193,91 @@ def _fit_rows(r: SimpleNamespace) -> list[list[str]]:
              tr("IC {}", _percent(r.conf))]]
     for n, ((name, value, se, low, high), unit) in enumerate(zip(r.params, r.param_units)):
         unit = f" {unit_label(unit)}".rstrip() if unit is not None else ""
-        rows.append([name, rounded(value, se) + unit, *([rounded_alone(bars[n]) + unit if bars[n] is not None else "—"] if bars else []),
-                     f"[{number(low)}, {number(high)}]{unit}"])
+        rows.append([name, (rounded(value, se) if se is not None else number(value)) + unit, *([rounded_alone(bars[n]) + unit if bars[n] is not None else "—"] if bars else []),
+                     f"[{number(low)}, {number(high)}]{unit}" if se is not None else EMPTY])
     return rows
 
 
 def _fit_notes(r: SimpleNamespace) -> tuple[str, list[str]]:
     """(la calidad del ajuste, lo que hay que saber de él)"""
     quality = [f"n = {r.n}"] + ([f"r = {number(r.r)}"] if r.r is not None else [])
-    quality += [f"r² = {number(r.r2)}", f"χ²/ν = {number(r.s**2)}" if r.weighted else f"s = {number(r.s)}"]
+    quality.append(f"r² = {number(r.r2)}")
+    if r.s is not None:
+        quality.append(f"χ²/ν = {number(r.s**2)}" if r.weighted else f"s = {number(r.s)}")
     notes = []
-    if r.data_units != (None, None):
-        notes.append(tr("En la ecuación, x va en {} e y, en {}", *(unit_label(u) or tr("sin unidad") if u is not None else tr("sin unidad")
-                                                                   for u in r.data_units)))
     if r.weighted:
         notes.append(tr("Ponderado con 1/u²: u es la incertidumbre de cada lectura de y (ni la de x ni la del aparato)"))
     elif r.bars and any(r.bars):
         notes.append(tr("Sin ponderar: todos los puntos cuentan igual, lleven la barra que lleven"))
-    if r.bars and any(r.bars):
+    if r.cov is None:
+        notes.append(tr("Con tantos puntos como parámetros no hay dispersión, ni error típico"))
+    elif r.bars and any(r.bars):
         notes.append(tr("El error típico sale de la dispersión de los puntos; «± de las barras», de propagar los ± de los datos"))
     return "   ".join(quality), notes
 
 
 def _fit(r: SimpleNamespace) -> str:
     quality, notes = _fit_notes(r)
-    lines = [f"{r.equation}   (r² = {number(r.r2)})", tr("Ajuste {}", r.model), columns(_fit_rows(r)), quality, *notes]
+    lines = [f"{r.equation}   (r² = {number(r.r2)})", tr("Ajuste {}", r.model), columns(_fit_rows(r)), quality]
+    if r.data_units != (None, None):
+        lines.append(tr("En la ecuación, x va en {} e y, en {}", *(unit_label(u) or tr("sin unidad") if u is not None else tr("sin unidad")
+                                                                   for u in r.data_units)))
+    lines += notes
     if r.note:
         lines.append(f"⚠ {r.note}")
     if r.skipped:
         lines.append("⚠ " + tr("Filas sin usar, porque les falta x o y: {}", r.skipped))
     return "\n".join(lines)
+
+
+def _fit_latex(r: SimpleNamespace) -> str:
+    """La ecuación, con los nombres de las columnas (los pone latex.py en r.names) y los coeficientes
+    redondeados según su error típico: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V"""
+    from sextant.latex import DECIMAL, LONG_TEXT, _quantity, _width, uncertain_latex
+
+    x, y = getattr(r, "names", ("x", "y"))
+    coefficients = []
+    for n, ((_, value, se, *_), unit) in enumerate(zip(r.params, r.param_units)):
+        unit = unit_label(unit) if unit is not None else ""
+        u = se if se is not None else r.bars[n] if r.bars else None
+        tex = (uncertain_latex(SimpleNamespace(value=value, u=u, unit=unit, written=False)) if u and u > 1e-12 * abs(value)
+               else _quantity(number(value), unit))
+        coefficients.append(f"({tex})" if tex[0] != "(" and ("\\pm" in tex or "-" in tex) else tex)
+    if r.form == "exp":
+        return rf"{y} = {coefficients[0]} \cdot e^{{{coefficients[1]} \cdot {x}}}"
+    if r.form == "power":
+        return rf"{y} = {coefficients[0]} \cdot {x}^{{{coefficients[1]}}}"
+    if r.form == "poly":
+        powers = [1, 0] if r.params[0][0] == "m" else range(len(coefficients))
+        terms = [tex + {0: "", 1: rf" \cdot {x}"}.get(power, rf" \cdot {{{x}}}^{{{power}}}")
+                 for power, tex in sorted(zip(powers, coefficients), reverse=True)]
+        if _width(" + ".join(terms)) <= LONG_TEXT:
+            return f"{y} = " + " + ".join(terms)
+        return f"{y} = \\begin{{aligned}}[t]\n&" + " \\\\\n&\\quad + ".join(terms) + "\n\\end{aligned}"
+    import sympy as sp
+
+    # El modelo que se escribió, con cada parámetro en su sitio.
+    symbols = [sp.Symbol("x"), *(sp.Symbol(name) for name, *_ in r.params)]
+    tex = sp.latex(r.form, mul_symbol="dot", symbol_names={symbol: f"\\sx{'x' * (n + 1)}q" for n, symbol in enumerate(symbols)})
+    tex = DECIMAL.sub(lambda match: f"\\num{{{match.group()}}}", tex)
+    for n, own in enumerate([x, *coefficients]):
+        tex = tex.replace(f"\\sx{'x' * (n + 1)}q", own)
+    return f"{y} = {tex}"
+
+
+def _fit_notes_latex(r: SimpleNamespace) -> list[str]:
+    """Los estadísticos, en una línea, y las notas del ajuste."""
+    from sextant.latex import latex_text
+
+    quality, notes = _fit_notes(r)
+    model = tr("Ajuste {}", r.model.partition(":")[0])
+    found = [f"{model}: {quality.replace('   ', ', ')}", *notes, *([r.note] if r.note else [])]
+    found = [latex_text(note, numbers=True) for note in found]
+    if r.data_units != (None, None) and all(unit is None for unit in r.param_units):
+        x, y = (f"${name}$" for name in getattr(r, "names", ("x", "y")))
+        units = [latex_text(unit_label(unit) if unit is not None else "") or latex_text(tr("sin unidad")) for unit in r.data_units]
+        found.insert(1, tr("En la ecuación, {} va en {} y {}, en {}", x, units[0], y, units[1]))
+    return found
 
 
 def _data_cells(r: SimpleNamespace) -> list[list[str]]:
@@ -298,10 +353,7 @@ def latex_result(value) -> tuple[str, list[str]] | None:
     kind = getattr(value, "stat", None) if isinstance(value, SimpleNamespace) else None
     if kind == "fit":
         rows = _fit_rows(r)
-        quality, notes = _fit_notes(r)
-        notes = [tr("Ajuste {}", r.model), quality.replace("   ", ", "), *notes, *([r.note] if r.note else [])]
-        return (f"\\text{{{latex_text(f'{r.equation}   (r² = {number(r.r2)})', numbers=True)}}}",
-                [table(rows, "l" * len(rows[0])), *(rf"\noindent {latex_text(note, numbers=True)}" for note in notes)])
+        return _fit_latex(r), [table(rows, "l" * len(rows[0])), *(rf"\noindent {note}" for note in _fit_notes_latex(r))]
     if kind == "distribution":
         exponential = r.kind == "exponential"
         shown = f"P(X > {number(r.x)}) = {number(r.right)}" if exponential else f"P(X = {number(r.x)}) = {number(r.density)}"

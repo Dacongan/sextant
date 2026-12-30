@@ -29,7 +29,7 @@ from sextant.format import (
 from sextant.i18n import language, tr
 from sextant.modules.units import is_fraction, parse_unit
 from sextant.sheet import (
-    ARC_FUNCTIONS, GUESS, NAME_WITH_UNIT, LineResult, evaluate_sheet, is_unit, replace_units,
+    ARC_FUNCTIONS, FIT_CALL, GUESS, NAME_WITH_UNIT, LineResult, evaluate_sheet, is_unit, replace_units,
     solve_sheet,
 )
 from sextant.solver import split_equation
@@ -617,11 +617,28 @@ def _row(result: LineResult, used: dict) -> tuple[str, list[str], str]:
     if sides is not None and result.note:                        # despejada
         parts.append(f"\\Rightarrow {name_latex(result.target, used)} = {shown}")
     else:
-        sign = "\\to" if _is_text(value) else "="
+        sign = "\\to" if _is_text(value) or getattr(value, "stat", None) == "fit" else "="
         if _is_text(value) and _width(shown) > LONG_TEXT:   # en varios renglones
             shown = shown.replace("\\text{", "\\parbox[t]{0.75\\linewidth}{\\raggedright ", 1)
         parts.append(f"{sign} {shown}")
     return left, parts, note
+
+
+def _with_names(result: LineResult, used: dict) -> LineResult:
+    """Un ajuste con los nombres de sus dos columnas, para su ecuación: ajuste_lineal(I, V) → I y V."""
+    try:
+        node, python = _parse(replace_units((split_equation(result.code) or ("", result.code))[1]))
+        calls = [n for n in ast.walk(node) if isinstance(n, ast.Call) and FIT_CALL.match(f"{_call_name(n)}(")]
+        given = calls[0].args[1 if _call_name(calls[0]) in ("ajuste", "fit", "fit_curve") else 0:][:2]
+        given += [k.value for name in ("x", "y")[len(given):] for k in calls[0].keywords if k.arg == name]
+        if len(given) < 2 or not all(_has_variables(n) for n in given):
+            return result          # ajuste_lineal([1 2; 3 4]): x e y
+        x, y = (_Formula(python, used).tex(n) for n in given)
+        if not isinstance(given[0], (ast.Name, ast.Attribute)):
+            x = f"\\left({x}\\right)"
+    except (SyntaxError, ValueError, KeyError, AttributeError, IndexError):
+        return result
+    return result._replace(value=SimpleNamespace(**vars(result.value) | {"names": (x, y)}))
 
 
 def _remarks(result: LineResult) -> list[str]:
@@ -770,6 +787,8 @@ def sheet_latex(results: list[LineResult], report: SimpleNamespace | None, stem:
             else:
                 picture(result.value, result.code)
             continue
+        if getattr(result.value, "stat", None) == "fit":
+            result = _with_names(result, used)
         left, parts, note = _row(result, used)
         width = _width(left + "".join(parts))
         if comment and width + len(result.comment) > WIDE:

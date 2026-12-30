@@ -157,7 +157,9 @@ Distributions (normal, t, χ² and F and their inverses; binomial, Poisson and e
 
 - Data go as a list (`[1, 2, 3]`), a row (`[1 2 3]`) or a column (`[1; 2; 3]`). In the fits you can paste a two-column matrix, x and y.
 - **Columns with a unit** (`[1.02, 2.05] [V]`) work in the fits, and each parameter comes out with its own. See [Columns of data](sheet.md#columns-of-data).
-- **The standard error comes from the scatter** of the points around the curve, also when weighting. What comes from propagating the ± of the data is something else, and goes apart, in the column “± from the bars”. If you use `f.m` on another line, its ± is this second one, and a warning reminds you.
+- **The standard error comes from the scatter** of the points around the curve, also when weighting. What comes from propagating the ± of the data is something else, and goes apart, in the column “± from the bars”.
+- **The ± of `f.m` is the larger of the two**, and a warning says which one and how much the other is. They are not added, because the scatter already includes the error of each reading. If the scatter wins, it counts as one more input, “f (scatter)”, in everything you calculate afterwards, and it moves all the parameters of the fit together: in `f.m*x + f.b` their errors compensate as they should. If the data have no ±, `f.m` carries the standard error.
+- **With as many points as parameters** (a line with two) there is no standard error: `f.m` carries the one from the bars. Without ±, that fit gives an error.
 - **Without `weighted=True`, the error bars do not change the fit.** Weighting uses only the uncertainty of each y reading: not that of x, nor `common(...)`. The result always says which one was used. With weights, s is replaced by χ²/ν, which should be close to 1 if the uncertainties are realistic.
 - `alt` is `'two-sided' (or `'≠'`), `'<'` or `'>'`; `conf=0.99` changes the confidence level.
 - `anova` assumes normal, independent data with the same variance in every group: Sextant does not check it.

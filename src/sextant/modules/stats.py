@@ -7,6 +7,7 @@ Los ajustes aceptan x e y por separado o una matriz de dos columnas [x1 y1; x2 y
 y read_columns() lee las columnas de un CSV.
 """
 
+import warnings
 from math import fsum, sqrt
 from types import SimpleNamespace
 
@@ -453,11 +454,12 @@ def _numbers(column) -> tuple[list, object]:
     return numbers_of(column) if isinstance(column, list) or hasattr(column, "units") else (column, None)
 
 
-def _pairs(x, y, minimum: int, weighted: bool = False) -> tuple:
+def _pairs(x, y, n_params: int, weighted: bool = False) -> tuple:
     """(xs, ys, lo demás de los datos) con arrays de numpy, de x e y o de una matriz de dos columnas.
 
     Lo demás: skipped (cuántas filas sobran), units (la de x y la de y, o None), ux y uy (las barras
     de error, o None) y w (1/u, si se pondera). De un CSV solo entran las filas completas.
+    Con tantos datos como parámetros no hay dispersión: solo vale si llevan su ±.
     """
     import numpy as np
 
@@ -484,8 +486,8 @@ def _pairs(x, y, minimum: int, weighted: bool = False) -> tuple:
     if weighted and not own.all():
         raise ValueError(tr("Para ponderar, la incertidumbre de cada lectura no puede ser 0 (la de comun(...) no cuenta)"))
     xs, ys = xs[whole], ys[whole]
-    if len(xs) < minimum:
-        raise ValueError(tr("Hacen falta al menos {} datos para este ajuste", minimum))
+    if len(xs) < n_params + (ux is None and uy is None):
+        raise ValueError(tr("Hacen falta al menos {} datos para este ajuste", n_params + 1))
     return xs, ys, SimpleNamespace(skipped=rows - len(xs), units=(x_unit, y_unit), ux=ux, uy=uy,
                                    w=1 / own if weighted else None)
 
@@ -510,15 +512,25 @@ def _param(name: str, value: float, se: float, crit: float) -> tuple:
     return name, float(value), float(se), float(value - crit * se), float(value + crit * se)
 
 
-def _quality(ys, fitted, n_params: int, w=None) -> tuple[float, float]:
-    """r² y desviación típica residual s = √(SSres / (n − parámetros)). Con pesos w = 1/u, s² es χ²/ν."""
+def _params(names: list[str], values, cov, crit: float | None) -> list[tuple]:
+    """[(nombre, valor, error típico, extremo inferior, extremo superior)]; sin cov, None en los tres últimos."""
+    if cov is None:
+        return [(name, float(value), None, None, None) for name, value in zip(names, values)]
+    return [_param(name, value, sqrt(cov[i, i]), crit) for i, (name, value) in enumerate(zip(names, values))]
+
+
+def _quality(ys, fitted, n_params: int, w=None) -> tuple[float, float | None]:
+    """r² y desviación típica residual s = √(SSres / (n − parámetros)). Con pesos w = 1/u, s² es χ²/ν.
+
+    Con tantos datos como parámetros no hay s: la curva pasa por todos.
+    """
     import numpy as np
 
     w = np.ones_like(ys) if w is None else w
     ss_res = float(np.sum((w * (ys - fitted)) ** 2))
     ss_tot = float(np.sum((w * (ys - np.average(ys, weights=w**2))) ** 2))
     r2 = 1 - ss_res / ss_tot if ss_tot > 0 else 1.0
-    return r2, sqrt(ss_res / (len(ys) - n_params))
+    return r2, sqrt(ss_res / (len(ys) - n_params)) if len(ys) > n_params else None
 
 
 def _rounded(expr):
@@ -538,21 +550,30 @@ def _without_noise(expr, xs, ys):
     return sp.Add(*terms)
 
 
-def _line(xs, ys, w=None):
-    """La recta con el error típico de la dispersión. Ponderada, los pesos solo cuentan entre sí."""
+def _line(xs, ys, w=None) -> tuple:
+    """(m, b, covarianza de m y b, r) de la recta. Ponderada, los pesos solo cuentan entre sí, y no hay r.
+
+    La covarianza sale de la dispersión de los puntos: sus diagonales son los errores típicos al
+    cuadrado. Con dos puntos es None.
+    """
     import numpy as np
     from scipy import stats
 
-    if w is None:
-        return stats.linregress(xs, ys)
-    (m, b), cov = np.polyfit(xs, ys, 1, w=w, cov=True)
-    return SimpleNamespace(slope=m, intercept=b, stderr=sqrt(cov[0, 0]), intercept_stderr=sqrt(cov[1, 1]), rvalue=None)
+    if w is not None:
+        (m, b), cov = np.polyfit(xs, ys, 1, w=w, cov=True) if len(xs) > 2 else (np.polyfit(xs, ys, 1, w=w), None)
+        return m, b, cov, None
+    line = stats.linregress(xs, ys)
+    both = -np.mean(xs) * line.stderr**2
+    cov = np.array([[line.stderr**2, both], [both, line.intercept_stderr**2]])
+    return line.slope, line.intercept, cov if len(xs) > 2 else None, line.rvalue
 
 
-def _fit(model, expr, xs, ys, params, conf, r2, s, data, units=None, r=None, note="") -> SimpleNamespace:
+def _fit(model, expr, xs, ys, params, cov, conf, r2, s, data, units=None, r=None, note="", form="") -> SimpleNamespace:
     """Resultado de un ajuste: expr es la curva en x con los parámetros ya sustituidos.
 
-    units: la unidad de cada parámetro. Cada uno se usa como f.m, y su error típico, como f.se_m.
+    cov: la covarianza de los parámetros, por la dispersión. units: la unidad de cada uno.
+    Cada parámetro se usa como f.m, y su error típico, como f.se_m.
+    form: qué curva es, para escribirla en LaTeX: "poly", "exp", "power" o la expresión del modelo.
     """
     import sympy as sp
 
@@ -562,20 +583,35 @@ def _fit(model, expr, xs, ys, params, conf, r2, s, data, units=None, r=None, not
                            params=params, n=len(xs), r2=r2, r=None if r is None else float(r), s=s, conf=conf, note=note,
                            skipped=data.skipped, x=xs.tolist(), y=ys.tolist(), weighted=data.w is not None,
                            ux=None if data.ux is None else data.ux.tolist(), uy=None if data.uy is None else data.uy.tolist(),
-                           param_units=units, data_units=data.units, bars=None)     # bars: lo que sale de propagar los ±
+                           param_units=units, data_units=data.units, cov=cov, form=form,
+                           bars=None)     # bars: lo que sale de propagar los ±
     make = registry().Quantity
+    fit.fields = [name for name, *_ in params if not hasattr(fit, name)]      # en 'n*x', f.n son los datos
     for (name, value, se, *_), unit in zip(params, units):
-        shown = (value, se) if unit is None else (make(value, unit), make(value + se, unit) - make(value, unit))
+        shown = [value if unit is None else make(value, unit)]
+        if se is not None:
+            shown.append(se if unit is None else make(value + se, unit) - make(value, unit))
         for field, quantity in zip((name, f"se_{name}"), shown):
-            if not hasattr(fit, field):
+            if field in fit.fields or not hasattr(fit, field):
                 setattr(fit, field, quantity)
     return fit
 
 
-def _crit(conf: float, df: int) -> float:
+def moved_fit(fit: SimpleNamespace, n: int, change: float) -> SimpleNamespace:
+    """El ajuste con el valor de un parámetro (f.m) cambiado, para propagar su dispersión en la Hoja."""
+    moved = SimpleNamespace(**vars(fit))
+    (name, value, *_), unit = fit.params[n], fit.param_units[n]
+    if name in fit.fields:
+        setattr(moved, name, value + change if unit is None else registry().Quantity(value + change, unit))
+    return moved
+
+
+def _crit(conf: float, df: int) -> float | None:
     from scipy import stats
 
     _check(conf, "conf")
+    if df == 0:
+        return None
     return float(stats.t.ppf((1 + conf) / 2, df))
 
 
@@ -584,15 +620,13 @@ def fit_linear(x: list[float], y: list[float] | None = None,
     """Recta y = m·x + b con ± error típico de m y b, r y r²"""
     import sympy as sp
 
-    xs, ys, data = _pairs(x, y, 3, weighted)
-    crit = _crit(conf, len(xs) - 2)
-    line = _line(xs, ys, data.w)
-    params = [_param("m", line.slope, line.stderr, crit),
-              _param("b", line.intercept, line.intercept_stderr, crit)]
-    r2, s = _quality(ys, line.slope * xs + line.intercept, 2, data.w)
-    expr = sp.Float(line.slope) * sp.Symbol("x") + sp.Float(line.intercept)
-    return _fit(tr("lineal"), expr, xs, ys, params, conf, r2, s, data, [_unit(data, 1, -1), data.units[1]],
-                r=line.rvalue)
+    xs, ys, data = _pairs(x, y, 2, weighted)
+    m, b, cov, r = _line(xs, ys, data.w)
+    params = _params(["m", "b"], (m, b), cov, _crit(conf, len(xs) - 2))
+    r2, s = _quality(ys, m * xs + b, 2, data.w)
+    expr = sp.Float(m) * sp.Symbol("x") + sp.Float(b)
+    return _fit(tr("lineal"), expr, xs, ys, params, cov, conf, r2, s, data, [_unit(data, 1, -1), data.units[1]],
+                r=r, form="poly")
 
 
 def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
@@ -604,16 +638,19 @@ def fit_poly(x: list[float], y: list[float] | None = None, degree: int = 2,
     degree = int(degree)
     if degree < 1:
         raise ValueError(tr("El grado debe ser 1 o mayor"))
-    xs, ys, data = _pairs(x, y, degree + 2, weighted)
-    crit = _crit(conf, len(xs) - degree - 1)
-    coeffs, cov = np.polyfit(xs, ys, degree, w=data.w, cov=True)
-    coeffs, errors = coeffs[::-1], np.sqrt(np.diag(cov))[::-1]   # de a₀ a aₙ
-    params = [_param(f"a{i}", c, e, crit) for i, (c, e) in enumerate(zip(coeffs, errors))]
+    xs, ys, data = _pairs(x, y, degree + 1, weighted)
+    if len(xs) > degree + 1:
+        coeffs, cov = np.polyfit(xs, ys, degree, w=data.w, cov=True)
+        cov = cov[::-1, ::-1]
+    else:
+        coeffs, cov = np.polyfit(xs, ys, degree, w=data.w), None
+    coeffs = coeffs[::-1]          # de a₀ a aₙ
+    params = _params([f"a{i}" for i in range(degree + 1)], coeffs, cov, _crit(conf, len(xs) - degree - 1))
     r2, s = _quality(ys, np.polyval(coeffs[::-1], xs), degree + 1, data.w)
     X = sp.Symbol("x")
     expr = sum(sp.Float(c) * X**i for i, c in enumerate(coeffs))
-    return _fit(tr("polinómico de grado {}", degree), expr, xs, ys, params, conf, r2, s, data,
-                [data.units[1], *(_unit(data, 1, -i) for i in range(1, degree + 1))])
+    return _fit(tr("polinómico de grado {}", degree), expr, xs, ys, params, cov, conf, r2, s, data,
+                [data.units[1], *(_unit(data, 1, -i) for i in range(1, degree + 1))], form="poly")
 
 
 def _log_fit(model, xs, ys, data, ln_x: bool, conf: float, note: str) -> SimpleNamespace:
@@ -628,23 +665,25 @@ def _log_fit(model, xs, ys, data, ln_x: bool, conf: float, note: str) -> SimpleN
     crit = _crit(conf, len(xs) - 2)
     lx, ly = (np.log(xs) if ln_x else xs), np.log(ys)
     w = None if data.w is None else data.w * ys       # u(ln y) = u(y)/y
-    line = _line(lx, ly, w)
-    a, b = float(np.exp(line.intercept)), float(line.slope)
-    se_a = a * line.intercept_stderr   # propagación: σ(a) ≈ a·σ(ln a)
-    margin = crit * line.intercept_stderr
-    params = [("a", a, se_a, a * float(np.exp(-margin)), a * float(np.exp(margin))),
-              _param("b", b, line.stderr, crit)]
-    r2, s = _quality(ly, line.intercept + line.slope * lx, 2, w)
+    b, ln_a, cov, r = _line(lx, ly, w)
+    a, b = float(np.exp(ln_a)), float(b)
+    if cov is not None:
+        cov = cov[::-1, ::-1] * np.outer([a, 1], [a, 1])   # de (ln a, b) a (a, b): σ(a) ≈ a·σ(ln a)
+    params = _params(["a", "b"], (a, b), cov, crit)
+    if cov is not None:
+        margin = crit * params[0][2] / a
+        params[0] = (*params[0][:3], a * float(np.exp(-margin)), a * float(np.exp(margin)))
+    r2, s = _quality(ly, ln_a + b * lx, 2, w)
     X = sp.Symbol("x")
     expr = sp.Float(a) * (X ** sp.Float(b) if ln_x else sp.exp(sp.Float(b) * X))
-    return _fit(model, expr, xs, ys, params, conf, r2, s, data, [None if ln_x else data.units[1], None if ln_x else _unit(data, 0, -1)],
-                r=line.rvalue, note=note)
+    return _fit(model, expr, xs, ys, params, cov, conf, r2, s, data, [None if ln_x else data.units[1], None if ln_x else _unit(data, 0, -1)],
+                r=r, note=note, form="power" if ln_x else "exp")
 
 
 def fit_exp(x: list[float], y: list[float] | None = None,
             conf: float = 0.95, weighted: bool = False) -> SimpleNamespace:
     """Exponencial y = a·e^(b·x), linealizando ln y = ln a + b·x"""
-    xs, ys, data = _pairs(x, y, 3, weighted)
+    xs, ys, data = _pairs(x, y, 2, weighted)
     return _log_fit(tr("exponencial"), xs, ys, data, False, conf,
                     tr("ajuste linealizado: recta ln y = ln a + b·x (r, r² y s son los de la recta)"))
 
@@ -652,7 +691,7 @@ def fit_exp(x: list[float], y: list[float] | None = None,
 def fit_power(x: list[float], y: list[float] | None = None,
               conf: float = 0.95, weighted: bool = False) -> SimpleNamespace:
     """Potencial y = a·x^b, linealizando ln y = ln a + b·ln x"""
-    xs, ys, data = _pairs(x, y, 3, weighted)
+    xs, ys, data = _pairs(x, y, 2, weighted)
     return _log_fit(tr("potencial"), xs, ys, data, True, conf,
                     tr("ajuste linealizado: recta ln y = ln a + b·ln x (r, r² y s son los de la recta)"))
 
@@ -663,7 +702,7 @@ def fit_curve(model: str, x: list[float], y: list[float] | None = None,
     """Ajuste no lineal de un modelo en x: 'a*exp(-b*x) + c' (curve_fit)"""
     import numpy as np
     import sympy as sp
-    from scipy.optimize import curve_fit
+    from scipy.optimize import OptimizeWarning, curve_fit
     from sympy.parsing.sympy_parser import parse_expr
 
     text = model.split("=", 1)[1] if "=" in model else model   # admite "y = a*x + b"
@@ -679,25 +718,28 @@ def fit_curve(model: str, x: list[float], y: list[float] | None = None,
     names = sorted(expr.free_symbols - {X}, key=str)
     if not names:
         raise ValueError(tr("El modelo no tiene parámetros que ajustar"))
-    xs, ys, data = _pairs(x, y, len(names) + 1, weighted)
+    xs, ys, data = _pairs(x, y, len(names), weighted)
     start = [1.0] * len(names) if p0 is None else _data(p0)
     if len(start) != len(names):
         raise ValueError(tr("p0 debe tener {} valores ({})",
                             len(names), ', '.join(map(str, names))))
     f = sp.lambdify([X, *names], expr, "numpy")
     try:
-        values, cov = curve_fit(lambda xv, *p: f(xv, *p) * np.ones_like(xv), xs, ys, p0=start,
-                                sigma=None if data.w is None else 1 / data.w)
+        with warnings.catch_warnings():
+            if len(xs) == len(names):         # sin puntos de más no hay dispersión, y ya se dice
+                warnings.simplefilter("ignore", OptimizeWarning)
+            values, cov = curve_fit(lambda xv, *p: f(xv, *p) * np.ones_like(xv), xs, ys, p0=start,
+                                    sigma=None if data.w is None else 1 / data.w)
     except RuntimeError as error:
         raise ValueError(tr("curve_fit no converge: prueba otros valores iniciales con p0")) from error
-    errors = np.sqrt(np.diag(cov))
-    if not np.all(np.isfinite(errors)):
+    if len(xs) == len(names):
+        cov = None
+    elif not np.all(np.isfinite(cov)):
         raise ValueError(tr("No se pueden estimar los errores: faltan datos o sobran parámetros"))
-    crit = _crit(conf, len(xs) - len(names))
-    params = [_param(str(n), v, e, crit) for n, v, e in zip(names, values, errors)]
+    params = _params([str(n) for n in names], values, cov, _crit(conf, len(xs) - len(names)))
     r2, s = _quality(ys, f(xs, *values) * np.ones_like(xs), len(names), data.w)
     fitted = expr.subs({n: sp.Float(float(v)) for n, v in zip(names, values)})
-    return _fit(tr("no lineal: {}", text.strip()), fitted, xs, ys, params, conf, r2, s, data)
+    return _fit(tr("no lineal: {}", text.strip()), fitted, xs, ys, params, cov, conf, r2, s, data, form=expr)
 
 
 def axis_label(name: str, unit) -> str:

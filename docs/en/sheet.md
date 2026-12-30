@@ -167,7 +167,7 @@ plot(I, V, f)                    the points with their error bars, and the line
 - **The uncertainty of each reading is independent** of the other rows: in the mean of n values it goes down as 1/√n. **That of the instrument, `common(...)`, does not**: it moves every row at once, so the mean does not reduce it and a difference such as `V - V[0]` cancels it. A `common(1 [%])` is a scale error: it stretches or shrinks every value in the same proportion, and cancels in `V/V[0]`.
 - **Two columns measured with the same instrument do not share their error.** If `V1` and `V2` come from the same voltmeter and both have `common(...)`, Sextant treats them as two different instruments, and in `V1 - V2` or `V1/V2` the uncertainty comes out larger than it is. For it to cancel, put both measurements in the same column.
 - **`data_table`** rounds each value according to its uncertainty. `data_table(V, I, digits=2)` shows 2 digits in that table only, and `names=['U', 'I']` changes the headings.
-- **Plots, weighted fits and `data_table` need the column to have a name**: in `plot(t, V/I)` the ± of `V/I` is not known, and a warning says so. Write `R = V/I` first.
+- **Plots, weighted fits and `data_table` need the column to have a name**: in `plot(t, V/I)` the ± of `V/I` is not known, and a warning says so. Write `R = V/I` first. Columns that depend on an unknown of `Ctrl+R` or on a weighted fit have no bars either.
 - **A missing value** in a CSV shows as “—” and is not filled in. `mean`, `sum`, `max` and `min` give an error if one is missing; `describe`, the fits and the plots say how many rows do not count.
 - Matrices with semicolons keep their product: `[1 2; 3 4]*[5; 6]`.
 - **Up to v1.2.0, `[1, 2]*2` repeated the list** and `[1, 2] + [3, 4]` joined them, as in Python. Now they give `[2, 4]` and `[4, 6]`.
@@ -205,7 +205,7 @@ The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/bl
 | `P = V^2/R [kW]` | the formula as you wrote it, not simplified, and its result with the unit |
 | `V = 230 ± 2 [V]` | (230 ± 2) V; the results, rounded according to their uncertainty |
 | `data_table(V, I, R)` | the table, with `booktabs` and `siunitx` |
-| a fit | the equation, the table of parameters and how it was done |
+| a fit | the equation with the names and units of its columns, V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V, the table of parameters and how it was done |
 | `"comment"` | text |
 | a sheet solved with `Ctrl+R` | the equations and, at the end, a table with the solution |
 | `sweep(...)` | the table and its plot |

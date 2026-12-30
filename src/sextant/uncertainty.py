@@ -39,6 +39,7 @@ PARENTHESES = re.compile(r"=\s*\(((?:[^()]|\([^()]*\))*)\)\s*(\[[^\[\]]+\])?\s*$
 
 ZERO = 1e-12     # una variación más pequeña que esto, relativa al valor, es redondeo
 CURVED = 0.3     # parte de la incertidumbre que puede venir de la curvatura sin avisar
+LEFTOVER = 0.05  # de lo que llega por un ajuste, lo que queda de curvatura al quitarlo en línea recta
 
 USAGE = tr("± va solo en un dato con nombre y con números: V = 230 ± 2 [V]. Después, usa V en las "
            "demás líneas")
@@ -48,6 +49,7 @@ COLUMN_LENGTHS = tr("La columna tiene {} datos y su incertidumbre, {}: debe habe
 ONLY_COLUMNS = tr("comun(...) es la incertidumbre del aparato en una columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]. "
                   "Un dato suelto lleva una sola: V = 230 ± 2 [V]")
 FROM_DEVICE = tr("{} (aparato)")
+SCATTER = tr("{} (dispersión)")
 NEGATIVE = tr("La incertidumbre no puede ser negativa")
 PERCENT_OF_TEMPERATURE = tr("Un % de una temperatura en °C o °F no tiene sentido: escribe la "
                             "incertidumbre en grados, como 25 ± 0.5 [C]")
@@ -234,6 +236,78 @@ def combine(value, shifted: list[tuple]) -> SimpleNamespace:
                           key=lambda item: -item[1])
     result.warning = _doubts(one_side, [name for name, bend in bends.items() if abs(bend) > CURVED * result.u])
     return result
+
+
+def half(up, down):
+    """Lo que aporta un dato, con su signo: la mitad de la diferencia o, si solo hay resultado hacia un lado, ese."""
+    if up is None:
+        return 0.0 if down is None else -down
+    return up if down is None else (up - down) / 2
+
+
+def changes(value, moves: list[tuple]) -> tuple:
+    """(hacia arriba, hacia abajo) de cada dato: lo que cambia el resultado, en un array con sus filas.
+
+    moves: [(nombre, valor con +u, valor con -u)]. None donde no hay resultado.
+    """
+    units = value.units if is_quantity(value) else None
+    column = is_column(value)
+    x = _real_rows(value, units, len(value)) if column else _real(value)
+
+    def change(y):
+        y = None if y is None else _real_rows(y, units, len(x)) if column else _real(y, units)
+        return None if y is None else y - x
+
+    return [change(high) for _, high, _ in moves], [change(low) for *_, low in moves]
+
+
+def with_scatter(value, moves: list[tuple], fits: list[tuple]) -> list[tuple]:
+    """Los movimientos de un resultado, con la dispersión de cada ajuste del que depende si es lo mayor.
+
+    De un ajuste cuenta una sola cosa, la mayor: lo que llega por él de los ± de los datos, o su
+    dispersión, que entonces es una fuente más y sustituye a lo otro. Nunca se suman.
+    fits: [(ajuste, lo que vale el resultado al mover cada parámetro: [(hacia arriba, hacia abajo)])],
+    o None en lugar de la lista si no depende de él. El ajuste lleva name, steps (cuánto se ha movido
+    cada parámetro), cov (su covarianza) y changes (lo que cambia cada uno con cada dato).
+    """
+    import numpy as np
+
+    value = pack(value) if isinstance(value, list) else value
+    units = value.units if is_quantity(value) else None
+    x = _real_rows(value, units, len(value)) if is_column(value) else _real(value)
+    names = [SCATTER.format(fit.name) for fit, _ in fits]
+    if x is None or not any(passes for _, passes in fits):
+        return moves + [(name, value, value) for name in names]       # no lo cambian
+    ups, downs = changes(value, moves)
+    for fit, passes in fits:
+        high, low = changes(value, [("", *pair) for pair in passes or ()])
+        if any(up is None and down is None for up, down in zip(high, low)):
+            ups.append(None)
+            downs.append(None)
+            continue
+        slopes = [np.nan_to_num(half(up, down)) / step for up, down, step in zip(high, low, fit.steps)]
+        scatter = np.sqrt(np.maximum(0, sum(a * b * fit.cov[i, j] for i, a in enumerate(slopes) for j, b in enumerate(slopes)))
+                          if fit.cov is not None and slopes else 0.0)
+        through = [sum(slope * change[n] for slope, change in zip(slopes, fit.changes)) for n in range(len(ups))]
+        wins = scatter > np.sqrt(sum(part**2 for part in through))
+        for n, part in enumerate(through):         # lo que queda es lo que el dato aporta por otro camino
+            nothing = wins & (np.abs(half(ups[n], downs[n]) - part) <= LEFTOVER * np.abs(part))
+            ups[n], downs[n] = (np.where(nothing, 0.0, np.where(wins, change - sign * part, change)) if change is not None
+                                else np.zeros_like(x) if np.all(nothing) else None
+                                for sign, change in ((1, ups[n]), (-1, downs[n])))
+        one_side = any(up is None or down is None for up, down in zip(high, low)) and np.any(wins)
+        bend = 0.0 if one_side else sum(((up + down) / 2 for up, down in zip(high, low)), 0.0)
+        ups.append(np.where(wins, bend + scatter, 0.0))
+        downs.append(None if one_side else np.where(wins, bend - scatter, 0.0))
+
+    def shown(change):
+        if change is None:
+            return None
+        y = x + change if is_column(value) else float(x + change)
+        return y if units is None else type(value)(y, units)
+
+    names = [name for name, *_ in moves] + names
+    return [(name, shown(up), shown(down)) for name, up, down in zip(names, ups, downs)]
 
 
 def _names(names: list[str]) -> str:

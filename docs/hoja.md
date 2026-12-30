@@ -167,7 +167,7 @@ plot(I, V, f)                    los puntos con sus barras de error y la recta
 - **La incertidumbre de cada lectura es independiente** de las demás filas: al hacer la media de n datos, baja como 1/√n. **La del aparato, `comun(...)`, no**: mueve todas las filas a la vez, así que la media no la reduce y una resta como `V - V[0]` la cancela. Un `comun(1 [%])` es un error de escala: alarga o acorta todos los valores en la misma proporción, y se cancela en `V/V[0]`.
 - **Dos columnas medidas con el mismo aparato no comparten su error.** Si `V1` y `V2` salen del mismo voltímetro y las dos llevan `comun(...)`, Sextant las trata como dos aparatos distintos, y en `V1 - V2` o `V1/V2` la incertidumbre sale mayor de lo que es. Para que se cancele, pon las dos medidas en la misma columna.
 - **`tabla_datos`** redondea cada valor según su incertidumbre. `tabla_datos(V, I, cifras=2)` enseña 2 cifras solo en esa tabla, y `names=['U', 'I']` cambia las cabeceras.
-- **Las gráficas, los ajustes ponderados y `tabla_datos` necesitan que la columna tenga nombre**: en `plot(t, V/I)` no se sabe el ± de `V/I`, y un aviso lo dice. Escribe antes `R = V/I`.
+- **Las gráficas, los ajustes ponderados y `tabla_datos` necesitan que la columna tenga nombre**: en `plot(t, V/I)` no se sabe el ± de `V/I`, y un aviso lo dice. Escribe antes `R = V/I`. Tampoco llevan barras las columnas que dependen de una incógnita de `Ctrl+R` o de un ajuste ponderado.
 - **Un dato que falta** en un CSV sale como «—» y no se rellena. `media`, `sum`, `max` y `min` dan un error si falta alguno; `describir`, los ajustes y las gráficas dicen cuántas filas no cuentan.
 - Las matrices con punto y coma siguen con su producto: `[1 2; 3 4]*[5; 6]`.
 - **Hasta la v1.2.0, `[1, 2]*2` repetía la lista** y `[1, 2] + [3, 4]` las unía, como en Python. Ahora dan `[2, 4]` y `[4, 6]`.
@@ -205,7 +205,7 @@ La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/bl
 | `P = V^2/R [kW]` | la fórmula tal como la escribiste, sin simplificar, y su resultado con la unidad |
 | `V = 230 ± 2 [V]` | (230 ± 2) V; los resultados, redondeados según su incertidumbre |
 | `tabla_datos(V, I, R)` | la tabla, con `booktabs` y `siunitx` |
-| un ajuste | la ecuación, la tabla de los parámetros y cómo se ha hecho |
+| un ajuste | la ecuación con los nombres y las unidades de sus columnas, V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V, la tabla de los parámetros y cómo se ha hecho |
 | `"comentario"` | texto |
 | una hoja resuelta con `Ctrl+R` | las ecuaciones y, al final, una tabla con la solución |
 | `barrido(...)` | la tabla y su gráfica |

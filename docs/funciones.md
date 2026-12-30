@@ -157,7 +157,9 @@ Distribuciones (normal, t, χ² y F y sus inversas; binomial, Poisson y exponenc
 
 - Los datos van como lista (`[1, 2, 3]`), fila (`[1 2 3]`) o columna (`[1; 2; 3]`). En los ajustes se puede pegar una matriz de dos columnas, x e y.
 - **Las columnas con unidad** (`[1.02, 2.05] [V]`) valen en los ajustes, y cada parámetro sale con la suya. Ver [Columnas de datos](hoja.md#columnas-de-datos).
-- **El error típico sale de la dispersión** de los puntos alrededor de la curva, también al ponderar. Lo que resulta de propagar los ± de los datos es otra cosa, y va aparte, en la columna «± de las barras». Si usas `f.m` en otra línea, su ± es este segundo, y un aviso lo recuerda.
+- **El error típico sale de la dispersión** de los puntos alrededor de la curva, también al ponderar. Lo que resulta de propagar los ± de los datos es otra cosa, y va aparte, en la columna «± de las barras».
+- **El ± de `f.m` es el mayor de los dos**, y un aviso dice cuál y cuánto vale el otro. No se suman, porque la dispersión ya incluye el error de cada lectura. Si gana la dispersión, cuenta como un dato más, «f (dispersión)», en todo lo que calcules después, y mueve a la vez todos los parámetros del ajuste: en `f.m*x + f.b` sus errores se compensan como deben. Si los datos no llevan ±, `f.m` lleva el error típico.
+- **Con tantos puntos como parámetros** (una recta con dos) no hay error típico: `f.m` lleva el de las barras. Sin ±, ese ajuste da un error.
 - **Sin `ponderado=True`, las barras de error no cambian el ajuste.** Al ponderar cuenta solo la incertidumbre de cada lectura de y: ni la de x ni la de `comun(...)`. El resultado dice siempre cuál se ha usado. Con pesos, en lugar de s sale χ²/ν, que debería estar cerca de 1 si las incertidumbres son realistas.
 - `alt` es `'two-sided' (o `'≠'`), `'<'` o `'>'`; `conf=0.99` cambia el nivel de confianza.
 - Los datos de `anova` siguen una normal, son independientes y con la misma varianza en todos los grupos: Sextant no lo comprueba.

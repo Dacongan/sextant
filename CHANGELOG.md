@@ -12,15 +12,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Columnas de datos** con unidades e incertidumbre: con `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` se calcula fila a fila. Un CSV con las cabeceras `V [V]` y `u(V) [V]` las trae ya puestas. `media` y `desviacion`.
 - **La incertidumbre del aparato**, igual en todas las filas: `± 0.02 ± comun(0.01)`, o `u_comun(V)` en un CSV. La media no la reduce y una resta entre filas la cancela.
 - `± 1 [%] [V]`: un tanto por ciento de cada valor, con la unidad de la medida detrás.
-- **Ajustes con unidades**: cada parámetro sale con la suya y se usa como `f.m`. `ponderado=True` pondera con 1/u². El error típico y lo que sale de propagar las barras van aparte, cada uno con su nombre.
+- **Ajustes con unidades**: cada parámetro sale con la suya y se usa como `f.m`. `ponderado=True` pondera con 1/u². El error típico y lo que sale de propagar las barras van aparte, cada uno con su nombre, y `f.m` lleva el mayor de los dos.
 - `plot(I, V, f)` dibuja los datos con sus barras de error y la recta del ajuste, en la terminal y al exportar.
 - `tabla_datos(V, I, R)`: la tabla de los datos, en pantalla y en LaTeX.
-- En LaTeX, un ajuste sale con la tabla de sus parámetros. Antes solo salía la ecuación.
+- En LaTeX, un ajuste sale con la tabla de sus parámetros, y su ecuación, con los nombres y las unidades de las columnas: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V.
 - Ejemplo nuevo: `ley_de_ohm.sx`, con datos inventados.
 
 ### Cambiado
 - **La incertidumbre se enseña con 1 cifra**, y no con 2, en la Hoja, los ajustes, las tablas y LaTeX: `1058 ± 28 W` pasa a `1060 ± 30 W`. Cambia lo que se ve en las hojas que ya tienes, no lo que se calcula. Con `Ctrl+P` se vuelve a 2 cifras.
-- En un ajuste, cada parámetro y su error típico salen juntos y redondeados: `9.95 ± 0.09`.
+- En un ajuste, cada parámetro y su error típico salen juntos y redondeados: `9.95 ± 0.09`. Fuera de él, `f.m` lleva también su ±, aunque los datos no lo tengan.
 
 ### Corregido
 - **`[1, 2]*2` da `[2, 4]` y `[1, 2] + [3, 4]` da `[4, 6]`.** Antes, como en Python, repetía o unía las listas, y el resultado parecía bueno sin serlo. Si una hoja tuya contaba con lo de antes, cámbiala.
@@ -35,15 +35,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Columns of data** with units and uncertainty: with `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` is calculated row by row. A CSV with the headers `V [V]` and `u(V) [V]` already brings them. `mean` and `stdev`.
 - **The uncertainty of the instrument**, the same in every row: `± 0.02 ± common(0.01)`, or `u_common(V)` in a CSV. The mean does not reduce it and a difference between rows cancels it.
 - `± 1 [%] [V]`: a percentage of each value, followed by the unit of the measurement.
-- **Fits with units**: each parameter comes out with its own and is used as `f.m`. `weighted=True` weights with 1/u². The standard error and what comes from propagating the bars go apart, each with its name.
+- **Fits with units**: each parameter comes out with its own and is used as `f.m`. `weighted=True` weights with 1/u². The standard error and what comes from propagating the bars go apart, each with its name, and `f.m` carries the larger of the two.
 - `plot(I, V, f)` draws the data with their error bars and the fitted line, in the terminal and when exporting.
 - `data_table(V, I, R)`: the table of the data, on screen and in LaTeX.
-- In LaTeX, a fit comes out with the table of its parameters. Before, only the equation did.
+- In LaTeX, a fit comes out with the table of its parameters, and its equation, with the names and units of the columns: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V.
 - New example: `ohms_law.sx`, with made-up data.
 
 **Changed**
 - **The uncertainty is shown with 1 digit** instead of 2, in the Sheet, the fits, the tables and LaTeX: `1058 ± 28 W` becomes `1060 ± 30 W`. It changes what you see in the sheets you already have, not what is calculated. `Ctrl+P` brings back 2 digits.
-- In a fit, each parameter and its standard error come out together and rounded: `9.95 ± 0.09`.
+- In a fit, each parameter and its standard error come out together and rounded: `9.95 ± 0.09`. Outside it, `f.m` carries its ± too, even if the data have none.
 
 **Fixed**
 - **`[1, 2]*2` gives `[2, 4]` and `[1, 2] + [3, 4]` gives `[4, 6]`.** Before, as in Python, it repeated or joined the lists, and the result looked right without being so. If one of your sheets relied on that, change it.

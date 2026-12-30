@@ -1523,6 +1523,24 @@ ENGLISH = {
     "Un dato suelto lleva una sola: V = 230 ± 2 [V]":
         "common(...) is the instrument's uncertainty in a column: V = [1.02, 2.05] ± 0.02 ± common(0.01) [V]. "
         "A single datum takes only one: V = 230 ± 2 [V]",
+    "{} (dispersión)": "{} (scatter)",
+    "este ± es el error típico de la dispersión; el que sale de propagar las barras de error es {}":
+        "this ± is the standard error from the scatter; the one from propagating the error bars is {}",
+    "este ± es el error típico de la dispersión: los datos no llevan ±":
+        "this ± is the standard error from the scatter: the data have no ±",
+    "este ± sale de propagar las barras de error: con tantos puntos como parámetros no hay error típico":
+        "this ± comes from propagating the error bars: with as many points as parameters there is no standard error",
+    "este ± sale solo de propagar las barras de error: para contar también la dispersión, dale antes un "
+    "nombre al ajuste, como f = ajuste_lineal(I, V), y usa f.m":
+        "this ± comes only from propagating the error bars: to include the scatter too, name the fit first, "
+        "as in f = fit_linear(I, V), and use f.m",
+    "Sin el ± de {}: depende de una incógnita, y las barras se calculan antes de resolver el sistema":
+        "Without the ± of {}: it depends on an unknown, and the bars are calculated before solving the system",
+    "Sin el ± de {}: depende de un ajuste que ya usa las barras, y se calculan antes que él":
+        "Without the ± of {}: it depends on a fit that already uses the bars, and they are calculated before it",
+    "Con tantos puntos como parámetros no hay dispersión, ni error típico":
+        "With as many points as parameters there is no scatter, and no standard error",
+    "En la ecuación, {} va en {} y {}, en {}": "In the equation, {} is in {} and {}, in {}",
     "{} (aparato)": "{} (instrument)",
     "La incertidumbre no puede ser negativa": "The uncertainty cannot be negative",
     "Un % de una temperatura en °C o °F no tiene sentido: escribe la incertidumbre en grados, "
