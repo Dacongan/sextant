@@ -389,7 +389,8 @@ def _with_unit(number, unit: str, wanted: str | None, left: str, right: str,
 
 def _message(error: Exception) -> str:
     """El texto de un error, con los de unidades de Pint en español."""
-    if type(error).__name__ == "DimensionalityError":
+    # Pint no siempre da las dimensiones (2 [m] + 3): entonces, las unidades del error.
+    if type(error).__name__ == "DimensionalityError" and error.dim1 and error.dim2:
         return tr("las unidades no cuadran: {} frente a {}",
                 _unit_text(_si_unit(error.dim1)), _unit_text(_si_unit(error.dim2)))
     return error_text(error)

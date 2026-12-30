@@ -364,6 +364,9 @@ ENGLISH = {
         "The comma separates values: decimals take a point (1.5)",
     "Las unidades no cuadran: {} frente a {}": "The units do not match: {} versus {}",
     "sin unidad": "no unit",
+    "Para sumar o restar 5 grados: T + (5 [ΔC])": "To add or subtract 5 degrees: T + (5 [ΔC])",
+    "No se puede comparar un valor con unidad con otro sin ella":
+        "A value with a unit cannot be compared with one without it",
     "Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin":
         "With °C or °F that calculation is ambiguous: convert the temperatures to kelvin first",
     "Ese valor está fuera del dominio de la función (por ejemplo, log(0))":
@@ -1520,6 +1523,11 @@ ENGLISH = {
     "demás líneas":
         "± only goes in a named value written with numbers: V = 230 ± 2 [V]. Then use V in the "
         "other lines",
+    "comun(...) es la incertidumbre del aparato en una columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]. "
+    "Un dato suelto lleva una sola: V = 230 ± 2 [V]":
+        "common(...) is the instrument's uncertainty in a column: V = [1.02, 2.05] ± 0.02 ± common(0.01) [V]. "
+        "A single datum takes only one: V = 230 ± 2 [V]",
+    "{} (aparato)": "{} (instrument)",
     "La incertidumbre no puede ser negativa": "The uncertainty cannot be negative",
     "Un % de una temperatura en °C o °F no tiene sentido: escribe la incertidumbre en grados, "
     "como 25 ± 0.5 [C]":
@@ -2671,7 +2679,7 @@ ENGLISH = {
         "The column has no value in these rows: {} (of {}). {} cannot be calculated like that; describe(...) uses "
         "the ones there are",
     "Filas sin dato, que no cuentan: {} ({} de {})": "Rows without a value, left out: {} ({} of {})",
-    "A u({}) le falta el dato en las filas {}, y {} sí lo tiene": "u({}) has no value in rows {}, but {} does",
+    "A {}({}) le falta el dato en las filas {}, y {} sí lo tiene": "{}({}) has no value in rows {}, but {} does",
     "A la columna le falta el dato [{}]": "The column has no value [{}]",
     "con columnas no se despeja: escribe la cuenta, como R = V/I":
         "columns cannot be solved for: write the calculation, such as R = V/I",

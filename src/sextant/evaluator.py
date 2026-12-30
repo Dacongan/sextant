@@ -348,6 +348,8 @@ DECIMAL_COMMA = tr("La coma separa datos: los decimales llevan punto (1.5)")
 UNITS_DIFFER = tr("Las unidades no cuadran: {} frente a {}")
 NO_UNIT = tr("sin unidad")
 OFFSET = tr("Con °C o °F esa cuenta es ambigua: pasa antes las temperaturas a kelvin")
+DEGREES = tr("Para sumar o restar 5 grados: T + (5 [ΔC])")
+COMPARED = tr("No se puede comparar un valor con unidad con otro sin ella")
 OUT_OF_DOMAIN = tr("Ese valor está fuera del dominio de la función (por ejemplo, log(0))")
 TOO_BIG = tr("El resultado es demasiado grande")
 SIZES = tr("Los tamaños de las matrices no casan: {}")
@@ -367,9 +369,13 @@ def error_text(error: Exception) -> str:
     """Un error, explicado en español: los de Python, Pint y SymPy llegan en inglés."""
     kind, text = type(error).__name__, str(error)
     if kind == "DimensionalityError":
-        return UNITS_DIFFER.format(*(_error_unit(u) for u in (error.units1, error.units2)))
+        sides = [_error_unit(u) for u in (error.units1, error.units2)]
+        text = UNITS_DIFFER.format(*sides)
+        return f"{text}. {DEGREES}" if NO_UNIT in sides and {"°C", "°F"} & set(sides) else text
     if kind == "OffsetUnitCalculusError":
-        return OFFSET
+        return f"{OFFSET}. {DEGREES}"
+    if text.startswith("Cannot compare"):
+        return COMPARED
     if kind == "ShapeError":
         return SIZES.format(tr(" y ").join(re.findall(r"\(\d+, \d+\)", text)) or text)
     if text == "math domain error":

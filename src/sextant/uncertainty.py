@@ -9,6 +9,8 @@ independientes entre sí.
 
 En una columna, V = [1.02, 2.05] ± 0.02 [V], cada fila es un dato independiente de los demás:
 la hoja se calcula dos veces por fila. En los resultados, lo que aportan sus filas sale junto.
+La incertidumbre del aparato, ± comun(0.01), es un solo dato que mueve todas las filas a la vez:
+la media no la reduce y V - V[0] la cancela.
 
 Funciones puras: sheet.py separa las líneas y las evalúa; aquí se lee el dato, se
 combinan los resultados y se escribe «1058 ± 28 W».
@@ -25,12 +27,13 @@ from sextant.modules.units import is_fraction, parse_unit, registry
 
 NUMBER = r"\s*([-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?)\s*"
 UNIT = r"(?:\[([^\[\]]+)\])?\s*"
-# «V = 230 [V] ± 1 [%]»: nombre (con su unidad o sin ella), valor, unidad, incertidumbre, unidad.
-DATUM = re.compile(r"([A-Za-z_]\w*)\s*" + UNIT + "=" + NUMBER + UNIT + r"(?:±|\+/-)" + NUMBER + UNIT)
-# Lo mismo con una columna: «V = [1.02, 2.05] ± 0.02 [V]», o con una incertidumbre por fila.
 LIST = r"\s*\[([-+\d.eE\s,]*)\]\s*"
-COLUMN = re.compile(r"([A-Za-z_]\w*)\s*" + UNIT + "=" + LIST + UNIT + r"(?:±|\+/-)(?:" + LIST + "|" + NUMBER + ")" + UNIT)
-PARENTHESES = re.compile(r"=\s*\(([^()]*)\)\s*(\[[^\[\]]+\])?\s*$")   # V = (230 ± 2) [V]
+# Las partes de «V = 230 [V] ± 1 [%]» o «V = [1.02, 2.05] ± 0.02 ± comun(1 [%]) [V]», separadas por el ±.
+DATUM = re.compile(r"([A-Za-z_]\w*)\s*" + UNIT + "=(?:" + LIST + "|" + NUMBER + ")" + UNIT)   # nombre, unidad, valor, unidad
+OWN = re.compile("(?:" + LIST + "|" + NUMBER + ")" + UNIT + UNIT)       # su unidad y la de toda la línea: 1 [%] [V]
+COMMON = re.compile(r"\s*(?:comun|common)\s*\(" + NUMBER + UNIT + r"\)\s*" + UNIT)
+PLUS_MINUS = re.compile(r"±|\+/-")
+PARENTHESES = re.compile(r"=\s*\(((?:[^()]|\([^()]*\))*)\)\s*(\[[^\[\]]+\])?\s*$")   # V = (230 ± 2) [V]
 
 ZERO = 1e-12     # una variación más pequeña que esto, relativa al valor, es redondeo
 CURVED = 0.3     # parte de la incertidumbre que puede venir de la curvatura sin avisar
@@ -40,6 +43,9 @@ USAGE = tr("± va solo en un dato con nombre y con números: V = 230 ± 2 [V]. D
 COLUMN_USAGE = tr("En una columna, los datos van con comas y la incertidumbre es un número o una lista: "
                   "V = [1.02, 2.05] ± 0.02 [V]")
 COLUMN_LENGTHS = tr("La columna tiene {} datos y su incertidumbre, {}: debe haber una por dato, o una sola para todos")
+ONLY_COLUMNS = tr("comun(...) es la incertidumbre del aparato en una columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]. "
+                  "Un dato suelto lleva una sola: V = 230 ± 2 [V]")
+FROM_DEVICE = tr("{} (aparato)")
 NEGATIVE = tr("La incertidumbre no puede ser negativa")
 PERCENT_OF_TEMPERATURE = tr("Un % de una temperatura en °C o °F no tiene sentido: escribe la "
                             "incertidumbre en grados, como 25 ± 0.5 [C]")
@@ -68,39 +74,44 @@ def parse_datum(code: str) -> SimpleNamespace:
 
     `u` va en la unidad de `value`. Si el valor tiene su unidad y la incertidumbre va en
     [%], es una parte del valor: 230 [V] ± 1 [%] son ± 2.3 V.
+    En una columna, `u` es una lista, con la de cada fila, en la unidad que tendrá la columna, y
+    `common`, lo que mueve a cada fila la incertidumbre del aparato (None si no la lleva).
     """
     code = PARENTHESES.sub(r"= \1 \2", code).strip()
-    if is_column_datum(code):
-        return _parse_column(code)
-    match = DATUM.fullmatch(code)
-    if match is None:
+    is_list = is_column_datum(code)
+    usage = COLUMN_USAGE if is_list else USAGE
+    first, *parts = PLUS_MINUS.split(code)
+    match = DATUM.fullmatch(first)
+    common = COMMON.fullmatch(parts[-1])
+    own = OWN.fullmatch(parts[0]) if len(parts) > 1 or not common else None
+    if common and not is_list:
+        raise ValueError(ONLY_COLUMNS)
+    if match is None or len(parts) != bool(own) + bool(common):
         from sextant.evaluator import DECIMAL_COMMA   # aquí: evaluator importa este archivo
 
-        raise ValueError(DECIMAL_COMMA if re.search(r"\d,\d", code) else USAGE)
-    name, name_unit, value, value_unit, u, u_unit = match.groups()
-    (u,), value_unit = in_value_unit([float(value)], [float(u)], value_unit, name_unit, u_unit)
-    return SimpleNamespace(name=name, head=_head(name, name_unit), value=value, u=u,
-                           tail=f" [{value_unit}]" if value_unit else "")
+        raise ValueError(DECIMAL_COMMA if not is_list and re.search(r"\d,\d", code) else usage)
 
-
-def _parse_column(code: str) -> SimpleNamespace:
-    """Lo mismo con una columna. `u` es una lista, con la de cada fila, en la unidad que tendrá la columna."""
-    match = COLUMN.fullmatch(code)
-    if match is None:
-        raise ValueError(COLUMN_USAGE)
-    name, name_unit, value, value_unit, many, one, u_unit = match.groups()
+    name, name_unit, many, one, value_unit = match.groups()
+    many_u, one_u, u_unit, line_unit = own.groups() if own else (None, "0", None, None)
+    common_u, common_unit, end_unit = common.groups() if common else (None, None, None)
     try:
-        numbers = [float(x) for x in value.split(",")]
-        u = [float(x) for x in many.split(",")] if many is not None else [float(one)] * len(numbers)
-    except ValueError:        # [1 2], una coma de más...
-        raise ValueError(COLUMN_USAGE) from None
-    if len(u) != len(numbers):
-        raise ValueError(COLUMN_LENGTHS.format(len(numbers), len(u)))
-    u, value_unit = in_value_unit(numbers, u, value_unit, name_unit, u_unit)
-    if value_unit and name_unit:                # V [kV] = [100, 200] ± 1 [V]: la columna queda en kV
-        u = [_difference(x, value_unit, name_unit) for x in u]
-    return SimpleNamespace(name=name, head=_head(name, name_unit), value=f"[{value.strip()}]", u=u,
-                           tail=f" [{value_unit}]" if value_unit else "")
+        numbers = [float(x) for x in (many.split(",") if is_list else [one])]
+        us = [float(x) for x in many_u.split(",")] if many_u is not None else [float(one_u)] * len(numbers)
+    except (TypeError, ValueError):        # [1 2], una coma de más...
+        raise ValueError(usage) from None
+    if len(us) != len(numbers):
+        raise ValueError(COLUMN_LENGTHS.format(len(numbers), len(us)) if is_list else usage)
+
+    value_unit = value_unit or line_unit or end_unit
+    us, value_unit = in_value_unit(numbers, us, value_unit, name_unit, u_unit)
+    shared = None
+    if common:
+        shared, _ = in_value_unit(numbers, [float(common_u)] * len(numbers), value_unit or name_unit or "", None,
+                                  common_unit, signed=True)
+    if is_list and value_unit and name_unit:    # V [kV] = [100, 200] ± 1 [V]: la columna queda en kV
+        us, shared = ([_difference(x, value_unit, name_unit) for x in u] if u else u for u in (us, shared))
+    return SimpleNamespace(name=name, head=_head(name, name_unit), value=f"[{many.strip()}]" if is_list else one,
+                           u=us if is_list else us[0], common=shared, tail=f" [{value_unit}]" if value_unit else "")
 
 
 def _head(name: str, unit: str | None) -> str:
@@ -108,16 +119,19 @@ def _head(name: str, unit: str | None) -> str:
 
 
 def in_value_unit(values: list[float], us: list[float], value_unit: str | None, name_unit: str | None,
-                   u_unit: str | None) -> tuple[list[float], str | None]:
-    """(la incertidumbre de cada valor, en la unidad de los valores; la unidad que se les escribe detrás)"""
+                   u_unit: str | None, signed: bool = False) -> tuple[list[float], str | None]:
+    """(la incertidumbre de cada valor, en la unidad de los valores; la unidad que se les escribe detrás)
+
+    signed: un % lleva el signo del valor, porque el del aparato alarga o acorta todas las filas a la vez.
+    value_unit "" es un valor que se sabe que no lleva unidad.
+    """
     if any(u < 0 for u in us):
         raise ValueError(NEGATIVE)
-    own = value_unit or name_unit
-    if own and u_unit and is_fraction(u_unit) and not is_fraction(own):
-        zero = registry().Quantity(0.0, parse_unit(own)).to_base_units()
-        if zero.magnitude != 0:        # °C o °F: el cero no es el cero de verdad
-            raise ValueError(PERCENT_OF_TEMPERATURE)
-        return [abs(value) * _difference(u, u_unit, "") for value, u in zip(values, us)], value_unit
+    own = name_unit if value_unit is None else value_unit
+    if own is not None and u_unit and is_fraction(u_unit) and not (own and is_fraction(own)):
+        if own and registry().Quantity(0.0, parse_unit(own)).to_base_units().magnitude != 0:
+            raise ValueError(PERCENT_OF_TEMPERATURE)       # °C o °F: el cero no es el cero de verdad
+        return [(value if signed else abs(value)) * _difference(u, u_unit, "") for value, u in zip(values, us)], value_unit
     if value_unit is None:
         return us, u_unit              # 230 ± 2 [V]: el corchete es de los dos números
     return [_difference(u, u_unit, own) for u in us] if u_unit else us, value_unit
@@ -137,17 +151,18 @@ def datum_line(datum: SimpleNamespace, sign: int = 0) -> str:
     return f"{datum.head} {value}{datum.tail}"
 
 
-def move(column, row: int, change: float):
-    """La columna con un solo dato cambiado, en la unidad de la columna."""
+def move(column, row: int | None, change):
+    """La columna con un dato cambiado o, sin fila, todos: change es entonces una lista. En la unidad de la columna."""
     if is_array(column):
         magnitude = column.magnitude.copy()
-        magnitude[row] += change
+        magnitude[slice(len(change)) if row is None else row] += change
         moved = type(column)(magnitude, column.units)
         if getattr(column, "written", None) is not None:          # la de un CSV
             moved.written = move(column.written, row, change)
         return moved
     moved = column.copy()
-    moved[row] += change
+    for n, x in enumerate(change) if row is None else [(row, change)]:
+        moved[n] += x
     if type(column) is not list:
         moved = type(column)(moved)
         moved.file = column.file

@@ -666,7 +666,7 @@ def fit_plot(fit: SimpleNamespace, file: str = "", xlabel: str = "x",
 
 # --- Datos desde CSV ---
 
-COLUMN_FIELDS = {"stat", "file", "names", "rows", "gaps"}   # nombres que no puede usar una columna
+COLUMN_FIELDS = {"stat", "file", "names", "rows", "gaps", "uncertain", "common", "no_unit"}   # nombres que no puede usar una columna
 
 
 def _number(text: str, decimal_comma: bool) -> float:

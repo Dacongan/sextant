@@ -14,7 +14,7 @@ from sextant.format import format_result
 from sextant.latex import value_latex
 from sextant.modules import calculus, naval, odes, stats, systems
 from sextant.modules.units import registry
-from sextant.sheet import evaluate_sheet, replace_units, result_text, solve_sheet, write_sheet
+from sextant.sheet import evaluate_sheet, replace_units, result_text, sheet_format, solve_sheet, write_sheet
 
 Q = registry().Quantity
 NAN = math.nan
@@ -83,6 +83,25 @@ def test_property_functions_go_row_by_row():
 ])
 def test_errors_are_clear(text, message):
     assert message in error(text)
+
+
+@pytest.mark.parametrize("line, message", [
+    ("a = 2 [m] + 3", "m frente a sin unidad"), ("V = [1, 2] [V]\nW = V + 3", "V frente a sin unidad"),
+    ("T = 20 [C]\nT2 = T + 5", "°C frente a sin unidad. Para sumar o restar 5 grados: T + (5 [ΔC])"),
+    ("T = [20, 30] [C]\nT2 = T - 5", "°C frente a sin unidad. Para sumar o restar 5 grados: T + (5 [ΔC])"),
+    ("T = 20 [C]\nT2 = T + (5 [K])", "Para sumar o restar 5 grados: T + (5 [ΔC])"),
+])
+def test_mismatched_units_are_the_real_ones(line, message):
+    """Al escribir y con Ctrl+R, que decía «adimensional frente a adimensional»."""
+    assert message in error(line)
+    with pytest.raises(ValueError) as info:
+        solve_sheet(line)
+    assert message in str(info.value) and "adimensional" not in str(info.value)
+
+
+def test_the_proposed_way_to_add_degrees_works():
+    assert values("T = 20 [C]\nT + (5 [ΔC])")[-1].to("degC").magnitude == pytest.approx(25)
+    assert values("T = [20, 30] [C]\nT + (5 [ΔC])")[-1].to("degC").magnitude == pytest.approx([25, 35])
 
 
 def test_matrices_keep_the_matrix_product():
@@ -295,3 +314,71 @@ def test_an_equation_with_columns_is_not_solved(text):
 def test_a_comprehension_keeps_the_uncertainty():
     line = evaluate_sheet("V = [1, 2] ± 0.1 [V]\nW = [v^2 for v in V]")[0][1]
     assert line.uncertainty.u == pytest.approx([0.2, 0.4]) and line.uncertainty.unit == "V²"
+
+
+# --- La incertidumbre del aparato: ± comun(...) ---
+
+@pytest.mark.parametrize("line, u", [
+    ("[1, 2] ± 1 [%] [V]", [0.01, 0.02]), ("[1, 2] [V] ± 1 [%]", [0.01, 0.02]), ("[1, 2] ± comun(1 [%]) [V]", [0.01, 0.02]),
+    ("[1, 2] ± 3 ± comun(4) [V]", [5, 5]), ("[1, 2] ± [3, 0] ± common(4) [V]", [5, 4]), ("[1, 2] +/- comun(4) [V]", [4, 4]),
+    ("([1, 2] ± 3 ± comun(4)) [V]", [5, 5]), ("[1, 2] ± 3 [V] ± comun(4000 [mV])", [5, 5]),
+    ("[-1, 2] ± 3 [%] ± comun(4 [%]) [V]", [0.05, 0.1]), ("[1, 2] ± comun(1 [%])", [0.01, 0.02]), ("230 ± 1 [%] [V]", 2.3),
+])
+def test_ways_of_writing_the_uncertainty(line, u):
+    (result,), _ = evaluate_sheet(f"V = {line}")
+    assert result.error is None and result.uncertainty.u == pytest.approx(u)
+    assert sheet_format(f"V = {line}") == (3 if isinstance(u, list) else 2)
+
+
+@pytest.mark.parametrize("line, message", [
+    ("230 ± comun(1) [V]", "en una columna"), ("[1, 2] ± comun(-1) [V]", "no puede ser negativa"),
+    ("[1, 2] ± comun(1) ± 2 [V]", "van con comas"), ("[1, 2] ± 1 ± 2 [V]", "van con comas"),
+    ("[20, 30] ± comun(1 [%]) [C]", "no tiene sentido"), ("[1, 2] ± comun(1 [A]) [V]", "A frente a V"),
+])
+def test_wrong_instrument_uncertainties(line, message):
+    assert message in error(f"V = {line}")
+
+
+def test_the_instrument_moves_every_row_together():
+    text = "V = [1, 2, 3] ± 0.03 ± comun(0.01) [V]\nmedia(V)\nV - V[0]\nG = [1, 2, 3] ± comun(1 [%]) [V]\nG/G[0]\nmedia(G)"
+    for results in (evaluate_sheet(text)[0], solve_sheet(text)[0]):
+        _, mean, apart, _, ratio, scaled = results
+        assert mean.uncertainty.u == pytest.approx(math.hypot(0.03 / math.sqrt(3), 0.01))
+        assert [name for name, *_ in mean.uncertainty.parts] == ["V", "V (aparato)"]
+        assert apart.uncertainty.u == pytest.approx([0, 0.03 * math.sqrt(2), 0.03 * math.sqrt(2)], abs=1e-12)
+        assert ratio.uncertainty.u == pytest.approx([0, 0, 0], abs=1e-12)       # el 1 % alarga todas igual
+        assert scaled.uncertainty.u == pytest.approx(0.02)
+
+
+def test_instrument_uncertainty_in_a_csv(tmp_path):
+    path = tmp_path / "aparato.csv"
+    path.write_text("V [V];u(V) [V];u_comun(V) [%];I [A];u_common(I) [mA];k;u(k) [%]\n"
+                    "1,0;0,03;1;0,1;1;10;5\n2,0;0,03;1;0,2;1;20;5\n;;;0,3;1;30;5\n", encoding="utf-8")
+    table, V, I, k, mean = evaluate_sheet(f"d = columnas('{path.as_posix()}')\nd.V\nd.I\nd.k\nmedia(d.I)")[0]
+    assert V.uncertainty.u[:2] == pytest.approx([math.hypot(0.03, 0.01), math.hypot(0.03, 0.02)])
+    assert I.uncertainty.u == pytest.approx([1e-3] * 3) and mean.uncertainty.u == pytest.approx(1e-3)
+    assert k.uncertainty.u == pytest.approx([0.5, 1, 1.5])
+    assert [name for name, *_ in mean.uncertainty.parts] == ["d.I (aparato)"]
+    assert "Con incertidumbre: V, k, I" in format_result(table.value)
+
+
+def test_the_uncertainty_matches_a_random_simulation():
+    """100 000 ensayos al azar, con el error de cada lectura y el del aparato, frente a lo que propaga la Hoja."""
+    import numpy as np
+
+    v, i = np.array([1.0, 2.1, 2.9, 4.2]), np.array([0.1, 0.2, 0.3, 0.4])
+    rng, n = np.random.default_rng(1), 100_000
+    V = v + rng.normal(0, 0.02, (n, 4)) + rng.normal(0, 0.03, (n, 1))           # ± 0.02 ± comun(0.03)
+    I = i * (1 + rng.normal(0, 0.005, (n, 4)) + rng.normal(0, 0.01, (n, 1)))    # ± 0.5 % ± comun(1 %)
+    away = I - I.mean(axis=1, keepdims=True)
+    slope = (away * V).sum(axis=1) / (away**2).sum(axis=1)
+    x = np.log(I) - np.log(I).mean(axis=1, keepdims=True)
+    power = (x * np.log(V)).sum(axis=1) / (x**2).sum(axis=1)
+    simulated = [V.mean(axis=1), V - V[:, :1], V / I, slope, V.mean(axis=1) - slope * I.mean(axis=1), power]
+
+    text = ("V = [1, 2.1, 2.9, 4.2] ± 0.02 ± comun(0.03)\nI = [0.1, 0.2, 0.3, 0.4] ± [0.0005, 0.001, 0.0015, 0.002] ± comun(1 [%])\nmedia(V)\n"
+            "V - V[0]\nV/I\nf = ajuste_lineal(I, V)\nf.params[0][1]\nf.params[1][1]\nfit_power(I, V).params[1][1]")
+    results = evaluate_sheet(text)[0]
+    assert [r.error for r in results if r.error] == []
+    for result, draws in zip([*results[2:5], *results[6:]], simulated):
+        assert result.uncertainty.u == pytest.approx(draws.std(axis=0).tolist(), rel=0.02, abs=1e-12)

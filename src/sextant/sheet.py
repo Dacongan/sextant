@@ -41,7 +41,7 @@ from sextant.solver import (
 )
 from sextant.sweep import is_sweep, parse_sweep, run_sweep
 from sextant.uncertainty import (
-    combine, datum_line, has_plus_minus, is_column_datum, move, parse_datum, uncertain_text,
+    FROM_DEVICE, combine, datum_line, has_plus_minus, is_column_datum, move, parse_datum, uncertain_text,
 )
 
 # «nombre =» al principio de la línea (y no «==»).
@@ -592,7 +592,7 @@ def _plain_lines(lines: list[str]) -> tuple[list[str], dict, dict]:
 
 
 class Datum(NamedTuple):
-    """Un dato que se mueve: la línea donde está, su nombre y, en una columna, la fila (desde 0)."""
+    """Un dato que se mueve: la línea, su nombre y, en una columna, la fila (desde 0; None, todas a la vez)."""
     line: int
     name: str
     row: int | None = None
@@ -614,29 +614,34 @@ def _shifted_lines(plain: list[str], data: dict, results: list[LineResult], old:
         if results[i].error is not None:
             continue
         if hasattr(datum, "fields"):           # d = columnas('ensayo.csv'): cada columna con ±, por su cuenta
-            moves = [(f"{datum.name}.{name}", row, u) for name, us in datum.u.items() for row, u in enumerate(us)]
+            moves = [(f"{datum.name}.{name}", *m) for name in datum.u for m in _moves(datum.u[name], datum.common.get(name))]
         elif isinstance(datum.u, list):
-            moves = [(datum.name, row, u) for row, u in enumerate(datum.u)]
+            moves = [(datum.name, *m) for m in _moves(datum.u, datum.common)]
         else:
             for sign in (1, -1):
                 yield Datum(i, datum.name), sign, kept[:i] + [datum_line(datum, sign)] + kept[i + 1:], {}
             continue
         value = results[i].value
         for name, row, u in moves:
-            if u == 0:
-                continue
+            label = name if row is not None else FROM_DEVICE.format(name)
             for sign in (1, -1):
                 key = (name, row, sign)
                 known = (old or {}).get(key)
                 if known is None or known[0] is not value or known[1] != u:
-                    known = (value, u, _with_moved_column(value, name.rpartition(".")[2], row, sign * u)
-                             if hasattr(datum, "fields") else move(value, row, sign * u))
+                    change = [sign * x for x in u] if row is None else sign * u
+                    known = (value, u, _with_moved_column(value, name.rpartition(".")[2], row, change)
+                             if hasattr(datum, "fields") else move(value, row, change))
                 if new is not None:
                     new[key] = known
-                yield Datum(i, name, row), sign, kept, {i: known[2]}
+                yield Datum(i, label, row), sign, kept, {i: known[2]}
 
 
-def _with_moved_column(table: SimpleNamespace, name: str, row: int, change: float) -> SimpleNamespace:
+def _moves(us: list[float], common: list[float] | None) -> list[tuple]:
+    """[(fila, lo que se mueve)] de una columna: cada fila por su cuenta y, con la fila None, todas a la vez."""
+    return [(row, u) for row, u in enumerate(us) if u] + ([(None, common)] if common and any(common) else [])
+
+
+def _with_moved_column(table: SimpleNamespace, name: str, row: int | None, change) -> SimpleNamespace:
     """Las columnas de un CSV, con un dato de una de ellas movido."""
     column = getattr(table, name)
     moved = move(column, row, change)
@@ -651,7 +656,7 @@ def _csv_data(results: list[LineResult], uses: list[set], data: dict) -> dict:
         if i in data or not u or uses[i] & names:        # W = d.V ya depende de d
             continue
         name = result.target or "ans"
-        found[i] = SimpleNamespace(name=name, u=u)
+        found[i] = SimpleNamespace(name=name, u=u, common=result.value.common)
         if isinstance(u, dict):                          # d.V también es d.c1
             found[i].fields = {field for columns in result.value.names for field in columns[:2] if columns[0] in u}
         names.add(name)
@@ -709,7 +714,7 @@ def _add_uncertainty(results: list[LineResult], lines: list[str], data: dict, er
             continue
         found = combine(result.value, [(datum.name, value(datum, 1, row), value(datum, -1, row))
                                        for datum in moved])
-        found.written = row in data
+        found.written = row in data and not data[row].common      # con comun, el ± es la suma de los dos
         warnings = [text for text in (result.warning, found.warning) if text]
         results[row] = result._replace(uncertainty=found, warning=" · ".join(warnings) or None)
     return results
