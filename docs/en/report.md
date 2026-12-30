@@ -34,7 +34,7 @@ You get “The power is (1060 ± 30) W.”. There is a complete lab report, with
 
 `sextant report sheets/` (or `sextant informe`) writes a single file, `sheets/sextant.tex`, with every `.sx` sheet in that folder, and their plots next to it. Subfolders do not count.
 
-- **The second time, it only exports what has changed**: the sheet, a CSV it reads, the version of Sextant, the language or the digits from `Ctrl+P`. File dates do not count.
+- **The second time, it only exports what has changed**: the sheet, a CSV it reads, the version of Sextant, the language, or the digits and the decimal comma from `Ctrl+P`. File dates do not count.
 - **`--check` writes nothing**: it says which sheets have changed and are not exported, and ends with an error if there are any. Use it before handing in your work.
 - **If a sheet has an error**, it is not exported: what there was of it stays, the others are exported and the command ends with an error.
 - **If you have edited `sextant.tex` by hand**, it is not overwritten, and neither is an image that is not its own. With `--force`, they are.
@@ -91,6 +91,7 @@ You only get the table or the image. The environment, the caption and the label 
 ```
 
 - **The size of the plot** is 12 × 8 cm, or that of `file='g.pdf 14x7'` if the line has it.
+- **The decimal comma of the plot** cannot come from your document, because it is an image: write `file='comma'` in the line, or choose it for all of them with `Ctrl+P`.
 - **The plot is found by itself**, whether your document is in the folder above, in the same one or in another (`\input{../sheets/sextant}`). If not, the error asks you to say once where it is: `\sxfolder{sheets}`.
 - **Two pieces cannot have the same name**: two plots with the same name give an error when exporting.
 

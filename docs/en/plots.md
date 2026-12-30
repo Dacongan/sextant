@@ -37,8 +37,12 @@ Plots are saved as journal figures: 9 pt Times, thin lines, inward ticks and col
 | `file='g.pdf 12x6'` | 12 × 6 cm (with `in`, inches: `6x4in`) |
 | `file='g.pdf 1x1'`, `4x3`, `16:9` | a ratio, 12 cm wide; `1x1` is square |
 | `file='g.png 12x6 600dpi'` | PNG at 600 dpi (300 by default) |
+| `file='g.pdf comma'` | decimals with a comma, 0,5; with `point`, 0.5 |
+| `file='12x6 comma'` | nothing: without a file name, it is for when the sheet is exported with [`sextant report`](report.md) |
 
 It works in any `file=` (`plot`, `diagram`, `fit_plot`, `sweep`), in `--file "ts.pdf 12x6"` in the CLI and in the box of the viewer. Numbers below 5 are a ratio; `4x4cm` is centimeters.
+
+**Comma or point**: by default, decimals have a point. With `Ctrl+P` → *Plots with a decimal comma*, every plot you export from then on has a comma. In the terminal they always have a point, as in the Sheet.
 
 The file has exactly the size you asked for, so in LaTeX you place it without scaling and the text keeps its size:
 

@@ -4,7 +4,7 @@ La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fós
 
 Se puede cambiar de tema con `Ctrl+P` → *Tema*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
 
-El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)), y las cifras con que se enseña una [incertidumbre](hoja.md#incertidumbres), 1 o 2.
+El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)), y las cifras con que se enseña una [incertidumbre](hoja.md#incertidumbres), 1 o 2, y la coma o el punto decimal de las [gráficas exportadas](graficas.md#tamaño-y-resolución-para-informes).
 
 ## La Hoja y las herramientas
 

@@ -6,7 +6,7 @@ Las inversas (zq, tq, chi2q, fq) devuelven un float: lo muestra format.py.
 
 from types import SimpleNamespace
 
-from sextant.format import EMPTY, columns, is_quantity, number, quantity_text, unit_label
+from sextant.format import EMPTY, columns, is_quantity, number, pretty_name, quantity_text, unit_label
 from sextant.i18n import tr
 
 
@@ -228,6 +228,66 @@ def _fit(r: SimpleNamespace) -> str:
     if r.skipped:
         lines.append("⚠ " + tr("Filas sin usar, porque les falta x o y: {}", r.skipped))
     return "\n".join(lines)
+
+
+def fit_label(r: SimpleNamespace, x: str = "x", y: str = "y", units: tuple | None = None) -> tuple[str, str]:
+    """La ecuación para la leyenda de una gráfica, en la terminal y al exportar: V = 10.0·I + 0.01
+
+    Cada coeficiente, redondeado según su ±, el mayor de los dos. units: las de los ejes; si las del ajuste
+    son otras, se dicen detrás.
+    """
+    import re
+
+    import sympy as sp
+
+    from sextant.latex import name_latex
+    from sextant.modules.stats import axis_label
+    from sextant.uncertainty import rounded
+
+    def name_tex(name: str) -> str:
+        return "".join(name_latex(part) if part.isidentifier() else part.replace("*", r" \cdot ")
+                       for part in re.split(r"([-+*/])", name))
+
+    numbers = []
+    for n, (_, value, se, *_) in enumerate(r.params):
+        u = max(se or 0, (r.bars[n] if r.bars else None) or 0)
+        text = number(value)
+        if u > 1e-5 * abs(value):        # (1.23 ± 0.01)e6 → 1.23e6
+            text = "".join(re.fullmatch(r"\(?(\S+) ± [^)]*\)?(e.*)?", rounded(value, u)).groups(""))
+        numbers.append(text)
+    in_tex = [re.sub(r"e([-+]?)0*(\d+)", lambda m: rf" \cdot 10^{{{m[1].strip('+')}{m[2]}}}", text) for text in numbers]
+    names, names_tex = [pretty_name(x), pretty_name(y)], [name_tex(x), name_tex(y)]
+    if re.search("[-+*/]", x):
+        names[0], names_tex[0] = f"({names[0]})", rf"\left({names_tex[0]}\right)"
+
+    def curve(values: list[str], x: str, dot: str) -> str:
+        if r.form == "exp":
+            return f"{values[0]}{dot}e^" + (f"({values[1]}{dot}{x})" if dot == "·" else f"{{{values[1]}{dot}{x}}}")
+        if r.form == "power":
+            return f"{values[0]}{dot}{x}^" + (values[1] if dot == "·" else f"{{{values[1]}}}")
+        powers = [1, 0] if r.params[0][0] == "m" else range(len(values))
+        size, limit = max(map(abs, r.y)), max(map(abs, r.x))
+        text = ""
+        for power, value, (_, exact, *_) in sorted(zip(powers, values, r.params), key=lambda term: -term[0]):
+            if abs(exact) * limit**power <= 1e-12 * size:      # solo es redondeo, como en r.equation
+                continue
+            sign, value = ("-", value[1:]) if value[0] == "-" else ("+", value)
+            text += f" {sign} " if text else sign.strip("+")
+            text += value + {0: "", 1: f"{dot}{x}"}.get(power, f"{dot}{x}^{power}")
+        return text or "0"
+
+    if isinstance(r.form, str):
+        text, tex = curve(numbers, names[0], "·"), curve(in_tex, names_tex[0], r" \cdot ")
+    else:           # el modelo que se escribió, con cada parámetro en su sitio
+        own = {name: value if value[0] != "-" else f"({value})" for (name, *_), value in zip(r.params, numbers)}
+        own_tex = {sp.Symbol(name): value if value[0] != "-" else f"({value})" for (name, *_), value in zip(r.params, in_tex)}
+        text = re.sub(r"(?<![\w.])[^\W\d]\w*", lambda m: (own | {"x": names[0]}).get(m[0], m[0]),
+                      sp.sstr(r.form).replace("**", "^").replace("*", "·"))
+        tex = sp.latex(r.form, mul_symbol="dot", symbol_names=own_tex | {sp.Symbol("x"): names_tex[0]})
+    note = ""
+    if units and units != r.data_units:
+        note = " (" + ", ".join(axis_label(name, unit) for name, unit in zip((pretty_name(x), pretty_name(y)), r.data_units)) + ")"
+    return f"{names[1]} = {text}{note}", f"${names_tex[1]} = {tex}${note}"
 
 
 def _fit_latex(r: SimpleNamespace) -> str:

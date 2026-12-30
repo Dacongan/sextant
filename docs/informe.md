@@ -34,7 +34,7 @@ Sale «La potencia es (1060 ± 30) W.». Hay un informe de prácticas completo, 
 
 `sextant informe hojas/` (o `sextant report`) escribe un solo archivo, `hojas/sextant.tex`, con todas las hojas `.sx` de esa carpeta, y sus gráficas al lado. Las subcarpetas no cuentan.
 
-- **La segunda vez, solo exporta lo que ha cambiado**: la hoja, un CSV que lee, la versión de Sextant, el idioma o las cifras de `Ctrl+P`. Las fechas de los archivos no cuentan.
+- **La segunda vez, solo exporta lo que ha cambiado**: la hoja, un CSV que lee, la versión de Sextant, el idioma, o las cifras y la coma decimal de `Ctrl+P`. Las fechas de los archivos no cuentan.
 - **`--check` no escribe nada**: dice qué hojas han cambiado sin exportar y termina con error si hay alguna. Úsalo antes de entregar.
 - **Si una hoja tiene un error**, no se exporta: se queda lo que había de ella, las demás sí se exportan y la orden termina con error.
 - **Si has cambiado `sextant.tex` a mano**, no lo sobrescribe, y tampoco una imagen que no es suya. Con `--force`, sí.
@@ -91,6 +91,7 @@ Sale solo la tabla o la imagen. El entorno, el pie y la etiqueta los pones tú:
 ```
 
 - **El tamaño de la gráfica** es de 12 × 8 cm, o el de `file='g.pdf 14x7'` si la línea lo lleva.
+- **La coma decimal de la gráfica** no la puede poner tu documento, porque es una imagen: escribe `file='coma'` en la línea, o elígela para todas con `Ctrl+P`.
 - **La gráfica se encuentra sola**, esté tu documento en la carpeta de encima, en la misma o en otra (`\input{../hojas/sextant}`). Si no, el error te pide que digas una vez dónde está: `\sxcarpeta{hojas}`.
 - **Dos piezas no pueden llamarse igual**: dos gráficas con el mismo nombre dan un error al exportar.
 

@@ -37,8 +37,12 @@ Las gráficas se guardan como figura de revista: letra Times de 9 pt, líneas fi
 | `file='g.pdf 12x6'` | 12 × 6 cm (con `in`, pulgadas: `6x4in`) |
 | `file='g.pdf 1x1'`, `4x3`, `16:9` | una proporción, a 12 cm de ancho; `1x1` es cuadrada |
 | `file='g.png 12x6 600dpi'` | PNG a 600 dpi (300 si no se dice nada) |
+| `file='g.pdf coma'` | los decimales con coma, 0,5; con `punto`, 0.5 |
+| `file='12x6 coma'` | nada: sin nombre de archivo, es para cuando la hoja se exporte con [`sextant informe`](informe.md) |
 
 Vale en cualquier `file=` (`plot`, `diagrama`, `grafica_ajuste`, `barrido`), en `--file "ts.pdf 12x6"` de la CLI y en la casilla del visor. Los números menores de 5 son una proporción; `4x4cm` son centímetros.
+
+**Coma o punto**: si no se dice nada, los decimales llevan punto. Con `Ctrl+P` → *Gráficas con coma decimal* llevan coma todas las que exportes desde entonces. En la terminal salen siempre con punto, como en la Hoja.
 
 El archivo mide justo lo pedido, así que en LaTeX se pone sin escalar y la letra queda a su tamaño:
 

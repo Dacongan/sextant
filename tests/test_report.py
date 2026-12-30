@@ -12,6 +12,7 @@ import pytest
 from typer.testing import CliRunner
 
 from sextant import report
+from sextant.config import save_config
 from sextant.cli import app
 from sextant.report import check_folder, export_folder, read_report, sheet_block
 from sextant.report_tex import CODE
@@ -123,6 +124,8 @@ def test_size_of_a_plot(tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
     _, plots, _ = sheet_block("g = plot(sin(x), (x, 0, 1), file='suya.pdf 14x7')", "h")
     assert plots[0][2] == " 14x7"
+    _, plots, _ = sheet_block("g = plot(sin(x), (x, 0, 1), file='14x7 coma')", "h")
+    assert plots[0][2] == " 14x7 coma"
 
 
 def test_two_pieces_with_the_same_name():
@@ -166,6 +169,9 @@ def test_digits_language_and_version_count(tmp_path, monkeypatch):
     export_folder(folder)
     monkeypatch.setattr(report, "uncertainty_digits", lambda: 2)
     assert "otras cifras" in check_folder(folder)[0][1] and export_folder(folder).done == ["motor.sx"]
+    save_config("decimal", ",")
+    assert "separador decimal" in check_folder(folder)[0][1] and export_folder(folder).done == ["motor.sx"]
+    assert check_folder(folder) == []
 
 
 def test_an_error_keeps_what_there_was(tmp_path):

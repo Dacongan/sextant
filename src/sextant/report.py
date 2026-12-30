@@ -22,7 +22,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 from sextant import __version__
-from sextant.config import uncertainty_digits
+from sextant.config import decimal_mark, uncertainty_digits
 from sextant.format import electric, is_matrix, is_plot, is_quantity, is_sweep_table, is_sympy, number, short_result, unit_label
 from sextant.i18n import language, tr
 from sextant.latex import (
@@ -192,9 +192,11 @@ def _check_repeated(text: str) -> None:
 
 
 def _size(file: str) -> str:
-    """'g.pdf 12x6' → ' 12x6'"""
-    from sextant.modules.plot import FILE_AND_OPTIONS
+    """'g.pdf 12x6 coma' → ' 12x6 coma'; también las opciones solas, sin archivo"""
+    from sextant.modules.plot import FILE_AND_OPTIONS, ONLY_OPTIONS
 
+    if ONLY_OPTIONS.fullmatch(file):
+        return f" {file.strip()}"
     match = FILE_AND_OPTIONS.match(file.strip())
     return match[2] if match else ""
 
@@ -207,7 +209,7 @@ def _hash(data: str | bytes) -> str:
 
 def _settings() -> str:
     """Lo que cambia los números sin cambiar la hoja."""
-    return f"{__version__} {language()} {uncertainty_digits()}"
+    return f"{__version__} {language()} {uncertainty_digits()} {decimal_mark()}"
 
 
 def _data_paths(text: str) -> list[str]:
@@ -306,7 +308,7 @@ def _why_changed(path: Path, block, folder: Path) -> str:
     except (OSError, ValueError):
         return tr("no se puede leer")
     if block.settings != _settings():
-        return tr("se exportó con otra versión, otro idioma u otras cifras")
+        return tr("se exportó con otra versión, otro idioma, otras cifras u otro separador decimal")
     for image, own in block.images.items():
         file = folder / image
         if not file.is_file():

@@ -10,6 +10,7 @@ from sextant.format import format_result
 from sextant.modules.odes import (
     explicit_euler, explicit_euler_system, rk4, rk4_system, solve_ode,
 )
+from sextant.config import save_config
 from sextant.modules.plot import VIEW, export, export_options, plot, project
 
 x, y, z = sp.symbols("x y z")
@@ -298,3 +299,45 @@ def test_unicode_names_are_drawn(tmp_path):
     p.series[0].tex, p.tex_labels, p.title = "x₄₂", ["ṁ₁ [kg/s]", "η, ΔT₁ [°C]"], "Caudal · años"
     assert export(p, str(tmp_path / "g.png"))
     assert export(p, str(tmp_path / "g.pdf"))
+
+
+# --- Coma o punto decimal ---
+
+def _drawn(monkeypatch, p, file):
+    """Los textos de una gráfica exportada: (números del eje x, leyenda, título)."""
+    from matplotlib.figure import Figure
+
+    figures = []
+    monkeypatch.setattr(Figure, "savefig", lambda self, *args, **kw: (self.canvas.draw(), figures.append(self)))
+    export(p, file)
+    ax = figures[0].axes[0]
+    return [t.get_text() for t in ax.get_xticklabels()], ax.get_legend_handles_labels()[1], ax.get_title()
+
+
+@pytest.mark.parametrize("option, chosen, comma", [
+    ("", ".", False), ("", ",", True), (" coma", ".", True), (" 12x6 comma", ".", True), (" punto", ",", False), (" point 12x6", ",", False)])
+def test_decimal_comma_or_point(tmp_path, monkeypatch, option, chosen, comma):
+    save_config("decimal", chosen)
+    p = evaluate("plot(sin(2.5*x), (x, 0, 1))", {})
+    p.title = "r² = 0.99"
+    ticks, legend, title = _drawn(monkeypatch, p, f"{tmp_path / 'g.pdf'}{option}")
+    assert any("0{,}2" in t for t in ticks) == comma and any("0.2" in t for t in ticks) != comma
+    assert ("2{,}5" in legend[0]) == comma and title == ("r² = 0,99" if comma else "r² = 0.99")
+
+
+def test_options_without_a_file_are_for_later(tmp_path, monkeypatch):
+    monkeypatch.chdir(tmp_path)
+    p = evaluate("plot(sin(x), (x, 0, 1), file='14x7 coma')", {})
+    assert p.file == "" and not list(tmp_path.iterdir())
+    assert any("{,}" in t for t in _drawn(monkeypatch, p, "g.pdf")[0])
+    with pytest.raises(ValueError, match="entre 3 y 100"):
+        evaluate("plot(sin(x), (x, 0, 1), file='200x7 coma')", {})
+    surface = evaluate("plot(x*y, (x, -1, 1), (y, -1, 1))", {})
+    monkeypatch.undo()
+    assert export(surface, str(tmp_path / "s.pdf coma"))
+
+
+def test_alloy_names_keep_their_point(tmp_path, monkeypatch):
+    p = _diagram()
+    p.title, p.references = "356.0-T6", []
+    assert _drawn(monkeypatch, p, f"{tmp_path / 'g.pdf'} coma")[2] == "356.0-T6"

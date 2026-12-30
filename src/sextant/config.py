@@ -1,4 +1,4 @@
-"""Preferencias del usuario (tema, idioma y cifras de la incertidumbre), en ~/.config/sextant/config.json."""
+"""Preferencias del usuario (tema, idioma, cifras de la incertidumbre y coma decimal), en ~/.config/sextant/config.json."""
 
 import json
 from functools import lru_cache
@@ -40,3 +40,8 @@ def save_digits(digits: int) -> None:
     """Guarda las cifras de la incertidumbre, que valen desde ese momento."""
     save_config("digits", digits)
     _digits.cache_clear()
+
+
+def decimal_mark() -> str:
+    """La coma o el punto de los decimales en las gráficas exportadas: punto, si no se ha elegido coma con Ctrl+P."""
+    return "," if load_config().get("decimal") == "," else "."
