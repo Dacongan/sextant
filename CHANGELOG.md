@@ -15,7 +15,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Ajustes con unidades**: cada parámetro sale con la suya y se usa como `f.m`. `ponderado=True` pondera con 1/u². El error típico y lo que sale de propagar las barras van aparte, cada uno con su nombre, y `f.m` lleva el mayor de los dos.
 - `plot(I, V, f)` dibuja los datos con sus barras de error y la recta del ajuste, en la terminal y al exportar.
 - `tabla_datos(V, I, R)`: la tabla de los datos, en pantalla y en LaTeX.
-- En LaTeX, un ajuste sale con la tabla de sus parámetros, y su ecuación, con los nombres y las unidades de las columnas: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V.
+- En LaTeX, un ajuste sale con la tabla de sus parámetros, y su ecuación, con los nombres y las unidades de las columnas: V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V. Cada ± es el mismo que el de `f.m` y `f.b`.
 - Ejemplo nuevo: `ley_de_ohm.sx`, con datos inventados.
 
 ### Cambiado
@@ -38,7 +38,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Fits with units**: each parameter comes out with its own and is used as `f.m`. `weighted=True` weights with 1/u². The standard error and what comes from propagating the bars go apart, each with its name, and `f.m` carries the larger of the two.
 - `plot(I, V, f)` draws the data with their error bars and the fitted line, in the terminal and when exporting.
 - `data_table(V, I, R)`: the table of the data, on screen and in LaTeX.
-- In LaTeX, a fit comes out with the table of its parameters, and its equation, with the names and units of the columns: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V.
+- In LaTeX, a fit comes out with the table of its parameters, and its equation, with the names and units of the columns: V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V. Each ± is the same as that of `f.m` and `f.b`.
 - New example: `ohms_law.sx`, with made-up data.
 
 **Changed**

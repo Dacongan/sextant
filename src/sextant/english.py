@@ -2739,4 +2739,6 @@ ENGLISH = {
     "este ± sale de propagar las barras de error; el error típico de la dispersión es {} ({})":
         "this ± comes from propagating the error bars; the standard error from the scatter is {} ({})",
     "Sin el ± de {}: dale antes un nombre, como R = V/I": "Without the ± of {}: name it first, like R = V/I",
+    "El ± de cada coeficiente de la ecuación es el mayor de los dos":
+        "The ± of each coefficient of the equation is the larger of the two",
 }

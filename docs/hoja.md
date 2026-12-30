@@ -205,7 +205,7 @@ La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/bl
 | `P = V^2/R [kW]` | la fórmula tal como la escribiste, sin simplificar, y su resultado con la unidad |
 | `V = 230 ± 2 [V]` | (230 ± 2) V; los resultados, redondeados según su incertidumbre |
 | `tabla_datos(V, I, R)` | la tabla, con `booktabs` y `siunitx` |
-| un ajuste | la ecuación con los nombres y las unidades de sus columnas, V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V, la tabla de los parámetros y cómo se ha hecho |
+| un ajuste | la ecuación con los nombres y las unidades de sus columnas, V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V, la tabla de los parámetros y cómo se ha hecho |
 | `"comentario"` | texto |
 | una hoja resuelta con `Ctrl+R` | las ecuaciones y, al final, una tabla con la solución |
 | `barrido(...)` | la tabla y su gráfica |

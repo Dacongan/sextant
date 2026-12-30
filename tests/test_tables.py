@@ -14,7 +14,7 @@ from typer.testing import CliRunner
 from sextant.cli import app
 from sextant.config import save_digits
 from sextant.format import format_result
-from sextant.latex import sheet_latex
+from sextant.latex import sheet_latex, uncertain_latex
 from sextant.modules import plot as plots
 from sextant.modules import stats
 from sextant.sheet import evaluate_sheet, result_text, solve_sheet, write_sheet
@@ -393,9 +393,13 @@ def equation(text: str) -> tuple[str, list[str]]:
 
 
 def test_equation_in_latex():
-    """Con los nombres y las unidades de las columnas, y cada coeficiente redondeado según su error típico."""
+    """Con los nombres y las unidades de las columnas, y cada coeficiente con el mismo ± que f.m y f.b, el mayor de los dos."""
     tex, notes = equation(OHM + "ajuste_lineal(I, V)")
-    assert tex == (r"V = (\num{10.0} \pm \num{0.1})\,\unit{\ohm} \cdot I + (\num{0.00} \pm \num{0.04})\,\unit{V}")
+    assert tex == (r"V = (\num{10.0} \pm \num{0.2})\,\unit{\ohm} \cdot I + (\num{0.00} \pm \num{0.04})\,\unit{V}")
+    for text in (OHM, OHM.replace("0.101, 0.205", "0.151, 0.185")):       # ganan las barras, o la dispersión
+        tex = equation(text + "ajuste_lineal(I, V)")[0]
+        for own in live(text + "f = ajuste_lineal(I, V)\nm = f.m\nb = f.b")[-2:]:
+            assert uncertain_latex(own.uncertainty) in tex
     assert notes[0].count(" = ") == 4 and notes[0].startswith("Ajuste lineal: n = ")        # los estadísticos, juntos
     assert not any("En la ecuación" in note for note in notes)
     tex, _ = equation(OHM + "ajuste_pol(I, V, 2)")

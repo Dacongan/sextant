@@ -232,14 +232,14 @@ def _fit(r: SimpleNamespace) -> str:
 
 def _fit_latex(r: SimpleNamespace) -> str:
     """La ecuación, con los nombres de las columnas (los pone latex.py en r.names) y los coeficientes
-    redondeados según su error típico: V = (9.98 ± 0.04) Ω · I + (0.01 ± 0.01) V"""
+    con el mismo ± que f.m y f.b, el mayor de los dos: V = (10.0 ± 0.1) Ω · I + (0.01 ± 0.03) V"""
     from sextant.latex import DECIMAL, LONG_TEXT, _quantity, _width, uncertain_latex
 
     x, y = getattr(r, "names", ("x", "y"))
     coefficients = []
     for n, ((_, value, se, *_), unit) in enumerate(zip(r.params, r.param_units)):
         unit = unit_label(unit) if unit is not None else ""
-        u = se if se is not None else r.bars[n] if r.bars else None
+        u = max(se or 0, (r.bars[n] if r.bars else None) or 0)
         tex = (uncertain_latex(SimpleNamespace(value=value, u=u, unit=unit, written=False)) if u and u > 1e-12 * abs(value)
                else _quantity(number(value), unit))
         coefficients.append(f"({tex})" if tex[0] != "(" and ("\\pm" in tex or "-" in tex) else tex)
@@ -270,6 +270,8 @@ def _fit_notes_latex(r: SimpleNamespace) -> list[str]:
     from sextant.latex import latex_text
 
     quality, notes = _fit_notes(r)
+    if r.cov is not None and r.bars and any(r.bars):
+        notes.append(tr("El ± de cada coeficiente de la ecuación es el mayor de los dos"))
     model = tr("Ajuste {}", r.model.partition(":")[0])
     found = [f"{model}: {quality.replace('   ', ', ')}", *notes, *([r.note] if r.note else [])]
     found = [latex_text(note, numbers=True) for note in found]
