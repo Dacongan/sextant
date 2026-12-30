@@ -1,0 +1,55 @@
+% Informe de prácticas de ejemplo. LOS DATOS SON INVENTADOS: no son de ningún ensayo real.
+% Se compila tal cual, con pdflatex o con lualatex. Los números salen de hojas/ley_de_ohm.sx:
+% si la cambias, ejecuta «sextant informe hojas/» en esta carpeta y vuelve a compilar.
+\documentclass[11pt, a4paper]{article}
+\usepackage{iftex}
+\ifpdftex\usepackage[T1]{fontenc}\fi
+\usepackage{lmodern}
+\usepackage[spanish, es-noshorthands]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\input{hojas/sextant}
+\sisetup{output-decimal-marker={,}}
+
+\title{Ley de Ohm: la resistencia de una bobina}
+\author{Informe de ejemplo de Sextant}
+\date{\textbf{Datos inventados: no son de ningún ensayo real}}
+
+\begin{document}
+\sxhoja{ley_de_ohm}
+\maketitle
+
+\section{Objetivo}
+Hallar la resistencia de una bobina en corriente continua, a partir de varias medidas de su
+tensión~$V$ y de su corriente~$I$. Según la ley de Ohm, $V = R \cdot I$.
+
+\section{Medidas}
+La tabla~\ref{tab:lecturas} tiene las lecturas y la resistencia en cada punto, $R = V/I$. Cada
+incertidumbre combina la de la lectura y la del aparato.
+
+\begin{table}[htb]
+  \centering
+  \caption{Lecturas (datos inventados) y resistencia en cada punto}
+  \label{tab:lecturas}
+  \sxtabla{lecturas}
+\end{table}
+
+La media de las resistencias es $R =$ \sx{R_media}.
+
+\section{Ajuste}
+La figura~\ref{fig:recta} es la recta que mejor se ajusta a los puntos, por mínimos cuadrados:
+\begin{equation}
+  \sx[ecuacion]{f}
+\end{equation}
+
+\begin{figure}[htb]
+  \centering
+  \sxgrafica{recta}
+  \caption{Tensión y corriente, con sus barras de error y la recta del ajuste}
+  \label{fig:recta}
+\end{figure}
+
+\section{Conclusión}
+La pendiente de la recta es la resistencia de la bobina: \textbf{\sx{R_ajuste}}, con una incertidumbre de
+\sx[u]{R_ajuste}~\sx[unidad]{R_ajuste}. La media de los puntos da \sx[valor]{R_media}~\sx[unidad]{R_media}.
+
+\end{document}

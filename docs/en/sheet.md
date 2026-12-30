@@ -195,6 +195,8 @@ The example sheet [`rankine_pressure.sx`](https://github.com/Dacongan/sextant/bl
 
 ## Exporting to LaTeX
 
+This exports the whole sheet. To cite single values in your text, with `\sx{P}`, see [Reports in LaTeX](report.md).
+
 `Ctrl+L` in the Sheet, or `sextant latex cycle.sx` in the terminal, writes the sheet to a `.tex` file. It is also in `Ctrl+P`. There are two forms:
 
 - **Fragment**: to include it with `\input{cycle}` in your document. Its first comment says what your preamble needs.

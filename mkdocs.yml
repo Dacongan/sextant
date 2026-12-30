@@ -58,6 +58,7 @@ nav:
   - "Hoja: cálculo por líneas": hoja.md
   - Funciones de la Hoja: funciones.md
   - Gráficas 2D y 3D: graficas.md
+  - Informes en LaTeX: informe.md
   - Termodinámica: termodinamica.md
   - Psicrometría: psicrometria.md
   - Unidades: unidades.md

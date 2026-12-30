@@ -1,0 +1,54 @@
+% Example lab report. THE DATA ARE MADE UP: they do not come from any real test.
+% It compiles as it is, with pdflatex or lualatex. The numbers come from sheets/ohms_law.sx:
+% if you change it, run "sextant report sheets/" in this folder and compile again.
+\documentclass[11pt, a4paper]{article}
+\usepackage{iftex}
+\ifpdftex\usepackage[T1]{fontenc}\fi
+\usepackage{lmodern}
+\usepackage[english]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\input{sheets/sextant}
+
+\title{Ohm's law: the resistance of a coil}
+\author{Sextant example report}
+\date{\textbf{Made-up data: they do not come from any real test}}
+
+\begin{document}
+\sxsheet{ohms_law}
+\maketitle
+
+\section{Aim}
+To find the resistance of a coil in direct current from several measurements of its voltage~$V$ and its
+current~$I$. According to Ohm's law, $V = R \cdot I$.
+
+\section{Measurements}
+Table~\ref{tab:readings} has the readings and the resistance at each point, $R = V/I$. Each uncertainty
+combines that of the reading and that of the instrument.
+
+\begin{table}[htb]
+  \centering
+  \caption{Readings (made-up data) and resistance at each point}
+  \label{tab:readings}
+  \sxtable{readings}
+\end{table}
+
+The mean of the resistances is $R =$ \sx{R_mean}.
+
+\section{Fit}
+Figure~\ref{fig:line} shows the line that best fits the points, by least squares:
+\begin{equation}
+  \sx[equation]{f}
+\end{equation}
+
+\begin{figure}[htb]
+  \centering
+  \sxplot{line}
+  \caption{Voltage and current, with their error bars and the fitted line}
+  \label{fig:line}
+\end{figure}
+
+\section{Conclusion}
+The slope of the line is the resistance of the coil: \textbf{\sx{R_fit}}, with an uncertainty of
+\sx[u]{R_fit}~\sx[unit]{R_fit}. The mean of the points gives \sx[value]{R_mean}~\sx[unit]{R_mean}.
+
+\end{document}

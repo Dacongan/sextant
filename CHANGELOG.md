@@ -7,6 +7,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
+- **Informes en LaTeX**: `sextant informe hojas/` exporta a un solo `sextant.tex` los valores, las tablas y las gráficas de tus hojas. En el documento, `\sx{P}` escribe el valor de `P` con su ± y su unidad; `\sxtabla`, una tabla; `\sxgrafica`, una gráfica, y `\sx[ecuacion]{f}`, la ecuación de un ajuste. Un nombre que no existe da error al compilar. Solo se exporta lo que ha cambiado, y `--check` dice si falta algo por exportar. Hay un informe de ejemplo en `examples/informe/`.
 - Transformada de Laplace directa e inversa en la Hoja: `laplace(exp(-2*t)*sin(3*t))` dice qué propiedad da cada sumando, y `laplace_inversa(...)`, sus fracciones simples. Con escalones, impulsos, retardos y parámetros. Los pasos salen también en LaTeX.
 - `binomial`, `poisson` y `exponencial`, con sus probabilidades, su media y su varianza, y `anova`, el ANOVA de un factor. Enseñan las cuentas, también en LaTeX.
 - **Columnas de datos** con unidades e incertidumbre: con `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` se calcula fila a fila. Un CSV con las cabeceras `V [V]` y `u(V) [V]` las trae ya puestas. `media` y `desviacion`.
@@ -30,6 +31,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### In English
 
 **Added**
+- **Reports in LaTeX**: `sextant report sheets/` exports the values, tables and plots of your sheets to a single `sextant.tex`. In the document, `\sx{P}` writes the value of `P` with its ± and its unit; `\sxtable`, a table; `\sxplot`, a plot, and `\sx[equation]{f}`, the equation of a fit. A name that does not exist gives an error when compiling. Only what has changed is exported, and `--check` says if anything is left to export. There is an example report in `examples/en/report/`.
 - `binomial`, `poisson` and `exponential`, with their probabilities, mean and variance, and `anova`, the one-way ANOVA. They show the working, also in LaTeX.
 - Laplace transform and its inverse in the Sheet: `laplace(exp(-2*t)*sin(3*t))` says which property gives each term, and `inverse_laplace(...)`, its partial fractions. With steps, impulses, delays and parameters. The steps are also exported to LaTeX.
 - **Columns of data** with units and uncertainty: with `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` is calculated row by row. A CSV with the headers `V [V]` and `u(V) [V]` already brings them. `mean` and `stdev`.

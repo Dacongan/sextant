@@ -52,6 +52,7 @@ sextant                              # abre la interfaz en la Hoja
 sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
 sextant solve ciclo.sx               # resuelve la hoja como sistema, sin abrir la interfaz
 sextant latex ciclo.sx               # exporta la hoja a LaTeX (ciclo.tex)
+sextant informe hojas/               # sus valores, para citarlos en tu documento de LaTeX
 sextant thermo                       # abre la interfaz en Termodinámica
 sextant psychro                      # abre la interfaz en Psicrometría
 sextant plot "x*y, (x,-1,1), (y,-1,1)" # abre una gráfica en el visor
@@ -85,6 +86,8 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | [`fasores.sx`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sx) | circuito en alterna con impedancias en Ω, corrientes en A y potencias en kW, kVAr y kVA |
 | [`hidrostatica.sx`](https://github.com/Dacongan/sextant/blob/main/examples/hidrostatica.sx) | hidrostáticas de una gabarra desde su cartilla de semimangas (volumen, Δ, KB, BM, KM, TPC) |
 | [`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx) | curva GZ a grandes ángulos de un buque, con su gráfica, y qué pasa si el GM es negativo |
+
+En [`examples/informe/`](https://github.com/Dacongan/sextant/tree/main/examples/informe) hay un informe de prácticas en LaTeX, con datos inventados, que toma sus números de una hoja ([cómo](informe.md)).
 
 Y circuitos, que se abren igual y se resuelven con `Ctrl+R` ([cómo](circuitos.md#resolver)):
 

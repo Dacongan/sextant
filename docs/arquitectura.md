@@ -60,6 +60,8 @@ src/sextant/
 ├── columns.py          columnas de datos: cuentas fila a fila
 ├── csv_columns.py      columnas de un CSV, con la unidad y el ± de sus cabeceras
 ├── latex.py            la hoja en LaTeX: sextant latex y Ctrl+L
+├── report.py           una carpeta de hojas, para citar sus valores: sextant informe
+├── report_tex.py       y sus órdenes de LaTeX: \sx, \sxtabla...
 ├── circuits.py         circuitos: modelo, conexiones y código circuitikz
 ├── circuit_shapes.py   circuitos: símbolos con el mismo trazo en la pantalla y en el papel
 ├── circuit_edit.py     circuitos: mover, girar, duplicar... sin desconectar nada

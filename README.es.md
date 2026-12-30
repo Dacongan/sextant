@@ -73,6 +73,7 @@ s       7.1246  kJ/kg·K
 | `sextant ciclo.sx` | abre una hoja |
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
 | `sextant latex ciclo.sx` | exporta una hoja a LaTeX: fórmulas, resultados y gráficas |
+| `sextant informe hojas/` | los valores, las tablas y las gráficas de tus hojas, para citarlos en LaTeX con `\sx{P}` |
 | `sextant thermo`, `sextant psychro` | abren la pantalla de Termodinámica o de Psicrometría |
 | `sextant circuits` | editor de circuitos: se dibujan con el ratón o el teclado, se resuelven (en continua y en alterna) y se llevan a LaTeX como código `circuitikz` |
 | `sextant materials` | catálogo de materiales: aleaciones, compuestos, cerámicas, maderas y polímeros, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |

@@ -195,6 +195,8 @@ La hoja de ejemplo [`rankine_presion.sx`](https://github.com/Dacongan/sextant/bl
 
 ## Exportar a LaTeX
 
+Esto exporta la hoja entera. Para citar valores sueltos en tu texto, con `\sx{P}`, mira [Informes en LaTeX](informe.md).
+
 `Ctrl+L` en la Hoja, o `sextant latex ciclo.sx` en la terminal, escribe la hoja en un archivo `.tex`. También está en `Ctrl+P`. Hay dos formas:
 
 - **Fragmento**: para incluirlo con `\input{ciclo}` en tu documento. Su primer comentario dice qué necesita tu preámbulo.
