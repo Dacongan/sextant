@@ -30,7 +30,7 @@ def macros() -> str:
         "NoTable": tr("«{}», de la hoja «{}», no es una tabla", "#2", "#1"),
         "NoPlot": tr("«{}», de la hoja «{}», no es una gráfica", "#2", "#1"),
         "NoFile": tr("No se encuentra la gráfica {}. Di una vez en qué carpeta está, desde tu documento principal: {}",
-                     "#3", f"{tr('\\sxcarpeta')}{{{tr('hojas')}}}"),
+                     "#3", tr("\\sxcarpeta") + "{" + tr("hojas") + "}"),
         "Digits": tr("«{}», de la hoja «{}», no se puede escribir con esas cifras: valen 1 o 2 si lleva ±, y de 1 a 6 si no",
                      "#2", "#1"),
         "Option": tr("No existe la opción «{}». Valen {}", "#1", tr("valor, u, unidad, cifras=2, ecuacion")),
