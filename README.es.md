@@ -1,9 +1,7 @@
 <h1 align="center">Sextant</h1>
 
 <p align="center">
-  <b>Calculadora de ingeniería para la terminal.</b><br>
-  Sistemas de ecuaciones, termodinámica, psicrometría, circuitos, fasores y métodos numéricos, con unidades,<br>
-  en una interfaz de texto o en una sola línea de comandos.
+  <b>Resolvedor de ecuaciones para la terminal, con unidades, termodinámica y circuitos, que exporta a LaTeX</b>
 </p>
 
 <p align="center">
@@ -76,6 +74,7 @@ s       7.1246  kJ/kg·K
 | `sextant solve ciclo.sx` | resuelve una hoja sin abrir la interfaz |
 | `sextant latex ciclo.sx` | exporta una hoja a LaTeX: fórmulas, resultados y gráficas |
 | `sextant thermo`, `sextant psychro` | abren la pantalla de Termodinámica o de Psicrometría |
+| `sextant circuits` | editor de circuitos: se dibujan con el ratón o el teclado, se resuelven (en continua y en alterna) y se llevan a LaTeX como código `circuitikz` |
 | `sextant materials` | catálogo de materiales: aleaciones, compuestos, cerámicas, maderas y polímeros, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |
 | `sextant materials 7075-T6` | los datos de un material |
 | `sextant elements` | tabla periódica, normal o ampliada |
