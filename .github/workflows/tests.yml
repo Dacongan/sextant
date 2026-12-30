@@ -50,7 +50,8 @@ jobs:
           packages: >
             scheme-basic collection-latexrecommended collection-fontsrecommended collection-luatex
             collection-langspanish collection-langfrench collection-langgerman
-            circuitikz siunitx booktabs lm iftex
+            circuitikz siunitx booktabs lm iftex xstring
+            standalone currfile filehook filemod gincltex adjustbox collectbox svn-prov ifoddpage varwidth
       - name: Poppler        # pdftotext y pdftoppm, para mirar los PDF
         run: sudo apt-get install -y --no-install-recommends poppler-utils
       - name: Instalar
