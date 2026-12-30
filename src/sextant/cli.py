@@ -31,6 +31,7 @@ app = typer.Typer(
         "  sextant ciclo.sx                abre esa hoja (alias: sextant hoja ciclo.sx)\n\n"
         "  sextant solve ciclo.sx          resuelve la hoja como sistema (alias: resolver)\n\n"
         "  sextant latex ciclo.sx          exporta la hoja a LaTeX (ciclo.tex)\n\n"
+        "  sextant informe hojas/          sus valores, para citarlos en LaTeX (alias: report)\n\n"
         '  sextant calc "(3+4j)*(2-1j)"    resultado directo\n\n'
         '  sx calc "solve(x^2-4, x)"       alias corto\n\n'
         "  sextant thermo agua P=10 T=300  estado del agua (alias: termo)\n\n"
@@ -242,6 +243,60 @@ def latex(
 
 
 app.command("latex", help=tr(latex.__doc__), epilog=LATEX_EXAMPLES)(latex)
+
+
+REPORT_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    "  sextant informe hojas/           exporta a hojas/sextant.tex las hojas que han cambiado\n\n"
+    "  sextant informe hojas/ --check   dice cuáles han cambiado sin exportar, y no escribe nada\n\n"
+    "En tu documento, {} en el preámbulo. Después de {}, {} escribe el valor de P de motor.sx.",
+    f"\\input{{{tr('hojas')}/sextant}}", tr("\\sxhoja") + "{motor}", "\\sx{P}"
+)
+
+
+def report(
+    folder: str = typer.Argument(..., help=tr("Carpeta con las hojas .sx.")),
+    check: bool = typer.Option(False, "--check", "-c", help=tr("Solo mira qué hojas han cambiado: no escribe nada.")),
+    force: bool = typer.Option(False, "--force", "-f",
+                               help=tr("Exporta todas, y sobrescribe lo que se haya cambiado a mano.")),
+) -> None:
+    """Exporta los valores, las tablas y las gráficas de una carpeta de hojas, para citarlos en LaTeX."""
+    from sextant.report import check_folder, export_folder
+
+    try:
+        if check:
+            changed = check_folder(folder)
+            for name, why in changed:
+                error_console.print(f"{name}: {why}", markup=False)
+            if changed:
+                raise typer.Exit(1)
+            console.print(tr("Todo está al día"))
+            return
+        found = export_folder(folder, force)
+    except FileExistsError as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(tr("Con --force se sobrescribe."))
+        raise typer.Exit(1)
+    except (OSError, ValueError) as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    for name, warning in found.warnings:
+        error_console.print(tr("[yellow]Aviso:[/yellow] {}", escape(f"{name}, {warning}")))
+    if found.done:
+        console.print(tr("Exportadas a {}: {}", found.path, ", ".join(found.done)), markup=False)
+    if found.same:
+        console.print(tr("Sin cambios: {}", ", ".join(found.same)), markup=False)
+    if found.removed:
+        console.print(tr("Quitadas, porque ya no están: {}", ", ".join(found.removed)), markup=False)
+    for name, error in found.errors:
+        error_console.print(tr("[red]Error:[/red] {} no se ha exportado, y se queda como estaba: {}",
+                               escape(name), escape(error)))
+    if found.errors:
+        raise typer.Exit(1)
+
+
+app.command("informe", help=tr(report.__doc__), epilog=REPORT_EXAMPLES)(report)
+app.command("report", hidden=True, help=tr(report.__doc__), epilog=REPORT_EXAMPLES)(report)
 
 
 CALC_EXAMPLES = tr(
