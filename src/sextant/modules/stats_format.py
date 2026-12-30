@@ -19,6 +19,109 @@ def _probability(r: SimpleNamespace) -> str:
     return f"P({X} ≤ {x}) = {number(r.left)}\n{r.name}\n" + columns(rows)
 
 
+def _names(r: SimpleNamespace) -> tuple[str, str, str]:
+    """(nombre, fórmula y su LaTeX) de una binomial, una Poisson o una exponencial, con sus datos."""
+    x = number(r.x)
+    if r.kind == "binomial":
+        p, q = number(r.p), number(1 - r.p)
+        return (f"Binomial(n = {r.n}, p = {p})", f"C({r.n}, {x})·{p}^{x}·{q}^{r.n - r.x}",
+                rf"\binom{{{r.n}}}{{{x}}} \cdot {p}^{{{x}}} \cdot {q}^{{{r.n - r.x}}}")
+    lam = number(r.lam)
+    if r.kind == "poisson":
+        return f"Poisson(λ = {lam})", f"e^(−{lam})·{lam}^{x}/{x}!", rf"\frac{{e^{{-{lam}}} \cdot {lam}^{{{x}}}}}{{{x}!}}"
+    return (tr("Exponencial(λ = {})", lam), f"{lam}·e^(−{lam}·{x})", rf"{lam} \cdot e^{{-{lam} \cdot {x}}}")
+
+
+LAST_TERMS = 12       # sumandos de P(X ≤ k) que se enseñan
+
+
+def _sum(r: SimpleNamespace) -> list[list[str]]:
+    """Los últimos sumandos de P(X ≤ k), con lo que se lleva acumulado."""
+    rows, total = [], 0.0
+    for i, p in enumerate(r.terms):
+        total += p
+        rows.append([str(i), number(p), number(total)])
+    return rows[-LAST_TERMS:]
+
+
+def _steps(r: SimpleNamespace) -> list[tuple[str, str]]:
+    """[(texto, LaTeX)] de cada cuenta."""
+    x, (_, formula, tex) = number(r.x), _names(r)
+    if r.kind == "exponential":
+        lam = number(r.lam)
+        return [(f"P(X ≤ {x}) = 1 − e^(−λ·x) = 1 − e^(−{lam}·{x}) = {number(r.left)}",
+                 rf"P(X \le {x}) = 1 - e^{{-\lambda x}} = 1 - e^{{-{lam} \cdot {x}}} = {number(r.left)}"),
+                (f"P(X > {x}) = e^(−{lam}·{x}) = {number(r.right)}",
+                 rf"P(X > {x}) = e^{{-{lam} \cdot {x}}} = {number(r.right)}"),
+                (f"f({x}) = λ·e^(−λ·x) = {formula} = {number(r.density)}",
+                 rf"f({x}) = \lambda e^{{-\lambda x}} = {tex} = {number(r.density)}"),
+                (f"μ = 1/λ = {number(r.mean)},  σ² = 1/λ² = {number(r.var)}",
+                 rf"\mu = \frac{{1}}{{\lambda}} = {number(r.mean)}, \quad \sigma^2 = \frac{{1}}{{\lambda^2}} = {number(r.var)}")]
+    general, tex_general, mean, var, tex_mean, tex_var = (
+        ("C(n, k)·p^k·(1−p)^(n−k)", r"\binom{n}{k} p^k (1-p)^{n-k}", "n·p", "n·p·(1−p)", "np", "np(1-p)")
+        if r.kind == "binomial" else
+        ("e^(−λ)·λ^k/k!", r"\frac{e^{-\lambda} \lambda^k}{k!}", "λ", "λ", r"\lambda", r"\lambda"))
+    return [(f"P(X = {x}) = {general} = {formula} = {number(r.density)}",
+             rf"P(X = {x}) = {tex_general} = {tex} = {number(r.density)}"),
+            (f"P(X ≤ {x}) = P(0) + … + P({x}) = {number(r.left)}",
+             rf"P(X \le {x}) = \sum_{{i=0}}^{{{x}}} P(X = i) = {number(r.left)}"),
+            (f"P(X > {x}) = 1 − P(X ≤ {x}) = {number(r.right)}",
+             rf"P(X > {x}) = 1 - P(X \le {x}) = {number(r.right)}"),
+            (f"P(X < {x}) = {number(r.below)},  P(X ≥ {x}) = {number(r.at_least)}",
+             rf"P(X < {x}) = {number(r.below)}, \quad P(X \ge {x}) = {number(r.at_least)}"),
+            (f"μ = {mean} = {number(r.mean)},  σ² = {var} = {number(r.var)}",
+             rf"\mu = {tex_mean} = {number(r.mean)}, \quad \sigma^2 = {tex_var} = {number(r.var)}")]
+
+
+def _distribution(r: SimpleNamespace) -> str:
+    x = number(r.x)
+    first = f"P(X > {x}) = {number(r.right)}" if r.kind == "exponential" else f"P(X = {x}) = {number(r.density)}"
+    lines = [f"{first}, P(X ≤ {x}) = {number(r.left)}", _names(r)[0], "", *(text for text, _ in _steps(r))]
+    if r.terms:
+        lines += ["", columns([["i", "P(X = i)", tr("suma")], *_sum(r)], right=True)]
+        if len(r.terms) > LAST_TERMS:
+            lines.append(tr("Solo los últimos {} sumandos de {}", LAST_TERMS, len(r.terms)))
+    return "\n".join(lines)
+
+
+ANOVA_H0 = tr("todas las medias son iguales")
+ANOVA_H1 = tr("al menos una media es distinta")
+
+
+def _anova_tables(r: SimpleNamespace) -> tuple[list[list[str]], list[list[str]]]:
+    """(los grupos, la tabla del ANOVA), con su cabecera."""
+    groups = [[tr("grupo"), "n", tr("media"), "s²"]]
+    groups += [[str(i), str(g.n), number(g.mean), number(g.var)] for i, g in enumerate(r.groups, start=1)]
+    table = [[tr("variación"), tr("suma de cuadrados"), tr("g.l."), tr("cuadrado medio"), "F", tr("p-valor")],
+             [tr("entre grupos"), number(r.between), str(r.df1), number(r.ms1), number(r.value), number(r.p)],
+             [tr("dentro de los grupos"), number(r.within), str(r.df2), number(r.ms2), "", ""],
+             [tr("total"), number(r.between + r.within), str(r.df1 + r.df2), "", "", ""]]
+    return groups, table
+
+
+def _anova_steps(r: SimpleNamespace) -> list[tuple[str, str]]:
+    return [(f"x̄ = {number(r.mean)}", rf"\bar{{x}} = {number(r.mean)}"),
+            (f"SCE = Σ nᵢ·(x̄ᵢ − x̄)² = {number(r.between)}",
+             rf"\mathrm{{SCE}} = \sum n_i (\bar{{x}}_i - \bar{{x}})^2 = {number(r.between)}"),
+            (f"SCD = Σ (nᵢ − 1)·sᵢ² = {number(r.within)}",
+             rf"\mathrm{{SCD}} = \sum (n_i - 1) s_i^2 = {number(r.within)}"),
+            (f"F = (SCE/{r.df1})/(SCD/{r.df2}) = {number(r.value)}",
+             rf"F = \frac{{\mathrm{{SCE}}/{r.df1}}}{{\mathrm{{SCD}}/{r.df2}}} = {number(r.value)}")]
+
+
+def _anova_end(r: SimpleNamespace) -> str:
+    decision = tr("se rechaza H₀") if r.reject else tr("no se rechaza H₀")
+    return f"F = {number(r.value)} {'>' if r.reject else '≤'} {number(r.crit)} (α = {number(r.alpha)}): {decision}"
+
+
+def _anova(r: SimpleNamespace) -> str:
+    decision = tr("se rechaza H₀") if r.reject else tr("no se rechaza H₀")
+    groups, table = _anova_tables(r)
+    return "\n".join([f"F = {number(r.value)}, p = {number(r.p)}: {decision}", tr("ANOVA de un factor"),
+                      columns([["H₀", ANOVA_H0], ["H₁", ANOVA_H1]]), "", columns(groups, right=True), "",
+                      *(text for text, _ in _anova_steps(r)), "", columns(table), "", _anova_end(r)])
+
+
 def _describe(r: SimpleNamespace) -> str:
     rows = [["n", str(r.n)], [tr("media"), number(r.mean)], [tr("desv. típica s"), number(r.s)],
             [tr("varianza s²"), number(r.var)], [tr("error típico s/√n"), number(r.se)],
@@ -113,11 +216,44 @@ def _columns(r: SimpleNamespace) -> str:
 
 FORMATS = {"probability": _probability, "describe": _describe, "interval": _interval,
            "variance_interval": _variance_interval, "test": _test, "fit": _fit,
-           "columns": _columns}
+           "columns": _columns, "distribution": _distribution, "anova": _anova}
 
 
 def format_result(value) -> str | None:
     """Texto de un resultado de stats.py; None si el valor no es de este módulo."""
     if isinstance(value, SimpleNamespace) and getattr(value, "stat", None) in FORMATS:
         return FORMATS[value.stat](value)
+    return None
+
+
+def latex_result(value) -> tuple[str, list[str]] | None:
+    """(el resultado, los pasos) en LaTeX de una distribución o un ANOVA; None en lo demás."""
+    from sextant.latex import DECIMAL, latex_text, table_tex
+
+    def numbers_tex(tex):
+        return DECIMAL.sub(lambda match: f"\\num{{{match.group()}}}", tex)
+
+    def formulas(steps):
+        return "\\begin{gather*}\n" + " \\\\\n".join(numbers_tex(tex) for _, tex in steps) + "\n\\end{gather*}"
+
+    def table(rows, align):
+        head, *rest = [[latex_text(cell, numbers=True) for cell in row] for row in rows]
+        return table_tex(head, rest, align)
+
+    r = value
+    kind = getattr(value, "stat", None) if isinstance(value, SimpleNamespace) else None
+    if kind == "distribution":
+        exponential = r.kind == "exponential"
+        shown = f"P(X > {number(r.x)}) = {number(r.right)}" if exponential else f"P(X = {number(r.x)}) = {number(r.density)}"
+        blocks = [rf"\noindent {latex_text(_names(r)[0], numbers=True)}", formulas(_steps(r))]
+        if r.terms:
+            blocks.append(table([["i", "P(X = i)", tr("suma")], *_sum(r)], "rrr"))
+        return numbers_tex(shown), blocks
+    if kind == "anova":
+        groups, whole = _anova_tables(r)
+        return numbers_tex(rf"F = {number(r.value)}, \quad p = {number(r.p)}"), [
+            rf"\noindent {latex_text(tr('ANOVA de un factor'))}. "
+            rf"$H_0$: {latex_text(ANOVA_H0)}. $H_1$: {latex_text(ANOVA_H1)}.",
+            table(groups, "rrrr"), formulas(_anova_steps(r)), table(whole, "lrrrrr"),
+            rf"\noindent {latex_text(_anova_end(r), numbers=True)}"]
     return None
