@@ -207,7 +207,7 @@ def _quantity(text: str, unit: str) -> str:
     return f"\\qty{{{text}}}{{{unit_latex(unit)}}}" if unit else f"\\num{{{text}}}"
 
 
-def uncertain_latex(found: SimpleNamespace) -> str:
+def uncertain_latex(found: SimpleNamespace, digits: int = 0) -> str:
     """'(1058 ± 28) W'. El ± va escrito aquí: siunitx, según se configure, pondría 1058(28)."""
     if isinstance(found.value, list):          # una columna: con la unidad detrás, una sola vez
         rows = [f"\\text{{{EMPTY}}}" if x != x else uncertain_latex(SimpleNamespace(value=x, u=u, unit="", written=found.written))
@@ -215,7 +215,7 @@ def uncertain_latex(found: SimpleNamespace) -> str:
         cut = [f"\\dots\\text{{ ({len(found.value)})}}"] if len(found.value) > LONG_LIST else []
         return _with_unit(f"\\left[{_separator().join(rows + cut)}\\right]", found.unit)
     text = (f"{number(found.value)} ± {number(found.u)}" if found.written
-            else rounded(found.value, found.u))
+            else rounded(found.value, found.u, digits))
     match = re.fullmatch(r"\((.*)\)e(-?\d+)", text)   # (1.235 ± 0.012)e6
     value, u = (match[1] if match else text).split(" ± ")
     tex = f"{_numbers(value)} \\pm {_numbers(u)}"
@@ -668,6 +668,27 @@ def _sweep_latex(table: SimpleNamespace, used: dict) -> str:
     return text
 
 
+def _data_latex(table: SimpleNamespace, used: dict) -> str:
+    """La tabla de tabla_datos(...): el ± va escrito, y los números, con siunitx."""
+    def title(column):
+        try:
+            name = f"${formula(column.name, used)}$"
+        except (SyntaxError, ValueError):      # un nombre puesto a mano: «columna 1»
+            name = latex_text(column.name)
+        return name + (f" [\\unit{{{unit_latex(column.unit)}}}]" if column.unit else "")
+
+    def cell(column, n):
+        x = column.values[n]
+        if x != x:
+            return "\\textemdash{}"
+        if column.u is None:
+            return f"${_numbers(number(x))}$"
+        return f"${uncertain_latex(SimpleNamespace(value=x, u=column.u[n], unit='', written=False), table.digits)}$"
+
+    rows = [[cell(column, n) for column in table.columns] for n in range(table.rows)]
+    return table_tex([title(column) for column in table.columns], rows, "r" * len(table.columns))
+
+
 def _solution_latex(report: SimpleNamespace, used: dict) -> str:
     """La tabla con la solución de Ctrl+R."""
     rows = []
@@ -736,11 +757,14 @@ def sheet_latex(results: list[LineResult], report: SimpleNamespace | None, stem:
             else:
                 close()
             continue
-        if is_plot(result.value) or is_sweep_table(result.value):
+        table = getattr(result.value, "stat", None) == "data_table"
+        if is_plot(result.value) or is_sweep_table(result.value) or table:
             if comment:
                 paragraph(comment)
             close()
-            if is_sweep_table(result.value):
+            if table:
+                blocks.append(f"% {result.code}\n{_data_latex(result.value, used)}")
+            elif is_sweep_table(result.value):
                 blocks.append(f"% {result.code}\n{_sweep_latex(result.value, used)}")
                 picture(result.value.plot, result.code)
             else:

@@ -6,7 +6,7 @@ Las inversas (zq, tq, chi2q, fq) devuelven un float: lo muestra format.py.
 
 from types import SimpleNamespace
 
-from sextant.format import columns, is_quantity, number, quantity_text
+from sextant.format import EMPTY, columns, is_quantity, number, quantity_text, unit_label
 from sextant.i18n import tr
 
 
@@ -184,19 +184,63 @@ def _test(r: SimpleNamespace) -> str:
             + columns(rows) + f"\n\np = {number(r.p)} {sign} α = {number(r.alpha)}: {decision}")
 
 
-def _fit(r: SimpleNamespace) -> str:
-    rows = [[tr("parámetro"), tr("valor"), tr("± error típico"), tr("IC {}", _percent(r.conf))]]
-    rows += [[name, number(value), number(se), f"[{number(low)}, {number(high)}]"]
-             for name, value, se, low, high in r.params]
+def _fit_rows(r: SimpleNamespace) -> list[list[str]]:
+    """La tabla de los parámetros. Lo que sale de propagar las barras va en su columna, sin mezclarlo."""
+    from sextant.uncertainty import rounded, rounded_alone     # aquí: uncertainty.py usa este paquete
+
+    bars = r.bars if r.bars and any(r.bars) else None
+    rows = [[tr("parámetro"), tr("valor ± error típico"), *([tr("± de las barras")] if bars else []),
+             tr("IC {}", _percent(r.conf))]]
+    for n, ((name, value, se, low, high), unit) in enumerate(zip(r.params, r.param_units)):
+        unit = f" {unit_label(unit)}".rstrip() if unit is not None else ""
+        rows.append([name, rounded(value, se) + unit, *([rounded_alone(bars[n]) + unit if bars[n] is not None else "—"] if bars else []),
+                     f"[{number(low)}, {number(high)}]{unit}"])
+    return rows
+
+
+def _fit_notes(r: SimpleNamespace) -> tuple[str, list[str]]:
+    """(la calidad del ajuste, lo que hay que saber de él)"""
     quality = [f"n = {r.n}"] + ([f"r = {number(r.r)}"] if r.r is not None else [])
-    quality += [f"r² = {number(r.r2)}", f"s = {number(r.s)}"]
-    lines = [f"{r.equation}   (r² = {number(r.r2)})", tr("Ajuste {}", r.model), columns(rows),
-             "   ".join(quality)]
+    quality += [f"r² = {number(r.r2)}", f"χ²/ν = {number(r.s**2)}" if r.weighted else f"s = {number(r.s)}"]
+    notes = []
+    if r.data_units != (None, None):
+        notes.append(tr("En la ecuación, x va en {} e y, en {}", *(unit_label(u) or tr("sin unidad") if u is not None else tr("sin unidad")
+                                                                   for u in r.data_units)))
+    if r.weighted:
+        notes.append(tr("Ponderado con 1/u²: u es la incertidumbre de cada lectura de y (ni la de x ni la del aparato)"))
+    elif r.bars and any(r.bars):
+        notes.append(tr("Sin ponderar: todos los puntos cuentan igual, lleven la barra que lleven"))
+    if r.bars and any(r.bars):
+        notes.append(tr("El error típico sale de la dispersión de los puntos; «± de las barras», de propagar los ± de los datos"))
+    return "   ".join(quality), notes
+
+
+def _fit(r: SimpleNamespace) -> str:
+    quality, notes = _fit_notes(r)
+    lines = [f"{r.equation}   (r² = {number(r.r2)})", tr("Ajuste {}", r.model), columns(_fit_rows(r)), quality, *notes]
     if r.note:
         lines.append(f"⚠ {r.note}")
     if r.skipped:
         lines.append("⚠ " + tr("Filas sin usar, porque les falta x o y: {}", r.skipped))
     return "\n".join(lines)
+
+
+def _data_cells(r: SimpleNamespace) -> list[list[str]]:
+    """Las filas de tabla_datos: cada valor, redondeado según su incertidumbre."""
+    from sextant.uncertainty import rounded
+
+    def cell(column, n):
+        x = column.values[n]
+        if x != x:
+            return EMPTY
+        return number(x) if column.u is None else rounded(x, column.u[n], r.digits)
+
+    return [[cell(column, n) for column in r.columns] for n in range(r.rows)]
+
+
+def _data_table(r: SimpleNamespace) -> str:
+    head = [f"{c.name} [{c.unit}]" if c.unit else c.name for c in r.columns]
+    return tr("Tabla de datos: {} filas", r.rows) + "\n" + columns([head, *_data_cells(r)])
 
 
 def _some(rows: list[int], most: int = 20) -> str:
@@ -225,7 +269,7 @@ def _columns(r: SimpleNamespace) -> str:
 
 
 FORMATS = {"probability": _probability, "describe": _describe, "interval": _interval,
-           "variance_interval": _variance_interval, "test": _test, "fit": _fit,
+           "variance_interval": _variance_interval, "test": _test, "fit": _fit, "data_table": _data_table,
            "columns": _columns, "distribution": _distribution, "anova": _anova}
 
 
@@ -252,6 +296,12 @@ def latex_result(value) -> tuple[str, list[str]] | None:
 
     r = value
     kind = getattr(value, "stat", None) if isinstance(value, SimpleNamespace) else None
+    if kind == "fit":
+        rows = _fit_rows(r)
+        quality, notes = _fit_notes(r)
+        notes = [tr("Ajuste {}", r.model), quality.replace("   ", ", "), *notes, *([r.note] if r.note else [])]
+        return (f"\\text{{{latex_text(f'{r.equation}   (r² = {number(r.r2)})', numbers=True)}}}",
+                [table(rows, "l" * len(rows[0])), *(rf"\noindent {latex_text(note, numbers=True)}" for note in notes)])
     if kind == "distribution":
         exponential = r.kind == "exponential"
         shown = f"P(X > {number(r.x)}) = {number(r.right)}" if exponential else f"P(X = {number(r.x)}) = {number(r.density)}"

@@ -60,6 +60,11 @@ NOT_LINEAR = tr("el resultado no varía en línea recta con {} en ese margen: la
 
 # --- El dato ---
 
+def common(u: float) -> None:
+    """Incertidumbre del aparato, igual en toda la columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]"""
+    raise ValueError(ONLY_COLUMNS)       # en su sitio, detrás del ±, la lee parse_datum()
+
+
 def has_plus_minus(code: str) -> bool:
     """True si la línea lleva ± o +/- fuera de un texto entre comillas."""
     without_texts = re.sub(r"'[^']*'|\"[^\"]*\"", "", code)
@@ -279,6 +284,23 @@ def _combine_column(value, shifted: list[tuple]) -> SimpleNamespace:
               if (np.abs(bend) > np.maximum(CURVED * u, ZERO * np.abs(x))).any()]
     result.u, result.warning = u.tolist(), _doubts(one_side, curved)
     return result
+
+
+def row_u(column, shifted: list[tuple]) -> list[float] | None:
+    """La incertidumbre de cada fila de una columna, en su unidad; None si no se puede calcular."""
+    import numpy as np
+
+    column = pack(column) if isinstance(column, list) else column
+    units = column.units if is_array(column) else None
+    x = _real_rows(column, units, len(column))
+    squares = 0 if x is None else np.zeros(len(x))
+    for high, low in shifted if x is not None else ():
+        rows = [y for y in (_real_rows(high, units, len(x)), _real_rows(low, units, len(x))) if y is not None]
+        if not rows:
+            return None
+        part = (rows[0] - rows[1]) / 2 if len(rows) == 2 else rows[0] - x
+        squares += np.where(np.isnan(x) | (np.abs(part) <= ZERO * np.abs(x)), 0, part) ** 2
+    return None if x is None else np.sqrt(squares).tolist()
 
 
 def _real_rows(column, units, size: int):

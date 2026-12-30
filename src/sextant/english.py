@@ -1102,9 +1102,6 @@ ENGLISH = {
         "The solution has free constants ({}): give initial conditions in ode()",
     "exacta: {} = {}": "exact: {} = {}",
     "exacta: ${}$": "exact: ${}$",
-    'Gráfica 2D de y(x) o 3D de z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" la exporta':
-        '2D plot of y(x) or 3D plot of z(x, y): plot(sin(x), (x, 0, 2*pi)); file="g.pdf" '
-        "exports it",
     "Nada que dibujar: plot(sin(x), (x, 0, 2*pi))": "Nothing to draw: plot(sin(x), (x, 0, 2*pi))",
     "Demasiadas variables ({}): una para 2D, dos para 3D":
         "Too many variables ({}): one for 2D, two for 3D",
@@ -1332,7 +1329,6 @@ ENGLISH = {
     "región crítica": "critical region",
     "p-valor": "p-value",
     "parámetro": "parameter",
-    "± error típico": "± standard error",
     "IC {}": "CI {}",
     "Ajuste {}": "Fit: {}",
     "columna": "column",
@@ -2698,4 +2694,31 @@ ENGLISH = {
         "V = [1.02, 2.05] ± 0.02 [V]",
     "La columna tiene {} datos y su incertidumbre, {}: debe haber una por dato, o una sola para todos":
         "The column has {} values and its uncertainty has {}: there must be one per value, or a single one for all",
+    "Tabla con los datos de varias columnas, su unidad y su ±: tabla_datos(V, I, V/I, cifras=2)":
+        "Table with the data of several columns, their unit and their ±: data_table(V, I, V/I, digits=2)",
+    "Gráfica 2D de y(x), 3D de z(x, y) o de datos: plot(sin(x), (x, 0, 2*pi)), plot(I, V); file=\"g.pdf\" la exporta":
+        "2D plot of y(x), 3D plot of z(x, y) or data plot: plot(sin(x), (x, 0, 2*pi)), plot(I, V); file=\"g.pdf\" exports it",
+    "Incertidumbre del aparato, igual en toda la columna: V = [1.02, 2.05] ± 0.02 ± comun(0.01) [V]":
+        "Instrument uncertainty, shared by the whole column: V = [1.02, 2.05] ± 0.02 ± common(0.01) [V]",
+    "Para dibujar datos hacen falta dos columnas, x e y: plot(I, V)": "Plotting data takes two columns, x and y: plot(I, V)",
+    "Para ponderar, y tiene que llevar su ±: V = [1.02, 2.05] ± 0.02 [V]. Si es una cuenta, dale antes un nombre: R = V/I":
+        "To weight the fit, y must have its ±: V = [1.02, 2.05] ± 0.02 [V]. If it is a calculation, name it first: R = V/I",
+    "Para ponderar, la incertidumbre de cada lectura no puede ser 0 (la de comun(...) no cuenta)":
+        "To weight the fit, the uncertainty of each reading cannot be 0 (the one in common(...) does not count)",
+    "tabla_datos necesita columnas: tabla_datos(V, I)": "data_table takes columns: data_table(V, I)",
+    "La incertidumbre se enseña con 1 o 2 cifras: cifras=2": "The uncertainty is shown with 1 or 2 digits: digits=2",
+    "columna {}": "column {}",
+    "valor ± error típico": "value ± standard error",
+    "± de las barras": "± from the bars",
+    "En la ecuación, x va en {} e y, en {}": "In the equation, x is in {} and y in {}",
+    "Ponderado con 1/u²: u es la incertidumbre de cada lectura de y (ni la de x ni la del aparato)":
+        "Weighted with 1/u²: u is the uncertainty of each y reading (not that of x or of the instrument)",
+    "Sin ponderar: todos los puntos cuentan igual, lleven la barra que lleven":
+        "Not weighted: every point counts the same, whatever its error bar",
+    "El error típico sale de la dispersión de los puntos; «± de las barras», de propagar los ± de los datos":
+        "The standard error comes from the scatter of the points; “± from the bars”, from propagating the ± of the data",
+    "Tabla de datos: {} filas": "Data table: {} rows",
+    "este ± sale de propagar las barras de error; el error típico de la dispersión es {} ({})":
+        "this ± comes from propagating the error bars; the standard error from the scatter is {} ({})",
+    "Sin el ± de {}: dale antes un nombre, como R = V/I": "Without the ± of {}: name it first, like R = V/I",
 }

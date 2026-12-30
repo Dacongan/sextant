@@ -113,6 +113,22 @@ def _plain(value):
     return value.item() if type(value).__module__ == "numpy" and not getattr(value, "ndim", 0) else value
 
 
+def with_u(column, u: list[float], own: list[float]):
+    """La columna con sus incertidumbres, en su unidad: las usan las gráficas, los ajustes ponderados y tabla_datos.
+
+    u: la total de cada fila; own: la de cada lectura, sin la del aparato.
+    """
+    column = pack(column) if type(column) is list else column      # [v^2 for v in V]: cantidades sueltas
+    if is_array(column):
+        copy = type(column)(column.magnitude, column.units)
+        copy.written = getattr(column, "written", None)
+    else:
+        copy = Column(column)
+        copy.file = getattr(column, "file", "")
+    copy.u_rows, copy.u_own = u, own
+    return copy
+
+
 # --- Cuentas fila a fila ---
 
 def _rows(values: tuple) -> tuple[list[list], str | None]:

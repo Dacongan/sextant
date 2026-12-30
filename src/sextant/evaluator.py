@@ -28,7 +28,7 @@ from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
                              psychro, stats, systems, thermo, units)
 from sextant.names import FREE_NAMES, to_spanish
-from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, has_plus_minus
+from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, common, has_plus_minus
 
 
 def water(**props):
@@ -137,7 +137,7 @@ SHORTCUTS = {
     "contraste_varianzas": stats.test_two_variances, "anova": stats.anova,
     "ajuste_lineal": stats.fit_linear, "ajuste_pol": stats.fit_poly,
     "ajuste_exp": stats.fit_exp, "ajuste_pot": stats.fit_power, "ajuste": stats.fit_curve,
-    "grafica_ajuste": stats.fit_plot, "columnas": stats.read_columns,
+    "grafica_ajuste": stats.fit_plot, "tabla_datos": stats.data_table, "comun": common, "columnas": stats.read_columns,
     "flotacion": naval.waterplane, "carena_cuadernas": naval.sections_volume,
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
     "estabilidad": naval.stability,
@@ -153,9 +153,14 @@ SHORTCUTS = {
 
 # Los que saben de columnas; los demás reciben la lista de siempre. Los de ROWS no admiten listas:
 # con una columna se calculan en cada fila.
-MEASURED = {"unidad", "media", "desviacion", "describir"}
+MEASURED = {"unidad", "media", "desviacion", "describir", "plot", "tabla_datos",
+            "ajuste_lineal", "ajuste_pol", "ajuste_exp", "ajuste_pot", "ajuste"}
 ROWS = {"conj", "re", "im", "agua", "estado", "sat", "gas_ideal", "aire", "altitud"}
 
+
+# Los que escriben los nombres de sus columnas, como están en la hoja: tabla_datos(V, d.I, V/I).
+NAMED = {"plot", "tabla_datos"}
+PLAIN_NAME = re.compile(r"[A-Za-z_][\w.]*([-+*/][A-Za-z_][\w.]*)*")
 
 # Resultados de una muestra: si a la columna le faltan datos, dicen cuántas filas quedan fuera.
 SAMPLES = ("describe", "interval", "variance_interval", "test", "anova")
@@ -539,6 +544,11 @@ class _Operations(ast.NodeTransformer):
         return self._call(node, "_operate", f"_{kind}", node.operand)
 
     def visit_Call(self, node):
+        if getattr(node.func, "id", "") in NAMED and "names" not in [k.arg for k in node.keywords]:
+            texts = [ast.unparse(a).replace(" ", "") for a in node.args]
+            names = [text if PLAIN_NAME.fullmatch(text) else "" for text in texts]
+            node.keywords.append(ast.keyword("names", ast.Constant(tuple(names))))
+            ast.fix_missing_locations(node)
         self.generic_visit(node)
         if isinstance(node.func, ast.Name) and node.func.id in FREE_NAMES:
             node.func.id = f"_{node.func.id}"       # aunque haya una variable con ese nombre

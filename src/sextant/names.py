@@ -29,7 +29,7 @@ ENGLISH_NAMES = {
     "test_two_variances": "contraste_varianzas",
     "fit_linear": "ajuste_lineal", "fit_poly": "ajuste_pol", "fit_exp": "ajuste_exp",
     "fit_power": "ajuste_pot", "fit": "ajuste", "fit_plot": "grafica_ajuste",
-    "columns": "columnas",
+    "columns": "columnas", "data_table": "tabla_datos", "common": "comun",
     "waterplane": "flotacion", "sections_volume": "carena_cuadernas",
     "waterlines_volume": "carena_flotaciones", "hydrostatics": "hidrostaticas",
     "stability": "estabilidad", "gz_curve": "curva_gz", "gz_diagram": "diagrama_gz",
@@ -38,9 +38,11 @@ ENGLISH_NAMES = {
 }
 # Funciones que en español también son nombres corrientes de variable: como los nombres ingleses,
 # solo son la función delante de un paréntesis, y «media = media(R)» funciona.
-FREE_NAMES = {"media", "desviacion"}
+FREE_NAMES = {"media", "desviacion", "comun", "tabla_datos"}
 # Datos de las funciones que también tienen nombre inglés: air(T=25, RH=50).RH
 ENGLISH_DATA = {"RH": "HR"}
+# Y al revés, los que se llaman en inglés: ajuste_lineal(I, V, ponderado=True), tabla_datos(V, I, cifras=2)
+SPANISH_DATA = {"ponderado": "weighted", "cifras": "digits"}
 
 
 def is_english_call(node) -> bool:
@@ -62,7 +64,7 @@ def to_spanish(tree) -> None:
             node.func.id = ENGLISH_NAMES[node.func.id]
         if isinstance(node, ast.Call):
             for keyword in node.keywords:
-                keyword.arg = ENGLISH_DATA.get(keyword.arg, keyword.arg)
+                keyword.arg = (ENGLISH_DATA | SPANISH_DATA).get(keyword.arg, keyword.arg)
         elif isinstance(node, ast.Attribute):
             node.attr = ENGLISH_DATA.get(node.attr, node.attr)
 

@@ -243,13 +243,15 @@ def test_csv_columns_with_unit_and_uncertainty(tmp_path):
     assert "Con incertidumbre: V, I" in shown and "no se entiende o falta: raro [zz]" in shown
 
 
-def test_a_csv_with_units_works_as_before_in_the_fits(tmp_path):
+def test_a_csv_with_units_gives_the_same_fit_with_units(tmp_path):
     """Los ajustes no saben todavía de unidades: reciben los números del archivo, como en la v1.2.0."""
     path = tmp_path / "a.csv"
     path.write_text("I [A],V [V]\n1,2.1\n2,3.9\n3,\n4,8.1\n5,\n", encoding="utf-8")
     d = stats.read_columns(str(path))
     line = evaluate_sheet(f"d = columnas('{path.as_posix()}')\najuste_lineal(d.I, d.V)")[0][1]
-    assert format_result(line.value) == format_result(stats.fit_linear(d.I, d.V)) and line.value.skipped == 2
+    plain = stats.fit_linear(d.I, d.V)
+    assert line.value.params == plain.params and line.value.skipped == plain.skipped == 2
+    assert line.value.equation == plain.equation and [str(u) for u in line.value.param_units] == ["ohm", "volt"]
 
 
 @pytest.mark.parametrize("cells, message", [
