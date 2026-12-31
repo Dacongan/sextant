@@ -16,7 +16,7 @@ Set Height 860
 Set Padding 16
 Set Framerate 20
 Set TypingSpeed 60ms
-Set Theme { "background": "#000000", "foreground": "#33ff66", "cursor": "#ffb000", "selection": "#1f3d1f", "black": "#000000", "red": "#ff5555", "green": "#33ff66", "yellow": "#ffb000", "blue": "#5f87ff", "magenta": "#ff79c6", "cyan": "#5fd7d7", "white": "#c0c0c0", "brightBlack": "#5f6f5f", "brightRed": "#ff6e6e", "brightGreen": "#69ff94", "brightYellow": "#ffd166", "brightBlue": "#82aaff", "brightMagenta": "#ff92df", "brightCyan": "#a4ffff", "brightWhite": "#ffffff" }
+Set Theme { "background": "#101214", "foreground": "#d4d4d4", "cursor": "#e4b448", "selection": "#3a3f45", "black": "#101214", "red": "#f0716b", "green": "#5fcb98", "yellow": "#e4b448", "blue": "#649ce8", "magenta": "#be69a7", "cyan": "#5fd7d7", "white": "#d4d4d4", "brightBlack": "#a0a5ac", "brightRed": "#f0716b", "brightGreen": "#5fcb98", "brightYellow": "#f7ff8f", "brightBlue": "#649ce8", "brightMagenta": "#be69a7", "brightCyan": "#a4ffff", "brightWhite": "#e8ecef" }
 
 Hide
 Type `export PATH="$PWD/.venv/bin:$PATH" DEMO=/tmp/sextant-demo-en` Enter
