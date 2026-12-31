@@ -29,8 +29,7 @@ class Dialog(ModalScreen):
     Dialog VerticalScroll { height: auto; max-height: 50vh; margin: 1 0; }
     Dialog Horizontal { height: auto; }
     Dialog Button { width: auto; min-width: 0; margin-right: 2; padding: 0 2; }
-    Dialog Button:focus { color: $background; background: $accent; text-style: bold; }
-    Dialog Button:ansi:focus { color: ansi_black; background: $accent; }
+    Dialog Button:focus, Dialog Button:ansi:focus { color: $on-accent; background: $accent; text-style: bold; }
     """
     BINDINGS = [
         Binding("escape", "dismiss", show=False),

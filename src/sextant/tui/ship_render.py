@@ -14,13 +14,7 @@ from math import ceil, cos, pi, radians, sin
 from types import SimpleNamespace
 
 from sextant.modules.naval import fair, heeled
-
-# Colores de los materiales (RGB). Con un tema ANSI no se rellena nada: solo se ven las líneas.
-STEEL = (188, 197, 206)        # obra muerta
-ANTIFOULING = (178, 66, 50)    # obra viva
-DECK = (112, 122, 126)
-WATER = (24, 92, 148)
-CREST = (120, 186, 214)
+from sextant.tui.theme import SHIP
 
 LIGHT = (-0.35, 0.65, 0.67)    # dirección de la luz, en los ejes de la pantalla
 NEAREST = 3.0                  # margen de profundidad (en puntos) para ver una línea sobre su superficie
@@ -139,8 +133,8 @@ def scene(hull, view: tuple, heel: float, target: tuple, scale: float,
         flat = data.reshape(-1, 5)
         inside = ((flat[:, 0] >= 0) & (flat[:, 0] < width) & (flat[:, 1] >= 0) & (flat[:, 1] < height))
         flat = flat[inside]
-        paint_above = np.array(DECK if material == "deck" else STEEL)
-        color = np.where(flat[:, 4:] < hull.draft - 1e-6, np.array(ANTIFOULING), paint_above) * flat[:, 3:4]
+        paint_above = np.array(SHIP["deck" if material == "deck" else "steel"])
+        color = np.where(flat[:, 4:] < hull.draft - 1e-6, np.array(SHIP["antifouling"]), paint_above) * flat[:, 3:4]
         samples.append((flat[:, :3], color))
 
     depth = np.full(height * width, -np.inf)
@@ -182,9 +176,9 @@ def water(s, hull, phase: float) -> SimpleNamespace | None:
     # Olas largas, que cruzan el mar de lado a lado, con la cresta más clara.
     wave = np.sin(9 * k * x + 0.9 * np.sin(4 * k * y) + phase) * (0.75 + 0.25 * np.sin(6 * k * y - 2 * k * x))
     crest = np.clip((wave - 0.7) / 0.3, 0, 1)[..., None] * 0.45
-    color = np.array(WATER) * (0.88 + 0.16 * wave[..., None])
+    color = np.array(SHIP["water"]) * (0.88 + 0.16 * wave[..., None])
     return SimpleNamespace(depth=d / s.scale + 0 * x, strength=strength,
-                           color=color * (1 - crest) + np.array(CREST) * crest)
+                           color=color * (1 - crest) + np.array(SHIP["crest"]) * crest)
 
 
 def sheet(columns: int, rows: int) -> SimpleNamespace:

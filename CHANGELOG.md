@@ -21,6 +21,9 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Ejemplo nuevo: `ley_de_ohm.sx`, con datos inventados.
 
 ### Cambiado
+- **Tema nuevo por defecto, neutro**: texto gris claro sobre un fondo casi negro, con lo activo en ámbar. El verde cansaba la vista tras muchas horas; sigue en `Ctrl+P` → *Tema* → `sextant-verde`. Si tenías elegido otro tema, no cambia.
+- **Todos los textos se leen**, también los tenues: contraste de 4,5 a 1 o más con su fondo en los dos temas de Sextant. El gris del verde se quedaba en 3,9.
+- **Cada curva lleva su símbolo** encima y en la leyenda cuando hay varias, también en `sextant calc`, donde antes no se distinguían. Los colores del tema nuevo se distinguen con daltonismo. En los orbitales, el signo de ψ se ve también con + y −.
 - **La incertidumbre se enseña con 1 cifra**, y no con 2, en la Hoja, los ajustes, las tablas y LaTeX: `1058 ± 28 W` pasa a `1060 ± 30 W`. Cambia lo que se ve en las hojas que ya tienes, no lo que se calcula. Con `Ctrl+P` se vuelve a 2 cifras.
 - En un ajuste, cada parámetro y su error típico salen juntos y redondeados: `9.95 ± 0.09`. Fuera de él, `f.m` lleva también su ±, aunque los datos no lo tengan.
 
@@ -46,6 +49,9 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - New example: `ohms_law.sx`, with made-up data.
 
 **Changed**
+- **New default theme, a neutral one**: light gray text on an almost black background, with what is active in amber. Green tired the eyes after many hours; it is still in `Ctrl+P` → *Theme* → `sextant-verde`. If you had chosen another theme, it does not change.
+- **All text can be read**, dim text too: a contrast of 4.5 to 1 or more with its background in both Sextant themes. The gray of the green theme was at 3.9.
+- **Each curve has its symbol** on it and in the legend when there are several, also in `sextant calc`, where they could not be told apart before. The colors of the new theme can be told apart with color blindness. In orbitals, the sign of ψ is also shown with + and −.
 - **The uncertainty is shown with 1 digit** instead of 2, in the Sheet, the fits, the tables and LaTeX: `1058 ± 28 W` becomes `1060 ± 30 W`. It changes what you see in the sheets you already have, not what is calculated. `Ctrl+P` brings back 2 digits.
 - In a fit, each parameter and its standard error come out together and rounded: `9.95 ± 0.09`. Outside it, `f.m` carries its ± too, even if the data have none.
 

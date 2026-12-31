@@ -1,8 +1,10 @@
 # Tour of the interface
 
-The interface has a classic terminal theme: black background, data in phosphor green, the active point in amber, and axes and lines in dim gray. Everything is done from the keyboard (the mouse works too).
+The default theme, `sextant`, is neutral, for long hours: light gray text on an almost black background, amber for what is active and for titles, and red for errors. Everything is done from the keyboard (the mouse works too).
 
-You can change the theme with `Ctrl+P` → *Theme*: text and diagrams take the colors of the chosen theme, including ANSI ones such as `ansi-dark`, which use the colors of your terminal. The chosen theme is saved in `~/.config/sextant/config.json` and applied next time. To try one without saving it: `sextant --theme ansi-dark`. Plots exported to PDF, SVG or PNG always have a white background, whatever the theme.
+With `Ctrl+P` → *Theme* you can choose another. `sextant-verde` is the one of earlier versions, a classic terminal: data in phosphor green on black. Text and diagrams take the colors of the chosen theme, including ANSI ones such as `ansi-dark`, which use the colors of your terminal. The chosen theme is saved in `~/.config/sextant/config.json` and applied next time. To try one without saving it: `sextant --theme ansi-dark`. In both Sextant themes, all text has a contrast of 4.5 to 1 or more with its background, the minimum of the [WCAG](https://www.w3.org/TR/WCAG22/#contrast-minimum) (AA). Color is never the only clue: with several curves, each one has its symbol on it and in the legend. In `sextant`, the colors of the curves can also be told apart with color blindness.
+
+Plots exported to PDF, SVG or PNG always have a white background, whatever the theme.
 
 The language is also changed from `Ctrl+P` (see [Language](index.md#language)), and so are the digits shown in an [uncertainty](sheet.md#uncertainties), 1 or 2, and the decimal comma or point of [exported plots](plots.md#size-and-resolution-for-reports).
 

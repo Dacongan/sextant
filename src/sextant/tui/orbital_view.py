@@ -26,9 +26,9 @@ DOTS = [[0x01, 0x08], [0x02, 0x10], [0x04, 0x20], [0x40, 0x80]]     # puntos bra
 TILT = 20               # grados: se mira un poco desde arriba
 STEP, FRAME = 4, 0.1    # grados por imagen y segundos entre imágenes
 SUPER = str.maketrans("0123456789", "⁰¹²³⁴⁵⁶⁷⁸⁹")
-NOTE = tr("Más puntos = más probable encontrar ahí el electrón. Los dos colores son el signo "
-        "de ψ. Es un orbital hidrogenoide con la carga efectiva de Slater: la forma y los "
-        "nodos son exactos para un solo electrón; el tamaño aquí es aproximado.")
+NOTE = tr("Más puntos = más probable encontrar ahí el electrón. Los dos colores, con + y −, "
+        "son el signo de ψ. Es un orbital hidrogenoide con la carga efectiva de Slater: la forma y "
+        "los nodos son exactos para un solo electrón; el tamaño aquí es aproximado.")
 
 
 @lru_cache(maxsize=64)
@@ -65,7 +65,10 @@ def draw(e, n: int, l: int, m: int, angle: float, width: int, height: int, palet
         for column in range(width):
             mask = int(masks[row, column])
             color = palette[0] if signs[row, column] >= 0 else palette[1]
-            out.append(chr(0x2800 + mask) if mask else " ",
+            char = chr(0x2800 + mask) if mask else " "
+            if mask.bit_count() > 2 and row % 3 == 1 and column % 6 == 3:      # el signo, también sin ver el color
+                char = "+" if signs[row, column] >= 0 else "−"
+            out.append(char,
                        Style(color=color, dim=mask.bit_count() < 2))
         out.append("\n" if row < height - 1 else "")
     return out

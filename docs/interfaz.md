@@ -1,8 +1,10 @@
 # Recorrido por la interfaz
 
-La interfaz tiene un tema de terminal clásica: fondo negro, datos en verde fósforo, el punto activo en ámbar y ejes y líneas en gris tenue. Todo se maneja con el teclado (el ratón también funciona).
+El tema por defecto, `sextant`, es neutro, para muchas horas: texto gris claro sobre un fondo casi negro, en ámbar lo activo y los títulos, y en rojo los errores. Todo se maneja con el teclado (el ratón también funciona).
 
-Se puede cambiar de tema con `Ctrl+P` → *Tema*: el texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
+Con `Ctrl+P` → *Tema* se elige otro. `sextant-verde` es el de las versiones anteriores, de terminal clásica: datos en verde fósforo sobre negro. El texto y los diagramas toman los colores del tema elegido, también los ANSI como `ansi-dark`, que usan los colores de tu terminal. El tema elegido se guarda en `~/.config/sextant/config.json` y se aplica la próxima vez. Para probar uno sin guardarlo: `sextant --theme ansi-dark`. En los dos temas de Sextant, todos los textos tienen un contraste de 4,5 a 1 o más con su fondo, el mínimo de las [WCAG](https://www.w3.org/TR/WCAG22/#contrast-minimum) (AA). El color nunca es la única pista: con varias curvas, cada una lleva su símbolo encima y en la leyenda. En `sextant`, además, los colores de las curvas se distinguen con daltonismo.
+
+Las gráficas exportadas a PDF, SVG o PNG llevan siempre fondo blanco, sea cual sea el tema.
 
 El idioma también se cambia desde `Ctrl+P` (ver [Idioma](index.md#idioma)), y las cifras con que se enseña una [incertidumbre](hoja.md#incertidumbres), 1 o 2, y la coma o el punto decimal de las [gráficas exportadas](graficas.md#tamaño-y-resolución-para-informes).
 

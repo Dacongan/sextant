@@ -218,7 +218,7 @@ Si un ranking mezcla mínimos de diseño con otros tipos de valor (`kind`), avis
 | `espacio` | parar o seguir girando |
 | `Tab` o `Esc` | volver a la tabla |
 
-Cada punto es una posición posible del electrón, sorteada según |ψ|²: donde hay más puntos es más probable encontrarlo. Los dos colores son el signo de ψ.
+Cada punto es una posición posible del electrón, sorteada según |ψ|²: donde hay más puntos es más probable encontrarlo. Los dos colores, con + y −, son el signo de ψ.
 
 **Es una aproximación:** son orbitales hidrogenoides, la solución exacta para un solo electrón, con la carga efectiva de las reglas de Slater. En un átomo con más electrones, la forma orienta bien, pero el tamaño es aproximado. Los electrones de cada subcapa se reparten con la regla de Hund.
 

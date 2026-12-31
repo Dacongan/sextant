@@ -8,7 +8,7 @@ que se ve en pantalla (eligiendo tamaño y resolución) y Esc cierra el visor.
 from pathlib import Path
 
 from rich.text import Text
-from textual.app import App, ComposeResult
+from textual.app import ComposeResult
 from textual.binding import Binding
 from textual.containers import Horizontal
 from textual.screen import Screen
@@ -19,7 +19,7 @@ from sextant.i18n import tr
 from sextant.modules.plot import VIEW, export, export_options
 from sextant.modules.plot_format import draw
 from sextant.tui.key_bar import KeyFooter
-from sextant.tui.theme import SEXTANT, load_theme, plot_colors, plotext_theme, text_colors
+from sextant.tui.theme import ThemedApp, plot_colors, plotext_theme, text_colors
 
 STEP, FINE = 10, 1                                    # grados por pulsación
 
@@ -181,16 +181,13 @@ class PlotScreen(Screen):
         self.redraw()
 
 
-class PlotApp(App):
+class PlotApp(ThemedApp):
     """Solo el visor, para `sextant plot "..."`: al cerrarlo se sale."""
 
     def __init__(self, plot, theme: str | None = None) -> None:
-        super().__init__()
+        super().__init__(theme)
         self.plot = plot
         self.animation_level = "none"
-        # El mismo tema que la app: el de --theme, si no el guardado y si no, sextant.
-        self.register_theme(SEXTANT)
-        self.theme = theme or load_theme() or SEXTANT.name
 
     def on_mount(self) -> None:
         self.push_screen(PlotScreen(self.plot), callback=lambda _: self.exit())

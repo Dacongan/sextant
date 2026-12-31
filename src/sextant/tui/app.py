@@ -5,7 +5,7 @@ from collections.abc import Iterable
 from functools import partial
 from pathlib import Path
 
-from textual.app import App, ComposeResult, SystemCommand
+from textual.app import ComposeResult, SystemCommand
 from textual.binding import Binding
 from textual.command import CommandPalette, DiscoveryHit
 from textual.screen import Screen
@@ -18,7 +18,7 @@ from sextant.i18n import save_language, tr
 from sextant.tui.dialogs import Dialog, offer_copies
 from sextant.tui.key_bar import KeyFooter
 from sextant.tui.sheet_tab import SheetTab
-from sextant.tui.theme import SEXTANT, load_theme, save_theme
+from sextant.tui.theme import ThemedApp, save_theme
 
 
 SEARCH_COMMANDS = tr("Buscar un comando…")
@@ -71,7 +71,7 @@ class Commands(SystemCommandsProvider):
                 yield DiscoveryHit(name, callback, help=help_text)
 
 
-class SextantApp(App):
+class SextantApp(ThemedApp):
     """Sextant: calculadora de ingeniería.
 
     Teclado: Ctrl+P abre las herramientas y los ajustes; Esc vuelve a la Hoja.
@@ -80,32 +80,24 @@ class SextantApp(App):
     TITLE = "Sextant"
     CSS = """
     /* Casillas de una línea: el fondo dice dónde se escribe, y el foco, cuál está activa. */
-    Input.-textual-compact, Select.-textual-compact > SelectCurrent {
-        background: $secondary 30%; padding: 0 1; }
-    FluidField .catalog-button { background: $secondary 30%; }
+    Input.-textual-compact, Select.-textual-compact > SelectCurrent, FluidField .catalog-button {
+        background: $field; color: $field-text; }
+    Input.-textual-compact, Select.-textual-compact > SelectCurrent { padding: 0 1; }
+    Select.-textual-compact SelectCurrent Static#label { color: $field-empty; }
+    Select.-textual-compact SelectCurrent.-has-value Static#label { color: $field-text; }
     Input.-textual-compact:focus, Select.-textual-compact:focus > SelectCurrent {
-        background: $accent 30%; }
+        background: $field-active; color: $field-active-text; }
+
+    TextArea > .text-area--placeholder { color: $hint; }
 
     /* Fila marcada en los menús: en ámbar la de la lista activa, apagada la de las otras. */
     FunctionMenu OptionList > .option-list--option-highlighted {
-        color: $accent; background: $secondary 30%; text-style: bold; }
+        color: $marked; background: $field; text-style: bold; }
     FunctionMenu OptionList:focus > .option-list--option-highlighted,
     FluidCatalog OptionList > .option-list--option-highlighted {
-        color: $background; background: $accent; text-style: bold; }
+        color: $on-accent; background: $accent; text-style: bold; }
 
     CommandPalette > Vertical, CommandPalette #--results { width: 76; max-width: 100%; }
-
-    /* Los temas ANSI usan los colores de la terminal, que no se pueden mezclar con el fondo. */
-    Input.-textual-compact:ansi, Select.-textual-compact:ansi > SelectCurrent,
-    FluidField .catalog-button:ansi { background: ansi_bright_black; color: ansi_bright_white; }
-    Select.-textual-compact:ansi SelectCurrent Static#label { color: ansi_bright_white; }
-    Input.-textual-compact:ansi:focus, Select.-textual-compact:ansi:focus > SelectCurrent {
-        background: $accent; color: ansi_black; }
-    FunctionMenu OptionList:ansi > .option-list--option-highlighted {
-        color: ansi_bright_white; background: ansi_bright_black; }
-    FunctionMenu OptionList:ansi:focus > .option-list--option-highlighted,
-    FluidCatalog OptionList:ansi > .option-list--option-highlighted {
-        color: ansi_black; background: $accent; }
     """
     COMMANDS = {Commands}
     # Tamaños de terminal que miran los estilos de las pantallas y de los menús.
@@ -118,11 +110,7 @@ class SextantApp(App):
     ]
 
     def __init__(self, tool: str = "", path: str | None = None, theme: str | None = None) -> None:
-        super().__init__()
-        # Tema: el de --theme (solo esta sesión), si no el guardado y si no, sextant.
-        self.register_theme(SEXTANT)
-        self.saved_theme = theme or load_theme() or SEXTANT.name
-        self.theme = self.saved_theme
+        super().__init__(theme)
         self.tool = tool          # herramienta que se abre al arrancar: "thermo"...; "" es la Hoja
         self.path = path          # archivo que se abre al arrancar: una hoja o, con "circuits", un circuito
         self.session: dict = {}   # variables de la Hoja; las usan también los formularios
