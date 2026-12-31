@@ -243,6 +243,8 @@ def plot(*items, file: str = "", view: tuple = VIEW, xlabel: str = "", ylabel: s
         return _beam_plot(items, file)
     if any(getattr(item, "stress", None) for item in items):
         return _mohr_plot(items, file)
+    if any(getattr(item, "buckling", None) for item in items):
+        return _buckling_plot(items, file)
     ranges, exprs, series, exacts = [], [], [], set()
     ode_var, ode_span = None, None
     points, items, axes, skipped = _data_series(items, [*names, *[""] * (len(items) - len(names))])
@@ -320,6 +322,18 @@ def _mohr_plot(items: tuple, file: str) -> SimpleNamespace:
     if len(items) != 1 or items[0].stress != "state":
         raise ValueError(tr("El círculo es de un solo estado: plot(m), con m = mohr(…). Si el punto tiene dos, plot(m.encima) o plot(m.izquierda)"))
     result = mohr_plot(items[0])
+    if file:
+        result.file = export(result, file)
+    return result
+
+
+def _buckling_plot(items: tuple, file: str) -> SimpleNamespace:
+    """La curva σ–λ de una barra comprimida, con la barra marcada."""
+    from sextant.modules.buckling import curve_plot
+
+    if len(items) != 1 or items[0].buckling != "whole":
+        raise ValueError(tr("La curva es de una sola barra: plot(p), con p = pandeo(…)"))
+    result = curve_plot(items[0])
     if file:
         result.file = export(result, file)
     return result

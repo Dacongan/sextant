@@ -25,7 +25,7 @@ from sextant.columns import as_lists, by_rows, field, gap_warning, item, operate
 from sextant import csv_columns
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
-from sextant.modules import (beams, calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
+from sextant.modules import (beams, buckling, calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
                              psychro, sections, stats, stresses, systems, thermo, three_phase, units)
 from sextant.names import FREE_NAMES, shown_name, to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, common, has_plus_minus
@@ -146,7 +146,7 @@ SHORTCUTS = {
     "seccion": sections.section, "rectangulo": sections.rectangle, "circulo": sections.circle,
     "tubo": sections.tube, "triangulo": sections.triangle, "poligono": sections.polygon,
     "viga": beams.beam, "apoyo": beams.support, "empotrado": beams.fixed, "rotula": beams.hinge, "carga": beams.load,
-    "repartida": beams.distributed, "momento": beams.moment, "mohr": stresses.mohr,
+    "repartida": beams.distributed, "momento": beams.moment, "mohr": stresses.mohr, "pandeo": buckling.buckling,
     "perfil_I": sections.profile_i, "perfil_U": sections.profile_u, "perfil": sections.profile,
     "material": materials.material, "buscar_material": materials.find,
     "ranking": materials.rank, "indices": materials.indices, "ashby": materials.ashby,
@@ -377,7 +377,7 @@ CALL_EXAMPLES = {"three_phase": three_phase.EXAMPLE, "compensate": three_phase.C
                  "rectangle": sections.RECTANGLE_EXAMPLE, "circle": sections.CIRCLE_EXAMPLE, "tube": sections.TUBE_EXAMPLE,
                  "triangle": sections.TRIANGLE_EXAMPLE, "polygon": sections.POLYGON_EXAMPLE, "profile": sections.PROFILE_EXAMPLE,
                  "beam": beams.BEAM_EXAMPLE, "support": beams.SUPPORT_EXAMPLE, "fixed": beams.FIXED_EXAMPLE, "hinge": beams.HINGE_EXAMPLE,
-                 "load": beams.LOAD_EXAMPLE, "distributed": beams.DISTRIBUTED_EXAMPLE, "moment": beams.MOMENT_EXAMPLE, "mohr": stresses.MOHR_EXAMPLE,
+                 "load": beams.LOAD_EXAMPLE, "distributed": beams.DISTRIBUTED_EXAMPLE, "moment": beams.MOMENT_EXAMPLE, "mohr": stresses.MOHR_EXAMPLE, "buckling": buckling.BUCKLING_EXAMPLE,
                  "profile_i": sections.PROFILE_I_EXAMPLE, "profile_u": sections.PROFILE_U_EXAMPLE}
 NO_FIELD = tr("Ese resultado no tiene «{}»")
 UNKNOWN_NAME = tr("Nombre desconocido: {}")

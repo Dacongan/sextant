@@ -36,14 +36,14 @@ ENGLISH_NAMES = {
     "section": "seccion", "rectangle": "rectangulo", "circle": "circulo", "tube": "tubo", "triangle": "triangulo",
     "polygon": "poligono", "profile": "perfil", "profile_I": "perfil_I", "profile_U": "perfil_U",
     "beam": "viga", "support": "apoyo", "fixed": "empotrado", "hinge": "rotula", "load": "carga", "distributed": "repartida",
-    "moment": "momento", "mohr": "mohr",
+    "moment": "momento", "mohr": "mohr", "buckling": "pandeo",
     "find_material": "buscar_material", "stress_strain": "tension_deformacion",
     "reference": "referencia", "element": "elemento",
 }
 # Funciones que en español también son nombres corrientes de variable: como los nombres ingleses,
 # solo son la función delante de un paréntesis, y «media = media(R)» funciona.
 FREE_NAMES = {"media", "desviacion", "comun", "tabla_datos", "seccion", "rectangulo", "circulo", "tubo", "triangulo",
-              "poligono", "perfil", "perfil_I", "perfil_U", "viga", "apoyo", "empotrado", "rotula", "carga", "repartida", "momento", "mohr"}
+              "poligono", "perfil", "perfil_I", "perfil_U", "viga", "apoyo", "empotrado", "rotula", "carga", "repartida", "momento", "mohr", "pandeo"}
 # Datos de las funciones que también tienen nombre inglés: air(T=25, RH=50).RH
 ENGLISH_DATA = {"RH": "HR"}
 # Y al revés, los que se llaman en inglés: ajuste_lineal(I, V, ponderado=True), tabla_datos(V, I, cifras=2). Cada
@@ -52,11 +52,11 @@ SPANISH_DATA = {"ponderado": "weighted", "cifras": "digits",
                 "carga": "load", "neutro": "neutral", "linea": "line", "secuencia": "sequence", "tension": "voltage",
                 "origen": "origin", "desde": "from_pf", "caracter": "nature", "fp": "pf",
                 "giro": "rotation", "hueco": "hole",
-                "seccion": "section", "angulo": "angle", "fijo": "pinned"}
+                "seccion": "section", "angulo": "angle", "fijo": "pinned", "apoyos": "supports", "curva": "curve"}
 # Los resultados con nombre en español: b.antes.fp
 SPANISH_RESULTS = {"fp": "pf", "antes": "before", "despues": "after",
                    "flecha": "deflection", "xflecha": "xdeflection", "giro": "slope", "plano": "plane", "tau_plano": "tau_plane",
-                   "encima": "above", "debajo": "below", "izquierda": "left", "derecha": "right"}
+                   "encima": "above", "debajo": "below", "izquierda": "left", "derecha": "right", "esbeltez": "slenderness"}
 
 
 def is_english_call(node) -> bool:

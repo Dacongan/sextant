@@ -408,7 +408,7 @@ class _Formula:
             function = self.tex(node.func, ATOM)
         named = [f"{_word(k.arg)} = {self.tex(k.value)}" for k in node.keywords]
         inside = _separator().join([self.tex(arg) for arg in args] + named)
-        if name in ("seccion", "section", "viga", "beam") and len(args) > 1:       # un dato por renglón: en uno solo no caben
+        if name in ("seccion", "section", "viga", "beam", "pandeo", "buckling") and len(args) > 1:       # un dato por renglón: en uno solo no caben
             pieces = f"{_separator()}\\\\ &".join([*map(self.tex, args), *([_separator().join(named)] if named else [])])
             inside = f"\\begin{{aligned}}&{pieces}\\end{{aligned}}"
         return f"{function}\\left({inside}\\right)", CALL
