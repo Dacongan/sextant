@@ -33,19 +33,23 @@ ENGLISH_NAMES = {
     "waterplane": "flotacion", "sections_volume": "carena_cuadernas",
     "waterlines_volume": "carena_flotaciones", "hydrostatics": "hidrostaticas",
     "stability": "estabilidad", "gz_curve": "curva_gz", "gz_diagram": "diagrama_gz",
+    "section": "seccion", "rectangle": "rectangulo", "circle": "circulo", "tube": "tubo", "triangle": "triangulo",
+    "polygon": "poligono", "profile": "perfil", "profile_I": "perfil_I", "profile_U": "perfil_U",
     "find_material": "buscar_material", "stress_strain": "tension_deformacion",
     "reference": "referencia", "element": "elemento",
 }
 # Funciones que en español también son nombres corrientes de variable: como los nombres ingleses,
 # solo son la función delante de un paréntesis, y «media = media(R)» funciona.
-FREE_NAMES = {"media", "desviacion", "comun", "tabla_datos"}
+FREE_NAMES = {"media", "desviacion", "comun", "tabla_datos", "seccion", "rectangulo", "circulo", "tubo", "triangulo",
+              "poligono", "perfil", "perfil_I", "perfil_U"}
 # Datos de las funciones que también tienen nombre inglés: air(T=25, RH=50).RH
 ENGLISH_DATA = {"RH": "HR"}
 # Y al revés, los que se llaman en inglés: ajuste_lineal(I, V, ponderado=True), tabla_datos(V, I, cifras=2). Cada
 # nombre inglés es de un solo dato en todas las funciones: así el menú sabe cómo escribirlo en español.
 SPANISH_DATA = {"ponderado": "weighted", "cifras": "digits",
                 "carga": "load", "neutro": "neutral", "linea": "line", "secuencia": "sequence", "tension": "voltage",
-                "origen": "origin", "desde": "from_pf", "caracter": "nature", "fp": "pf"}
+                "origen": "origin", "desde": "from_pf", "caracter": "nature", "fp": "pf",
+                "giro": "rotation", "hueco": "hole"}
 # Los resultados con nombre en español: b.antes.fp
 SPANISH_RESULTS = {"fp": "pf", "antes": "before", "despues": "after"}
 

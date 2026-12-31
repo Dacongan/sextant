@@ -1,0 +1,18 @@
+// sx-format: 1 · Sextant 1.2.0
+"Viga armada de tres chapas: tensiones con un momento y un cortante (datos inventados)"
+"Sección: ala de 200 × 15, alma de 8 × 370 y ala de 200 × 15 mm"
+s = seccion(rectangulo(200 [mm], 15 [mm]), rectangulo(8 [mm], 370 [mm]), rectangulo(200 [mm], 15 [mm]))
+M = 150 [kN*m]
+V = 120 [kN]
+"Flexión, en la fibra de arriba"
+sigma = M/s.W1 [MPa]
+"Cortante, en el eje neutro"
+q = s.Q()
+tau = V*q.Q/(s.Iz*q.b) [MPa]
+"Unión del ala con el alma: el ancho cambia de golpe, y la tensión también"
+ala = s.Q(15 [mm])
+tau_ala = V*ala.Q/(s.Iz*ala.b) [MPa]
+f = V*ala.Q/s.Iz [N/mm]  "lo que aguantan las soldaduras por mm de viga"
+"Seguridad frente al límite elástico"
+sigma_e = 275 [MPa]
+eta = sigma_e/sigma

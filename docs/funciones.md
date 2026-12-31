@@ -283,6 +283,87 @@ Para cada escora se busca la flotación inclinada que mantiene el desplazamiento
 - Entre flotaciones, el costado sigue una curva suave que pasa por todos los puntos de la cartilla. Por eso el volumen y el GM pueden diferir un poco de los de `hidrostaticas`, que integra también en altura con la regla elegida.
 - Los criterios son los generales del [Código IS 2008 de la OMI, resolución MSC.267(85), parte A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). **Sextant no conoce el ángulo de inundación**: si es menor de 40°, las áreas de 0° a 40° y de 30° a 40° se cuentan solo hasta él, y un criterio que aquí cumple puede no cumplir. Tampoco entra el criterio meteorológico. El KG tiene que llevar ya la corrección por superficies libres. Es una comprobación orientativa: no sustituye al estudio de estabilidad del buque.
 
+## Secciones
+
+`seccion` calcula la sección de una viga a partir de sus piezas. Da el área, el centroide, las inercias, los módulos resistentes y los radios de giro, la dibuja con sus ejes y enseña la tabla de Steiner.
+
+```
+s = seccion(rectangulo(12 [cm], 1 [cm]), rectangulo(0.5 [cm], 19 [cm]))
+
+sección de 2 piezas · A = 21.5 cm² · I_z = 817.02 cm⁴
+A    21.5 cm²                          y
+y_c  4.9186 cm desde arriba            │
+I_z  817.02 cm⁴                 ⠛⠛⠛⠛⠛⠛⢻⡟⠛⠛⠛⠛⠛⠛
+I_y  144.2 cm⁴                        ⢸⡇
+W₁   166.11 cm³ (arriba)      ────────⢸●──────── z
+W₂   54.174 cm³ (abajo)               ⢸⡇
+…
+pieza                          A [cm²]  y [cm]  I propio [cm⁴]  d_y [cm]  A·d_y² [cm⁴]
+1      rectángulo 12 × 1 cm         12     0.5               1   -4.4186        234.29
+2      rectángulo 0.5 × 19 cm      9.5    10.5          285.79    5.5814        295.94
+Σ                                 21.5                  286.79                  530.23
+y_c = ΣA·y / ΣA = 105.75 / 21.5 = 4.9186 cm
+I_z = Σ(I propio + A·d_y²) = 286.79 + 530.23 = 817.02 cm⁴
+```
+
+| Escribe | Pieza |
+|---|---|
+| `rectangulo(12 [cm], 1 [cm])` | base y altura |
+| `circulo(10 [cm])` · `tubo(10 [cm], 5 [mm])` | diámetro · diámetro exterior y espesor |
+| `triangulo(6 [cm], 9 [cm])` | isósceles, con la base abajo |
+| `poligono([0 0; 5 0; 0 8] [cm])` | sus esquinas en orden, una por fila: x hacia la derecha e y hacia abajo |
+| `perfil_I(300 [mm], 150 [mm], 7.1 [mm], 10.7 [mm], 15 [mm])` | doble T: canto h, ancho b, alma tw, alas tf y radio de acuerdo r (sin él, 0) |
+| `perfil_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm])` | U puesta como la letra, con las alas hacia arriba: h es el largo del alma y b, el de las alas |
+| `perfil('IPE 300')` | un perfil de [tu CSV](#tus-perfiles) |
+
+**Dónde va cada pieza.** Van centradas y de arriba abajo: cada una sube hasta tocar lo que tiene encima. Así, un UPN con las alas hacia abajo se apoya por el alma en el IPN, y no por la punta de las alas:
+
+```
+c = seccion(perfil_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm], giro=180), perfil_I(300 [mm], 125 [mm], 10.8 [mm], 16.2 [mm]))
+```
+
+- `x=` e `y=` ponen el **centroide** de la pieza donde quieras: x desde el eje central, positiva hacia la derecha, e y desde arriba.
+- `giro=` la gira en grados, en sentido antihorario.
+- `hueco=True` quita material. Un hueco necesita su `y`: `rectangulo(16 [cm], 26 [cm], y=15 [cm], hueco=True)`.
+- Si dos piezas se pisan o un hueco se sale del material, da un error y dice a qué altura.
+
+**Qué da.** `s.A`, `s.yc`, `s.xc`, `s.h`, `s.Iz`, `s.Iy`, `s.Izy`, `s.W1`, `s.W2`, `s.iz`, `s.iy`, `s.I1`, `s.I2` y `s.theta`.
+
+- **y_c se mide desde arriba.** I_z es la inercia respecto al eje horizontal que pasa por el centroide, e I_y, respecto al vertical.
+- W₁ = I_z/y_c es el de la fibra de arriba, y W₂, el de la de abajo.
+- El signo de I_zy es con z hacia la derecha e y hacia arriba. θ va del eje z al eje de I₁, la inercia mayor, en sentido antihorario. Si I_zy no es 0, avisa: σ = M·y/I_z no vale tal cual.
+- Los números salen en la unidad de la primera pieza, con una potencia de 10 si son muy grandes: `140.15·10⁶ mm⁴`.
+
+### El momento estático Q
+
+`s.Q(y)` da el momento estático de la parte que queda **por encima** de esa altura, medida desde arriba, y el ancho b en esa fibra. Sin altura, en el eje neutro, donde es máximo.
+
+```
+V = 10 [kN]
+q = s.Q()                          Q = 56.862 cm³ · b = 0.5 cm
+tau = V*q.Q/(s.Iz*q.b) [MPa]       13.919 MPa
+ala = s.Q(1 [cm])                  Q = 53.023 cm³ · b = 12 cm justo encima y 0.5 cm justo debajo
+V*ala.Q/(s.Iz*ala.b) [MPa]         [0.54082 MPa, 12.98 MPa]
+```
+
+Donde el ancho cambia de golpe, `b` lleva los dos, el de encima y el de debajo, y la tensión sale también dos veces. Por separado son `ala.b1` y `ala.b2`. `q.A` es el área de la parte de encima y `q.y`, la distancia de su centroide al eje neutro.
+
+### Tus perfiles
+
+Sextant no trae tablas de perfiles: calcula cada uno con sus medidas y sus radios de acuerdo. Si usas siempre los mismos, apúntalos en un CSV tuyo, `perfiles.csv`, en la carpeta `.config/sextant` de tu usuario. Se queda en tu ordenador. Las medidas van en mm y el tipo es `I` (también para los HE) o `U`:
+
+```
+nombre,tipo,h,b,tw,tf,r
+IPE 300,I,300,150,7.1,10.7,15
+```
+
+- `perfil('IPE 300')` o `perfil('ipe300')`, da igual. Valen `;` como separador y la coma decimal.
+- Otro archivo: `perfil('IPE 300', file='mis_perfiles.csv')`. Una hoja con `perfil` necesita ese CSV: si la compartes, pasa también el archivo o escribe las medidas.
+
+**Ojo con los IPN y los UPN: sus alas son inclinadas.** `perfil_I` y `perfil_U` tienen las alas de espesor constante, como los IPE y los HE. Las de los IPN y los UPN se afinan hacia la punta, y con sus medidas nominales el resultado sale **por encima del real**. En el IPN 300 y en los UPN 180, 200 y 300, frente al prontuario de Ensidesa: el área, un 2 %; I_z, un 3 %; e **I_y, entre un 15 y un 18 %**. Para comprobar una pieza en el eje débil, o su pandeo, usa el I_y de la tabla del fabricante. Sextant lo avisa con ⚠ en la línea: siempre en los perfiles que se llaman IPN o UPN, y también cuando no puede saberlo, es decir, en `perfil_I` y `perfil_U` con radio de acuerdo y en los perfiles de tu CSV con otro nombre. En los IPE, HE, HL, HD, HP y UPE, y en los que no llevan radio, no hay aviso.
+
+En LaTeX (`Ctrl+L`), una sección sale dibujada a escala con TikZ, con sus cotas, la tabla de Steiner y las cuentas. El preámbulo necesita entonces también `tikz`. La hoja [`viga_armada.sx`](https://github.com/Dacongan/sextant/blob/main/examples/viga_armada.sx) comprueba una viga de tres chapas.
+
 ## Nombres en inglés
 
 Cada función tiene también un nombre en inglés, y los dos valen siempre. Las que no están aquí se llaman igual en los dos idiomas.
@@ -319,5 +400,10 @@ Cada función tiene también un nombre en inglés, y los dos valen siempre. Las 
 | `curva_gz` | `gz_curve` | `diagrama_gz` | `gz_diagram` |
 | `exponencial` | `exponential` | `trifasica` | `three_phase` |
 | `laplace_inversa` | `inverse_laplace` | `compensar` | `compensate` |
+| `seccion` | `section` | `rectangulo` | `rectangle` |
+| `circulo` | `circle` | `tubo` | `tube` |
+| `triangulo` | `triangle` | `poligono` | `polygon` |
+| `perfil` | `profile` | `perfil_I` | `profile_I` |
+| `perfil_U` | `profile_U` | | |
 
 La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).

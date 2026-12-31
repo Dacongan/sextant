@@ -6,6 +6,20 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- **Secciones de vigas**: `seccion(rectangulo(12 [cm], 1 [cm]), rectangulo(0.5 [cm], 19 [cm]))` da el área, el centroide, I_z, I_y, I_zy, los ejes principales, los módulos resistentes y los radios de giro. Dibuja la sección con sus ejes y enseña la tabla de Steiner, también en LaTeX, con el dibujo acotado. Piezas: `rectangulo`, `circulo`, `tubo`, `triangulo`, `poligono`, `perfil_I` y `perfil_U`, con sus radios de acuerdo, giros y huecos.
+- `s.Q(y)`: el momento estático de la parte de encima de una fibra y el ancho en ella, con los dos anchos donde cambia de golpe.
+- `perfil('IPE 300')` lee tus perfiles de un CSV tuyo, `perfiles.csv`. Con un IPN o un UPN, o si no se sabe si las alas son inclinadas, avisa en la línea: con alas de espesor constante, I_y sale entre un 15 y un 18 % por encima.
+- Ejemplo nuevo: `viga_armada.sx`, con datos inventados.
+
+### In English
+
+**Added**
+- **Beam sections**: `section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))` gives the area, the centroid, I_z, I_y, I_zy, the principal axes, the section moduli and the radii of gyration. It draws the section with its axes and shows the Steiner table, also in LaTeX, with a dimensioned drawing. Pieces: `rectangle`, `circle`, `tube`, `triangle`, `polygon`, `profile_I` and `profile_U`, with their fillet radii, rotations and holes.
+- `s.Q(y)`: the first moment of the part above a fibre and the width at it, with both widths where it changes suddenly.
+- `profile('IPE 300')` reads your profiles from a CSV of your own, `profiles.csv`. With an IPN or a UPN, or if it is not known whether the flanges are tapered, it warns on the line: with flanges of constant thickness, I_y comes out between 15 and 18 % above.
+- New example: `plate_girder.sx`, with made-up data.
+
 ## [1.3.0] - 2026-12-31
 
 > **Antes de actualizar, cuatro cosas cambian en las hojas que ya tienes:**

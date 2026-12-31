@@ -94,6 +94,7 @@ src/sextant/
     ├── materials.py    metales, compuestos, cerámicas, maderas y polímeros, filtros, índices y diagramas de Ashby
     ├── elements.py     tabla periódica
     ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios), estabilidad inicial y curva GZ
+    ├── sections.py     secciones: centroide, inercias, Steiner, módulos resistentes y Q
     └── units.py        unidades (Pint)
 ```
 

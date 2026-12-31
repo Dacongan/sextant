@@ -408,6 +408,9 @@ class _Formula:
             function = self.tex(node.func, ATOM)
         named = [f"{_word(k.arg)} = {self.tex(k.value)}" for k in node.keywords]
         inside = _separator().join([self.tex(arg) for arg in args] + named)
+        if name in ("seccion", "section") and len(args) > 1:       # una pieza por renglón: en uno solo no caben
+            pieces = f"{_separator()}\\\\ &".join(self.tex(arg) for arg in args)
+            inside = f"\\begin{{aligned}}&{pieces}\\end{{aligned}}"
         return f"{function}\\left({inside}\\right)", CALL
 
     def with_unit(self, node) -> tuple[str, int]:
@@ -849,18 +852,23 @@ def plot_stem(stem: str) -> str:
     return re.sub(r"[^\w .()+=@,-]", "-", unicodedata.normalize("NFC", stem))
 
 
+def _packages(body: str) -> str:
+    """Lo que necesita el preámbulo: tikz, solo si hay una sección dibujada."""
+    return PACKAGES.replace("siunitx", "siunitx, tikz") if "\\begin{tikzpicture}" in body else PACKAGES
+
+
 def _heading(source: str) -> str:
     return "% " + tr("Generado por Sextant {} a partir de {}", __version__, source) + "\n"
 
 
-def _instructions(stem: str) -> str:
+def _instructions(stem: str, packages: str = PACKAGES) -> str:
     """El comentario del principio de un fragmento: qué necesita el documento que lo incluye."""
     lines = [
         tr("Para incluirlo en tu documento:"),
         f"    \\input{{{stem}}}",
         tr("Tu preámbulo necesita (siunitx, de 2021 o posterior):"),
         "    \\usepackage[T1]{fontenc}   " + tr("solo con pdflatex"),
-        f"    {PACKAGES}",
+        f"    {packages}",
         tr("El separador decimal es el de tu documento. Para fijar la coma o el punto:"),
         "    \\sisetup{output-decimal-marker={,}}",
         "    \\sisetup{output-decimal-marker={.}}",
@@ -889,8 +897,10 @@ def prepare_export(text: str, path: str | Path, document: bool = False, solve: b
         spanish = language() == "es"
         tex = heading + (DOCUMENT.replace("<babel>", SPANISH_BABEL if spanish else "english")
                          .replace("<decimal>", "," if spanish else ".").replace("<body>", body))
+        if _packages(body) != PACKAGES:
+            tex = tex.replace("\\usepackage{booktabs, graphicx, siunitx}", "\\usepackage{booktabs, graphicx, siunitx, tikz}")
     else:
-        tex = f"{heading}{_instructions(path.stem)}\n\\par\\begingroup\\allowdisplaybreaks\n{body}\\endgroup\n"
+        tex = f"{heading}{_instructions(path.stem, _packages(body))}\n\\par\\begingroup\\allowdisplaybreaks\n{body}\\endgroup\n"
     export = SimpleNamespace(path=path, tex=tex, solved=report is not None,
                              plots=[(path.with_name(name), plot) for name, plot in plots])
     export.existing = _existing(export)
