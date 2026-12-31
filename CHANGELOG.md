@@ -7,6 +7,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
+- **Secciones de vigas**: `seccion(rectangulo(12 [cm], 1 [cm]), rectangulo(0.5 [cm], 19 [cm]))` da el área, el centroide, I_z, I_y, I_zy, los ejes principales, los módulos resistentes y los radios de giro. Dibuja la sección con sus ejes y enseña la tabla de Steiner, también en LaTeX, con el dibujo acotado. Piezas: `rectangulo`, `circulo`, `tubo`, `triangulo`, `poligono`, `perfil_I` y `perfil_U`, con sus radios de acuerdo, giros y huecos.
+- `s.Q(y)`: el momento estático de la parte de encima de una fibra y el ancho en ella, con los dos anchos donde cambia de golpe.
+- `perfil('IPE 300')` lee tus perfiles de un CSV tuyo, `perfiles.csv`.
+- Ejemplo nuevo: `viga_armada.sx`, con datos inventados.
 - **Informes en LaTeX**: `sextant informe hojas/` exporta a un solo `sextant.tex` los valores, las tablas y las gráficas de tus hojas. En el documento, `\sx{P}` escribe el valor de `P` con su ± y su unidad; `\sxtabla`, una tabla; `\sxgrafica`, una gráfica, y `\sx[ecuacion]{f}`, la ecuación de un ajuste. Un nombre que no existe da error al compilar. Solo se exporta lo que ha cambiado, y `--check` dice si falta algo por exportar. Hay un informe de ejemplo en `examples/informe/`.
 - **Trifásica**: `trifasica(400 [V], [Z_R, Z_S, Z_T])` resuelve una carga en estrella, con o sin neutro, o en triángulo, equilibrada o no. Tensiones, corrientes y potencias como fasores, con sus pasos, también en LaTeX. Secuencia directa o inversa, U_ST o U_RS a 0° e impedancia de la línea. Circuito de ejemplo: `trifasica.sxc`.
 - `compensar` da los condensadores, en triángulo y en estrella, para llegar a un cos φ, y vuelve a resolver el circuito con ellos puestos para comprobarlo. Avisa si la carga es desequilibrada o si pasa a ser capacitiva.
@@ -40,6 +44,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### In English
 
 **Added**
+- **Beam sections**: `section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))` gives the area, the centroid, I_z, I_y, I_zy, the principal axes, the section moduli and the radii of gyration. It draws the section with its axes and shows the Steiner table, also in LaTeX, with a dimensioned drawing. Pieces: `rectangle`, `circle`, `tube`, `triangle`, `polygon`, `profile_I` and `profile_U`, with their fillet radii, rotations and holes.
+- `s.Q(y)`: the first moment of the part above a fibre and the width at it, with both widths where it changes suddenly.
+- `profile('IPE 300')` reads your profiles from a CSV of your own, `profiles.csv`.
+- New example: `plate_girder.sx`, with made-up data.
 - **Reports in LaTeX**: `sextant report sheets/` exports the values, tables and plots of your sheets to a single `sextant.tex`. In the document, `\sx{P}` writes the value of `P` with its ± and its unit; `\sxtable`, a table; `\sxplot`, a plot, and `\sx[equation]{f}`, the equation of a fit. A name that does not exist gives an error when compiling. Only what has changed is exported, and `--check` says if anything is left to export. There is an example report in `examples/en/report/`.
 - **Three-phase**: `three_phase(400 [V], [Z_R, Z_S, Z_T])` solves a star load, with or without neutral, or a delta one, balanced or not. Voltages, currents and powers as phasors, with their steps, also in LaTeX. Direct or inverse sequence, U_ST or U_RS at 0° and line impedance. Example circuit: `three_phase.sxc`.
 - `compensate` gives the capacitors, in delta and in star, to reach a power factor, and solves the circuit again with them connected to check it. It warns if the load is unbalanced or becomes leading.

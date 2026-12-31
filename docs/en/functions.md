@@ -283,6 +283,87 @@ For each heel, it finds the inclined waterline that keeps the displacement const
 - Between waterlines, the side follows a smooth curve through every point of the table. That is why the volume and GM can differ slightly from those of `hydrostatics`, which also integrates vertically with the chosen rule.
 - The criteria are the general ones of the [IMO 2008 IS Code, resolution MSC.267(85), part A, 2.2](<https://wwwcdn.imo.org/localresources/en/KnowledgeCentre/IndexofIMOResolutions/MSCResolutions/MSC.267(85).pdf>). **Sextant does not know the down-flooding angle**: if it is below 40°, the areas from 0° to 40° and from 30° to 40° only count up to it, and a criterion that passes here may not pass. The weather criterion is not included either. KG must already include the free surface correction. This is an indicative check: it does not replace the ship's stability booklet.
 
+## Sections
+
+`section` works out the cross-section of a beam from its pieces. It gives the area, the centroid, the second moments of area, the section moduli and the radii of gyration, draws it with its axes and shows the Steiner table.
+
+```
+s = section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))
+
+section of 2 pieces · A = 21.5 cm² · I_z = 817.02 cm⁴
+A    21.5 cm²                      y
+y_c  4.9186 cm from the top        │
+I_z  817.02 cm⁴             ⠛⠛⠛⠛⠛⠛⢻⡟⠛⠛⠛⠛⠛⠛
+I_y  144.2 cm⁴                    ⢸⡇
+W₁   166.11 cm³ (top)     ────────⢸●──────── z
+W₂   54.174 cm³ (bottom)          ⢸⡇
+…
+piece                         A [cm²]  y [cm]  own I [cm⁴]  d_y [cm]  A·d_y² [cm⁴]
+1      rectangle 12 × 1 cm         12     0.5            1   -4.4186        234.29
+2      rectangle 0.5 × 19 cm      9.5    10.5       285.79    5.5814        295.94
+Σ                                21.5               286.79                  530.23
+y_c = ΣA·y / ΣA = 105.75 / 21.5 = 4.9186 cm
+I_z = Σ(own I + A·d_y²) = 286.79 + 530.23 = 817.02 cm⁴
+```
+
+| Type | Piece |
+|---|---|
+| `rectangle(12 [cm], 1 [cm])` | width and height |
+| `circle(10 [cm])` · `tube(10 [cm], 5 [mm])` | diameter · outer diameter and wall |
+| `triangle(6 [cm], 9 [cm])` | isosceles, with the base at the bottom |
+| `polygon([0 0; 5 0; 0 8] [cm])` | its corners in order, one per row: x to the right and y downwards |
+| `profile_I(300 [mm], 150 [mm], 7.1 [mm], 10.7 [mm], 15 [mm])` | I profile: depth h, width b, web tw, flanges tf and fillet radius r (0 without it) |
+| `profile_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm])` | channel placed like the letter U, flanges upwards: h is the length of the web and b that of the flanges |
+| `profile('IPE 300')` | a profile from [your CSV](#your-profiles) |
+
+**Where each piece goes.** They are centred and go from top to bottom: each one rises until it touches what is above it. So a UPN with its flanges downwards rests on the IPN on its web, not on the tips of its flanges:
+
+```
+c = section(profile_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm], rotation=180), profile_I(300 [mm], 125 [mm], 10.8 [mm], 16.2 [mm]))
+```
+
+- `x=` and `y=` put the **centroid** of the piece where you want: x from the central axis, positive to the right, and y from the top.
+- `rotation=` turns it in degrees, counterclockwise.
+- `hole=True` takes material away. A hole needs its `y`: `rectangle(16 [cm], 26 [cm], y=15 [cm], hole=True)`.
+- If two pieces overlap or a hole goes outside the material, it gives an error and says at what height.
+
+**What it gives.** `s.A`, `s.yc`, `s.xc`, `s.h`, `s.Iz`, `s.Iy`, `s.Izy`, `s.W1`, `s.W2`, `s.iz`, `s.iy`, `s.I1`, `s.I2` and `s.theta`.
+
+- **y_c is measured from the top.** I_z is the second moment about the horizontal axis through the centroid, and I_y, about the vertical one.
+- W₁ = I_z/y_c is that of the top fibre, and W₂ that of the bottom one.
+- The sign of I_zy is with z to the right and y upwards. θ goes from the z axis to the axis of I₁, the larger second moment, counterclockwise. If I_zy is not 0, it warns you: σ = M·y/I_z does not hold as it is.
+- The numbers come in the unit of the first piece, with a power of 10 if they are very large: `140.15·10⁶ mm⁴`.
+
+### The first moment Q
+
+`s.Q(y)` gives the first moment of the part **above** that height, measured from the top, and the width b at that fibre. With no height, at the neutral axis, where it is largest.
+
+```
+V = 10 [kN]
+q = s.Q()                          Q = 56.862 cm³ · b = 0.5 cm
+tau = V*q.Q/(s.Iz*q.b) [MPa]       13.919 MPa
+flange = s.Q(1 [cm])               Q = 53.023 cm³ · b = 12 cm just above and 0.5 cm just below
+V*flange.Q/(s.Iz*flange.b) [MPa]   [0.54082 MPa, 12.98 MPa]
+```
+
+Where the width changes suddenly, `b` holds both, the one above and the one below, and the stress comes out twice too. Separately they are `flange.b1` and `flange.b2`. `q.A` is the area of the part above and `q.y` the distance from its centroid to the neutral axis.
+
+### Your profiles
+
+Sextant does not come with tables of profiles: it works out each one from its sizes and its fillet radii. If you always use the same ones, write them in a CSV of your own, `profiles.csv`, in the `.config/sextant` folder of your user. It stays on your computer. The sizes go in mm and the type is `I` (also for HE) or `U`:
+
+```
+name,type,h,b,tw,tf,r
+IPE 300,I,300,150,7.1,10.7,15
+```
+
+- `profile('IPE 300')` or `profile('ipe300')`, either works. `;` as separator and the decimal comma are fine.
+- Another file: `profile('IPE 300', file='my_profiles.csv')`. A sheet with `profile` needs that CSV: if you share it, send the file too or write the sizes.
+
+**Careful with IPN and UPN: their flanges are tapered.** `profile_I` and `profile_U` have flanges of constant thickness, like IPE and HE. Those of IPN and UPN get thinner towards the tip, and with their nominal sizes the result comes out **above the real one**. In IPN 300 and UPN 180, 200 and 300, against the Ensidesa handbook: the area, 2 %; I_z, 3 %; and **I_y, between 15 and 18 %**. To check a member about its weak axis, or its buckling, use the I_y from the manufacturer's table.
+
+In LaTeX (`Ctrl+L`), a section comes out drawn to scale with TikZ, with its dimensions, the Steiner table and the calculations. The preamble then also needs `tikz`. The sheet [`plate_girder.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/plate_girder.sx) checks a beam made of three plates.
+
 ## Spanish names
 
 Each function also has a Spanish name, and both always work. Functions that are not here have the same name in both languages.
@@ -319,5 +400,10 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `gz_curve` | `curva_gz` | `gz_diagram` | `diagrama_gz` |
 | `exponential` | `exponencial` | `three_phase` | `trifasica` |
 | `inverse_laplace` | `laplace_inversa` | `compensate` | `compensar` |
+| `section` | `seccion` | `rectangle` | `rectangulo` |
+| `circle` | `circulo` | `tube` | `tubo` |
+| `triangle` | `triangulo` | `polygon` | `poligono` |
+| `profile` | `perfil` | `profile_I` | `perfil_I` |
+| `profile_U` | `perfil_U` | | |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

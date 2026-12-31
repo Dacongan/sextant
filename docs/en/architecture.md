@@ -95,6 +95,7 @@ src/sextant/
     ├── materials.py    metals, composites, ceramics, woods and polymers, filters, Ashby indices and diagrams
     ├── elements.py     periodic table
     ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal), initial stability and GZ curve
+    ├── sections.py     sections: centroid, second moments, Steiner, section moduli and Q
     └── units.py        units (Pint)
 ```
 
