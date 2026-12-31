@@ -218,7 +218,7 @@ If a ranking mixes design minimums with other types of value (`kind`), it warns 
 | `space` | stop or keep rotating |
 | `Tab` or `Esc` | go back to the table |
 
-Each dot is a possible position of the electron, drawn at random according to |ψ|²: where there are more dots, it is more likely to be found. The two colors are the sign of ψ.
+Each dot is a possible position of the electron, drawn at random according to |ψ|²: where there are more dots, it is more likely to be found. The two colors, with + and −, are the sign of ψ.
 
 **It is an approximation:** they are hydrogen-like orbitals, the exact solution for a single electron, with the effective charge from Slater's rules. In an atom with more electrons, the shape is a good guide, but the size is approximate. The electrons of each subshell are placed with Hund's rule.
 

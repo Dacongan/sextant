@@ -12,8 +12,9 @@ from sextant.format import number
 from sextant.i18n import tr
 
 WIDTH, HEIGHT = 72, 22                  # tamaño del dibujo de texto, en caracteres
-# Puntos de cada serie: todos distintos, porque los colores se repiten (o no hay).
+# Símbolo de cada serie: todos distintos, porque los colores se repiten (o no hay, o no se distinguen).
 MARKERS = ["●", "×", "+", "◆", "■", "▲", "○", "◇", "□", "▼", "★", "▶", "◀"]
+MARKS = 6                               # símbolos sobre cada curva, si hay varias
 WIRES = 16                              # líneas de la malla 3D por cada dirección
 LIMIT = 0.85                            # la caja 3D proyectada cabe siempre en ±0.85
 
@@ -110,6 +111,18 @@ def error_bars(s: SimpleNamespace) -> list:
             + [([x - u, x + u], [y, y]) for x, y, u in zip(s.xs, s.ys, ux or ()) if u])
 
 
+def _marks(xs: list, ys: list, i: int, n: int) -> tuple[list, list]:
+    """Dónde va el símbolo de la curva i de n: repartidos a lo largo y sin coincidir con los de las otras."""
+    points = [(x, y) for x, y in zip(xs, ys) if math.isfinite(x) and math.isfinite(y)]
+    places = []
+    for k in range(MARKS if points else 0):
+        where = (k + (i + 0.5) / n) / MARKS * (len(points) - 1)
+        (x1, y1), (x2, y2) = points[math.floor(where)], points[math.ceil(where)]
+        part = where % 1
+        places.append((x1 + part * (x2 - x1), y1 + part * (y2 - y1)))
+    return [x for x, _ in places], [y for _, y in places]
+
+
 def _style(palette: list | None, i: int) -> dict:
     return {"color": palette[i % len(palette)]} if palette else {}
 
@@ -121,7 +134,12 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
     def segments(s):
         return _segments(axis_values(s.xs, xlog), axis_values(s.ys, ylog))
 
-    markers = iter(MARKERS * 3)
+    # Con varias curvas, cada una lleva su símbolo encima y en la leyenda: el color no es la única pista.
+    curves = [s for s in p.series if s.kind != "points" and s.label
+              and getattr(s, "style", "main") not in ("guide", "faint", "dots")]
+    dots = any(getattr(s, "style", "") == "dots" for s in p.series)      # esos puntos ya son ●
+    markers = iter((MARKERS[1:] if dots else MARKERS) * 3)
+    marks = []
     guide = {"color": axes_color} if axes_color else {}
     cloud = is_cloud(p)
     # En una nube las rectas van primero, para que no tapen los puntos.
@@ -145,8 +163,14 @@ def _draw_2d(plt, p: SimpleNamespace, palette, axes_color, background) -> None:
             plt.scatter(axis_values(s.xs, xlog), axis_values(s.ys, ylog), marker=next(markers),
                         label=s.label, **style)
         else:
+            several = len(curves) > 1 and any(s is c for c in curves)
             for k, (xs, ys) in enumerate(segments(s)):
-                plt.plot(xs, ys, marker="braille", label=s.label if k == 0 else None, **style)
+                plt.plot(xs, ys, marker="braille", label=s.label if k == 0 and not several else None, **style)
+            if several:
+                places = _marks(axis_values(s.xs, xlog), axis_values(s.ys, ylog), len(marks), len(curves))
+                marks.append((places, {"marker": next(markers), "label": s.label, **style}))
+    for (xs, ys), look in marks:        # al final, para que ninguna curva los tape
+        plt.scatter(xs, ys, **look)
     beside = {}
     for text, x, y in getattr(p, "texts", []):
         if cloud:       # el nombre, junto a su punto y no encima
@@ -183,13 +207,22 @@ def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color, backgrou
     from sextant.modules.plot import bounds, project
 
     box = bounds(p)
+    several = len(p.series) > 1         # cada superficie, con su símbolo, como las curvas
     for i, s in enumerate(p.series):
         style = _style(palette, i)
         for k, (xs, ys, zs) in enumerate(_wires(s)):
             u, v = project(xs, ys, zs, box, view)
             for m, (us, vs) in enumerate(_segments(u.tolist(), v.tolist())):
-                first = k == 0 and m == 0
+                first = k == 0 and m == 0 and not several
                 plt.plot(us, vs, marker="braille", label=s.label if first else None, **style)
+
+    for i, s in enumerate(p.series if several else ()):
+        nodes = [round(k) for k in _marks(range(len(s.xs)), range(len(s.xs)), i, len(p.series))[0][::2]]
+        spots = [(s.xs[k], s.ys[m], s.zs[m][k]) for m in nodes for k in nodes]
+        u, v = project(*zip(*spots), box, view)
+        shown = [(a, b) for a, b in zip(u.tolist(), v.tolist()) if math.isfinite(a) and math.isfinite(b)]
+        plt.scatter([a for a, _ in shown], [b for _, b in shown], marker=MARKERS[i % len(MARKERS)],
+                    label=s.label, **_style(palette, i))
 
     # Ejes x, y, z desde la esquina (mín, mín, mín) de la caja, con su nombre en la punta.
     (x0, x1), (y0, y1), (z0, z1) = box

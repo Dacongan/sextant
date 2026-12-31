@@ -1787,10 +1787,11 @@ ENGLISH = {
     "x desde popa [m]": "x from aft [m]",
 
     # --- tui/orbital_view.py ---
-    "Más puntos = más probable encontrar ahí el electrón. Los dos colores son el signo de ψ. Es "
-    "un orbital hidrogenoide con la carga efectiva de Slater: la forma y los nodos son exactos "
+    "Más puntos = más probable encontrar ahí el electrón. Los dos colores, con + y −, son el "
+    "signo de ψ. Es un orbital hidrogenoide con la carga efectiva de Slater: la forma y los nodos son exactos "
     "para un solo electrón; el tamaño aquí es aproximado.":
-        "More dots = more likely to find the electron there. The two colors are the sign of ψ. "
+        "More dots = more likely to find the electron there. The two colors, with + and −, are "
+        "the sign of ψ. "
         "It is a hydrogen-like orbital with the effective charge from Slater's rules: the shape "
         "and the nodes are exact for a single electron; here the size is approximate.",
     "Subcapa": "Subshell",
