@@ -15,6 +15,7 @@ from textual.screen import Screen
 from textual.widgets import Input, Select, Static
 from textual_plotext import PlotextPlot
 
+from sextant.format import number
 from sextant.i18n import tr
 from sextant.modules.plot import VIEW, export, export_options
 from sextant.modules.plot_format import draw
@@ -88,7 +89,11 @@ class PlotScreen(Screen):
         # Desactivada mientras está oculta: así no se queda el foco ni ←/→ ni las letras.
         with Horizontal(id="export", disabled=True):
             yield Input(placeholder=FILE_HINT)
-            yield Select(SIZES, value="12x8", allow_blank=False, id="export-size")
+            sizes, first = SIZES, "12x8"
+            if own := getattr(self.plot, "size", None):      # varios diagramas, uno debajo de otro
+                first = f"{number(own[0])}x{number(own[1])}"
+                sizes = [(tr("{}×{} cm · sus {} diagramas", *map(number, own), len(self.plot.panels)), first), *SIZES]
+            yield Select(sizes, value=first, allow_blank=False, id="export-size")
             yield Select(RESOLUTIONS, value="300dpi", allow_blank=False, id="export-dpi")
         yield KeyFooter()
 

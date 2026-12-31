@@ -10,7 +10,12 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Secciones de vigas**: `seccion(rectangulo(12 [cm], 1 [cm]), rectangulo(0.5 [cm], 19 [cm]))` da el área, el centroide, I_z, I_y, I_zy, los ejes principales, los módulos resistentes y los radios de giro. Dibuja la sección con sus ejes y enseña la tabla de Steiner, también en LaTeX, con el dibujo acotado. Piezas: `rectangulo`, `circulo`, `tubo`, `triangulo`, `poligono`, `perfil_I` y `perfil_U`, con sus radios de acuerdo, giros y huecos.
 - `s.Q(y)`: el momento estático de la parte de encima de una fibra y el ancho en ella, con los dos anchos donde cambia de golpe.
 - `perfil('IPE 300')` lee tus perfiles de un CSV tuyo, `perfiles.csv`. Con un IPN o un UPN, o si no se sabe si las alas son inclinadas, avisa en la línea: con alas de espesor constante, I_y sale entre un 15 y un 18 % por encima.
-- Ejemplo nuevo: `viga_armada.sx`, con datos inventados.
+- **Vigas**: `viga(8 [m], empotrado(0 [m]), apoyo(8 [m]), repartida(5 [kN/m]))` da las reacciones, las leyes de N, V y M por tramos y sus máximos, con los pasos en pantalla y en LaTeX. También hiperestáticas, quitando vínculos y con compatibilidad, y con rótulas. Con `seccion=s` da además σ, τ y el flujo rasante, y con `E`, los giros y la flecha.
+- `plot(v)` dibuja los diagramas de una viga, con el flector positivo hacia abajo, y los exporta a PDF, SVG o PNG. En LaTeX, si tienes `resistencia_macros.sty`, la viga y sus diagramas salen con esas macros.
+- Ejemplos nuevos: `viga_armada.sx` y `vigas.sx`, con datos inventados.
+
+### Cambiado
+- Hace falta SymPy 1.14 o posterior, que trae las rótulas de las vigas.
 
 ### In English
 
@@ -18,7 +23,12 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - **Beam sections**: `section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))` gives the area, the centroid, I_z, I_y, I_zy, the principal axes, the section moduli and the radii of gyration. It draws the section with its axes and shows the Steiner table, also in LaTeX, with a dimensioned drawing. Pieces: `rectangle`, `circle`, `tube`, `triangle`, `polygon`, `profile_I` and `profile_U`, with their fillet radii, rotations and holes.
 - `s.Q(y)`: the first moment of the part above a fibre and the width at it, with both widths where it changes suddenly.
 - `profile('IPE 300')` reads your profiles from a CSV of your own, `profiles.csv`. With an IPN or a UPN, or if it is not known whether the flanges are tapered, it warns on the line: with flanges of constant thickness, I_y comes out between 15 and 18 % above.
-- New example: `plate_girder.sx`, with made-up data.
+- **Beams**: `beam(8 [m], fixed(0 [m]), support(8 [m]), distributed(5 [kN/m]))` gives the reactions, N, V and M in each stretch and their largest values, with the steps on screen and in LaTeX. Also statically indeterminate ones, by removing constraints and imposing compatibility, and with hinges. With `section=s` it also gives σ, τ and the shear flow, and with `E`, the slopes and the deflection.
+- `plot(v)` draws the diagrams of a beam, with positive bending moments downwards, and exports them to PDF, SVG or PNG. In LaTeX, if you have `resistencia_macros.sty`, the beam and its diagrams use those macros.
+- New examples: `plate_girder.sx` and `beams.sx`, with made-up data.
+
+**Changed**
+- SymPy 1.14 or later is needed, which brings the hinges of the beams.
 
 ## [1.3.0] - 2026-12-31
 

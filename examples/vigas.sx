@@ -1,0 +1,15 @@
+// sx-format: 1 · Sextant 1.3.0
+"Vigas: una empotrada y apoyada, y la misma con una rótula (datos inventados)"
+"Sección: la viga armada de viga_armada.sx"
+s = seccion(rectangulo(200 [mm], 15 [mm]), rectangulo(8 [mm], 370 [mm]), rectangulo(200 [mm], 15 [mm]))
+"Viga de 8 m, empotrada a la izquierda y apoyada a la derecha"
+v = viga(8 [m], empotrado(0 [m]), apoyo(8 [m]), repartida(12 [kN/m]), carga(40 [kN], 5 [m]), seccion=s, E=210 [GPa], sigma_e=275 [MPa], gamma_M=1.05)
+v.RA
+v.Mmax
+v.flecha  "negativa: hacia abajo"
+"Diagramas de V, M y la deformada; el flector, en el lado de la fibra traccionada"
+plot(v)
+"Con una rótula a 6 m sobra un vínculo menos: ya es isostática"
+h = viga(8 [m], empotrado(0 [m]), rotula(6 [m]), apoyo(8 [m]), repartida(12 [kN/m]), carga(40 [kN], 5 [m]), seccion=s, E=210 [GPa])
+h.MA
+h.flecha/v.flecha  "cuánto más flecha"

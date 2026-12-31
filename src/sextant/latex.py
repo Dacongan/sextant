@@ -408,8 +408,8 @@ class _Formula:
             function = self.tex(node.func, ATOM)
         named = [f"{_word(k.arg)} = {self.tex(k.value)}" for k in node.keywords]
         inside = _separator().join([self.tex(arg) for arg in args] + named)
-        if name in ("seccion", "section") and len(args) > 1:       # una pieza por renglón: en uno solo no caben
-            pieces = f"{_separator()}\\\\ &".join(self.tex(arg) for arg in args)
+        if name in ("seccion", "section", "viga", "beam") and len(args) > 1:       # un dato por renglón: en uno solo no caben
+            pieces = f"{_separator()}\\\\ &".join([*map(self.tex, args), *([_separator().join(named)] if named else [])])
             inside = f"\\begin{{aligned}}&{pieces}\\end{{aligned}}"
         return f"{function}\\left({inside}\\right)", CALL
 
@@ -857,11 +857,16 @@ def _packages(body: str) -> str:
     return PACKAGES.replace("siunitx", "siunitx, tikz") if "\\begin{tikzpicture}" in body else PACKAGES
 
 
+def _strength_style(body: str) -> str:
+    """Con una viga: el paquete de macros de Resistencia de Materiales, solo si está instalado o junto al .tex."""
+    return "\\IfFileExists{resistencia_macros.sty}{\\usepackage{resistencia_macros}}{}" if "\\ley[" in body else ""
+
+
 def _heading(source: str) -> str:
     return "% " + tr("Generado por Sextant {} a partir de {}", __version__, source) + "\n"
 
 
-def _instructions(stem: str, packages: str = PACKAGES) -> str:
+def _instructions(stem: str, packages: str = PACKAGES, style: str = "") -> str:
     """El comentario del principio de un fragmento: qué necesita el documento que lo incluye."""
     lines = [
         tr("Para incluirlo en tu documento:"),
@@ -869,6 +874,7 @@ def _instructions(stem: str, packages: str = PACKAGES) -> str:
         tr("Tu preámbulo necesita (siunitx, de 2021 o posterior):"),
         "    \\usepackage[T1]{fontenc}   " + tr("solo con pdflatex"),
         f"    {packages}",
+        *([tr("Opcional, para dibujar la viga y sus diagramas con las macros de resistencia_macros.sty:"), f"    {style}"] if style else []),
         tr("El separador decimal es el de tu documento. Para fijar la coma o el punto:"),
         "    \\sisetup{output-decimal-marker={,}}",
         "    \\sisetup{output-decimal-marker={.}}",
@@ -899,8 +905,10 @@ def prepare_export(text: str, path: str | Path, document: bool = False, solve: b
                          .replace("<decimal>", "," if spanish else ".").replace("<body>", body))
         if _packages(body) != PACKAGES:
             tex = tex.replace("\\usepackage{booktabs, graphicx, siunitx}", "\\usepackage{booktabs, graphicx, siunitx, tikz}")
+        if style := _strength_style(body):
+            tex = tex.replace("\\sisetup{output", f"{style}\n\\sisetup{{output", 1)
     else:
-        tex = f"{heading}{_instructions(path.stem, _packages(body))}\n\\par\\begingroup\\allowdisplaybreaks\n{body}\\endgroup\n"
+        tex = f"{heading}{_instructions(path.stem, _packages(body), _strength_style(body))}\n\\par\\begingroup\\allowdisplaybreaks\n{body}\\endgroup\n"
     export = SimpleNamespace(path=path, tex=tex, solved=report is not None,
                              plots=[(path.with_name(name), plot) for name, plot in plots])
     export.existing = _existing(export)

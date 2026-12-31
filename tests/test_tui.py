@@ -702,7 +702,7 @@ def test_every_calculation_module_declares_a_menu_category():
             categories.append(module.CATEGORY)       # AttributeError si falta
             orders.append(module.CATEGORY_ORDER)
     assert set(categories) == {"Termodinámica", "Gas ideal", "Psicrometría", "Complejos", "Trifásica",
-                               "Sistemas", "Cálculo", "EDOs", "Laplace", "Estadística", "Naval", "Secciones", "Materiales", "Química",
+                               "Sistemas", "Cálculo", "EDOs", "Laplace", "Estadística", "Naval", "Secciones", "Vigas", "Materiales", "Química",
                                "Gráficas"}
     assert len(set(categories)) == len(categories) and len(set(orders)) == len(orders)
 

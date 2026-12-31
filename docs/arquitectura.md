@@ -95,6 +95,7 @@ src/sextant/
     ├── elements.py     tabla periódica
     ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios), estabilidad inicial y curva GZ
     ├── sections.py     secciones: centroide, inercias, Steiner, módulos resistentes y Q
+    ├── beams.py        vigas: reacciones, N, V, M, tensiones, giros y flecha, con Beam de SymPy
     └── units.py        unidades (Pint)
 ```
 

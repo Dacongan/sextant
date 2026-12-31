@@ -63,6 +63,11 @@ EXAMPLES = {
     ("perfil", "file"): tr("otro CSV de perfiles"),
     **{(name, axis): tr("la {} de su centroide: 15 [cm]", axis) for axis in "xy" for name in
        ("rectangulo", "circulo", "tubo", "triangulo", "poligono", "perfil_I", "perfil_U", "perfil")},
+    ("viga", "length"): "8 [m]", "items": tr("apoyo(0 [m]), apoyo(8 [m]), carga(20 [kN], 4 [m])"), "section": tr("s, el resultado de seccion"),
+    ("viga", "E"): "210 [GPa]", "sigma_e": "275 [MPa]", "gamma_M": "1.05", "pinned": tr("True: fijo; False: deslizante"),
+    "angle": tr("grados desde la vertical: 30"), ("carga", "P"): "20 [kN]", ("momento", "M"): "12 [kN*m]", ("repartida", "q"): "5 [kN/m]",
+    ("repartida", "a"): "0 [m]", ("repartida", "b"): "8 [m]", ("repartida", "q2"): tr("solo si es trapecial: 12 [kN/m]"),
+    **{(name, "x"): "4 [m]" for name in ("apoyo", "empotrado", "rotula", "carga", "momento")},
     "A": "[2 1; 1 3]", "b": "[1; 2]", ("integral", "b"): "10, oo…",
     ("trapecios", "b"): tr("límite superior"), ("simpson", "b"): tr("límite superior"),
     ("simpson38", "b"): tr("límite superior"), "alt": tr("two-sided, less o greater"),

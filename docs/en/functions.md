@@ -364,6 +364,70 @@ IPE 300,I,300,150,7.1,10.7,15
 
 In LaTeX (`Ctrl+L`), a section comes out drawn to scale with TikZ, with its dimensions, the Steiner table and the calculations. The preamble then also needs `tikz`. The sheet [`plate_girder.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/plate_girder.sx) checks a beam made of three plates.
 
+## Beams
+
+`beam` solves a straight beam with its constraints and loads, also if it is statically indeterminate. It gives the reactions and N, V and M in each stretch. With the [section](#sections) it also gives σ, τ and the shear flow, and with E, the slopes and the deflection.
+
+```
+v = beam(8 [m], fixed(0 [m]), support(8 [m]), distributed(5 [kN/m]), load(20 [kN], 4 [m]))
+
+8 m beam, statically indeterminate to degree 1 · max M = −70 kN·m at A
+R_A      38.75 kN  upwards
+M_A      −70 kN·m  tension at the top; the fixed end exerts a counterclockwise moment
+R_B      21.25 kN  upwards
+max M +  45 kN·m   at x = 4 m, tension at the bottom
+max M −  −70 kN·m  at A, tension at the top
+max V    38.75 kN  at A
+…
+3. Compatibility: with the constraints in place, those points do not move
+   deflection at B: 3626.7 − 170.67·R_B = 0  → R_B = 21.25 kN
+```
+
+The length goes first and then the constraints and the loads, in any order. x is measured from the left end.
+
+| Write | What it is |
+|---|---|
+| `support(8 [m])` | support. The first is pinned and the others, rollers; if there is a fixed end, all are rollers. `pinned=True` changes it |
+| `fixed(0 [m])` | fixed end |
+| `hinge(4 [m])` | internal hinge: M is 0 there |
+| `load(20 [kN], 4 [m])` | downward force. With `angle=30`, tilted 30° from the vertical: it pushes down and to the right |
+| `distributed(5 [kN/m])` · `distributed(5 [kN/m], 2 [m], 6 [m])` | downward distributed load, along the whole beam or from one point to another |
+| `distributed(0 [kN/m], 0 [m], 6 [m], 12 [kN/m])` | triangular or trapezoidal: from the first value to the last |
+| `moment(12 [kN*m], 3 [m])` | applied moment, clockwise |
+
+The supports are called A, B, C… from left to right. A negative load acts the other way.
+
+**What it gives.** `v.RA`, `v.HA` and `v.MA` (and those of the other supports); `v.Mmax` and `v.xMmax`, and the same for V and N; `v.M(3 [m])`, `v.V(3 [m])` and `v.N(3 [m])` at any point. Where the value jumps you get both, the one on the left and the one on the right.
+
+- With `section=s`: `v.sigma` and `v.tau`, the largest values; `v.sigma_t` and `v.sigma_c`, the largest tension and compression, and `v.f`, the shear flow at the joint between pieces.
+- With `E=210 [GPa]`: `v.deflection` and `v.xdeflection`, `v.v(3 [m])` and `v.slope(0 [m])`, in radians.
+- With `sigma_e=275 [MPa]`: `v.eta`, the safety against yield, and `v.W`, the section modulus needed. With `gamma_M=1.05` it also says whether it passes.
+
+**Signs**
+
+- V is positive if the force points up on the left face of the cut. M is positive if it puts the bottom fibre in tension, and N, if it is tension.
+- `v.MA` is the bending moment at the fixed end, with its sign.
+- v is positive upwards and the slope, counterclockwise: EI·v″ = M. So the deflection of a loaded beam comes out negative. The table always says it in words: “1.9774 mm downwards”.
+
+**The steps.** First equilibrium, then the internal forces, and then the stresses, the slopes and the deflection. If the beam is statically indeterminate, the redundant constraints are removed, the movement of each point under each load is worked out (superposition) and compatibility is imposed. The degree also counts the horizontal constraints: a beam fixed at both ends is of degree 3, one of them horizontal.
+
+**The diagrams.** `plot(v)` draws V, M and, if there are any, N and the deflected shape, one below the other and with the values at the important points. **A positive bending moment is drawn downwards**, on the side of the fibre in tension. `plot(v, file='beam.pdf')` exports them.
+
+**With unknowns.** A load, a distance or a dimension of the section can be unknown, and `Ctrl+R` finds it:
+
+```
+s = section(rectangle(b, 2*b))
+v = beam(6 [m], support(0 [m]), support(6 [m]), load(20 [kN], 3 [m]), section=s)
+v.sigma = 10 [MPa]
+b ~ 150 [mm]                       b = 165.1 mm
+```
+
+**In LaTeX** (`Ctrl+L`) you get the drawing of the beam, the values and the steps. If you have the macro package `resistencia_macros.sty`, next to the `.tex` or installed, the beam is drawn with its symbols, with the diagrams below it using `\ley`. LaTeX decides when it compiles: without it, the beam is drawn with TikZ.
+
+**What it does not calculate**: shear deflection, buckling, torsion, elastic supports or settlements. The section and E are the same along the whole beam. If a constraint is missing or the beam is a mechanism, it says so and gives no numbers.
+
+The sheet [`beams.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/beams.sx) solves a statically indeterminate beam and the same one with a hinge.
+
 ## Spanish names
 
 Each function also has a Spanish name, and both always work. Functions that are not here have the same name in both languages.
@@ -404,6 +468,9 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `circle` | `circulo` | `tube` | `tubo` |
 | `triangle` | `triangulo` | `polygon` | `poligono` |
 | `profile` | `perfil` | `profile_I` | `perfil_I` |
-| `profile_U` | `perfil_U` | | |
+| `profile_U` | `perfil_U` | `beam` | `viga` |
+| `support` | `apoyo` | `fixed` | `empotrado` |
+| `hinge` | `rotula` | `load` | `carga` |
+| `distributed` | `repartida` | `moment` | `momento` |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).
