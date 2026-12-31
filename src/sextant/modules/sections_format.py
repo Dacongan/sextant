@@ -15,6 +15,10 @@ PAPER = 5.0                # cm del lado largo de la sección en LaTeX
 FROM_TOP = tr("desde arriba")
 AXES_NOTE = tr("z a la derecha, y hacia arriba")
 SKEW = tr("I_zy no es 0: los ejes z e y no son los principales, y σ = M·y/I_z no vale tal cual (flexión esviada)")
+TAPERED = tr("{} tiene las alas inclinadas y aquí se calcula con alas de espesor constante: frente a las tablas, A sale en torno "
+             "a un 2 % por encima, I_z un 3 % e I_y entre un 15 y un 18 %. Para el eje débil o el pandeo, usa la I_y de la tabla")
+UNKNOWN = tr("No se sabe si {} tiene las alas inclinadas: se calcula con alas de espesor constante, como en un IPE o un HE. "
+             "Si es un IPN o un UPN, I_y sale entre un 15 y un 18 % por encima de la de las tablas")
 MOVED = tr("Hay una pieza por encima de y = 0: todo se mide desde el borde de arriba de la sección")
 
 
@@ -147,6 +151,12 @@ def _product(s: SimpleNamespace) -> tuple[str, str]:
     n = _factor(s.axes.Izy)
     own, moved = (cell(value / 10**n) for value in (sum(p.Izy for p in s.parts), -sum(p.A * p.dx * p.dy for p in s.parts)))
     return own, moved
+
+
+def flange_notice(pieces: list) -> str | None:
+    """El aviso de los perfiles con las alas inclinadas, o que podrían tenerlas. La Hoja lo enseña con ⚠; None si no hay."""
+    notes = [(TAPERED if p.flanges == "tapered" else UNKNOWN).format(p.name) for p in pieces if p.flanges]
+    return " · ".join(dict.fromkeys(notes)) or None
 
 
 def _notes(s: SimpleNamespace) -> list[str]:

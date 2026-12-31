@@ -646,21 +646,26 @@ def evaluate(expr: str, session: dict) -> object:
     return result
 
 
-def result_warning(expr: str, value, session: dict) -> str | None:
-    """El aviso del valor (gas ideal, huecos, condensadores) o el de los gas_ideal(...) de la expresión, o None.
+# Funciones que avisan de algo que ya no se ve si de su resultado solo se usa un número.
+WITH_WARNING = ("gas_ideal", "ideal_gas", "perfil", "profile", "perfil_I", "profile_I", "perfil_U", "profile_U")
 
-    De gas_ideal(...).h solo queda un número, sin el aviso de su estado: por eso
-    se vuelven a calcular los estados que haya escritos en la expresión.
+
+def result_warning(expr: str, value, session: dict) -> str | None:
+    """El aviso del valor (gas ideal, huecos, condensadores, alas inclinadas) o el de lo que haya en la expresión, o None.
+
+    De gas_ideal(...).h o de seccion(perfil('UPN 180')).Iy solo queda un número, sin su aviso: por eso
+    se vuelven a calcular los estados y los perfiles que haya escritos en la expresión.
     """
     if isinstance(value, list):     # una columna de estados
         value = next((v for v in value if getattr(v, "ideal_warning", None)), value)
     warning = getattr(value, "ideal_warning", None) or getattr(value, "gap_warning", None) or getattr(value, "notice", None)
-    if warning or not re.search(r"\b(gas_ideal|ideal_gas)\b", expr):
+    if warning or not any(name in expr for name in WITH_WARNING):
         return warning
     tree = ast.parse(raw_strings(matrices(expr.strip().replace("^", "**"))))
     for node in ast.walk(tree):
-        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in ("gas_ideal", "ideal_gas"):
-            state = evaluate(ast.unparse(node), dict(session))
-            if state.ideal_warning:
-                return state.ideal_warning
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") in WITH_WARNING:
+            found = evaluate(ast.unparse(node), dict(session))
+            warning = getattr(found, "ideal_warning", None) or getattr(found, "notice", None)
+            if warning:
+                return warning
     return None

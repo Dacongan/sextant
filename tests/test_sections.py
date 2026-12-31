@@ -352,6 +352,27 @@ def test_your_own_catalog():
     assert "Tiene 2 perfiles: IPE 300, UPN 180" in error("perfil('HEB 100')")
 
 
+def test_tapered_flanges_are_announced():
+    """Los IPN y los UPN tienen las alas inclinadas: se avisa en la línea y en LaTeX, y también si no se sabe."""
+    def warning(text: str) -> str:
+        return evaluate_sheet(text)[0][-1].warning or ""
+
+    tapered, unknown = "tiene las alas inclinadas y aquí se calcula", "No se sabe si"
+    for name in ("IPN 300", "upn180"):                 # sin CSV no hay perfil, pero el aviso ya sale
+        assert "No tienes un CSV" in error(f"perfil('{name}')") and tapered in error(f"perfil('{name}')")
+    assert "inclinadas" not in error("perfil('IPE 300')")
+    catalog("nombre,tipo,h,b,tw,tf,r\n" + ROW + "UPN 180,U,180,70,8,11,11\nMi viga,I,300,150,7,10,15\nArmada,I,300,150,7,10,0\n")
+    both = "seccion(perfil('UPN 180', giro=180), perfil('IPE 300'))"
+    for text in (both, f"{both}.Iy", f"I = {both}.Iy", "perfil('UPN 180')"):      # también si solo se usa un número
+        assert "UPN 180 " + tapered in warning(text) and "entre un 15 y un 18 %" in warning(text), text
+        assert "IPE" not in warning(text)
+    assert unknown in warning("seccion(perfil('Mi viga'))")
+    assert unknown in warning("perfil_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm])")
+    for text in ("seccion(perfil('Armada'))", "seccion(perfil('IPE 300'))", "perfil_I(300 [mm], 150 [mm], 7 [mm], 10 [mm])"):
+        assert not warning(text), text
+    assert "alas inclinadas" in prepare_export(both, "viga.tex").tex
+
+
 def test_catalog_from_a_spreadsheet_in_spanish():
     """Con «;» y coma decimal, como lo guarda Excel en español, y con las unidades en la cabecera."""
     catalog("Nombre;Tipo;h [mm];b [mm];tw [mm];tf [mm];r [mm]\nIPE 300;I;300;150;7,1;10,7;15\nLiso;I;100;50;5;5;\n", "profiles.csv")

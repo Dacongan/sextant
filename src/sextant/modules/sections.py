@@ -42,6 +42,8 @@ HOLE_EXAMPLE = tr("rectangulo(16 [cm], 26 [cm], y=15 [cm], hueco=True)")
 
 CATALOGS = ("perfiles.csv", "profiles.csv")       # en la carpeta de configuración, junto a config.json
 CATALOG_HEAD = tr("nombre,tipo,h,b,tw,tf,r")
+# Los perfiles se dibujan con las alas de espesor constante. Por su nombre se sabe si las tienen así o inclinadas.
+TAPERED, PARALLEL = ("IPN", "UPN"), ("IPE", "HE", "HL", "HD", "HP", "UPE")
 CATALOG_NAMES = {"nombre": "name", "name": "name", "tipo": "kind", "type": "kind"}
 
 
@@ -243,14 +245,27 @@ def _size_text(unit: str, *values: float) -> str:
     return f"{' × '.join(number(value) for value in values)} {unit_label(Q_(1, unit).units)}"
 
 
-def _piece(name: str, outlines: list, unit: str, x, y, turn, hole: bool, example: str) -> SimpleNamespace:
+def _flanges(name: str, r: float = 1) -> str:
+    """Cómo son las alas de un perfil: 'tapered' (inclinadas), 'unknown' (no se sabe) o '' (de espesor constante)."""
+    family = _plain(name).upper()
+    if family.startswith(TAPERED):
+        return "tapered"
+    return "" if family.startswith(PARALLEL) or not r else "unknown"       # sin radio de acuerdo, son chapas soldadas
+
+
+def _piece(name: str, outlines: list, unit: str, x, y, turn, hole: bool, example: str, flanges: str = "") -> SimpleNamespace:
     """Una pieza con su centroide en (0, 0), ya girada. `outlines`: el contorno y, si los tiene, sus huecos."""
     turn = _degrees(turn, example)
     shapes = [_shape(_outline(parts, turn=turn), -1 if n else 1) for n, parts in enumerate(outlines)]
     area, sy, sx, *_ = _sum(shapes)
     shapes = [_shape(_outline(s.parts, dx=-sx / area, dy=-sy / area), s.sign) for s in shapes]
-    return SimpleNamespace(section="piece", name=name, shapes=shapes, unit=unit, hole=bool(hole), turn=turn,
-                           x=_place(x, "x", example), y=_place(y, "y", example))
+    found = SimpleNamespace(section="piece", name=name, shapes=shapes, unit=unit, hole=bool(hole), turn=turn, flanges=flanges,
+                            x=_place(x, "x", example), y=_place(y, "y", example))
+    if flanges:
+        from sextant.modules.sections_format import flange_notice
+
+        found.notice = flange_notice([found])
+    return found
 
 
 # --- Piezas ---
@@ -355,14 +370,16 @@ def profile_i(h: float, b: float, tw: float, tf: float, r: float = 0, x: float |
               rotation: float = 0) -> SimpleNamespace:
     """Pieza de una sección: perfil en doble T (canto h, ancho b, alma tw, alas tf, radio de acuerdo r)"""
     sizes, unit = _sizes(PROFILE_I_EXAMPLE, h=h, b=b, tw=tw, tf=tf, r=r)
-    return _piece(tr("perfil I {}", _size_text(unit, *sizes[:4])), [_i_outline(*sizes)], unit, x, y, rotation, False, PROFILE_I_EXAMPLE)
+    return _piece(tr("perfil I {}", _size_text(unit, *sizes[:4])), [_i_outline(*sizes)], unit, x, y, rotation, False, PROFILE_I_EXAMPLE,
+                  _flanges("", sizes[4]))
 
 
 def profile_u(h: float, b: float, tw: float, tf: float, r: float = 0, x: float | None = None, y: float | None = None,
               rotation: float = 0) -> SimpleNamespace:
     """Pieza de una sección: perfil en U, puesto como la letra (canto h, ancho b, alma tw, alas tf, radio r)"""
     sizes, unit = _sizes(PROFILE_U_EXAMPLE, h=h, b=b, tw=tw, tf=tf, r=r)
-    return _piece(tr("perfil U {}", _size_text(unit, *sizes[:4])), [_u_outline(*sizes)], unit, x, y, rotation, False, PROFILE_U_EXAMPLE)
+    return _piece(tr("perfil U {}", _size_text(unit, *sizes[:4])), [_u_outline(*sizes)], unit, x, y, rotation, False, PROFILE_U_EXAMPLE,
+                  _flanges("", sizes[4]))
 
 
 # --- Los perfiles del usuario, en su CSV ---
@@ -404,8 +421,12 @@ def profile(name: str, x: float | None = None, y: float | None = None, rotation:
     """Pieza de una sección: un perfil de tu CSV de perfiles, por su nombre: perfil('IPE 300')"""
     path = Path(file).expanduser() if file else catalog_path()
     if path is None:
-        raise ValueError(tr("No tienes un CSV de perfiles. Créalo en {}, con las medidas en mm y esta primera línea: {}. "
-                            "O escribe las medidas: {}", config.CONFIG.parent / tr("perfiles.csv"), CATALOG_HEAD, PROFILE_I_EXAMPLE))
+        from sextant.modules.sections_format import flange_notice
+
+        missing = tr("No tienes un CSV de perfiles. Créalo en {}, con las medidas en mm y esta primera línea: {}. "
+                     "O escribe las medidas: {}", config.CONFIG.parent / tr("perfiles.csv"), CATALOG_HEAD, PROFILE_I_EXAMPLE)
+        warned = flange_notice([SimpleNamespace(name=name, flanges="tapered")]) if _flanges(name) == "tapered" else None
+        raise ValueError(". ".join(filter(None, [missing, warned])))
     if not path.is_file():
         raise ValueError(tr("No existe el archivo {}", path))
     rows = read_catalog(path)
@@ -419,7 +440,8 @@ def profile(name: str, x: float | None = None, y: float | None = None, rotation:
     except (KeyError, ValueError):
         raise ValueError(tr("La fila de {} en {} no se entiende: el tipo es I o U, y h, b, tw, tf y r van en mm",
                             row["name"], path.name)) from None
-    return _piece(row["name"], [outline], "millimeter", x, y, rotation, False, PROFILE_EXAMPLE)
+    return _piece(row["name"], [outline], "millimeter", x, y, rotation, False, PROFILE_EXAMPLE,
+                  _flanges(row["name"], sizes[4]))
 
 
 # --- La sección ---
@@ -473,7 +495,7 @@ def _placed(pieces: list) -> tuple[list[SimpleNamespace], str]:
                 y = -_levels(shapes)[0]
         sign = -1 if piece.hole else 1
         shapes = [_shape(_outline(s.parts, dy=y), sign * s.sign) for s in shapes]
-        placed.append(SimpleNamespace(name=piece.name, hole=piece.hole, shapes=shapes))
+        placed.append(SimpleNamespace(name=piece.name, hole=piece.hole, shapes=shapes, flanges=piece.flanges))
     return placed, unit
 
 
@@ -558,6 +580,10 @@ def section(*pieces: SimpleNamespace) -> SimpleNamespace:
                                ("iz", math.sqrt(Iz / A), 1), ("iy", math.sqrt(Iy / A), 1)):
         setattr(found, name, Q_(float(value), f"{unit}**{power}"))
     found.Q = lambda y=None: first_moment(found, y)
+    if any(p.flanges for p in placed):
+        from sextant.modules.sections_format import flange_notice
+
+        found.notice = flange_notice(placed)
     return found
 
 

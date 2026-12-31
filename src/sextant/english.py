@@ -3051,6 +3051,14 @@ ENGLISH = {
     "z a la derecha, y hacia arriba": "z to the right, y upwards",
     "I_zy no es 0: los ejes z e y no son los principales, y σ = M·y/I_z no vale tal cual (flexión esviada)":
         "I_zy is not 0: z and y are not the principal axes, and σ = M·y/I_z does not hold as it is (unsymmetrical bending)",
+    "{} tiene las alas inclinadas y aquí se calcula con alas de espesor constante: frente a las tablas, A sale en torno "
+    "a un 2 % por encima, I_z un 3 % e I_y entre un 15 y un 18 %. Para el eje débil o el pandeo, usa la I_y de la tabla":
+        "{} has tapered flanges and here it is calculated with flanges of constant thickness: against the tables, A comes out "
+        "about 2 % above, I_z 3 % and I_y between 15 and 18 %. For the weak axis or buckling, use the I_y from the table",
+    "No se sabe si {} tiene las alas inclinadas: se calcula con alas de espesor constante, como en un IPE o un HE. "
+    "Si es un IPN o un UPN, I_y sale entre un 15 y un 18 % por encima de la de las tablas":
+        "It is not known whether {} has tapered flanges: it is calculated with flanges of constant thickness, as in an IPE or "
+        "an HE. If it is an IPN or a UPN, I_y comes out between 15 and 18 % above the one in the tables",
     "Hay una pieza por encima de y = 0: todo se mide desde el borde de arriba de la sección":
         "There is a piece above y = 0: everything is measured from the top edge of the section",
     "pieza: {} · A = {} · va dentro de {}": "piece: {} · A = {} · it goes inside {}",
