@@ -164,6 +164,10 @@ def _unit_bracket(code: str) -> tuple[int, int, str] | None:
     return None
 
 
+# Un complejo escrito, que es un solo valor aunque lleve un signo en medio: f(3 + 4j [ohm]).
+COMPLEX = re.compile(r"(?:^|[(\[,;=])\s*([-+]?[\d.]+(?:[eE][-+]?\d+)?\s*[-+]\s*[\d.]+(?:[eE][-+]?\d+)?j)\s*$")
+
+
 def _operand_start(code: str, end: int) -> int:
     """Dónde empieza el valor que acaba en `end`: 10, P1, (a+b), agua(P=10).h, [1; 2]..."""
     i = len(code[:end].rstrip())
@@ -241,6 +245,9 @@ def replace_units(code: str, whole: bool = True) -> str:
     while (bracket := _unit_bracket(code)) is not None:
         start, end, unit = bracket
         begin = _operand_start(code, start)
+        # Con % o grados, 1 + 2j [%] ya valía 1 + 0.02j; con otra unidad era un error.
+        if (z := COMPLEX.search(code[:start])) and not is_fraction(unit) and not is_angle(unit):
+            begin = z.start(1)
         code = f"{code[:begin]}{_unit_call(code[begin:start].strip(), unit)}{code[end:]}"
     return code
 

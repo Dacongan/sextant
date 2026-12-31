@@ -74,6 +74,15 @@ def test_brackets_that_are_not_units(code):
     assert replace_units(code) == code
 
 
+def test_complex_number_with_unit_inside_a_call():
+    """f(8+6j [ohm]) es un solo valor; lo que ya valía sigue igual."""
+    assert replace_units("f(a, x=0.2+0.4j [ohm], y=1 [V])") == "f(a, x=unidad(0.2+0.4j, 'ohm'), y=unidad(1, 'V'))"
+    assert replace_units("[10 [ohm], 8 - 6j [ohm]]") == "[unidad(10, 'ohm'), unidad(8 - 6j, 'ohm')]"
+    assert replace_units("f(a + 6j [ohm], 1 [V])") == "f(a + unidad(6j, 'ohm'), unidad(1, 'V'))"
+    assert replace_units("f(1 + 2j [%], 1 [V])") == "f(1 + unidad(2j, '%'), unidad(1, 'V'))"
+    assert replace_units("f(3 + 4 [m], 1 [V])") == "f(3 + unidad(4, 'm'), unidad(1, 'V'))"
+
+
 @pytest.mark.parametrize("unit", ["C", "ºC", "°C"])
 def test_celsius_in_brackets(unit):
     [t] = values(f"T = 25 [{unit}]")
