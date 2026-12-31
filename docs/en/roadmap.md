@@ -25,7 +25,8 @@
 - [x] **v1.0.1** The Sheet warns before losing changes and keeps a recovery copy.
 - [x] **v1.1** Uncertainties in the Sheet (`230 ± 2 [V]`), exporting a sheet to LaTeX and the GZ stability curve at large angles.
 - [x] **v1.2** Circuits: editor with 60 elements and circuitikz code, solver in DC and AC with its steps, Thévenin and Norton, and finding a value. A CSV with empty cells no longer mixes rows.
-- [ ] **v1.3** Direct and inverse Laplace transform, more distributions (binomial, Poisson, exponential and ANOVA), three-phase loads with power factor correction and data columns with units and uncertainty.
+- [x] **v1.3** LaTeX reports that take their numbers from the sheet (`\sx{P}`), data columns with units and uncertainty, fits with their error bars, three-phase loads with power factor correction, direct and inverse Laplace transform and more distributions (binomial, Poisson, exponential and ANOVA). A new default theme, a neutral one.
+- [ ] **v1.4** Strength of materials: cross-sections (centroid, second moments of area, parallel axis theorem and profiles), statically determinate and indeterminate beams with their diagrams and deflection, and stresses (Mohr's circle, Von Mises, Tresca and buckling).
 
 The numerical methods taught in class (Euler, RK4, Simpson, Gauss-Jordan…) are programmed by hand on purpose, to show the table of steps, and each one is compared with the reference library, giving the error.
 

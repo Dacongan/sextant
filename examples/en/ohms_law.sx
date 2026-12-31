@@ -1,4 +1,4 @@
-// sx-format: 3 · Sextant 1.2.0
+// sx-format: 3 · Sextant 1.3.0
 "Ohm's law: the resistance of a coil, from six voltage and current readings"
 "MADE-UP DATA for this example: they do not come from any real test"
 "Each reading has its ±, and common(...), the error of each instrument, which is the same in every row"

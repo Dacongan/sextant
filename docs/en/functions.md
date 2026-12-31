@@ -236,7 +236,7 @@ Distributions (normal, t, χ² and F and their inverses; binomial, Poisson and e
 - `anova` assumes normal, independent data with the same variance in every group: Sextant does not check it.
 - The steps of `binomial`, `poisson`, `exponential` and `anova` are also exported to LaTeX.
 - `columns` accepts `,`, `;` or tab as separator; with `;` or tab, also the decimal comma.
-- If a column has missing cells in the middle, it says which rows they are and leaves `nan` in their place, so that each value stays in its row. The fits and their plots use only the complete rows, and say how many are left out. A column may be shorter at the end.
+- If a column has missing cells in the middle, it says which rows they are and shows "—" in their place, so that each value stays in its row. Row-by-row calculations keep the gap there, and `mean` or `stdev` say which rows are missing instead of giving a partial number. The fits and their plots use only the complete rows, and say how many are left out. A column may be shorter at the end.
 
 ## Naval
 

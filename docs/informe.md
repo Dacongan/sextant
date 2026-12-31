@@ -28,7 +28,9 @@ Y compila este documento, guardado junto a `hojas`:
 \end{document}
 ```
 
-Sale «La potencia es (1060 ± 30) W.». Hay un informe de prácticas completo, con datos inventados, en [`examples/informe/`](https://github.com/Dacongan/sextant/tree/main/examples/informe).
+Sale «La potencia es (1060 ± 30) W.». Hay un informe de prácticas completo, con datos inventados, en [`examples/informe/`](https://github.com/Dacongan/sextant/tree/main/examples/informe). Esta es su primera página: la tabla, la ecuación y todos los números con ± salen de la hoja.
+
+<img src="capturas/informe.svg" alt="Primera página del informe de ejemplo: tabla de lecturas con su incertidumbre, ecuación del ajuste y conclusión" width="70%">
 
 ## Exportar
 
