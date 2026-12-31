@@ -58,6 +58,77 @@ XL = 2*pi*f*L                  → 3.1416 Ω
 - **W, VA y VAr** son la misma magnitud para Pint: no avisa si sumas P con Q. `U*conj(I)` sale en VA; la parte real y la imaginaria se pasan a W y VAr con un corchete al final, como arriba.
 - **Ojo con el corchete al final:** `q = C*230 [V]` pide pasar `C*230` a voltios (error). Escribe `q = C*(230 [V])` o define antes `U = 230 [V]`.
 
+## Trifásica
+
+`trifasica` resuelve una carga en estrella o en triángulo, equilibrada o no, con sus tres fases. Da las tensiones, las corrientes y las potencias como fasores, y los pasos para llegar a ellas.
+
+| Escribe | Qué es |
+|---|---|
+| `trifasica(400 [V], 8+6j [ohm])` | estrella equilibrada, sin neutro |
+| `trifasica(400 [V], [Z_R, Z_S, Z_T])` | estrella desequilibrada, sin neutro |
+| `trifasica(400 [V], [Z_R, Z_S, Z_T], neutro=0 [ohm])` | con neutro ideal, o con su impedancia: `neutro=0.5 [ohm]` |
+| `trifasica(400 [V], [Z_RS, Z_ST, Z_TR], carga='triangulo')` | en triángulo |
+| `trifasica(400 [V], Z, linea=0.2+0.4j [ohm])` | con la impedancia de cada hilo de la línea |
+| `trifasica(230 [V], Z, tension='fase')` | la tensión que se da es la de fase |
+| `trifasica(400 [V], Z, secuencia='inversa', origen='RS')` | secuencia TSR, con U_RS a 0° |
+
+Si no se dice otra cosa, la tensión es la de línea, la secuencia es la directa (RST) y **U_ST está a 0°**. El resultado empieza siempre por lo que ha supuesto. Las impedancias sin unidad van en ohmios, y dentro de una llamada `8+6j [ohm]` es un solo valor.
+
+```
+Z_R = 10 [ohm]
+Z_S = 8 + 6j [ohm]
+Z_T = 5 - 5j [ohm]
+c = trifasica(400 [V], [Z_R, Z_S, Z_T])      → S = 18.417 kVA · cos φ = 0.999 (c)
+c.IR                                         → 33.541 ∠ 87.83° A
+c.UNN                                        → 104.99 ∠ 83.06° V
+```
+
+### Qué es cada tensión
+
+Una sola regla: **U_XY = V_X − V_Y**. Las letras sin prima son del lado de la red, y las que llevan prima, del lado de la carga:
+
+```
+N ── U_RN ── R ── Z_L ── R' ── Z_R ── N'
+```
+
+En la Hoja, la prima se escribe con una `p`.
+
+| En la Hoja | Es |
+|---|---|
+| `c.URN`, `c.USN`, `c.UTN` | tensiones de fase de la red |
+| `c.URS`, `c.UST`, `c.UTR` | tensiones de línea de la red |
+| `c.URNp`, `c.USNp`, `c.UTNp` | U_R'N', U_S'N' y U_T'N': la tensión en cada impedancia de la estrella |
+| `c.URSp`, `c.USTp`, `c.UTRp` | U_R'S', U_S'T' y U_T'R': tensiones de línea en la carga |
+| `c.UNN` | **U_NN' = V_N − V_N'**: la del neutro de la red respecto al de la carga |
+| `c.IR`, `c.IS`, `c.IT`, `c.IN` | corrientes de línea, de la red a la carga, y la del neutro, de vuelta |
+| `c.IRS`, `c.IST`, `c.ITR` | corrientes del triángulo; I_RS va de R a S, e I_R = I_RS − I_TR |
+| `c.SR`… o `c.SRS`… | potencia de cada impedancia, S = U·I* |
+| `c.S`, `c.P`, `c.Q`, `c.fp` | totales de la carga |
+| `c.Sg`, `c.Pg`, `c.Qg` | lo que da la red: la carga, la línea y el neutro |
+
+- **El neutro de la carga respecto al de la red es U_N'N, con el signo contrario.** En el ejemplo, U_NN' = 104.99 ∠ 83.06° V y U_N'N = 104.99 ∠ −96.94° V. La pantalla enseña las dos. En cada fase, U_R'N' = U_RN + U_NN' si la línea es ideal.
+- Hay apuntes que ponen la prima al neutro del alternador y no al de la carga. Antes de comparar, mira a cuál se la ponen.
+- Los valores son eficaces. Q es positiva si la carga es inductiva, y el cos φ lleva (i) si es inductivo o (c) si es capacitivo.
+- **Dos cargas en paralelo**, con la línea ideal: una llamada para cada una y se suman los fasores, `c1.IR + c2.IR` y `c1.S + c2.S`. Con impedancia de línea no vale, porque cada carga cambia la tensión de la otra.
+- Las tres fases se resuelven siempre con el mismo resolvedor que los [circuitos](circuitos.md#resolver), que comprueba la solución y el balance de potencias. Hay un circuito de ejemplo ya dibujado, [`trifasica.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/trifasica.sxc).
+- En LaTeX salen los pasos y una tabla con cada fase.
+
+### Corregir el cos φ
+
+`compensar` da los tres condensadores iguales que llevan la carga al cos φ que se pide, en triángulo y en estrella:
+
+```
+M = trifasica(400 [V], 24+18j [ohm], carga='triangulo', linea=0.2+0.4j [ohm])
+b = compensar(M, 0.95, 50 [Hz])              → C_Δ = 35.762 µF · C_λ = 107.29 µF · cos φ = 0.95 (i)
+b = compensar(20 [kW], 0.95, 50 [Hz], tension=400 [V], desde=0.7)
+```
+
+- Se parte de una carga ya calculada, o de su potencia activa, su tensión de línea y el cos φ que tiene ahora (inductivo).
+- Después **se vuelve a resolver el circuito con los condensadores puestos**, junto a la carga. El cos φ que se enseña es el de esa solución: `b.antes` y `b.despues` son los dos circuitos, con todo lo de la tabla de arriba. `b.CD` y `b.CY` son las capacidades de cada condensador, y `b.Qc`, la reactiva de los tres.
+- El cos φ que se pide es inductivo. Con `caracter='c'`, capacitivo.
+- Avisa si la instalación pasa a ser capacitiva y si la carga es desequilibrada: tres condensadores iguales corrigen el cos φ del conjunto, no el de cada fase.
+- Si la carga es desequilibrada y la línea no es ideal, los condensadores cambian la tensión de cada fase. Entonces el cos φ no queda justo en lo pedido, y lo dice.
+
 ## Sistemas
 
 | Escribe | Resultado |
@@ -246,7 +317,7 @@ Cada función tiene también un nombre en inglés, y los dos valen siempre. Las 
 | `t_student` | `t_dist` | `elemento` | `element` |
 | `f_snedecor` | `f_dist` | `gas_ideal` | `ideal_gas` |
 | `curva_gz` | `gz_curve` | `diagrama_gz` | `gz_diagram` |
-| `exponencial` | `exponential` | | |
-| `laplace_inversa` | `inverse_laplace` | | |
+| `exponencial` | `exponential` | `trifasica` | `three_phase` |
+| `laplace_inversa` | `inverse_laplace` | `compensar` | `compensate` |
 
 La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).

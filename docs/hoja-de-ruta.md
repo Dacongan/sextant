@@ -25,7 +25,7 @@
 - [x] **v1.0.1** La Hoja avisa antes de perder cambios y guarda una copia de recuperación.
 - [x] **v1.1** Incertidumbres en la Hoja (`230 ± 2 [V]`), exportar una hoja a LaTeX y curva de estabilidad GZ a grandes ángulos.
 - [x] **v1.2** Circuitos: editor con 60 elementos y código circuitikz, resolvedor en continua y en alterna con sus pasos, Thévenin y Norton, y hallar un valor. Un CSV con celdas vacías ya no mezcla filas.
-- [ ] **v1.3** Transformada de Laplace directa e inversa, más distribuciones (binomial, Poisson, exponencial y ANOVA) y columnas de datos con unidades e incertidumbre.
+- [ ] **v1.3** Transformada de Laplace directa e inversa, más distribuciones (binomial, Poisson, exponencial y ANOVA), trifásica con corrección del cos φ y columnas de datos con unidades e incertidumbre.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programan a mano a propósito, para enseñar la tabla de pasos, y cada uno se compara con la librería de referencia indicando el error.
 

@@ -8,6 +8,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Añadido
 - **Informes en LaTeX**: `sextant informe hojas/` exporta a un solo `sextant.tex` los valores, las tablas y las gráficas de tus hojas. En el documento, `\sx{P}` escribe el valor de `P` con su ± y su unidad; `\sxtabla`, una tabla; `\sxgrafica`, una gráfica, y `\sx[ecuacion]{f}`, la ecuación de un ajuste. Un nombre que no existe da error al compilar. Solo se exporta lo que ha cambiado, y `--check` dice si falta algo por exportar. Hay un informe de ejemplo en `examples/informe/`.
+- **Trifásica**: `trifasica(400 [V], [Z_R, Z_S, Z_T])` resuelve una carga en estrella, con o sin neutro, o en triángulo, equilibrada o no. Tensiones, corrientes y potencias como fasores, con sus pasos, también en LaTeX. Secuencia directa o inversa, U_ST o U_RS a 0° e impedancia de la línea. Circuito de ejemplo: `trifasica.sxc`.
+- `compensar` da los condensadores, en triángulo y en estrella, para llegar a un cos φ, y vuelve a resolver el circuito con ellos puestos para comprobarlo. Avisa si la carga es desequilibrada o si pasa a ser capacitiva.
 - Transformada de Laplace directa e inversa en la Hoja: `laplace(exp(-2*t)*sin(3*t))` dice qué propiedad da cada sumando, y `laplace_inversa(...)`, sus fracciones simples. Con escalones, impulsos, retardos y parámetros. Los pasos salen también en LaTeX.
 - `binomial`, `poisson` y `exponencial`, con sus probabilidades, su media y su varianza, y `anova`, el ANOVA de un factor. Enseñan las cuentas, también en LaTeX.
 - **Columnas de datos** con unidades e incertidumbre: con `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` se calcula fila a fila. Un CSV con las cabeceras `V [V]` y `u(V) [V]` las trae ya puestas. `media` y `desviacion`.
@@ -26,6 +28,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Corregido
 - **`[1, 2]*2` da `[2, 4]` y `[1, 2] + [3, 4]` da `[4, 6]`.** Antes, como en Python, repetía o unía las listas, y el resultado parecía bueno sin serlo. Si una hoja tuya contaba con lo de antes, cámbiala.
+- **Un complejo con su unidad dentro de una llamada o de una lista**: `f(8+6j [ohm])` es un solo valor. Antes el corchete iba solo con `6j` y daba un error de unidades.
 - Con unidades que no cuadran, `Ctrl+R` decía «adimensional frente a adimensional». Ahora dice cuáles son, «m frente a sin unidad», y con temperaturas enseña cómo sumar grados: `T + (5 [ΔC])`.
 - Editor de circuitos: con las tensiones o las corrientes sobre el dibujo (`d`), cada valor queda siempre más cerca de su elemento que de cualquier otro. Antes, el de una bobina podía salir junto al condensador de al lado y parecer suyo. El que no cabe así no se escribe, y se dice cuántos faltan.
 
@@ -33,6 +36,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Added**
 - **Reports in LaTeX**: `sextant report sheets/` exports the values, tables and plots of your sheets to a single `sextant.tex`. In the document, `\sx{P}` writes the value of `P` with its ± and its unit; `\sxtable`, a table; `\sxplot`, a plot, and `\sx[equation]{f}`, the equation of a fit. A name that does not exist gives an error when compiling. Only what has changed is exported, and `--check` says if anything is left to export. There is an example report in `examples/en/report/`.
+- **Three-phase**: `three_phase(400 [V], [Z_R, Z_S, Z_T])` solves a star load, with or without neutral, or a delta one, balanced or not. Voltages, currents and powers as phasors, with their steps, also in LaTeX. Direct or inverse sequence, U_ST or U_RS at 0° and line impedance. Example circuit: `three_phase.sxc`.
+- `compensate` gives the capacitors, in delta and in star, to reach a power factor, and solves the circuit again with them connected to check it. It warns if the load is unbalanced or becomes leading.
 - `binomial`, `poisson` and `exponential`, with their probabilities, mean and variance, and `anova`, the one-way ANOVA. They show the working, also in LaTeX.
 - Laplace transform and its inverse in the Sheet: `laplace(exp(-2*t)*sin(3*t))` says which property gives each term, and `inverse_laplace(...)`, its partial fractions. With steps, impulses, delays and parameters. The steps are also exported to LaTeX.
 - **Columns of data** with units and uncertainty: with `V = [1.02, 2.05] ± 0.02 [V]`, `R = V/I` is calculated row by row. A CSV with the headers `V [V]` and `u(V) [V]` already brings them. `mean` and `stdev`.
@@ -51,6 +56,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Fixed**
 - **`[1, 2]*2` gives `[2, 4]` and `[1, 2] + [3, 4]` gives `[4, 6]`.** Before, as in Python, it repeated or joined the lists, and the result looked right without being so. If one of your sheets relied on that, change it.
+- **A complex number with its unit inside a call or a list**: `f(8+6j [ohm])` is a single value. Before, the bracket only took `6j` and gave a unit error.
 - With units that do not match, `Ctrl+R` said "dimensionless versus dimensionless". Now it says which ones they are, "m versus no unit", and with temperatures it shows how to add degrees: `T + (5 [ΔC])`.
 - Circuit editor: with the voltages or currents on the drawing (`d`), each value is always closer to its own element than to any other. Before, the value of an inductor could end up next to the capacitor beside it and look like its own. A value that doesn't fit that way is left out, and the number left out is shown.
 
