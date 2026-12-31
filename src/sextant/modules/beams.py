@@ -17,7 +17,7 @@ from sextant.i18n import tr
 from sextant.modules.units import Q_
 
 CATEGORY = tr("Vigas")
-CATEGORY_ORDER = 83
+CATEGORY_ORDER = 82
 
 # El signo de la flecha y del giro, en un solo sitio. Con 1, v es positiva hacia arriba, EI·v″ = M y el giro v′ es
 # positivo en sentido antihorario. Con −1, v es positiva hacia abajo, EI·v″ = −M y el giro es positivo en sentido
@@ -499,13 +499,10 @@ def _stresses(r: SimpleNamespace, s: SimpleNamespace, sigma_e, gamma_M) -> None:
     if flows:
         r.f, r.flows = max(flows), flows
 
-    r.sigma_e = None if sigma_e is None else _amount(sigma_e, "sigma_e", "MPa", STEEL.replace("E=210 [GPa]", "sigma_e=275 [MPa]"))
-    if gamma_M is not None and (sigma_e is None or not float(gamma_M) > 0):
-        raise ValueError(tr("gamma_M es un número mayor que 0 y va con el límite elástico: sigma_e=275 [MPa], gamma_M=1.05"))
-    r.gamma_M = None if gamma_M is None else float(gamma_M)
+    from sextant.modules.stresses import beam_point, read_limit, worst_point
+
+    r.sigma_e, r.gamma_M = read_limit(sigma_e, gamma_M, STEEL.replace("E=210 [GPa]", "sigma_e=275 [MPa]"))
     if r.sigma_e is not None:
-        if r.sigma_e.magnitude <= 0:
-            raise ValueError(tr("{} tiene que ser mayor que 0", "sigma_e"))
         if size:
             r.eta = float((r.sigma_e / r.sigma).to("").magnitude)
         r.sigma_adm = r.sigma_e / (r.gamma_M or 1)
@@ -515,6 +512,11 @@ def _stresses(r: SimpleNamespace, s: SimpleNamespace, sigma_e, gamma_M) -> None:
     notes = [note for note in (getattr(s, "notice", None), SKEW if s.axes.Izy else None) if note]
     if notes:
         r.notice = " · ".join(notes)
+    r.worst_point = worst_point(r)
+    r.sigma_vm = r.worst_point.sigma_vm
+    if hasattr(r.worst_point, "eta_vm"):
+        r.eta_vm = r.worst_point.eta_vm
+    r.mohr = lambda x=None, y=None: beam_point(r, x, y)
 
 
 def _widest_shear(s: SimpleNamespace) -> SimpleNamespace:

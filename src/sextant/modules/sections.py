@@ -23,7 +23,7 @@ from sextant.i18n import tr
 from sextant.modules.units import Q_
 
 CATEGORY = tr("Secciones")
-CATEGORY_ORDER = 82
+CATEGORY_ORDER = 81
 
 TINY = 1e-9            # diferencia que ya no cuenta, en proporción al tamaño de la sección
 NODES = 16             # puntos de Gauss de cada tramo: de sobra para media circunferencia

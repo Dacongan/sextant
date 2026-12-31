@@ -620,7 +620,7 @@ def _row(result: LineResult, used: dict) -> tuple[str, list[str], str]:
     if sides is not None and result.note:                        # despejada
         parts.append(f"\\Rightarrow {name_latex(result.target, used)} = {shown}")
     else:
-        sign = "\\to" if _is_text(value) or getattr(value, "stat", None) == "fit" else "="
+        sign = "\\to" if _is_text(value) or getattr(value, "stat", None) == "fit" or getattr(value, "stress", None) else "="
         if _is_text(value) and _width(shown) > LONG_TEXT:   # en varios renglones
             shown = shown.replace("\\text{", "\\parbox[t]{0.75\\linewidth}{\\raggedright ", 1)
         parts.append(f"{sign} {shown}")

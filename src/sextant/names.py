@@ -36,14 +36,14 @@ ENGLISH_NAMES = {
     "section": "seccion", "rectangle": "rectangulo", "circle": "circulo", "tube": "tubo", "triangle": "triangulo",
     "polygon": "poligono", "profile": "perfil", "profile_I": "perfil_I", "profile_U": "perfil_U",
     "beam": "viga", "support": "apoyo", "fixed": "empotrado", "hinge": "rotula", "load": "carga", "distributed": "repartida",
-    "moment": "momento",
+    "moment": "momento", "mohr": "mohr",
     "find_material": "buscar_material", "stress_strain": "tension_deformacion",
     "reference": "referencia", "element": "elemento",
 }
 # Funciones que en español también son nombres corrientes de variable: como los nombres ingleses,
 # solo son la función delante de un paréntesis, y «media = media(R)» funciona.
 FREE_NAMES = {"media", "desviacion", "comun", "tabla_datos", "seccion", "rectangulo", "circulo", "tubo", "triangulo",
-              "poligono", "perfil", "perfil_I", "perfil_U", "viga", "apoyo", "empotrado", "rotula", "carga", "repartida", "momento"}
+              "poligono", "perfil", "perfil_I", "perfil_U", "viga", "apoyo", "empotrado", "rotula", "carga", "repartida", "momento", "mohr"}
 # Datos de las funciones que también tienen nombre inglés: air(T=25, RH=50).RH
 ENGLISH_DATA = {"RH": "HR"}
 # Y al revés, los que se llaman en inglés: ajuste_lineal(I, V, ponderado=True), tabla_datos(V, I, cifras=2). Cada
@@ -55,7 +55,8 @@ SPANISH_DATA = {"ponderado": "weighted", "cifras": "digits",
                 "seccion": "section", "angulo": "angle", "fijo": "pinned"}
 # Los resultados con nombre en español: b.antes.fp
 SPANISH_RESULTS = {"fp": "pf", "antes": "before", "despues": "after",
-                   "flecha": "deflection", "xflecha": "xdeflection", "giro": "slope"}
+                   "flecha": "deflection", "xflecha": "xdeflection", "giro": "slope", "plano": "plane", "tau_plano": "tau_plane",
+                   "encima": "above", "debajo": "below", "izquierda": "left", "derecha": "right"}
 
 
 def is_english_call(node) -> bool:

@@ -68,6 +68,7 @@ EXAMPLES = {
     "angle": tr("grados desde la vertical: 30"), ("carga", "P"): "20 [kN]", ("momento", "M"): "12 [kN*m]", ("repartida", "q"): "5 [kN/m]",
     ("repartida", "a"): "0 [m]", ("repartida", "b"): "8 [m]", ("repartida", "q2"): tr("solo si es trapecial: 12 [kN/m]"),
     **{(name, "x"): "4 [m]" for name in ("apoyo", "empotrado", "rotula", "carga", "momento")},
+    "sx": tr("80 [MPa], + si es tracción"), "sy": "-20 [MPa]", "txy": tr("30 [MPa], + si sube en la cara derecha"),
     "A": "[2 1; 1 3]", "b": "[1; 2]", ("integral", "b"): "10, oo…",
     ("trapecios", "b"): tr("límite superior"), ("simpson", "b"): tr("límite superior"),
     ("simpson38", "b"): tr("límite superior"), "alt": tr("two-sided, less o greater"),

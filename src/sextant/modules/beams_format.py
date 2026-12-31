@@ -5,6 +5,7 @@ Los pasos se escriben una sola vez: Style dice cómo se pone cada trozo, en la p
 
 import math
 import re
+import unicodedata
 from collections.abc import Callable
 from types import SimpleNamespace
 from typing import NamedTuple
@@ -125,6 +126,13 @@ def _values(r: SimpleNamespace) -> list[list[str]]:
             rows.append(["f", f"{_text(flow.magnitude)} N/mm", tr("unión de las piezas {} y {}", one, two)])
     if hasattr(r, "eta"):
         rows.append(["η", _text(r.eta), _verdict(r)])
+    if r.sec is not None:
+        from sextant.modules.stresses_format import place_text, verdict
+
+        m = r.worst_point
+        rows.append([tr("σ_VM máx"), _stress(m.sigma_vm), place_text(m.point)])
+        if hasattr(m, "eta_vm"):
+            rows.append(["η_VM", _text(m.eta_vm), verdict(m, m.sigma_vm)])
     if r.elastic:
         v = r.deflection.magnitude
         if v:
@@ -178,6 +186,12 @@ class Style(NamedTuple):
     power: Callable[[int], str]           # x, x², x³
     symbols: dict                         # σ, τ, |M|...
     words: Callable[[str], str]           # una frase dentro de una ecuación
+    root: Callable[[str], str]
+    square: Callable[[str], str]
+    group: Callable                       # entre paréntesis, o entre corchetes con square=True
+    pi: str
+    tan: str
+    degrees: Callable[[float], str]
 
 
 SUPERSCRIPTS = {0: "", 1: "x", 2: "x²", 3: "x³", 4: "x⁴", 5: "x⁵"}
@@ -189,8 +203,15 @@ def _grouped(text: str) -> str:
     return f"({text})" if re.search(r"[ ·/]", text) else text
 
 
-TEXT = Style(lambda letter, name: f"{letter}_{name}".rstrip("_"), _text, lambda v, unit: f"{_text(v)} {unit}".rstrip(),
-             lambda a, b: f"{_grouped(a) if ' + ' in a or ' − ' in a else a}/{_grouped(b)}", "−", "·", " · ", "→", SUPERSCRIPTS.get, PLAIN_SYMBOLS, str)
+def _plain_name(letter: str, name: str) -> str:
+    """('R', 'A') → R_A; ('σ', '1') → σ₁"""
+    return f"{letter}{name.translate(str.maketrans('12', '₁₂'))}" if letter == "σ" and name in ("1", "2") else f"{letter}_{name}".rstrip("_")
+
+
+TEXT = Style(_plain_name, _text, lambda v, unit: f"{_text(v)} {unit}".rstrip(),
+             lambda a, b: f"{_grouped(a) if ' + ' in a or ' − ' in a else a}/{_grouped(b)}", "−", "·", " · ", "→", SUPERSCRIPTS.get, PLAIN_SYMBOLS, str,
+             lambda text: f"√({text})", lambda text: f"{_grouped(text)}²",
+             lambda text, square=False: f"[{text}]" if square else f"({text})", "π", "tan", lambda v: f"{_text(v)}°")
 
 
 class Step(NamedTuple):
@@ -396,7 +417,15 @@ def _stress_steps(r: SimpleNamespace, w: Style) -> list[Step]:
             rows.append([w.name("f", f"{one}-{two}"), w.over(f"{w.symbols['|V|']}{w.times}{w.name('Q', '')}", w.name("I", "z")),
                          w.over(f"{w.qty(V.magnitude, u.F)}{w.by}{Q}", inertia), w.qty(flow.magnitude, "N/mm")])
         steps.append(Step(tr("Flujo rasante en cada unión, con el Q de la parte de encima"), rows))
-    return steps
+    return [*steps, _worst_step(r, w)]
+
+
+def _worst_step(r: SimpleNamespace, w: Style) -> Step:
+    """El punto con mayor Von Mises, que no siempre está en la fibra extrema."""
+    from sextant.modules.stresses_format import place_text, point_step, vm_row
+
+    step = point_step(r.worst_point, w)
+    return step._replace(title=tr("El punto con mayor Von Mises, {}", place_text(r.worst_point.point)), rows=[*step.rows, vm_row(r.worst_point, w)])
 
 
 def _limit_step(r: SimpleNamespace, w: Style) -> Step:
@@ -488,7 +517,7 @@ def _text_steps(steps: list[Step]) -> list[str]:
         lines.append(f"{n}. {step.title}")
         if step.table:
             lines += [f"   {line}" for line in columns(step.table).split("\n")]
-        width = max((len(row[0]) for row in step.rows), default=0)
+        width = max((_letters(row[0]) for row in step.rows), default=0)
         for label, *parts in step.rows:
             if not label:
                 lines.append(f"   {' = '.join(parts)}")
@@ -503,6 +532,11 @@ def _text_steps(steps: list[Step]) -> list[str]:
     return lines
 
 
+def _letters(text: str) -> int:
+    """Las columnas de un texto: la raya de λ̄ no ocupa."""
+    return sum(not unicodedata.combining(char) for char in text)
+
+
 def _joined(label: str, parts: list[str], width: int) -> str:
     """'ΣM_A = 0:  R_B·8 = 240  →  R_B = 30 kN', o 'σ = |M|/W₁ = 20.76 MPa' si es una igualdad más."""
     text = " = ".join(p for p in parts if not p.startswith("→"))
@@ -511,7 +545,7 @@ def _joined(label: str, parts: list[str], width: int) -> str:
         return f"   {label}  {', '.join(parts)}"
     if label.startswith("Σ") or " " in label:
         return f"   {label}{' = 0' if label.startswith('Σ') else ''}:{' ' * (width - len(label))} {text}{tail}"
-    return f"   {label.ljust(width)} = {text}{tail}"
+    return f"   {label}{' ' * (width - _letters(label))} = {text}{tail}"
 
 
 def _checks(r: SimpleNamespace) -> str:
@@ -545,16 +579,29 @@ def format_result(value) -> str | None:
 
 # --- LaTeX ---
 
-PHRASES = {"EI·v″ = M": "EI\\,v'' = M", "EI·v″ = −M": "EI\\,v'' = -M", "σ_e": "\\sigma_e", "γ_M": "\\gamma_M"}
-SYMBOL = re.compile(r"(EI·v″ = −?M|\b[RHM]_[A-Z]\b|\bEI\b|σ_e|γ_M)")
+PHRASES = {"EI·v″ = M": "EI\\,v'' = M", "EI·v″ = −M": "EI\\,v'' = -M", "σ_e": "\\sigma_e", "γ_M": "\\gamma_M", "γ_M1": "\\gamma_{\\text{M1}}",
+           "σ_x": "\\sigma_x", "σ_y": "\\sigma_y", "τ_xy": "\\tau_{xy}", "σ₁": "\\sigma_1", "σ₂": "\\sigma_2", "σ_VM": "\\sigma_{\\text{VM}}", "η_VM": "\\eta_{\\text{VM}}",
+           "σ_Tresca": "\\sigma_{\\text{Tresca}}", "η_Tresca": "\\eta_{\\text{Tresca}}",
+           "2φ": "2\\varphi", "φ": "\\varphi", "σ_E": "\\sigma_E", "σ_c": "\\sigma_c", "P_cr": "P_{\\text{cr}}", "P_c": "P_c", "L_k": "L_k", "f_y": "f_y",
+           tr("λ_lím"): f"\\lambda_{{\\text{{{tr('lím')}}}}}", "N_b,Rd": "N_{\\text{b,Rd}}", "I_z": "I_z", "I_y": "I_y", "I₁": "I_1", "I₂": "I_2",
+           "σ_e·A": "\\sigma_e\\,A", "σ_e/2": "\\sigma_e/2", "√2": "\\sqrt{2}\\,", "λ̄": "\\bar{\\lambda}"}
+SYMBOL = re.compile("(" + "|".join([*map(re.escape, sorted(PHRASES, key=len, reverse=True)), r"\b[RHM]_[A-Z]\b", r"\bEI\b"]) + ")")
+
+
+GREEK = {"σ": "\\sigma", "γ": "\\gamma", "τ": "\\tau", "θ": "\\theta", "η": "\\eta", "λ": "\\lambda", "λ̄": "\\bar{\\lambda}", "β": "\\beta",
+         "χ": "\\chi", "Φ": "\\Phi", "α": "\\alpha", "φ": "\\varphi"}
+
+
+# Lo que se eleva al cuadrado sin más paréntesis: \tau_{xy}, \num{30}, (\num{-30})
+SINGLE = re.compile(r"\\?\w+(\{[^{}]*\})?|\\bar\{\\\w+\}|\(\\num\{[^{}]*\}\)")
 
 
 def _tex_name(letter: str, name: str) -> str:
     """('R', 'A') → R_A; ('W', 'mín') → W_{\\text{mín}}"""
-    base = {"σ": "\\sigma", "γ": "\\gamma"}.get(letter, letter)
+    base = GREEK.get(letter, letter)
     if not name:
         return base
-    if len(name) > 1 and not name[0].isdigit():
+    if len(name) > 1 and not name[0].isdigit() and name != "xy":
         name = f"\\text{{{name}}}"
     return f"{base}_{{{name}}}"
 
@@ -572,7 +619,10 @@ def _tex_style() -> Style:
                "|V|": "|V|", "A*": "A^{*}\\,\\bar{y}^{*}", "eta": "\\eta", "vmax": "v_{\\max}", "half": "\\tfrac{1}{2}", "left": tr("(izq.)"), "right": tr("(der.)")}
     return Style(_tex_name, _tex_number, lambda v, unit: _with_unit(_tex_number(v), unit), lambda a, b: f"\\frac{{{a}}}{{{b}}}",
                  "-", "\\cdot ", "\\cdot ", "\\Rightarrow", lambda n: ["", "x", "x^2", "x^3", "x^4", "x^5"][n], symbols,
-                 lambda text: f"\\text{{{latex_text(text, numbers=True)}}}")
+                 lambda text: f"\\text{{{latex_text(text, numbers=True)}}}", lambda text: f"\\sqrt{{{text}}}",
+                 lambda text: f"{text.strip()}^2" if SINGLE.fullmatch(text.strip()) else f"\\left({text}\\right)^2",
+                 lambda text, square=False: f"\\left[{text}\\right]" if square else f"\\left({text}\\right)", "\\pi ", "\\tan",
+                 lambda v: f"\\ang{{{number(v)}}}")
 
 
 def _tex_words(text: str) -> str:
@@ -592,7 +642,7 @@ def _tex_head(text: str) -> str:
     from sextant.latex import unit_latex
 
     name, _, unit = text.partition(" [")
-    names = {"N": "$N$", "V": "$V$", "M": "$M$", "EI·θ": "$EI\\,\\theta$", "EI·v": "$EI\\,v$"}
+    names = {"N": "$N$", "V": "$V$", "M": "$M$", "I": "$I$", "i": "$i$", "EI·θ": "$EI\\,\\theta$", "EI·v": "$EI\\,v$"}
     shown = names.get(name) or _tex_words(name.replace("EI·", "EI · "))
     return f"{shown} [$\\unit{{{unit_latex(unit.rstrip(']'))}}}$]" if unit else shown
 
@@ -667,7 +717,8 @@ def _tex_steps(steps: list[Step]) -> list[str]:
     return blocks
 
 
-def _tex_values(r: SimpleNamespace) -> str:
+def _tex_values(values: list[list[str]]) -> str:
+    """La tabla de valores: [(nombre, valor, explicación)]."""
     from sextant.latex import table_tex
 
     def value(text: str) -> str:
@@ -680,8 +731,8 @@ def _tex_values(r: SimpleNamespace) -> str:
             size = f"{size[:n.start()]}e{n[1].translate(str.maketrans('⁻⁰¹²³⁴⁵⁶⁷⁸⁹', '-0123456789'))}"
         return f"${_with_unit(_numbers(size), unit)}$"
 
-    names = {"f": "$f$", "η": "$\\eta$"}
-    rows = [[names.get(name) or _tex_words(name), value(size), _tex_words(note)] for name, size, note in _values(r)]
+    names = {"f": "$f$", "η": "$\\eta$", "n": "$n$", "N/N_b,Rd": "$N/N_{\\text{b,Rd}}$"}
+    rows = [[names.get(name) or _tex_words(name), value(size), _tex_words(note)] for name, size, note in values]
     return table_tex([_tex_words(tr("resultado")), _tex_words(tr("valor")), ""], rows, "lll")
 
 
@@ -692,7 +743,7 @@ def latex_result(value) -> tuple[str, list[str]] | None:
         return None
     if kind != "whole":
         return f"\\text{{{_tex_words(_part(value))}}}", []
-    return f"\\text{{{_tex_words(_title(value))}}}", [drawing(value), _tex_values(value), *_tex_steps(_steps(value, _tex_style()))]
+    return f"\\text{{{_tex_words(_title(value))}}}", [drawing(value), _tex_values(_values(value)), *_tex_steps(_steps(value, _tex_style()))]
 
 
 # --- El dibujo de la viga ---
