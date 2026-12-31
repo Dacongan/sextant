@@ -60,7 +60,7 @@ class MaterialsScreen(Screen):
     MaterialsScreen #mat-search { margin: 0 1 1 1; }
     MaterialsScreen #mat-tree { height: 1fr; padding: 0 1; background: $background;
                                 scrollbar-size-vertical: 1; scrollbar-size-horizontal: 0; }
-    MaterialsScreen #mat-tree > .tree--cursor { color: $background; background: $accent;
+    MaterialsScreen #mat-tree > .tree--cursor { color: $on-accent; background: $accent;
                                                 text-style: bold; }
     MaterialsScreen #mat-message { height: auto; padding: 0 1; color: $error; }
     MaterialsScreen #mat-right { width: 1fr; }
@@ -71,7 +71,6 @@ class MaterialsScreen(Screen):
     MaterialsScreen #mat-plots { height: 1fr; }
     MaterialsScreen PlotextPlot { width: 1fr; height: 1fr; border: round $secondary;
                                   border-title-color: $accent; }
-    MaterialsScreen #mat-tree:ansi > .tree--cursor { color: ansi_black; background: $accent; }
     """
     BINDINGS = [
         Binding("down", "move('down')", tr("Elegir"), key_display="↑↓", priority=True),

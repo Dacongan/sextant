@@ -29,10 +29,19 @@ def run(test):
 # --- Colores ---
 
 def test_sextant_keeps_its_colors():
+    """El tema por defecto es el neutro, y el verde de antes sigue igual, salvo el gris, que se leía mal."""
     c = theme.colors(fake_app("sextant"))
-    assert (c["data"], c["active"], c["dim"], c["error"]) == (
-        theme.GREEN, theme.AMBER, theme.GREY, theme.RED)
-    assert c["series"][:2] == [theme.GREEN, theme.AMBER]
+    assert (c["data"], c["background"]) == ("#d4d4d4", "#101214")
+    assert c["active"] == c["series"][1] == "#e4b448" and c["error"] == "#f0716b"
+    green = theme.colors(fake_app("sextant-verde"))
+    assert (green["data"], green["active"], green["error"], green["background"]) == (
+        "#33ff66", "#ffb000", "#ff5555", "#000000")
+    assert green["series"] == ["#33ff66", "#ffb000", "#00d7ff", "#ff5fd7", "#ffffff"]
+    assert green["dim"] != "#5f6f5f"
+
+
+def test_the_two_sextant_themes_come_first():
+    assert theme.theme_names()[:2] == ["sextant", "sextant-verde"] and theme.DEFAULT == "sextant"
 
 
 def test_ansi_theme_colors():
@@ -131,6 +140,22 @@ def test_app_uses_saved_theme_and_cli_theme_is_not_saved(isolated_config):
     run(test)
 
 
+def test_the_green_theme_is_chosen_in_the_palette_and_kept(isolated_config):
+    async def test():
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert {"sextant", "sextant-verde"} <= set(app.available_themes)
+            app.theme = "sextant-verde"
+            await pilot.pause()
+        app = SextantApp()
+        async with app.run_test() as pilot:
+            await pilot.pause()
+            assert app.theme == "sextant-verde" and app.theme_variables["foreground"].lower() == "#33ff66"
+
+    run(test)
+
+
 def test_palette_choice_is_saved_and_tabs_repaint(isolated_config):
     async def test():
         app = SextantApp()
@@ -142,7 +167,7 @@ def test_palette_choice_is_saved_and_tabs_repaint(isolated_config):
             await app.workers.wait_for_complete()
             await pilot.pause()
             column = app.query_one("#sheet-results", Static)
-            assert column.render().spans[0].style.foreground == Color.parse(theme.RED)
+            assert column.render().spans[0].style.foreground == Color.parse(theme.NEUTRAL["error"])
             app.theme = "ansi-dark"
             await pilot.pause()
             assert theme.load_theme() == "ansi-dark"

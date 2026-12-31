@@ -37,7 +37,7 @@ from sextant.sheet import bracket_units
 from sextant.tui import lines_plan, ship_render
 from sextant.tui.key_bar import KeyFooter
 from sextant.tui.module_tab import one_panel
-from sextant.tui.theme import (cell_tones, colors, is_ansi, plot_colors, plotext_theme, rich_color,
+from sextant.tui.theme import (SHIP_LINES, cell_tones, colors, is_ansi, plot_colors, plotext_theme, rich_color,
                                text_colors)
 
 # Casco de ejemplo, inventado: 96 × 16 m, 13 cuadernas cada 8 m y flotaciones cada 1.5 m
@@ -106,8 +106,6 @@ FRAME = 0.25                  # segundos entre imágenes del mar en movimiento, 
 REST = 5                      # y al menos este número de veces lo que cuesta dibujar una
 
 # Líneas del casco con relleno (RGB): oscuras sobre la chapa, claras en los bordes.
-FORM_LINES, EDGES = 0x38424A, 0xFFFFFF
-FOAM = 0x9BE8FF                     # la flotación, donde el agua toca el casco
 
 GAP = 7                       # columnas entre dos vistas del plano, con sitio para los rótulos
 SMALL = 90                    # columnas: con menos, el plano entero queda apretado
@@ -662,8 +660,8 @@ class NavalScreen(Screen):
             if kind == "center" and not self.cut:
                 continue
             if self.filled:
-                color = {"station": FORM_LINES, "waterline": FORM_LINES, "draft": FOAM}.get(kind, EDGES)
-                lines.append((points, color, True, 1 if color == FORM_LINES else 2))
+                look = {"station": "form", "waterline": "form", "draft": "foam"}.get(kind, "edge")
+                lines.append((points, SHIP_LINES[look], True, 1 if look == "form" else 2))
             else:
                 color = {"draft": 2, "edge": "data", "center": "data"}.get(kind, "dim")
                 lines.append((points, tones[color], True, 1 if color == "dim" else 2))
