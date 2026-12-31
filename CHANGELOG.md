@@ -12,7 +12,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `perfil('IPE 300')` lee tus perfiles de un CSV tuyo, `perfiles.csv`. Con un IPN o un UPN, o si no se sabe si las alas son inclinadas, avisa en la línea: con alas de espesor constante, I_y sale entre un 15 y un 18 % por encima.
 - **Vigas**: `viga(8 [m], empotrado(0 [m]), apoyo(8 [m]), repartida(5 [kN/m]))` da las reacciones, las leyes de N, V y M por tramos y sus máximos, con los pasos en pantalla y en LaTeX. También hiperestáticas, quitando vínculos y con compatibilidad, y con rótulas. Con `seccion=s` da además σ, τ y el flujo rasante, y con `E`, los giros y la flecha.
 - `plot(v)` dibuja los diagramas de una viga, con el flector positivo hacia abajo, y los exporta a PDF, SVG o PNG. En LaTeX, si tienes `resistencia_macros.sty`, la viga y sus diagramas salen con esas macros.
-- Ejemplos nuevos: `viga_armada.sx` y `vigas.sx`, con datos inventados.
+- **Tensiones en un punto**: `mohr(80 [MPa], -20 [MPa], 30 [MPa])` da las tensiones principales, la τ máxima del plano y la absoluta, Von Mises y Tresca, con los pasos. Dibuja el círculo de Mohr y el cuadradito girado, en la terminal, al exportar y en LaTeX. `m.plano(25)` da σ y τ en un plano inclinado.
+- `v.mohr(x, y)`: el estado de un punto de una viga. Sin datos, el de mayor Von Mises, que también sale en la tabla de la viga con su seguridad.
+- **Pandeo**: `pandeo(s, 4 [m], 210 [GPa], 275 [MPa], apoyos='empotrada-libre')` da la esbeltez, la carga de Euler y, donde Euler no vale, la de Johnson-Ostenfeld, en los dos planos. Con `curva='a'`, también la resistencia del Eurocódigo 3. `plot(p)` dibuja la curva σ–λ con la barra marcada.
+- Ejemplos nuevos: `viga_armada.sx`, `vigas.sx` y `tensiones.sx`, con datos inventados.
 
 ### Cambiado
 - Hace falta SymPy 1.14 o posterior, que trae las rótulas de las vigas.
@@ -25,7 +28,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `profile('IPE 300')` reads your profiles from a CSV of your own, `profiles.csv`. With an IPN or a UPN, or if it is not known whether the flanges are tapered, it warns on the line: with flanges of constant thickness, I_y comes out between 15 and 18 % above.
 - **Beams**: `beam(8 [m], fixed(0 [m]), support(8 [m]), distributed(5 [kN/m]))` gives the reactions, N, V and M in each stretch and their largest values, with the steps on screen and in LaTeX. Also statically indeterminate ones, by removing constraints and imposing compatibility, and with hinges. With `section=s` it also gives σ, τ and the shear flow, and with `E`, the slopes and the deflection.
 - `plot(v)` draws the diagrams of a beam, with positive bending moments downwards, and exports them to PDF, SVG or PNG. In LaTeX, if you have `resistencia_macros.sty`, the beam and its diagrams use those macros.
-- New examples: `plate_girder.sx` and `beams.sx`, with made-up data.
+- **Stresses at a point**: `mohr(80 [MPa], -20 [MPa], 30 [MPa])` gives the principal stresses, the in-plane and the absolute maximum τ, Von Mises and Tresca, with the steps. It draws Mohr's circle and the turned element, in the terminal, when exporting and in LaTeX. `m.plane(25)` gives σ and τ on an inclined plane.
+- `v.mohr(x, y)`: the state at a point of a beam. Without data, the one with the largest Von Mises stress, which is also in the table of the beam with its safety factor.
+- **Buckling**: `buckling(s, 4 [m], 210 [GPa], 275 [MPa], supports='fixed-free')` gives the slenderness, the Euler load and, where Euler is not valid, the Johnson-Ostenfeld one, in both planes. With `curve='a'`, also the Eurocode 3 resistance. `plot(p)` draws the σ–λ curve with the bar marked.
+- New examples: `plate_girder.sx`, `beams.sx` and `stresses.sx`, with made-up data.
 
 **Changed**
 - SymPy 1.14 or later is needed, which brings the hinges of the beams.

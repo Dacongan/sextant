@@ -213,7 +213,7 @@ Esto exporta la hoja entera. Para citar valores sueltos en tu texto, con `\sx{P}
 | `barrido(...)` | la tabla y su gráfica |
 | gráficas y diagramas | `ciclo-1.pdf`, `ciclo-2.pdf`…, al lado del `.tex` y ya incluidos |
 
-- **Paquetes**: `amsmath`, `booktabs`, `graphicx` y `siunitx` (de 2021 o posterior). Con `pdflatex`, también `\usepackage[T1]{fontenc}`. Si hay una [sección](funciones.md#secciones) o una [viga](funciones.md#vigas), también `tikz`.
+- **Paquetes**: `amsmath`, `booktabs`, `graphicx` y `siunitx` (de 2021 o posterior). Con `pdflatex`, también `\usepackage[T1]{fontenc}`. Si hay una [sección](funciones.md#secciones), una [viga](funciones.md#vigas) o un [círculo de Mohr](funciones.md#tensiones), también `tikz`.
 - **Coma o punto**: en un fragmento, todos los números siguen a tu documento. Se fija con `\sisetup{output-decimal-marker={,}}`. Las gráficas llevan siempre punto.
 - **En una subcarpeta**: si el fragmento y sus gráficas están en `hojas/`, pon `\graphicspath{{hojas/}}` en el preámbulo.
 - **Si hace falta `Ctrl+R`**, la hoja se resuelve antes de exportarla.

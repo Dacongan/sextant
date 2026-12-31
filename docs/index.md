@@ -88,6 +88,7 @@ En [`examples/`](https://github.com/Dacongan/sextant/tree/main/examples) hay hoj
 | [`estabilidad.sx`](https://github.com/Dacongan/sextant/blob/main/examples/estabilidad.sx) | curva GZ a grandes ángulos de un buque, con su gráfica, y qué pasa si el GM es negativo |
 | [`viga_armada.sx`](https://github.com/Dacongan/sextant/blob/main/examples/viga_armada.sx) | sección de una viga de tres chapas y sus tensiones con M y V (datos inventados) |
 | [`vigas.sx`](https://github.com/Dacongan/sextant/blob/main/examples/vigas.sx) | una viga hiperestática y la misma con una rótula: diagramas, tensiones y flecha (datos inventados) |
+| [`tensiones.sx`](https://github.com/Dacongan/sextant/blob/main/examples/tensiones.sx) | el círculo de Mohr de un punto, el peor punto de una viga corta y el pandeo de un puntal (datos inventados) |
 
 En [`examples/informe/`](https://github.com/Dacongan/sextant/tree/main/examples/informe) hay un informe de prácticas en LaTeX, con datos inventados, que toma sus números de una hoja ([cómo](informe.md)).
 
