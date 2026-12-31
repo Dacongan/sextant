@@ -664,7 +664,18 @@ def _marks(r: SimpleNamespace, name: str, size: float) -> list[tuple[str, float,
             side = "left" if before > 0 > after else "right" if after > 0 > before else "center"
         side = "left" if x < 0.04 * L else "right" if x > 0.96 * L else side
         span = {"left": (x, x + 0.1 * L), "right": (x - 0.1 * L, x), "center": (x - 0.05 * L, x + 0.05 * L)}[side]
-        if any(span[0] < end and start < span[1] and abs(y - height) < 0.22 * top for *_, height, _, (start, end) in found):
+        place = _height(r, name, x, y, side, top)
+        if any(span[0] < end and start < span[1] and abs(place - height) < 0.22 * top for *_, height, _, (start, end) in found):
             continue
-        found.append((number(y * size), x, y, side, span))
+        flat = [p for p in merged(r.pieces, (name,)) if len(getattr(p, name)) == 1 and float(p.a) <= x <= float(p.b)]
+        if any(abs(y - height) < 1e-9 * top and any(float(p.a) <= other <= float(p.b) for p in flat) for _, other, height, *_ in found):
+            continue                                   # el mismo número, en el mismo tramo constante
+        found.append((number(y * size), x, place, side, span))
     return [(text, x, y * size, side) for text, x, y, side, _ in found]
+
+
+def _height(r: SimpleNamespace, name: str, x: float, y: float, side: str, top: float) -> float:
+    """A qué altura va el número: en su punto o, si la curva sube por ese lado y lo pisaría, al otro lado del eje."""
+    step = {"left": 0.05, "right": -0.05, "center": 0}[side] * float(r.data.L)
+    beside = float(sides(r.pieces, name, min(max(x + step, 0), r.data.L))[0])
+    return -1e-9 * y if beside * y > 0 and abs(beside) > abs(y) + 0.02 * top else y

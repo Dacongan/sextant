@@ -96,6 +96,7 @@ src/sextant/
     ├── elements.py     periodic table
     ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal), initial stability and GZ curve
     ├── sections.py     sections: centroid, second moments, Steiner, section moduli and Q
+    ├── beams.py        beams: reactions, N, V, M, stresses, slopes and deflection, with SymPy's Beam
     └── units.py        units (Pint)
 ```
 

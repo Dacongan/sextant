@@ -364,6 +364,70 @@ IPE 300,I,300,150,7.1,10.7,15
 
 En LaTeX (`Ctrl+L`), una sección sale dibujada a escala con TikZ, con sus cotas, la tabla de Steiner y las cuentas. El preámbulo necesita entonces también `tikz`. La hoja [`viga_armada.sx`](https://github.com/Dacongan/sextant/blob/main/examples/viga_armada.sx) comprueba una viga de tres chapas.
 
+## Vigas
+
+`viga` resuelve una viga recta con sus vínculos y sus cargas, también si es hiperestática. Da las reacciones y las leyes de N, V y M por tramos. Con la [sección](#secciones) da además σ, τ y el flujo rasante, y con E, los giros y la flecha.
+
+```
+v = viga(8 [m], empotrado(0 [m]), apoyo(8 [m]), repartida(5 [kN/m]), carga(20 [kN], 4 [m]))
+
+viga de 8 m, hiperestática de grado 1 · M máx = −70 kN·m en A
+R_A      38.75 kN  hacia arriba
+M_A      −70 kN·m  tracciona arriba; el empotramiento hace un momento antihorario
+R_B      21.25 kN  hacia arriba
+M máx +  45 kN·m   en x = 4 m, tracciona abajo
+M máx −  −70 kN·m  en A, tracciona arriba
+V máx    38.75 kN  en A
+…
+3. Compatibilidad: con los vínculos puestos, esos puntos no se mueven
+   flecha en B: 3626.7 − 170.67·R_B = 0  → R_B = 21.25 kN
+```
+
+Primero va la longitud y, detrás, los vínculos y las cargas en cualquier orden. x se mide desde el extremo izquierdo.
+
+| Escribe | Qué es |
+|---|---|
+| `apoyo(8 [m])` | apoyo. El primero es fijo y los demás, deslizantes; si hay un empotramiento, todos deslizantes. `fijo=True` lo cambia |
+| `empotrado(0 [m])` | empotramiento, en un extremo |
+| `rotula(4 [m])` | rótula intermedia: ahí M vale 0 |
+| `carga(20 [kN], 4 [m])` | fuerza hacia abajo. Con `angulo=30`, inclinada 30° desde la vertical: empuja hacia abajo y hacia la derecha |
+| `repartida(5 [kN/m])` · `repartida(5 [kN/m], 2 [m], 6 [m])` | carga repartida hacia abajo, en toda la viga o de un punto a otro |
+| `repartida(0 [kN/m], 0 [m], 6 [m], 12 [kN/m])` | triangular o trapecial: del primer valor al último |
+| `momento(12 [kN*m], 3 [m])` | momento aplicado, en sentido horario |
+
+Los apoyos se llaman A, B, C… de izquierda a derecha. Una carga negativa va en el sentido contrario.
+
+**Qué da.** `v.RA`, `v.HA` y `v.MA` (y las de los demás apoyos); `v.Mmax` y `v.xMmax`, y lo mismo con V y N; `v.M(3 [m])`, `v.V(3 [m])` y `v.N(3 [m])` en cualquier punto. Donde la ley salta, salen los dos valores, el de la izquierda y el de la derecha.
+
+- Con `seccion=s`: `v.sigma` y `v.tau`, los valores máximos; `v.sigma_t` y `v.sigma_c`, la mayor tracción y la mayor compresión, y `v.f`, el flujo rasante en la unión entre piezas.
+- Con `E=210 [GPa]`: `v.flecha` y `v.xflecha`, `v.v(3 [m])` y `v.giro(0 [m])`, en radianes.
+- Con `sigma_e=275 [MPa]`: `v.eta`, la seguridad frente al límite elástico, y `v.W`, el módulo resistente que hace falta. Con `gamma_M=1.05` dice también si cumple.
+
+**Los signos**
+
+- V es positivo si la fuerza sube en la cara izquierda del corte. M es positivo si tracciona la fibra de abajo, y N, si es de tracción.
+- `v.MA` es el flector en el empotramiento, con su signo.
+- v es positiva hacia arriba y el giro, en sentido antihorario: EI·v″ = M. La flecha de una viga cargada sale así negativa. En la tabla va siempre con palabras: «1.9774 mm hacia abajo».
+
+**Los pasos.** Primero el equilibrio, luego las leyes y después las tensiones, los giros y la flecha. Si la viga es hiperestática, se quitan los vínculos que sobran, se calcula lo que se mueve cada punto con cada carga (superposición) y se plantea la compatibilidad. El grado cuenta también los vínculos horizontales, como en clase: una biempotrada es de grado 3, uno en horizontal.
+
+**Los diagramas.** `plot(v)` dibuja V, M y, si los hay, N y la deformada, uno debajo de otro y con los valores en los puntos importantes. **El flector positivo se dibuja hacia abajo**, en el lado de la fibra traccionada. `plot(v, file='viga.pdf')` los exporta.
+
+**Con incógnitas.** Una carga, una distancia o una medida de la sección pueden ser desconocidas, y `Ctrl+R` las halla:
+
+```
+s = seccion(rectangulo(b, 2*b))
+v = viga(6 [m], apoyo(0 [m]), apoyo(6 [m]), carga(20 [kN], 3 [m]), seccion=s)
+v.sigma = 10 [MPa]
+b ~ 150 [mm]                       b = 165.1 mm
+```
+
+**En LaTeX** (`Ctrl+L`) salen la viga dibujada, los valores y los pasos. Si tienes el paquete de macros `resistencia_macros.sty`, junto al `.tex` o instalado, la viga sale con sus símbolos, y debajo los diagramas con `\ley`. LaTeX lo decide al compilar: sin él, sale la viga en TikZ.
+
+**Lo que no calcula**: la flecha por cortante, el pandeo, la torsión, los apoyos elásticos ni los asientos. La sección y E son las mismas en toda la viga. Si falta un vínculo o la viga es un mecanismo, lo dice y no da números.
+
+La hoja [`vigas.sx`](https://github.com/Dacongan/sextant/blob/main/examples/vigas.sx) resuelve una viga hiperestática y la misma con una rótula.
+
 ## Nombres en inglés
 
 Cada función tiene también un nombre en inglés, y los dos valen siempre. Las que no están aquí se llaman igual en los dos idiomas.
@@ -404,6 +468,9 @@ Cada función tiene también un nombre en inglés, y los dos valen siempre. Las 
 | `circulo` | `circle` | `tubo` | `tube` |
 | `triangulo` | `triangle` | `poligono` | `polygon` |
 | `perfil` | `profile` | `perfil_I` | `profile_I` |
-| `perfil_U` | `profile_U` | | |
+| `perfil_U` | `profile_U` | `viga` | `beam` |
+| `apoyo` | `support` | `empotrado` | `fixed` |
+| `rotula` | `hinge` | `carga` | `load` |
+| `repartida` | `distributed` | `momento` | `moment` |
 
 La humedad relativa es `HR` en español y `RH` en inglés, tanto en los datos (`aire(T=25, HR=50)`) como en el resultado (`a1.HR`).

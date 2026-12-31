@@ -705,7 +705,7 @@ LOAD_HIGH = 0.8       # cm de la carga repartida más grande
 ARROW = 1.0           # cm de la flecha de una carga puntual por encima de las repartidas
 CLOSE = 1.7           # cm entre dos etiquetas para que no se pisen
 LEVEL = 0.5           # cm que sube una etiqueta que se pisaría con otra
-WIDE = 64             # lo que cabe en un renglón de los pasos, contado con _width
+WIDE = 60             # lo que cabe en un renglón de los pasos, contado con _width
 DIAGRAM = 1.1         # cm del valor más grande de cada diagrama
 PGF_LIMIT = 5000      # pgf no sabe calcular con números de más de 16383
 
@@ -897,11 +897,11 @@ def _class_diagram(r: SimpleNamespace, out: SimpleNamespace, panel: SimpleNamesp
     boxes = {"N": "axil", "V": "cortante", "M": "flector"}
     if panel.name in boxes:
         lines += [f"\\caja{{{boxes[panel.name]}{'+' if value > 0 else '-'}}}{{({x:.3f},{y + sign * size * value / 2:.3f})}}"
-                  for x, value in _zones(r, out, panel.name, size)]
-    for _, x, value, side in panel.marks:
+                  for x, value in _zones(r, out, panel, size * sign)]
+    for text, x, value, side in panel.marks:
         up = sign * value >= 0
         where = ("above" if up else "below") + {"left": " right", "right": " left", "center": ""}[side]
-        lines.append(f"\\valorD[{where}, inner sep=2pt]{{{out.place(x)}}}{{{y + sign * size * value:.3f}}}{{${_tex_number(value)}$}}")
+        lines.append(f"\\valorD[{where}, inner sep=2pt]{{{out.place(x)}}}{{{y + sign * size * value:.3f}}}{{${_tex_words(text)}$}}")
     return lines
 
 
@@ -923,21 +923,24 @@ def _pgf_law(law: list, a, b, unit: float, scale: float) -> tuple[float, str, fl
     return float(size), text or "0", scale if unit == first else 1.0
 
 
-def _zones(r: SimpleNamespace, out: SimpleNamespace, name: str, size: float) -> list[tuple[float, float]]:
-    """[(x en cm, valor)] donde cabe la cajita de cada zona del mismo signo: en su punto más alto, sin salirse."""
+def _zones(r: SimpleNamespace, out: SimpleNamespace, panel: SimpleNamespace, size: float) -> list[tuple[float, float]]:
+    """[(x en cm, valor)] donde cabe la cajita de cada zona del mismo signo: en su punto más alto, sin salirse ni pisar un número."""
     count, zones = 220, []
     away = lambda x: all(abs(x - cut) > 0.5 for cut in out.cuts)
+    numbers = [(out.place(x) + {"left": 0.5, "right": -0.5, "center": 0}[side], size * value + (0.15 if size * value >= 0 else -0.15))
+               for _, x, value, side in panel.marks]
+    free = lambda x, value: all(abs(x - a) > 1 or abs(size * value / 2 - b) > 0.35 for a, b in numbers)
     for k in range(count + 1):
         x = r.data.L * k / count
-        value = float(sides(r.pieces, name, x)[1])
+        value = float(sides(r.pieces, panel.name, x)[1])
         if zones and value * zones[-1][-1][1] > 0:
             zones[-1].append((out.place(x), value))
         else:
             zones.append([(out.place(x), value)])
     found = []
     for zone in zones:
-        inside = [(x, value) for x, value in zone if zone[0][0] + 0.5 <= x <= zone[-1][0] - 0.5 and size * abs(value) > 0.6]
+        inside = [(x, value) for x, value in zone if zone[0][0] + 0.5 <= x <= zone[-1][0] - 0.5 and abs(size * value) > 0.6 and free(x, value)]
         inside = [point for point in inside if away(point[0])] or inside       # mejor, lejos de los cortes
         if inside:
-            found.append(max(inside, key=lambda point: round(abs(point[1]) * size, 2)))
+            found.append(max(inside, key=lambda point: round(abs(point[1] * size), 2)))
     return found

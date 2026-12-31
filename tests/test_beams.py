@@ -469,3 +469,19 @@ def test_viewer_offers_the_size_of_the_diagrams():
             assert app.screen.query_one("#export-size", Select).value == "12x7.2"          # V y M, a 3.6 cm cada uno
 
     run(test)
+
+
+def test_a_constant_stretch_has_its_number_only_once():
+    r = beam(m(10), fixed(m(0)), hinge(m(4)), support(m(7)), support(m(10)), distributed(q(0), m(0), m(4), q(9)),
+             load(kN(15), m(8.5)), moment(kNm(6), m(5.5)))
+    shear = [text for text, *_ in plot(r).panels[0].marks]
+    assert len(shear) == len(set(shear))
+
+
+def test_a_number_the_curve_would_cross_goes_to_the_other_side_of_the_axis():
+    r = beam(m(10), fixed(m(0)), hinge(m(4)), support(m(7)), support(m(10)), distributed(q(0), m(0), m(4), q(9)),
+             load(kN(15), m(8.5), angle=30), moment(kNm(6), m(5.5)))
+    height = {text: y for text, _, y, _ in plot(r).panels[2].marks}
+    assert height["-10.349"] == pytest.approx(-10.349, rel=1e-4) and 0 < height["-4.3489"] < 1e-6
+    tex = beams_format.drawing(r)
+    assert "{$-\\num{4.3489}$}" in tex and "e-9" not in tex
