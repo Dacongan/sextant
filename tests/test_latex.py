@@ -342,7 +342,8 @@ def test_examples_compile_inside_a_spanish_document(exported):
     folder, paths = exported
     inputs = "\n".join(f"\\input{{partes/{fragment.stem}}}" for _, fragment in paths)
     main = folder / "principal.tex"
-    main.write_text(SPANISH_DOCUMENT.replace("\\begin{document}", "\\graphicspath{{partes/}}\n\\begin{document}")
+    # tikz, porque viga_armada.sx dibuja una sección: lo pide el principio de su fragmento.
+    main.write_text(SPANISH_DOCUMENT.replace("\\begin{document}", "\\usepackage{tikz}\n\\graphicspath{{partes/}}\n\\begin{document}")
                     % inputs, encoding="utf-8")
     assert compile_tex(main) == ""
 

@@ -1,0 +1,18 @@
+// sx-format: 1 · Sextant 1.2.0
+"Beam made of three plates: stresses under a bending moment and a shear force (made-up data)"
+"Section: flange of 200 × 15, web of 8 × 370 and flange of 200 × 15 mm"
+s = section(rectangle(200 [mm], 15 [mm]), rectangle(8 [mm], 370 [mm]), rectangle(200 [mm], 15 [mm]))
+M = 150 [kN*m]
+V = 120 [kN]
+"Bending, at the top fibre"
+sigma = M/s.W1 [MPa]
+"Shear, at the neutral axis"
+q = s.Q()
+tau = V*q.Q/(s.Iz*q.b) [MPa]
+"Joint between flange and web: the width changes suddenly, and so does the stress"
+flange = s.Q(15 [mm])
+tau_flange = V*flange.Q/(s.Iz*flange.b) [MPa]
+f = V*flange.Q/s.Iz [N/mm]  "what the welds carry per mm of beam"
+"Safety against yield"
+sigma_e = 275 [MPa]
+eta = sigma_e/sigma

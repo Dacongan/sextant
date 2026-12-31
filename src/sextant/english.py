@@ -2985,4 +2985,105 @@ ENGLISH = {
     "Ejemplos:\n\n  sextant informe hojas/           exporta a hojas/sextant.tex las hojas que han cambiado\n\n  sextant informe hojas/ --check   dice cuáles han cambiado sin exportar, y no escribe nada\n\nEn tu documento, {} en el preámbulo. Después de {}, {} escribe el valor de P de motor.sx.":
         "Examples:\n\n  sextant report sheets/           exports to sheets/sextant.tex the sheets that have changed\n\n  sextant report sheets/ --check   says which have changed and are not exported, and writes nothing\n\nIn your document, {} in the preamble. After {}, {} writes the value of P from motor.sx.",
     "ecuación": "equation",
+    # Secciones
+    "Secciones": "Sections",
+    "rectangulo(12 [cm], 1 [cm]), perfil('IPE 300')…": "rectangle(12 [cm], 1 [cm]), profile('IPE 300')…",
+    "alma: 7.1 [mm]": "web: 7.1 [mm]",
+    "alas: 10.7 [mm]": "flanges: 10.7 [mm]",
+    "radio de acuerdo: 15 [mm]": "fillet radius: 15 [mm]",
+    "grados, antihorario: 180": "degrees, counterclockwise: 180",
+    "True: quita material": "True: takes material away",
+    "otro CSV de perfiles": "another CSV of profiles",
+    "la {} de su centroide: 15 [cm]": "the {} of its centroid: 15 [cm]",
+    "seccion(rectangulo(12 [cm], 1 [cm]), rectangulo(0.5 [cm], 19 [cm]))":
+        "section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))",
+    "rectangulo(12 [cm], 1 [cm])": "rectangle(12 [cm], 1 [cm])",
+    "circulo(10 [cm])": "circle(10 [cm])",
+    "tubo(10 [cm], 5 [mm])": "tube(10 [cm], 5 [mm])",
+    "triangulo(6 [cm], 9 [cm])": "triangle(6 [cm], 9 [cm])",
+    "poligono([0 0; 5 0; 0 8] [cm])": "polygon([0 0; 5 0; 0 8] [cm])",
+    "perfil_I(300 [mm], 150 [mm], 7.1 [mm], 10.7 [mm], 15 [mm])":
+        "profile_I(300 [mm], 150 [mm], 7.1 [mm], 10.7 [mm], 15 [mm])",
+    "perfil_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm])": "profile_U(180 [mm], 70 [mm], 8 [mm], 11 [mm], 11 [mm])",
+    "perfil('IPE 300')": "profile('IPE 300')",
+    "rectangulo(16 [cm], 26 [cm], y=15 [cm], hueco=True)": "rectangle(16 [cm], 26 [cm], y=15 [cm], hole=True)",
+    "nombre,tipo,h,b,tw,tf,r": "name,type,h,b,tw,tf,r",
+    "rectángulo {}": "rectangle {}",
+    "círculo Ø{}": "circle Ø{}",
+    "tubo Ø{}": "tube Ø{}",
+    "triángulo {}": "triangle {}",
+    "Las esquinas van en una matriz con dos columnas, x e y, y su unidad. Se escribe así: {}":
+        "The corners go in a matrix with two columns, x and y, and its unit. Write it like this: {}",
+    "polígono de {} lados": "polygon with {} sides",
+    "perfil I {}": "I profile {}",
+    "perfil U {}": "U profile {}",
+    "{} tiene que ser mayor que 0": "{} must be greater than 0",
+    "El espesor del tubo tiene que ser menor que su radio": "The wall of the tube must be thinner than its radius",
+    "Ese polígono no encierra ningún área": "That polygon does not enclose any area",
+    "Las medidas del perfil no casan: van en este orden, h, b, tw (alma), tf (alas) y r. Se escribe así: {}":
+        "The sizes of the profile do not fit together: they go in this order, h, b, tw (web), tf (flanges) and r. Write it like this: {}",
+    "A {} le faltan columnas. La primera línea tiene que ser: {}":
+        "{} lacks some columns. Its first line must be: {}",
+    "No tienes un CSV de perfiles. Créalo en {}, con las medidas en mm y esta primera línea: {}. O escribe las medidas: {}":
+        "You have no CSV of profiles. Create it at {}, with the sizes in mm and this first line: {}. Or write the sizes: {}",
+    "No existe el archivo {}": "The file {} does not exist",
+    "«{}» no está en {}. Tiene {} perfiles: {}": "\"{}\" is not in {}. It has {} profiles: {}",
+    "Pon al menos una pieza. Se escribe así: {}": "Give at least one piece. Write it like this: {}",
+    "Una sección no puede ser solo huecos": "A section cannot be made of holes only",
+    "La altura y se mide desde arriba y va de 0 a {}": "The height y is measured from the top and goes from 0 to {}",
+    "Cada esquina": "Each corner",
+    "La fila de {} en {} no se entiende: el tipo es I o U, y h, b, tw, tf y r van en mm":
+        "The row of {} in {} is not understood: the type is I or U, and h, b, tw, tf and r go in mm",
+    "El dato {} no es una pieza (rectangulo, circulo, tubo, triangulo, poligono o perfil). Se escribe así: {}":
+        "Argument {} is not a piece (rectangle, circle, tube, triangle, polygon or profile). Write it like this: {}",
+    "El giro": "The rotation",
+    "El contorno del polígono se cruza a sí mismo: pon las esquinas en orden":
+        "The outline of the polygon crosses itself: give the corners in order",
+    "perfiles.csv": "profiles.csv",
+    "Di a qué altura está el centro del hueco, desde arriba. Se escribe así: {}":
+        "Say at what height the centre of the hole is, from the top. Write it like this: {}",
+    "Las piezas {} y {} se pisan a {} del borde de arriba: ahí el material contaría dos veces":
+        "Pieces {} and {} overlap at {} from the top edge: the material there would count twice",
+    "El hueco {} se sale del material a {} del borde de arriba":
+        "Hole {} goes outside the material at {} from the top edge",
+    "s.Q(5 [cm])": "s.Q(5 [cm])",
+    "desde arriba": "from the top",
+    "z a la derecha, y hacia arriba": "z to the right, y upwards",
+    "I_zy no es 0: los ejes z e y no son los principales, y σ = M·y/I_z no vale tal cual (flexión esviada)":
+        "I_zy is not 0: z and y are not the principal axes, and σ = M·y/I_z does not hold as it is (unsymmetrical bending)",
+    "Hay una pieza por encima de y = 0: todo se mide desde el borde de arriba de la sección":
+        "There is a piece above y = 0: everything is measured from the top edge of the section",
+    "pieza: {} · A = {} · va dentro de {}": "piece: {} · A = {} · it goes inside {}",
+    "sección de {} piezas": "section of {} pieces",
+    "sección: {}": "section: {}",
+    "b = {} justo encima y {} justo debajo": "b = {} just above and {} just below",
+    "en el eje neutro, a {} de arriba": "at the neutral axis, {} from the top",
+    "a {} de arriba": "{} from the top",
+    "seccion(…)": "section(…)",
+    "pieza": "piece",
+    "la parte de encima: A* = {}, con su centroide a {} del eje neutro":
+        "the part above: A* = {}, with its centroid {} from the neutral axis",
+    "hueco: {}": "hole: {}",
+    "{}° del eje z al de I₁, antihorario": "{}° from the z axis to that of I₁, counterclockwise",
+    "I propio": "own I",
+    "arriba": "top",
+    "abajo": "bottom",
+    "encima": "above",
+    "debajo": "below",
+    "Sección de una o varias piezas: área, centroide, inercias con Steiner, módulos resistentes y Q":
+        "Section of one or more pieces: area, centroid, second moments with Steiner, section moduli and Q",
+    "Pieza de una sección: rectángulo de base b y altura h": "Piece of a section: rectangle of width b and height h",
+    "Pieza de una sección: círculo de diámetro d": "Piece of a section: circle of diameter d",
+    "Pieza de una sección: tubo de diámetro exterior d y espesor t":
+        "Piece of a section: tube of outer diameter d and wall t",
+    "Pieza de una sección: triángulo isósceles con la base b abajo y altura h":
+        "Piece of a section: isosceles triangle with base b at the bottom and height h",
+    "Pieza de una sección: polígono por sus esquinas [x y; x y; ...], con la y hacia abajo":
+        "Piece of a section: polygon by its corners [x y; x y; ...], with y downwards",
+    "Pieza de una sección: perfil en doble T (canto h, ancho b, alma tw, alas tf, radio de acuerdo r)":
+        "Piece of a section: I profile (depth h, width b, web tw, flanges tf, fillet radius r)",
+    "Pieza de una sección: perfil en U, puesto como la letra (canto h, ancho b, alma tw, alas tf, radio r)":
+        "Piece of a section: channel, placed like the letter U (depth h, width b, web tw, flanges tf, radius r)",
+    "Pieza de una sección: un perfil de tu CSV de perfiles, por su nombre: perfil('IPE 300')":
+        "Piece of a section: a profile from your CSV of profiles, by its name: profile('IPE 300')",
 }

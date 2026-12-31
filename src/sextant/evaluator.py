@@ -26,7 +26,7 @@ from sextant import csv_columns
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
-                             psychro, stats, systems, thermo, three_phase, units)
+                             psychro, sections, stats, systems, thermo, three_phase, units)
 from sextant.names import FREE_NAMES, shown_name, to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, common, has_plus_minus
 
@@ -143,6 +143,9 @@ SHORTCUTS = {
     "carena_flotaciones": naval.waterlines_volume, "hidrostaticas": naval.hydrostatics,
     "estabilidad": naval.stability,
     "curva_gz": naval.righting_curve, "diagrama_gz": naval.righting_plot,
+    "seccion": sections.section, "rectangulo": sections.rectangle, "circulo": sections.circle,
+    "tubo": sections.tube, "triangulo": sections.triangle, "poligono": sections.polygon,
+    "perfil_I": sections.profile_i, "perfil_U": sections.profile_u, "perfil": sections.profile,
     "material": materials.material, "buscar_material": materials.find,
     "ranking": materials.rank, "indices": materials.indices, "ashby": materials.ashby,
     "tension_deformacion": materials.stress_strain,
@@ -368,7 +371,10 @@ REPEATED = tr("El dato «{}» está dos veces: una por su sitio y otra por su no
 UNKNOWN_ARGUMENT = tr("La función no tiene ningún dato llamado «{}»")
 WRITTEN = tr("{}. Se escribe así: {}")
 # Las funciones con muchos datos enseñan un ejemplo cuando la llamada está mal: nombre en su módulo → ejemplo.
-CALL_EXAMPLES = {"three_phase": three_phase.EXAMPLE, "compensate": three_phase.COMPENSATE_EXAMPLE}
+CALL_EXAMPLES = {"three_phase": three_phase.EXAMPLE, "compensate": three_phase.COMPENSATE_EXAMPLE,
+                 "rectangle": sections.RECTANGLE_EXAMPLE, "circle": sections.CIRCLE_EXAMPLE, "tube": sections.TUBE_EXAMPLE,
+                 "triangle": sections.TRIANGLE_EXAMPLE, "polygon": sections.POLYGON_EXAMPLE, "profile": sections.PROFILE_EXAMPLE,
+                 "profile_i": sections.PROFILE_I_EXAMPLE, "profile_u": sections.PROFILE_U_EXAMPLE}
 NO_FIELD = tr("Ese resultado no tiene «{}»")
 UNKNOWN_NAME = tr("Nombre desconocido: {}")
 DID_YOU_MEAN = tr("Nombre desconocido: {} (¿quieres decir {}?)")

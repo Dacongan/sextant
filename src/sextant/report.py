@@ -29,6 +29,7 @@ from sextant.latex import (
     _data_latex, _numbers, _quantity, _sweep_latex, _with_names, module_latex, plot_stem, solve_if_needed, uncertain_latex,
     unit_latex, value_latex,
 )
+from sextant.modules.sections import catalog_path
 from sextant.report_tex import macros, message
 from sextant.sheet import evaluate_sheet, read_sheet, split_comment
 from sextant.uncertainty import uncertain_text
@@ -231,6 +232,8 @@ def _fingerprint(text: str, folder: Path) -> str:
     for name in _data_paths(text):
         path = base / Path(name).expanduser()
         parts.append(f"{name} {_hash(path.read_bytes()) if path.is_file() else ''}")
+    if re.search(r"\b(perfil|profile)\s*\(", text) and (path := catalog_path()):       # tu CSV de perfiles
+        parts.append(_hash(path.read_bytes()))
     return _hash("\n".join(parts))
 
 
