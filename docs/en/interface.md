@@ -125,7 +125,7 @@ Sextant adapts to the terminal and works from about 60 columns and 20 rows; with
 | `e` (Thermodynamics, Psychrometrics) | opens the diagram in the viewer to export it to PDF, SVG or PNG |
 | `Ctrl+T` (Thermodynamics, Psychrometrics, in small terminals) | switches between the diagram and the table |
 | `Ctrl+L` (in the substance box of Thermodynamics or of the function menu) | opens the substance catalog |
-| `Ctrl+P` | tools and settings: type the name of a tool to open it, *Theme* to change the theme *Language* to change the language or *Uncertainty* to see it with 1 or 2 digits |
+| `Ctrl+P` | tools and settings: type the name of a tool to open it, *Theme* to change the theme, *Language* to change the language or *Uncertainty* to see it with 1 or 2 digits |
 | `Esc` (in a tool) | goes back to the Sheet |
 | `Ctrl+Q` | quits the app; if there are unsaved changes, it asks first |
 

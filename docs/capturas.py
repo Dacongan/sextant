@@ -7,11 +7,14 @@ Uso, desde la raíz del repo y con el entorno activado:
 
 Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termodinámica,
 Psicrometría, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
-cual se ve en la terminal, con sus colores.
+cual se ve en la terminal, con sus colores. El informe de ejemplo se compila con pdflatex y
+se pasa a SVG con pdftocairo, de Poppler.
 """
 
 import asyncio
 import os
+import shutil
+import subprocess
 import sys
 import tempfile
 from pathlib import Path
@@ -253,8 +256,35 @@ async def capture(name: str, tool: str, steps) -> None:
     print(FOLDER / f"{name}.svg")
 
 
+# Los trozos del informe de ejemplo: (archivo en español y en inglés, página, x, y, ancho y alto en puntos).
+REPORT = [("informe", "report", 1, 45, 88, 505, 615), ("informe-grafica", "report-plot", 2, 105, 280, 385, 280)]
+
+
+def report() -> None:
+    """El informe de ejemplo, compilado como está en examples/, sin los márgenes de la página."""
+    source = Path(__file__).parent.parent / "examples" / ("en/report" if ENGLISH else "informe")
+    with tempfile.TemporaryDirectory() as folder:
+        work = shutil.copytree(source, Path(folder) / "informe")
+        name = "report" if ENGLISH else "informe"
+        for _ in range(2):     # dos veces, por las referencias
+            subprocess.run(["pdflatex", "-no-shell-escape", "-interaction=batchmode", "-halt-on-error", f"{name}.tex"],
+                           cwd=work, check=True, stdout=subprocess.DEVNULL)
+        for spanish, english, page, x, y, width, height in REPORT:
+            drawn = work / "pagina.svg"
+            subprocess.run(["pdftocairo", "-svg", "-f", str(page), "-l", str(page), f"{name}.pdf", drawn.name],
+                           cwd=work, check=True)
+            head, body = drawn.read_text(encoding="utf-8").split("viewBox=", 1)
+            head = head[:head.rindex("width=")]
+            sheet = f'<rect x="{x}" y="{y}" width="{width}" height="{height}" fill="white"/>'
+            target = FOLDER / f"{english if ENGLISH else spanish}.svg"
+            target.write_text(f'{head}width="{width}" height="{height}" viewBox="{x} {y} {width} {height}">\n{sheet}'
+                              + body.split(">", 1)[1], encoding="utf-8")
+            print(target)
+
+
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
+    report()
     # Configuración temporal: ni ofrece tus hojas sin guardar ni deja copias de las de ejemplo.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         config.CONFIG = Path(folder) / "config.json"

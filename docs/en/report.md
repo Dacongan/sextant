@@ -28,7 +28,9 @@ And compile this document, saved next to `sheets`:
 \end{document}
 ```
 
-You get “The power is (1060 ± 30) W.”. There is a complete lab report, with made-up data, in [`examples/en/report/`](https://github.com/Dacongan/sextant/tree/main/examples/en/report).
+You get “The power is (1060 ± 30) W.”. There is a complete lab report, with made-up data, in [`examples/en/report/`](https://github.com/Dacongan/sextant/tree/main/examples/en/report). This is its first page: the table, the equation and every number with ± come from the sheet.
+
+<img src="screenshots/report.svg" alt="First page of the example report: table of readings with their uncertainty, equation of the fit and conclusion" width="70%">
 
 ## Exporting
 

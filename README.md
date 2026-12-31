@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 1.2.0" src="https://img.shields.io/badge/version-1.2.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -121,6 +121,14 @@ Sextant works in **English and Spanish**. It follows the language of your system
   <tr>
     <td><b>Circuit editor.</b> 60 elements, with the mouse or the keyboard. It comes out as circuitikz code, ready for LaTeX (<code>sextant circuits</code>).</td>
     <td><b>Results.</b> Ctrl+R solves it in DC or AC, with the steps, the power balance and the Thévenin and Norton equivalents. From there, to the Sheet or to LaTeX.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/report.svg" alt="First page of the example report: Ohm's law with a coil, with a table of readings, each with its uncertainty, the equation of the fit and the resistance, 10.0 ± 0.1 ohms. The data are made up"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/report-plot.svg" alt="The figure of the same report: voltage and current with their error bars and the fitted line"></td>
+  </tr>
+  <tr>
+    <td><b>Reports in LaTeX.</b> Numbers, tables and plots come from your sheet: you write <code>\sx{R}</code> and the value appears with its ± and its unit. This is the <a href="https://github.com/Dacongan/sextant/tree/main/examples/en/report">example report</a>, with made-up data.</td>
+    <td><b>If the data change</b>, <code>sextant report sheets/</code> exports them again and the document follows. A name that does not exist gives an error when compiling, never a gap.</td>
   </tr>
 </table>
 
