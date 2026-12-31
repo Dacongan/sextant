@@ -382,6 +382,10 @@ ENGLISH = {
     "No hay ningún elemento en esa posición (la primera es la 0)":
         "There is no element at that position (the first one is 0)",
     "A la función le faltan datos: {}": "The function is missing data: {}",
+    "A la función le sobran datos": "The function has too much data",
+    "El dato «{}» está dos veces: una por su sitio y otra por su nombre":
+        "“{}” is given twice: once by its position and once by its name",
+    "{}. Se escribe así: {}": "{}. Write it like this: {}",
     "La función no tiene ningún dato llamado «{}»": 'The function has no argument called "{}"',
     "Ese resultado no tiene «{}»": 'That result has no "{}"',
     "Nombre desconocido: {}": "Unknown name: {}",
@@ -442,7 +446,6 @@ ENGLISH = {
     "numérica": "numerical",
     "despejada": "solved",
     "solución numérica": "numerical solution",
-    "adimensional": "dimensionless",
     "No se pudo despejar {}: {}. Si {} va dentro de una función (estado, aire...), dale un "
     "valor inicial con su unidad ({} ~ 300 [C], por ejemplo)":
         "Could not solve for {}: {}. If {} goes inside a function (state, air...), give it an "
@@ -1500,7 +1503,9 @@ ENGLISH = {
     "«{}» no tiene unidades compatibles con {}": 'The units of "{}" are not compatible with {}',
     "unidad(10, 'bar') pone la unidad; si el valor ya tiene una, lo convierte":
         "unidad(10, 'bar') sets the unit; if the value already has one, it converts it",
+    "«{}» lleva unidad, y ahí va un número sin ella": "“{}” has a unit, and a number with no unit goes there",
     "No se puede pasar {:~P} a {}": "{:~P} cannot be converted to {}",
+    "Ese número no lleva unidad: no se puede pasar a {}": "That number has no unit: it cannot be converted to {}",
     "Factor de conversión para multiplicar, como en EES: h1*convert('kJ/kg', 'Btu/lb')":
         "Conversion factor to multiply by, as in EES: h1*convert('kJ/kg', 'Btu/lb')",
     "Las temperaturas en °C o °F no se convierten multiplicando: usa converttemp('{}', '{}', T)":
@@ -1510,7 +1515,7 @@ ENGLISH = {
         "{} cannot be converted to {}: they measure different things",
     "Pasa una temperatura de una escala a otra, como en EES: converttemp('C', 'F', 25)":
         "Converts a temperature between scales, as in EES: converttemp('C', 'F', 25)",
-    "{:~P} no es una unidad de temperatura": "{:~P} is not a temperature unit",
+    "«{}» no es una temperatura": "“{}” is not a temperature",
     "«{}» no es una escala de temperatura: usa C, F, K o R":
         '"{}" is not a temperature scale: use C, F, K or R',
     "No entiendo «{}»: escribe un número y su unidad, como 250 MPa":
@@ -2535,8 +2540,14 @@ ENGLISH = {
     "{} tiene que ser un número, no una expresión con {}": "{} must be a number, not an expression with {}",
     "{} no puede ser infinito": "{} cannot be infinite",
     "{} tiene que ser un número mayor que 0": "{} must be a number greater than 0",
-    "{} tiene que ir de 0 a 1": "{} must be between 0 and 1",
-    "{} tiene que llevar una unidad como [{}]": "{} needs a unit such as [{}]",
+    "trifasica(400 [V], [10, 8+6j, 5-5j] [ohm])": "three_phase(400 [V], [10, 8+6j, 5-5j] [ohm])",
+    "compensar(20 [kW], 0.95, 50 [Hz], tension=400 [V], desde=0.7)":
+        "compensate(20 [kW], 0.95, 50 [Hz], voltage=400 [V], from_pf=0.7)",
+    "{} tiene que ir de 0 a 1. Se escribe así: {}": "{} must be between 0 and 1. Write it like this: {}",
+    "{} no puede ser «{}»: es un número sin unidad. Se escribe así: {}":
+        "{} cannot be “{}”: it is a number with no unit. Write it like this: {}",
+    "{} no puede ser «{}»: lleva una unidad como [{}]. Se escribe así: {}":
+        "{} cannot be “{}”: it takes a unit such as [{}]. Write it like this: {}",
     "Da una impedancia, igual en las tres fases, o tres: [Z_{}, Z_{}, Z_{}]":
         "Give one impedance, the same in the three phases, or three: [Z_{}, Z_{}, Z_{}]",
     "Z_{} vale 0: sería un cortocircuito": "Z_{} is 0: it would be a short circuit",
@@ -2552,8 +2563,8 @@ ENGLISH = {
     "El cos φ": "The power factor",
     "El cos φ que hay ahora": "The present power factor",
     "Una carga en triángulo no tiene neutro: quita ese dato": "A delta load has no neutral: remove that value",
-    "Con la potencia hacen falta la tensión de línea y el cos φ que hay ahora: tension=400 [V], desde=0.7":
-        "With the power, the line voltage and the present power factor are needed: voltage=400 [V], from_pf=0.7",
+    "Con la potencia hacen falta la tensión de línea y el cos φ que hay ahora. Se escribe así: {}":
+        "With the power, the line voltage and the present power factor are needed. Write it like this: {}",
     "La carga ya lleva su tensión y su cos φ: quita tension y desde":
         "The load already has its voltage and its power factor: remove voltage and from_pf",
     "Esa carga ya lleva condensadores: usa la de antes de ponerlos":

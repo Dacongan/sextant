@@ -109,8 +109,18 @@ def _new_registry() -> "pint.UnitRegistry":
         setattr(ureg.Quantity, name, _matrix_method(name, power))
     for name in MATRIX_PARTS:
         setattr(ureg.Quantity, name, _matrix_method(name))
+    ureg.Quantity.__str__ = ureg.Quantity.__repr__ = _text
+    long_text = ureg.Quantity.__format__
+    ureg.Quantity.__format__ = lambda q, spec: long_text(q, spec) if "~" in spec else _text(q, spec)
     ureg.Quantity.H = property(lambda q: type(q)(q.magnitude.H, q.units))
     return ureg
+
+
+def _text(q: "pint.Quantity", spec: str = "") -> str:
+    """Una cantidad dentro de un mensaje: «30 kW», y no «30 kilowatt» ni «0.5 dimensionless»"""
+    from sextant.format import unit_label
+
+    return f"{q.magnitude:{spec}} {unit_label(q.units)}".rstrip()
 
 
 def _left_product(q: "pint.Quantity", left) -> "pint.Quantity":
@@ -181,7 +191,11 @@ def quantity(value: "float | str | pint.Quantity", default_unit: str) -> "pint.Q
         raise ValueError(tr("Valor no válido: {!r}", value))
 
     if result.dimensionality != default.dimensionality:
-        raise ValueError(tr("«{}» no tiene unidades compatibles con {}", value, default_unit))
+        from sextant.format import unit_label
+
+        if not default_unit:
+            raise ValueError(tr("«{}» lleva unidad, y ahí va un número sin ella", value))
+        raise ValueError(tr("«{}» no tiene unidades compatibles con {}", value, unit_label(default.units)))
     return result
 
 
@@ -253,6 +267,8 @@ def with_unit(value, unit: str, written: bool = False) -> "pint.Quantity":
         try:
             return value.to(target)
         except Exception:
+            if value.unitless:
+                raise ValueError(tr("Ese número no lleva unidad: no se puede pasar a {}", unit)) from None
             raise ValueError(tr("No se puede pasar {:~P} a {}", value.units, unit)) from None
     return ureg.Quantity(value, target)
 
@@ -281,7 +297,7 @@ def converttemp(unit_from: str, unit_to: str, T: float) -> "pint.Quantity":
     source, target = (ureg.Unit(_temperature_text(unit)) for unit in (unit_from, unit_to))
     value = T if isinstance(T, ureg.Quantity) else ureg.Quantity(float(T), source)
     if value.dimensionality != ureg.kelvin.dimensionality:
-        raise ValueError(tr("{:~P} no es una unidad de temperatura", value.units))
+        raise ValueError(tr("«{}» no es una temperatura", value))
     return value.to(target)
 
 

@@ -259,7 +259,7 @@ def test_spanish_and_english_names():
     ("trifasica(400, [10, 20], carga='triangulo')", "o tres: [Z_RS, Z_ST, Z_TR]"),
     ("trifasica(400, [10, 0, 5])", "Z_S vale 0"),
     ("trifasica(-400, 10)", "La tensión tiene que ser un número mayor que 0"),
-    ("trifasica(unidad(400, 'A'), 10)", "La tensión tiene que llevar una unidad como [volt]"),
+    ("trifasica(unidad(400, 'A'), 10)", "La tensión no puede ser «400 A»: lleva una unidad como [V]"),
     ("trifasica(400, 10, carga='triangulo', neutro=0)", "no tiene neutro"),
     ("trifasica(400, inf)", "Z_R no puede ser infinito"),
     ("compensar(20000, 0.95, 50)", "hacen falta la tensión de línea"),
@@ -275,6 +275,30 @@ def test_clear_errors(call, message):
     with pytest.raises(ValueError) as error:
         calculate(call)
     assert message in str(error.value)
+
+
+@pytest.mark.parametrize("call, found", [
+    ("compensar(30 [kW], 0.7, 0.95, 400 [V], 50 [Hz])", "El cos φ que hay ahora no puede ser «50 Hz»: es un número sin unidad"),
+    ("compensar(0.95, 30 [kW], 50 [Hz], 400 [V], 0.7)", "El cos φ no puede ser «30 kW»"),
+    ("compensar(30 [kW], 0.95, 400 [V], 50 [Hz], 0.7)", "La frecuencia no puede ser «400 V»: lleva una unidad como [Hz]"),
+    ("compensar(400 [V], 0.95, 50 [Hz], 30 [kW], 0.7)", "La tensión no puede ser «30 kW»: lleva una unidad como [V]"),
+    ("compensar(30 [kW], 95, 50 [Hz], 400 [V], 0.7)", "El cos φ tiene que ir de 0 a 1"),
+    ("compensar(30 [kW], 0.95, 50 [Hz], 400 [V])", "hacen falta la tensión de línea y el cos φ que hay ahora"),
+    ("compensar(30 [kW], 0.95)", "A la función le faltan datos: f"),
+    ("compensar(30 [kW])", "A la función le faltan datos: fp, f"),
+    ("compensar(30 [kW], 0.95, 50 [Hz], 0.7, tension=400 [V])", "El dato «tension» está dos veces"),
+    ("compensar(30 [kW], cosfi=0.95, f=50 [Hz])", "La función no tiene ningún dato llamado «cosfi»"),
+    ("trifasica(10 [ohm], 400 [V])", "La tensión no puede ser «10 Ω»: lleva una unidad como [V]"),
+    ("trifasica(400 [V])", "A la función le faltan datos: Z"),
+    ("trifasica(400 [V], 10 [V])", "Z_R no puede ser «10 V»: lleva una unidad como [ohm]"),
+])
+def test_a_wrong_call_shows_a_good_one(call, found):
+    """Con los datos en otro orden, o si falta uno, el error enseña una llamada que funciona."""
+    error = evaluate_sheet(call)[0][0].error
+    text, example = error.split(". Se escribe así: ")
+    assert text.startswith((found, "Con la potencia " + found))
+    assert example.startswith(call.split("(")[0])
+    assert evaluate_sheet(example)[0][0].error is None
 
 
 # --- Condensadores ---

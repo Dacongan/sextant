@@ -29,6 +29,9 @@ VOLTAGES = {"linea": "line", "línea": "line", "line": "line", "fase": "phase", 
 ORIGINS = {side: side for side in ("ST", "RS")}
 NATURES = {"i": 1, "c": -1}
 
+# Cómo se escriben: lo enseña el error si falta un dato o van en otro orden.
+EXAMPLE = tr("trifasica(400 [V], [10, 8+6j, 5-5j] [ohm])")
+COMPENSATE_EXAMPLE = tr("compensar(20 [kW], 0.95, 50 [Hz], tension=400 [V], desde=0.7)")
 NOT_A_LOAD = tr("compensar pide el resultado de trifasica(...) o la potencia activa, como 20 [kW]")
 
 
@@ -36,13 +39,13 @@ NOT_A_LOAD = tr("compensar pide el resultado de trifasica(...) o la potencia act
 
 def _choice(options: dict, value: str, name: str, shown: str):
     """El valor de un dato que solo puede ser una de unas palabras."""
-    if value not in options:
+    if not isinstance(value, str) or value not in options:
         raise ValueError(tr("{} no puede ser «{}»: escribe {}", name, value, shown))
     return options[value]
 
 
-def _number(value, unit: str, name: str) -> complex:
-    """Un dato en su unidad del SI; un número solo ya está en ella."""
+def _number(value, unit: str, name: str, example: str = EXAMPLE) -> complex:
+    """Un dato en su unidad del SI; un número solo ya está en ella. Sin unidad, `unit` es ''."""
     if getattr(getattr(value, "magnitude", value), "free_symbols", None):
         # Con una incógnita sin valor no hay circuito: con TypeError, Ctrl+R pasa a resolver con números.
         raise TypeError(tr("{} tiene que ser un número, no una expresión con {}", name, value))
@@ -50,14 +53,18 @@ def _number(value, unit: str, name: str) -> complex:
         value = value.to(unit).magnitude if hasattr(value, "units") else value
         found = complex(value)
     except Exception:        # otra unidad, un texto, un símbolo...
-        raise ValueError(tr("{} tiene que llevar una unidad como [{}]", name, unit)) from None
+        if not unit:
+            raise ValueError(tr("{} no puede ser «{}»: es un número sin unidad. Se escribe así: {}",
+                                name, value, example)) from None
+        raise ValueError(tr("{} no puede ser «{}»: lleva una unidad como [{}]. Se escribe así: {}",
+                            name, value, unit, example)) from None
     if not cmath.isfinite(found):
         raise ValueError(tr("{} no puede ser infinito", name))
     return found
 
 
-def _positive(value, unit: str, name: str) -> float:
-    found = _number(value, unit, name)
+def _positive(value, unit: str, name: str, example: str = EXAMPLE) -> float:
+    found = _number(value, unit, name, example)
     if found.imag or found.real <= 0:
         raise ValueError(tr("{} tiene que ser un número mayor que 0", name))
     return found.real
@@ -184,7 +191,7 @@ def three_phase(U: float, Z: complex, load: str = tr("estrella"), neutral: compl
         if shape == "delta":
             raise ValueError(tr("Una carga en triángulo no tiene neutro: quita ese dato"))
         neutral = _number(neutral, "ohm", tr("La impedancia del neutro"))
-    size = _positive(U, "volt", tr("La tensión"))
+    size = _positive(U, "V", tr("La tensión"))
     data = SimpleNamespace(load=shape, sequence=direct, origin=origin, voltage=given, U=size, neutral=neutral,
                            line=_number(line, "ohm", tr("La impedancia de la línea")),
                            Z=_impedances(Z, SIDES if shape == "delta" else PHASES),
@@ -202,14 +209,14 @@ def is_balanced(data: SimpleNamespace) -> bool:
 
 def _frequency(f) -> float:
     """En Hz. [rad/s] es la pulsación; para Pint son lo mismo, y el 2π se quita aquí."""
-    size = _positive(f, "Hz", tr("La frecuencia"))
+    size = _positive(f, "Hz", tr("La frecuencia"), COMPENSATE_EXAMPLE)
     return size / (2 * math.pi) if "radian" in str(getattr(f, "units", "")) else size
 
 
 def _pf(value, name: str) -> float:
-    found = _number(value, "dimensionless", name)
+    found = _number(value, "", name, COMPENSATE_EXAMPLE)
     if found.imag or not 0 < found.real <= 1:
-        raise ValueError(tr("{} tiene que ir de 0 a 1", name))
+        raise ValueError(tr("{} tiene que ir de 0 a 1. Se escribe así: {}", name, COMPENSATE_EXAMPLE))
     return found.real
 
 
@@ -221,10 +228,10 @@ def _complex_power(P: float, pf: float, sign: int) -> complex:
 def _from_power(P, voltage, from_pf) -> SimpleNamespace:
     """La carga equilibrada en estrella que consume P con ese cos φ inductivo."""
     if voltage is None or from_pf is None:
-        raise ValueError(tr("Con la potencia hacen falta la tensión de línea y el cos φ que hay ahora: "
-                            "tension=400 [V], desde=0.7"))
-    size = _positive(voltage, "volt", tr("La tensión"))
-    S = _complex_power(_positive(P, "watt", tr("La potencia")), _pf(from_pf, tr("El cos φ que hay ahora")), 1)
+        raise ValueError(tr("Con la potencia hacen falta la tensión de línea y el cos φ que hay ahora. "
+                            "Se escribe así: {}", COMPENSATE_EXAMPLE))
+    size = _positive(voltage, "V", tr("La tensión"), COMPENSATE_EXAMPLE)
+    S = _complex_power(_positive(P, "W", tr("La potencia"), COMPENSATE_EXAMPLE), _pf(from_pf, tr("El cos φ que hay ahora")), 1)
     # En cada fase, S/3 = U·I* y Z = U/I, con U a 0°.
     phase = size / math.sqrt(3)
     current = (S / 3 / phase).conjugate()

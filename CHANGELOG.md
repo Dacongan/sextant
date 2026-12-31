@@ -29,6 +29,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### Corregido
 - **`[1, 2]*2` da `[2, 4]` y `[1, 2] + [3, 4]` da `[4, 6]`.** Antes, como en Python, repetía o unía las listas, y el resultado parecía bueno sin serlo. Si una hoja tuya contaba con lo de antes, cámbiala.
 - **Un complejo con su unidad dentro de una llamada o de una lista**: `f(8+6j [ohm])` es un solo valor. Antes el corchete iba solo con `6j` y daba un error de unidades.
+- Ningún mensaje dice ya «dimensionless»: las cantidades salen como se escriben, «30 kW» y no «30 kilowatt».
+- Si a una función le faltan o le sobran datos, el error los llama por su nombre en la Hoja. En `trifasica` y `compensar` enseña, además, una llamada bien escrita.
 - Con unidades que no cuadran, `Ctrl+R` decía «adimensional frente a adimensional». Ahora dice cuáles son, «m frente a sin unidad», y con temperaturas enseña cómo sumar grados: `T + (5 [ΔC])`.
 - Editor de circuitos: con las tensiones o las corrientes sobre el dibujo (`d`), cada valor queda siempre más cerca de su elemento que de cualquier otro. Antes, el de una bobina podía salir junto al condensador de al lado y parecer suyo. El que no cabe así no se escribe, y se dice cuántos faltan.
 
@@ -57,6 +59,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 **Fixed**
 - **`[1, 2]*2` gives `[2, 4]` and `[1, 2] + [3, 4]` gives `[4, 6]`.** Before, as in Python, it repeated or joined the lists, and the result looked right without being so. If one of your sheets relied on that, change it.
 - **A complex number with its unit inside a call or a list**: `f(8+6j [ohm])` is a single value. Before, the bracket only took `6j` and gave a unit error.
+- No message says "dimensionless" any more: quantities are written the usual way, "30 kW" and not "30 kilowatt".
+- If a function has too little or too much data, the error calls it by its name in the Sheet. In `three_phase` and `compensate` it also shows a call that works.
 - With units that do not match, `Ctrl+R` said "dimensionless versus dimensionless". Now it says which ones they are, "m versus no unit", and with temperatures it shows how to add degrees: `T + (5 [ΔC])`.
 - Circuit editor: with the voltages or currents on the drawing (`d`), each value is always closer to its own element than to any other. Before, the value of an inductor could end up next to the capacitor beside it and look like its own. A value that doesn't fit that way is left out, and the number left out is shown.
 

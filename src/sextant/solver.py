@@ -96,14 +96,14 @@ def _dims(value):
 
 
 def _si_unit(dims) -> str:
-    """Dimensiones → unidad SI: [length]**3 → 'm**3'. Vacía si es adimensional."""
+    """Dimensiones → unidad SI: [length]**3 → 'm**3'. Vacía si no lleva unidad."""
     return "*".join(f"{SI_BASE[d]}**{e:g}" for d, e in dict(dims).items())
 
 
 def _unit_text(unit: str) -> str:
     """Una unidad como se lee en clase: J en vez de kg·m²/s²."""
     if not unit:
-        return tr("adimensional")
+        return tr("sin unidad")
     return f"{registry().Quantity(1, unit).to_preferred(_preferred()).units:~P}"
 
 
@@ -134,7 +134,7 @@ def _probe(left: str, right: str, session: dict, name: str, unit: str, failures:
 
 
 def unknown_unit(left: str, right: str, session: dict, name: str) -> str:
-    """Unidad SI de la incógnita que hace compatibles los dos lados ('' si es adimensional)."""
+    """Unidad SI de la incógnita que hace compatibles los dos lados ('' si no lleva unidad)."""
     tried = []      # (unidad probada, lado izquierdo, lado derecho) que se pudieron evaluar
     failures = []   # errores de las pruebas que no se pudieron evaluar
     first = _probe(left, right, session, name, "", failures)
