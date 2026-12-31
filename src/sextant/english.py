@@ -3094,4 +3094,159 @@ ENGLISH = {
         "Piece of a section: channel, placed like the letter U (depth h, width b, web tw, flanges tf, radius r)",
     "Pieza de una sección: un perfil de tu CSV de perfiles, por su nombre: perfil('IPE 300')":
         "Piece of a section: a profile from your CSV of profiles, by its name: profile('IPE 300')",
+
+    # Vigas
+    "Opcional, para dibujar la viga y sus diagramas con las macros de resistencia_macros.sty:":
+        "Optional, to draw the beam and its diagrams with the macros of resistencia_macros.sty:",
+    "apoyo(0 [m]), apoyo(8 [m]), carga(20 [kN], 4 [m])": "support(0 [m]), support(8 [m]), load(20 [kN], 4 [m])",
+    "s, el resultado de seccion": "s, the result of section",
+    "True: fijo; False: deslizante": "True: pinned; False: roller",
+    "grados desde la vertical: 30": "degrees from the vertical: 30",
+    "solo si es trapecial: 12 [kN/m]": "only if trapezoidal: 12 [kN/m]",
+    "Vigas": "Beams",
+    "viga(8 [m], apoyo(0 [m]), apoyo(8 [m]), carga(20 [kN], 4 [m]))":
+        "beam(8 [m], support(0 [m]), support(8 [m]), load(20 [kN], 4 [m]))",
+    "apoyo(8 [m])": "support(8 [m])",
+    "empotrado(0 [m])": "fixed(0 [m])",
+    "rotula(4 [m])": "hinge(4 [m])",
+    "carga(20 [kN], 4 [m])": "load(20 [kN], 4 [m])",
+    "repartida(5 [kN/m], 0 [m], 8 [m])": "distributed(5 [kN/m], 0 [m], 8 [m])",
+    "momento(12 [kN*m], 3 [m])": "moment(12 [kN*m], 3 [m])",
+    "viga(…, seccion=s, E=210 [GPa])": "beam(…, section=s, E=210 [GPa])",
+    "La longitud": "The length",
+    "{} tiene que ser un número finito": "{} must be a finite number",
+    "La viga no tiene cargas. Se escribe así: {}": "The beam has no loads. Write it like this: {}",
+    "Hay dos apoyos en x = {}": "There are two supports at x = {}",
+    "Hay dos rótulas en x = {}": "There are two hinges at x = {}",
+    "La viga no tiene apoyos: se cae. Se escribe así: {}": "The beam has no supports: it falls. Write it like this: {}",
+    "La viga es un mecanismo: los apoyos están mal repartidos y un trozo se puede mover. Cada trozo entre rótulas tiene que estar sujeto":
+        "The beam is a mechanism: the supports are badly placed and one part can move. Every part between hinges must be held",
+    "Todos los apoyos son deslizantes y la viga se puede mover en horizontal: uno tiene que ser fijo":
+        "All the supports are rollers and the beam can move horizontally: one must be pinned",
+    "La sección tiene que ser el resultado de seccion(…). Se escribe así: {}":
+        "The section must be the result of section(…). Write it like this: {}",
+    "Falta la sección: sin ella no hay tensiones ni flecha. Se escribe así: {}":
+        "The section is missing: without it there are no stresses or deflection. Write it like this: {}",
+    "Las cuentas de esta viga no cierran: es un fallo de Sextant, y no de tus datos":
+        "The calculation of this beam does not balance: it is a bug in Sextant, not in your data",
+    "gamma_M es un número mayor que 0 y va con el límite elástico: sigma_e=275 [MPa], gamma_M=1.05":
+        "gamma_M is a number greater than 0 and goes with the yield strength: sigma_e=275 [MPa], gamma_M=1.05",
+    "El dato {} no es un vínculo (apoyo, empotrado, rotula) ni una carga (carga, repartida, momento). Se escribe así: {}":
+        "Argument {} is neither a constraint (support, fixed, hinge) nor a load (load, distributed, moment). Write it like this: {}",
+    "{} está en x = {}, fuera de la viga, que va de 0 a {}": "{} is at x = {}, outside the beam, which goes from 0 to {}",
+    "La rótula tiene que estar dentro de la viga, y está en un extremo: x = {}":
+        "The hinge must be inside the beam, and it is at one end: x = {}",
+    "Hay un momento aplicado justo en la rótula de x = {}: ponlo un poco a un lado, para que se sepa cuál de los dos trozos lo lleva":
+        "There is a moment applied right at the hinge at x = {}: place it slightly to one side, so that it is clear which of the two parts takes it",
+    "Con un solo apoyo, la viga gira a su alrededor: es un mecanismo. Falta otro apoyo o un empotramiento":
+        "With a single support, the beam turns around it: it is a mechanism. Another support or a fixed end is missing",
+    "La viga es un mecanismo: con {} rótulas hacen falta {} vínculos verticales y hay {}. Faltan {}":
+        "The beam is a mechanism: with {} hinges it needs {} vertical constraints and there are {}. Missing: {}",
+    "La viga es un mecanismo: con una rótula hacen falta {} vínculos verticales y hay {}. Faltan {}":
+        "The beam is a mechanism: with one hinge it needs {} vertical constraints and there are {}. Missing: {}",
+    "x = {} está fuera de la viga, que va de 0 a {}": "x = {} is outside the beam, which goes from 0 to {}",
+    "El ángulo": "The angle",
+    "carga(20 [kN], 4 [m], angulo=30)": "load(20 [kN], 4 [m], angle=30)",
+    "El apoyo": "The support",
+    "El empotramiento": "The fixed end",
+    "El empotramiento tiene que estar en un extremo de la viga, y está en x = {}":
+        "The fixed end must be at one end of the beam, and it is at x = {}",
+    "La rótula": "The hinge",
+    "La carga repartida de {}": "The distributed load of {}",
+    "La carga de {}": "The load of {}",
+    "{} tiene que acabar a la derecha de donde empieza: {}": "{} must end to the right of where it starts: {}",
+    "El momento de {}": "The moment of {}",
+    "v, positiva hacia arriba, y el giro, en sentido antihorario: EI·v″ = M":
+        "v is positive upwards, and the slope, counterclockwise: EI·v″ = M",
+    "v, positiva hacia abajo, y el giro, en sentido horario: EI·v″ = −M":
+        "v is positive downwards, and the slope, clockwise: EI·v″ = −M",
+    "{} entre x = {} y {}": "{} between x = {} and {}",
+    "hiperestática de grado {}": "statically indeterminate to degree {}",
+    "viga de {}, {}": "{} beam, {}",
+    "con V máx, {}": "with max V, {}",
+    "{} y γ_M = {}: {}": "{} and γ_M = {}: {}",
+    "v máx": "max v",
+    "(izq.)": "(left)",
+    "(der.)": "(right)",
+    "para una viga: va dentro de {}": "for a beam: it goes inside {}",
+    "en {}": "at {}",
+    "en x = {}": "at x = {}",
+    "hacia arriba": "upwards",
+    "hacia abajo": "downwards",
+    "en sentido antihorario": "counterclockwise",
+    "en sentido horario": "clockwise",
+    "de {} a {}": "from {} to {}",
+    "{} en toda la viga": "{} along the whole beam",
+    "isostática": "statically determinate",
+    "{} ({} en horizontal)": "{} ({} horizontally)",
+    "tracciona abajo": "tension at the bottom",
+    "tracciona arriba": "tension at the top",
+    "en el eje neutro": "at the neutral axis",
+    "frente a {}": "against {}",
+    "Leyes, con x desde la izquierda": "Internal forces, with x from the left",
+    "Seguridad frente al límite elástico": "Safety against yield",
+    "Giros y flecha: se integra dos veces, con v = 0 en los apoyos":
+        "Slopes and deflection: integrate twice, with v = 0 at the supports",
+    "un voladizo": "a cantilever",
+    "una viga isostática": "a statically determinate beam",
+    "Sobra 1 vínculo: se quita {} y queda {}": "1 redundant constraint: remove {}, which leaves {}",
+    "Sobran {} vínculos: se quitan {} y queda {}": "{} redundant constraints: remove {}, which leaves {}",
+    "Superposición: lo que se mueven esos puntos con cada carga, y con cada vínculo quitado haciendo 1":
+        "Superposition: how much those points move under each load, and with each removed constraint exerting 1",
+    "Compatibilidad: con los vínculos puestos, esos puntos no se mueven":
+        "Compatibility: with the constraints in place, those points do not move",
+    "viga(…)": "beam(…)",
+    "{}, a {}° de la vertical": "{}, at {}° from the vertical",
+    "horario": "clockwise",
+    "antihorario": "counterclockwise",
+    "Con momentos, antihorario positivo; M_A es el flector en A":
+        "Moments are positive counterclockwise; M_A is the bending moment at A",
+    "tramo": "stretch",
+    "Tensión normal, en la fibra de {} {}": "Normal stress, {} fibre {}",
+    "Tensión tangencial con V máx, {}": "Shear stress with max V, {}",
+    "flecha en {}": "deflection at {}",
+    "giro en {}": "slope at {}",
+    "M = 0 en las rótulas": "M = 0 at the hinges",
+    "v = 0 en los apoyos": "v = 0 at the supports",
+    "con resistencia_macros.sty": "with resistencia_macros.sty",
+    "V máx": "max V",
+    "N máx": "max N",
+    "σ máx": "max σ",
+    "{}, {} ({})": "{}, {} ({})",
+    "τ máx": "max τ",
+    "M máx +": "max M +",
+    "M máx −": "max M −",
+    "El axil se reparte como en una barra biempotrada de EA constante":
+        "The axial force is shared as in a bar fixed at both ends with constant EA",
+    "Equilibrio": "Equilibrium",
+    "Flujo rasante en cada unión, con el Q de la parte de encima": "Shear flow at each joint, with the Q of the part above",
+    "todas las cargas": "all the loads",
+    "M máx": "max M",
+    "CARGAS": "LOADS",
+    "resultado": "result",
+    "tracción": "tension",
+    "compresión": "compression",
+    "unión de las piezas {} y {}": "joint of pieces {} and {}",
+    "flecha": "deflection",
+    "giro": "slope",
+    "mín": "min",
+    "hacia la derecha": "to the right",
+    "hacia la izquierda": "to the left",
+    "{}; el empotramiento hace un momento {}": "{}; the fixed end exerts a {} moment",
+    "rótula": "hinge",
+    "Los diagramas son de una sola viga entera: plot(v), con v = viga(…)":
+        "The diagrams are for a single whole beam: plot(v), with v = beam(…)",
+    "{}×{} cm · sus {} diagramas": "{}×{} cm · its {} diagrams",
+    "Viga recta con sus vínculos y cargas: reacciones, N, V y M; con seccion, σ y τ, y con E, giros y flecha":
+        "Straight beam with its constraints and loads: reactions, N, V and M; with section, σ and τ, and with E, slopes and deflection",
+    "Vínculo de una viga: apoyo en x. El primero es fijo y los demás, deslizantes; fijo=True lo cambia":
+        "Beam constraint: support at x. The first is pinned and the others, rollers; pinned=True changes it",
+    "Vínculo de una viga: empotramiento, en uno de sus extremos": "Beam constraint: fixed end",
+    "Vínculo de una viga: rótula intermedia, donde M vale 0": "Beam constraint: internal hinge, where M is 0",
+    "Carga de una viga: fuerza P hacia abajo en x; con angulo, inclinada esos grados desde la vertical hacia la derecha":
+        "Beam load: force P downwards at x; with angle, tilted that many degrees from the vertical to the right",
+    "Carga de una viga: repartida q hacia abajo, de a hasta b (o en toda la viga); con q2, trapecial de q a q2":
+        "Beam load: distributed q downwards, from a to b (or along the whole beam); with q2, trapezoidal from q to q2",
+    "Carga de una viga: momento M aplicado en x, positivo en sentido horario":
+        "Beam load: moment M applied at x, positive clockwise",
 }

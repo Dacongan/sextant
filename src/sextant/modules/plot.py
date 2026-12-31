@@ -239,6 +239,8 @@ def plot(*items, file: str = "", view: tuple = VIEW, xlabel: str = "", ylabel: s
     import numpy as np
     import sympy as sp
 
+    if any(getattr(item, "beam", None) for item in items):
+        return _beam_plot(items, file)
     ranges, exprs, series, exacts = [], [], [], set()
     ode_var, ode_span = None, None
     points, items, axes, skipped = _data_series(items, [*names, *[""] * (len(items) - len(names))])
@@ -293,6 +295,18 @@ def plot(*items, file: str = "", view: tuple = VIEW, xlabel: str = "", ylabel: s
             result.gap_warning = tr("Filas sin usar, porque les falta x o y: {}", skipped)
     if file:
         result.asked = file
+        result.file = export(result, file)
+    return result
+
+
+def _beam_plot(items: tuple, file: str) -> SimpleNamespace:
+    """Los diagramas de una viga: N, V, M y la deformada."""
+    from sextant.modules.beams import diagrams
+
+    if len(items) != 1 or items[0].beam != "whole":
+        raise ValueError(tr("Los diagramas son de una sola viga entera: plot(v), con v = viga(…)"))
+    result = diagrams(items[0])
+    if file:
         result.file = export(result, file)
     return result
 
@@ -368,10 +382,10 @@ def project(x, y, z, box: list, view: tuple) -> tuple:
     return u, v
 
 
-def export_options(file: str) -> tuple[str, tuple[float, float], int]:
+def export_options(file: str, size: tuple[float, float] = SIZE) -> tuple[str, tuple[float, float], int]:
     """'g.png 12x6 600dpi' → ('g.png', (12, 6), 600): archivo, tamaño en cm y resolución.
 
-    «12x6» son cm (con «in», pulgadas). Un tamaño pequeño, como 1x1 o 4x3, es una
+    size, el tamaño si no se escribe ninguno. «12x6» son cm (con «in», pulgadas). Un tamaño pequeño, como 1x1 o 4x3, es una
     proporción a RATIO_WIDTH cm de ancho, igual que con dos puntos (16:9).
     """
     match = FILE_AND_OPTIONS.match(file.strip())
@@ -379,7 +393,7 @@ def export_options(file: str) -> tuple[str, tuple[float, float], int]:
         raise ValueError(WRONG_FILE.format(file))
     name, options = match.groups()
 
-    size, dpi = SIZE, DPI
+    dpi = DPI
     if found := SIZE_OPTION.search(options):
         try:
             width, height = (float(n.replace(",", ".")) for n in found.group(1, 2))
@@ -439,7 +453,7 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         export_options(f"g.pdf {file}")      # un tamaño que no vale es un error también aquí
         return ""
     comma = (getattr(p, "decimal", "") or decimal_mark()) == ","
-    name, size, dpi = export_options(file)
+    name, size, dpi = export_options(file, getattr(p, "size", SIZE))
     path = Path(name).expanduser()
 
     # Figure sin pyplot: no hay backend de ventanas, así que nunca se abre ninguna.
@@ -455,12 +469,15 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         # Sin recortar al guardar (bbox_inches="tight"): el archivo mide justo lo pedido.
         figure = Figure(figsize=[cm / CM_PER_INCH for cm in size], facecolor="white",
                         layout="constrained")
-        if p.dim == 2:
+        if hasattr(p, "panels"):
+            _export_panels(figure, p.panels, comma)
+        elif p.dim == 2:
             _export_2d(figure, p, comma)
         else:
             _export_3d(figure, p, view or p.view)
         if comma:
-            _comma_ticks(figure.axes[0])
+            for ax in figure.axes:
+                _comma_ticks(ax)
         figure.savefig(path, dpi=dpi)
     return str(path.resolve())
 
@@ -528,6 +545,37 @@ def _export_2d(figure, p: SimpleNamespace, comma: bool = False) -> None:
     ax.grid(True)
     if ax.get_legend_handles_labels()[0]:
         ax.legend()
+
+
+def _export_panels(figure, panels: list, comma: bool = False) -> None:
+    """Varios diagramas con la misma x, uno debajo de otro: rellenos, y con el valor escrito en los puntos importantes."""
+    import numpy as np
+
+    written = lambda text: _with_comma(text) if comma else text
+    axes = figure.subplots(len(panels), 1, sharex=True, squeeze=False)[:, 0]
+    for ax, p in zip(axes, panels):
+        curve, = p.series
+        xs, ys = np.array(curve.xs), np.array(curve.ys)
+        if p.name != "v":
+            ax.fill_between(xs, ys, 0, where=ys >= 0, interpolate=True, color=COLORS[0], alpha=0.2, linewidth=0)
+            ax.fill_between(xs, ys, 0, where=ys <= 0, interpolate=True, color=COLORS[1], alpha=0.2, linewidth=0)
+        ax.axhline(0, color="black", linewidth=0.8)
+        ax.plot(xs, ys, color="black")
+        low, high = min(ys.min(), 0), max(ys.max(), 0)
+        room = 0.22 * (high - low or 1)          # sitio para los números de las puntas
+        ax.set_ylim(low - room, high + room)
+        ax.set_xlim(*p.xlim)
+        if p.flip:
+            ax.invert_yaxis()
+        for text, x, y, side in p.marks:
+            up = (y >= 0) != p.flip
+            shift = {"left": 3, "right": -3, "center": 0}[side]
+            ax.annotate(written(text.replace("-", "−")), (x, y), xytext=(shift, 3 if up else -3), textcoords="offset points",
+                        fontsize=8, ha=side, va="bottom" if up else "top")
+        ax.set_ylabel(p.tex_labels[1])
+        ax.grid(True)
+    axes[-1].set_xlabel(panels[-1].tex_labels[0])
+    figure.align_ylabels(axes)
 
 
 def _export_3d(figure, p: SimpleNamespace, view: tuple) -> None:

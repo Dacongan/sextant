@@ -12,6 +12,7 @@ from sextant.format import number
 from sextant.i18n import tr
 
 WIDTH, HEIGHT = 72, 22                  # tamaño del dibujo de texto, en caracteres
+PANEL = 14                              # renglones de cada diagrama, si van varios uno debajo de otro
 # Símbolo de cada serie: todos distintos, porque los colores se repiten (o no hay, o no se distinguen).
 MARKERS = ["●", "×", "+", "◆", "■", "▲", "○", "◇", "□", "▼", "★", "▶", "◀"]
 MARKS = 6                               # símbolos sobre cada curva, si hay varias
@@ -241,6 +242,30 @@ def _draw_3d(plt, p: SimpleNamespace, view: tuple, palette, axes_color, backgrou
     plt.title(f"elev {view[0]:.0f}° · azim {view[1]:.0f}°   {ranges}")
 
 
+def _draw_panels(plt, panels: list, palette, axes_color, background) -> None:
+    """Varios diagramas con la misma x, uno debajo de otro. Los de flip, con lo positivo hacia abajo."""
+    plt.subplots(len(panels), 1)
+    for n, p in enumerate(panels):
+        part, sign = plt.subplot(n + 1, 1), -1 if p.flip else 1
+        curve, = p.series
+        ys = [sign * y for y in curve.ys]
+        part.plot(list(p.xlim), [0, 0], marker="braille", **({"color": axes_color} if axes_color else {}))
+        part.plot(curve.xs, ys, marker="braille", **_style(palette, n))
+        low, high = min(*ys, 0), max(*ys, 0)
+        room = 0.3 * (high - low or 1)
+        set_axes(part, curve.xs, ys, (p.labels[0] if p is panels[-1] else "", p.labels[1]), xlim=p.xlim, ylim=(low - room, high + room))
+        ticks = nice_ticks(low, high)
+        if len(ticks) >= 2:
+            part.yticks(ticks, [tick_label(sign * tick or 0) for tick in ticks])
+        if p is not panels[-1]:
+            part.xlabel("")
+        for text, x, y, side in p.marks:
+            up = sign * y >= 0
+            x += {"left": 0.015, "right": -0.015, "center": 0}[side] * p.xlim[1]      # los dos números de un salto, sin tocarse
+            part.text(text, x, sign * y + (0.12 if up else -0.12) * (high - low), alignment=side,
+                      **({"color": axes_color, "background": background} if axes_color else {}))
+
+
 def draw(plt, p: SimpleNamespace, view: tuple | None = None,
          palette: list | None = None, axes_color=None, background="default") -> None:
     """Dibuja la gráfica con plotext; en 3D, con la vista dada o la de la gráfica.
@@ -248,7 +273,9 @@ def draw(plt, p: SimpleNamespace, view: tuple | None = None,
     palette, axes_color y background son colores de plotext (los da el tema de la TUI).
     """
     plt.clear_data()
-    if p.dim == 2:
+    if hasattr(p, "panels"):
+        _draw_panels(plt, p.panels, palette, axes_color, background)
+    elif p.dim == 2:
         _draw_2d(plt, p, palette, axes_color, background)
     else:
         _draw_3d(plt, p, view or p.view, palette, axes_color, background)
@@ -263,7 +290,7 @@ def format_result(value) -> str | None:
 
     plt.clear_figure()
     plt.theme("clear")
-    plt.plotsize(WIDTH, HEIGHT)
+    plt.plotsize(WIDTH, PANEL * len(value.panels) if hasattr(value, "panels") else HEIGHT)
     draw(plt, value)
     text = plt.uncolorize(plt.build())
     plt.clear_figure()
