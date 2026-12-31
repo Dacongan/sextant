@@ -2511,6 +2511,121 @@ ENGLISH = {
     "cuántas veces": "how many times",
     "número de pruebas": "number of trials",
     "tasa: 1/media": "rate: 1/mean",
+    # Trifásica
+    "Trifásica": "Three-phase",
+    "estrella": "star",
+    "linea": "line",
+    "Carga trifásica en estrella o en triángulo, equilibrada o no: tensiones, corrientes y potencias":
+        "Three-phase load in star or delta, balanced or not: voltages, currents and powers",
+    "Condensadores en triángulo y en estrella para llegar a un cos φ, y el circuito resuelto con ellos":
+        "Capacitors in delta and in star to reach a power factor, and the circuit solved with them",
+    "una para las tres fases, o [Z_R, Z_S, Z_T]": "one for the three phases, or [Z_R, Z_S, Z_T]",
+    "'estrella' o 'triangulo'": "'star' or 'delta'",
+    "0 [ohm] si es ideal": "0 [ohm] if ideal",
+    "'directa' o 'inversa'": "'direct' or 'inverse'",
+    "'linea' o 'fase'": "'line' or 'phase'",
+    "'ST' o 'RS'": "'ST' or 'RS'",
+    "'i' (inductivo) o 'c' (capacitivo)": "'i' (lagging) or 'c' (leading)",
+    "c, el resultado de trifasica, o 20 [kW]": "c, the result of three_phase, or 20 [kW]",
+    "solo con 20 [kW]: 400 [V]": "only with 20 [kW]: 400 [V]",
+    "solo con 20 [kW]: 0.7": "only with 20 [kW]: 0.7",
+    "compensar pide el resultado de trifasica(...) o la potencia activa, como 20 [kW]":
+        "compensate takes the result of three_phase(...) or the active power, such as 20 [kW]",
+    "{} no puede ser «{}»: escribe {}": "{} cannot be “{}”: type {}",
+    "{} tiene que ser un número, no una expresión con {}": "{} must be a number, not an expression with {}",
+    "{} no puede ser infinito": "{} cannot be infinite",
+    "{} tiene que ser un número mayor que 0": "{} must be a number greater than 0",
+    "{} tiene que ir de 0 a 1": "{} must be between 0 and 1",
+    "{} tiene que llevar una unidad como [{}]": "{} needs a unit such as [{}]",
+    "Da una impedancia, igual en las tres fases, o tres: [Z_{}, Z_{}, Z_{}]":
+        "Give one impedance, the same in the three phases, or three: [Z_{}, Z_{}, Z_{}]",
+    "Z_{} vale 0: sería un cortocircuito": "Z_{} is 0: it would be a short circuit",
+    "La carga": "The load",
+    "La secuencia": "The sequence",
+    "La tensión": "The voltage",
+    "La frecuencia": "The frequency",
+    "La potencia": "The power",
+    "El carácter": "The nature",
+    "El origen de ángulos": "The angle origin",
+    "La impedancia del neutro": "The neutral impedance",
+    "La impedancia de la línea": "The line impedance",
+    "El cos φ": "The power factor",
+    "El cos φ que hay ahora": "The present power factor",
+    "Una carga en triángulo no tiene neutro: quita ese dato": "A delta load has no neutral: remove that value",
+    "Con la potencia hacen falta la tensión de línea y el cos φ que hay ahora: tension=400 [V], desde=0.7":
+        "With the power, the line voltage and the present power factor are needed: voltage=400 [V], from_pf=0.7",
+    "La carga ya lleva su tensión y su cos φ: quita tension y desde":
+        "The load already has its voltage and its power factor: remove voltage and from_pf",
+    "Esa carga ya lleva condensadores: usa la de antes de ponerlos":
+        "That load already has capacitors: use the one from before they were connected",
+    "La carga no consume potencia activa: no tiene un cos φ que corregir":
+        "The load takes no active power: it has no power factor to correct",
+    "La carga ya es capacitiva, con cos φ = {}: los condensadores no lo mejoran":
+        "The load is already leading, with cos φ = {}: capacitors do not improve it",
+    "La carga ya tiene cos φ = {}: no hacen falta condensadores":
+        "The load already has cos φ = {}: no capacitors are needed",
+    "Las dos baterías no dan lo mismo: no se enseña ningún resultado. Es un fallo de Sextant":
+        "The two banks do not agree, so no result is shown. This is a bug in Sextant",
+    "La instalación pasa a ser capacitiva: cede reactiva a la red":
+        "The installation becomes leading: it gives reactive power to the network",
+    "La carga es desequilibrada: la batería corrige el cos φ del conjunto, no el de cada fase":
+        "The load is unbalanced: the bank corrects the overall power factor, not that of each phase",
+    "Fases que la red ve ya capacitivas: {}": "Phases that the network now sees as leading: {}",
+    "El cos φ queda en {} y no en {}: con los condensadores cambia la tensión de la carga":
+        "The power factor ends up at {} and not {}: the capacitors change the load voltage",
+    "Triángulo": "Delta",
+    "Estrella sin neutro": "Star with no neutral",
+    "Estrella con neutro ideal": "Star with an ideal neutral",
+    "Estrella con neutro de {}": "Star with a neutral of {}",
+    "equilibrada": "balanced",
+    "desequilibrada": "unbalanced",
+    "secuencia directa (RST)": "direct sequence (RST)",
+    "secuencia inversa (TSR)": "inverse sequence (TSR)",
+    "U_{} a 0°": "U_{} at 0°",
+    "línea de {} por fase": "line of {} per phase",
+    "la potencia que da la red es igual a la absorbida": "the power given by the network equals the power absorbed",
+    "RED": "NETWORK",
+    "CARGA": "LOAD",
+    "PASOS": "STEPS",
+    "CORRIENTES DE LÍNEA": "LINE CURRENTS",
+    "NEUTROS (N, el de la red; N', el de la carga)": "NEUTRALS (N, the network's; N', the load's)",
+    "Los dos están a la misma tensión: U_NN' = 0": "Both are at the same voltage: U_NN' = 0",
+    "U_NN' = {}, y U_N'N, la del neutro de la carga respecto al de la red, {}":
+        "U_NN' = {}, and U_N'N, the load neutral with respect to the network's, {}",
+    "Total": "Total",
+    "Línea": "Line",
+    "Neutro": "Neutral",
+    "Red": "Network",
+    "Condensadores": "Capacitors",
+    "El neutro es ideal: N' está a la tensión de N, y cada fase va por su cuenta":
+        "The neutral is ideal: N' is at the voltage of N, and each phase works on its own",
+    "Nudo N': las corrientes de las tres fases suman 0": "Node N': the three phase currents add up to 0",
+    "Nudo N': lo que llega por las fases es lo que se va por el neutro":
+        "Node N': what arrives through the phases leaves through the neutral",
+    "Nudos R', S' y T': lo que llega por la línea se va por el triángulo":
+        "Nodes R', S' and T': what arrives through the line leaves through the delta",
+    "La solución de las tres ecuaciones": "The solution of the three equations",
+    "Corriente de cada fase": "Current of each phase",
+    "Corriente de cada impedancia": "Current of each impedance",
+    "Tensión de cada impedancia": "Voltage of each impedance",
+    "Corrientes de línea, por la 1.ª ley de Kirchhoff": "Line currents, by Kirchhoff's current law",
+    "Potencia compleja, S = U·I*": "Complex power, S = U·I*",
+    "en triángulo": "in delta",
+    "en estrella": "in star",
+    "cada uno, a {}": "each, at {}",
+    "antes": "before",
+    "después": "after",
+    "cos φ de la red": "network cos φ",
+    "Tres condensadores iguales, a {}, junto a la carga": "Three equal capacitors, at {}, next to the load",
+    "Resuelto otra vez con los condensadores puestos, en triángulo y en estrella: cos φ = {}":
+        "Solved again with the capacitors connected, in delta and in star: cos φ = {}",
+    "La potencia de ahora y la que se quiere: misma P, con cos φ = {}":
+        "The present power and the wanted one: same P, with cos φ = {}",
+    "Lo que ponen los condensadores": "What the capacitors provide",
+    "Admitancia de cada uno en triángulo: S = U·I* = Y*·|U|² en cada lado":
+        "Admittance of each one in delta: S = U·I* = Y*·|U|² on each side",
+    "Capacidad, con Y = jωC y ω = 2πf = {}; en estrella, el triple":
+        "Capacitance, with Y = jωC and ω = 2πf = {}; in star, three times as much",
     # Laplace
     "Laplace": "Laplace",
     "La transformada de Laplace va sin unidades: quita el corchete":

@@ -17,7 +17,7 @@ from sextant.tui.circuit_view import CircuitScreen
 from sextant.tui.key_bar import KeyBar
 
 EXAMPLES = Path(__file__).parent.parent / "examples"
-PAIRS = {"two_meshes": "dos_mallas", "phasors": "fasores", "thevenin": "thevenin"}
+PAIRS = {"two_meshes": "dos_mallas", "phasors": "fasores", "thevenin": "thevenin", "three_phase": "trifasica"}
 TWO_MESHES = read_circuit(EXAMPLES / "dos_mallas.sxc")
 PHASORS = read_circuit(EXAMPLES / "fasores.sxc")
 

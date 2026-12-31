@@ -26,7 +26,7 @@ from sextant import csv_columns
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
-                             psychro, stats, systems, thermo, units)
+                             psychro, stats, systems, thermo, three_phase, units)
 from sextant.names import FREE_NAMES, to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, common, has_plus_minus
 
@@ -106,6 +106,7 @@ SHORTCUTS = {
     "conj": conj, "re": real_part, "im": imag_part,
     "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
+    "trifasica": three_phase.three_phase, "compensar": three_phase.compensate,
     "linear": systems.linear,
     "agua": water, "estado": thermo.state, "sat": sat, "tabla": thermo.table,
     "gas_ideal": ideal_gas.ideal_gas,
@@ -622,14 +623,14 @@ def evaluate(expr: str, session: dict) -> object:
 
 
 def result_warning(expr: str, value, session: dict) -> str | None:
-    """Aviso del gas ideal: el del valor o el de los gas_ideal(...) de la expresión, o None.
+    """El aviso del valor (gas ideal, huecos, condensadores) o el de los gas_ideal(...) de la expresión, o None.
 
     De gas_ideal(...).h solo queda un número, sin el aviso de su estado: por eso
     se vuelven a calcular los estados que haya escritos en la expresión.
     """
     if isinstance(value, list):     # una columna de estados
         value = next((v for v in value if getattr(v, "ideal_warning", None)), value)
-    warning = getattr(value, "ideal_warning", None) or getattr(value, "gap_warning", None)
+    warning = getattr(value, "ideal_warning", None) or getattr(value, "gap_warning", None) or getattr(value, "notice", None)
     if warning or not re.search(r"\b(gas_ideal|ideal_gas)\b", expr):
         return warning
     tree = ast.parse(raw_strings(matrices(expr.strip().replace("^", "**"))))
