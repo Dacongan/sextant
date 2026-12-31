@@ -9,6 +9,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
+import sympy
 
 from sextant.format import format_result
 from sextant.latex import prepare_export, solve_if_needed
@@ -485,3 +486,10 @@ def test_a_number_the_curve_would_cross_goes_to_the_other_side_of_the_axis():
     assert height["-10.349"] == pytest.approx(-10.349, rel=1e-4) and 0 < height["-4.3489"] < 1e-6
     tex = beams_format.drawing(r)
     assert "{$-\\num{4.3489}$}" in tex and "e-9" not in tex
+
+
+def test_the_diagrams_do_not_change_the_next_plot():
+    x = sympy.Symbol("x")
+    before = format_result(plot(x**2, (x, 0, 3)))
+    format_result(plot(beam(m(8), support(m(0)), support(m(8)), distributed(q(5)))))
+    assert format_result(plot(x**2, (x, 0, 3))) == before

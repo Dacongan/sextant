@@ -264,6 +264,7 @@ def _draw_panels(plt, panels: list, palette, axes_color, background) -> None:
             x += {"left": 0.015, "right": -0.015, "center": 0}[side] * p.xlim[1]      # los dos números de un salto, sin tocarse
             part.text(text, x, sign * y + (0.12 if up else -0.12) * (high - low), alignment=side,
                       **({"color": axes_color, "background": background} if axes_color else {}))
+    plt.main()             # plotext se queda en el último diagrama, y la gráfica siguiente se dibujaría dentro de él
 
 
 def draw(plt, p: SimpleNamespace, view: tuple | None = None,
