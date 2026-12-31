@@ -12,7 +12,7 @@ os.environ["SEXTANT_LANG"] = "es"   # los tests comprueban los textos en españo
 HOME = tempfile.TemporaryDirectory(prefix="sextant-tests-", ignore_cleanup_errors=True)
 os.environ["HOME"] = os.environ["USERPROFILE"] = HOME.name
 
-from sextant import config   # noqa: E402
+from sextant import config, recovery   # noqa: E402
 from sextant.tui import faults   # noqa: E402
 
 faults.RERAISE = True   # un fallo que en la app sale como un mensaje, aquí es un error
@@ -24,6 +24,26 @@ def isolated_config(tmp_path, monkeypatch):
     path = tmp_path / "config" / "sextant" / "config.json"
     monkeypatch.setattr(config, "CONFIG", path)
     return path
+
+
+@pytest.fixture(autouse=True)
+def closed_locks(monkeypatch):
+    """Al acabar cada test se cierran los .lock de sus ventanas, como hace el sistema cuando una se cierra de golpe.
+
+    Si no, Python los cierra cuando le toca, con un aviso que puede caer en otro test y hacerlo fallar.
+    """
+    take, opened = recovery.take_lock, []
+
+    def take_lock(path):
+        lock = take(path)
+        if lock is not None:
+            opened.append(lock)
+        return lock
+
+    monkeypatch.setattr(recovery, "take_lock", take_lock)
+    yield
+    for lock in opened:
+        lock.close()
 
 
 async def wait_until(pilot, condition, seconds: float = 30, seen=None) -> None:
