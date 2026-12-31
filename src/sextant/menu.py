@@ -48,6 +48,12 @@ EXAMPLES = {
     ("simpson38", "f"): "x^2, o [1, 4, 9, 16]", ("edo", "eq"): "y'' + 4*y = 0",
     ("edo", "ics"): "y(0)=1, y'(0)=0", "eqs": "y'' + 4*y = 0", "data": "[1.2, 1.4, 1.3]",
     ("laplace", "f"): "exp(-2*t)*sin(3*t)", ("laplace_inversa", "F"): "1/(s^2 + 2*s + 5)",
+    ("trifasica", "U"): "400 [V]", ("trifasica", "Z"): tr("una para las tres fases, o [Z_R, Z_S, Z_T]"),
+    ("trifasica", "load"): tr("'estrella' o 'triangulo'"), "neutral": tr("0 [ohm] si es ideal"), "line": "0.2+0.4j [ohm]",
+    "sequence": tr("'directa' o 'inversa'"), ("trifasica", "voltage"): tr("'linea' o 'fase'"), "origin": tr("'ST' o 'RS'"),
+    ("compensar", "load"): tr("c, el resultado de trifasica, o 20 [kW]"), "pf": "0.95", ("compensar", "f"): "50 [Hz]",
+    ("compensar", "voltage"): tr("solo con 20 [kW]: 400 [V]"), "from_pf": tr("solo con 20 [kW]: 0.7"),
+    "nature": tr("'i' (inductivo) o 'c' (capacitivo)"),
     "A": "[2 1; 1 3]", "b": "[1; 2]", ("integral", "b"): "10, oo…",
     ("trapecios", "b"): tr("límite superior"), ("simpson", "b"): tr("límite superior"),
     ("simpson38", "b"): tr("límite superior"), "alt": tr("two-sided, less o greater"),
@@ -203,5 +209,5 @@ def signature_hint(name: str) -> str:
         signature = str(inspect.signature(func)).split(" -> ")[0]
     except (TypeError, ValueError):
         signature = "(...)"
-    signature = re.sub(r"\bHR\b", shown_name("HR"), signature)
+    signature = re.sub(r"(?<=[(\s*])\w+(?=[:=,)])", lambda found: shown_name(found[0]), signature)
     return f"{name}{signature}  {label(func)}".rstrip()

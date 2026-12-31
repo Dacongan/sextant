@@ -94,6 +94,7 @@ And circuits, which open the same way and are solved with `Ctrl+R` ([how](circui
 |---|---|
 | [`two_meshes.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/two_meshes.sxc) | two meshes in DC |
 | [`phasors.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sxc) | an AC circuit, at 50 Hz |
+| [`three_phase.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/three_phase.sxc) | an unbalanced three-phase star load, with no neutral |
 | [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/thevenin.sxc) | a load and the Thévenin equivalent of the rest |
 
 The tests open every one of them, so they always work with the current version.

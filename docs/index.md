@@ -95,6 +95,7 @@ Y circuitos, que se abren igual y se resuelven con `Ctrl+R` ([cómo](circuitos.m
 |---|---|
 | [`dos_mallas.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/dos_mallas.sxc) | dos mallas en continua |
 | [`fasores.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sxc) | un circuito en alterna, a 50 Hz |
+| [`trifasica.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/trifasica.sxc) | una carga trifásica desequilibrada en estrella, sin neutro |
 | [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/thevenin.sxc) | una carga y el equivalente de Thévenin del resto |
 
 Las mismas hojas en inglés están en [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en). Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.

@@ -26,8 +26,8 @@ from sextant import csv_columns
 from sextant.format import is_quantity, is_sympy, unit_label
 from sextant.i18n import tr
 from sextant.modules import (calculus, elements, ideal_gas, laplace, materials, naval, odes, phasors, plot,
-                             psychro, stats, systems, thermo, units)
-from sextant.names import FREE_NAMES, to_spanish
+                             psychro, stats, systems, thermo, three_phase, units)
+from sextant.names import FREE_NAMES, shown_name, to_spanish
 from sextant.uncertainty import USAGE as PLUS_MINUS_USAGE, common, has_plus_minus
 
 
@@ -106,6 +106,7 @@ SHORTCUTS = {
     "conj": conj, "re": real_part, "im": imag_part,
     "pol": phasors.polar, "polar": phasors.polar, "rect": phasors.rect,
     "par": phasors.par, "power": phasors.power, "roots": phasors.roots,
+    "trifasica": three_phase.three_phase, "compensar": three_phase.compensate,
     "linear": systems.linear,
     "agua": water, "estado": thermo.state, "sat": sat, "tabla": thermo.table,
     "gas_ideal": ideal_gas.ideal_gas,
@@ -362,7 +363,12 @@ NOT_A_FUNCTION = tr("Falta un operador antes del paréntesis: 3*(4), no 3(4)")
 NOT_A_LIST = tr("Ese valor no tiene elementos: los corchetes [0] son para listas y matrices")
 NO_ELEMENT = tr("No hay ningún elemento en esa posición (la primera es la 0)")
 MISSING = tr("A la función le faltan datos: {}")
+TOO_MANY = tr("A la función le sobran datos")
+REPEATED = tr("El dato «{}» está dos veces: una por su sitio y otra por su nombre")
 UNKNOWN_ARGUMENT = tr("La función no tiene ningún dato llamado «{}»")
+WRITTEN = tr("{}. Se escribe así: {}")
+# Las funciones con muchos datos enseñan un ejemplo cuando la llamada está mal: nombre en su módulo → ejemplo.
+CALL_EXAMPLES = {"three_phase": three_phase.EXAMPLE, "compensate": three_phase.COMPENSATE_EXAMPLE}
 NO_FIELD = tr("Ese resultado no tiene «{}»")
 UNKNOWN_NAME = tr("Nombre desconocido: {}")
 DID_YOU_MEAN = tr("Nombre desconocido: {} (¿quieres decir {}?)")
@@ -396,11 +402,24 @@ def error_text(error: Exception) -> str:
             return NOT_A_FUNCTION
         if "not subscriptable" in text:
             return NOT_A_LIST
-        if "missing" in text and "argument" in text:
-            return MISSING.format(", ".join(re.findall(r"'(\w+)'", text)))
-        if match := re.search(r"unexpected keyword argument '(\w+)'", text):
-            return UNKNOWN_ARGUMENT.format(match[1])
+        if found := _call_error(text):
+            example = CALL_EXAMPLES.get(text.split("()")[0])
+            return WRITTEN.format(found, example) if example else found
     return text or kind
+
+
+def _call_error(text: str) -> str | None:
+    """Una llamada con datos de más, de menos o que no existen, con sus nombres en la Hoja."""
+    names = [shown_name(name) for name in re.findall(r"'(\w+)'", text)]
+    if "missing" in text and "argument" in text:
+        return MISSING.format(", ".join(names))
+    if "unexpected keyword argument" in text:
+        return UNKNOWN_ARGUMENT.format(names[0])
+    if "multiple values for argument" in text:
+        return REPEATED.format(names[0])
+    if re.search(r"takes .*positional arguments? but", text):
+        return TOO_MANY
+    return None
 
 
 def _error_unit(unit) -> str:
@@ -622,14 +641,14 @@ def evaluate(expr: str, session: dict) -> object:
 
 
 def result_warning(expr: str, value, session: dict) -> str | None:
-    """Aviso del gas ideal: el del valor o el de los gas_ideal(...) de la expresión, o None.
+    """El aviso del valor (gas ideal, huecos, condensadores) o el de los gas_ideal(...) de la expresión, o None.
 
     De gas_ideal(...).h solo queda un número, sin el aviso de su estado: por eso
     se vuelven a calcular los estados que haya escritos en la expresión.
     """
     if isinstance(value, list):     # una columna de estados
         value = next((v for v in value if getattr(v, "ideal_warning", None)), value)
-    warning = getattr(value, "ideal_warning", None) or getattr(value, "gap_warning", None)
+    warning = getattr(value, "ideal_warning", None) or getattr(value, "gap_warning", None) or getattr(value, "notice", None)
     if warning or not re.search(r"\b(gas_ideal|ideal_gas)\b", expr):
         return warning
     tree = ast.parse(raw_strings(matrices(expr.strip().replace("^", "**"))))

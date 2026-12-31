@@ -1,0 +1,20 @@
+{
+"sextant_circuit": 1,
+"made_with": "1.2.0",
+"resistors": "european",
+"inductors": "cute",
+"frequency": "50 [Hz]",
+"elements": [
+{"kind": "ac voltage source", "start": [0, 6], "end": [3, 6], "name": "U_RN", "value": "230.94∠90° [V]", "current": "I_R"},
+{"kind": "ac voltage source", "start": [0, 3], "end": [3, 3], "name": "U_SN", "value": "230.94∠-30° [V]", "current": "I_S"},
+{"kind": "ac voltage source", "start": [0, 0], "end": [3, 0], "name": "U_TN", "value": "230.94∠-150° [V]", "current": "I_T"},
+{"kind": "resistor", "start": [3, 6], "end": [7, 6], "name": "Z_R", "value": "10 [Ω]"},
+{"kind": "impedance", "start": [3, 3], "end": [7, 3], "name": "Z_S", "value": "8 + 6j [Ω]"},
+{"kind": "impedance", "start": [3, 0], "end": [7, 0], "name": "Z_T", "value": "5 - 5j [Ω]"},
+{"kind": "wire", "start": [0, 6], "end": [0, 3]},
+{"kind": "wire", "start": [0, 3], "end": [0, 0]},
+{"kind": "wire", "start": [7, 6], "end": [7, 3]},
+{"kind": "wire", "start": [7, 3], "end": [7, 0]},
+{"kind": "ground", "at": [0, 0]}
+]
+}

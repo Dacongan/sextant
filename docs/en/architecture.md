@@ -83,6 +83,7 @@ src/sextant/
 ├── tui/                interface (Textual): app, theme, Sheet, plot viewer and tools
 └── modules/
     ├── phasors.py      complex numbers and phasors
+    ├── three_phase.py  three-phase star and delta loads, and capacitors
     ├── systems.py      systems of equations
     ├── thermo.py       states, saturation, dome and tables (CoolProp)
     ├── psychro.py      moist air, processes and chart (CoolProp)

@@ -1,3 +1,5 @@
+import inspect
+import re
 import subprocess
 import sys
 
@@ -317,3 +319,39 @@ def test_row_of_a_matrix_in_celsius():
 def test_a_number_with_unit_has_no_matrix_methods(name):
     with pytest.raises(AttributeError):
         getattr(Q_(5, "bar"), name)()
+
+
+NO_UNIT, LENGTH = "(1 [m]/2 [m])", "3 [m]"
+
+
+def test_no_message_says_dimensionless():
+    """Un cociente sin unidad, o una unidad que no toca, en cada dato de cada función de la Hoja."""
+    from sextant.evaluator import SHORTCUTS, error_text, evaluate
+    from sextant.format import format_result
+    from sextant.sheet import replace_units
+
+    texts = {}
+    for name, function in SHORTCUTS.items():
+        size = len(inspect.signature(function).parameters)
+        for call in [f"{name}({', '.join([value] * n)})" for n in range(1, size + 1) for value in (NO_UNIT, LENGTH)]:
+            try:
+                texts[call] = format_result(evaluate(replace_units(call), {}))
+            except Exception as error:      # el error es lo que se mira
+                texts[call] = error_text(error)
+    assert len(texts) > 300
+    assert {call: text for call, text in texts.items() if re.search("dimensionless|adimensional", text)} == {}
+
+
+@pytest.mark.parametrize("call, shown", [
+    ("elemento(1 [m]/1 [m])", "«1.0»"), ("elemento(3 [kW])", "«3 kW»"), ("t_student(2, 9 [m]/1 [m])", "(9 g.l.)"),
+    ("estado('Water', T=300 [C], P=1 [m]/1 [m])", "«1.0» no tiene unidades compatibles con bar"),
+    ("aire(T=25 [C], HR=50 [bar])", "«50 bar» no tiene unidades compatibles con %"),
+    ("unidad(1 [m]/1 [m], 'kN')", "no lleva unidad: no se puede pasar a kN"),
+    ("integral(x*(1 [m]/1 [m]), 0, 1)", "∫ 1.0*x dx de 0 a 1"),
+])
+def test_a_quantity_in_a_message_is_short(call, shown):
+    from sextant.format import format_result
+    from sextant.sheet import evaluate_sheet
+
+    result = evaluate_sheet(call)[0][0]
+    assert shown in (result.error or format_result(result.value))

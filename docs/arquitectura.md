@@ -82,6 +82,7 @@ src/sextant/
 ├── tui/                interfaz (Textual): app, tema, Hoja, visor de gráficas y herramientas
 └── modules/
     ├── phasors.py      complejos y fasores
+    ├── three_phase.py  trifásica en estrella y en triángulo, y condensadores
     ├── systems.py      sistemas de ecuaciones
     ├── thermo.py       estados, saturación, campana y tablas (CoolProp)
     ├── psychro.py      aire húmedo, procesos y diagrama (CoolProp)

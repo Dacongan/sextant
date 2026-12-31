@@ -403,6 +403,8 @@ def test_all_kinds_of_results_compile(tmp_path):
          "anova([5.1, 4.9, 5.3], [5.6, 5.8, 5.5], [5.0, 5.2, 4.8])",
          "laplace(t*exp(-0.5*t) + 1)", "laplace_inversa('exp(-s)/(s^2 + 4)^2 + 1/(s + a)')",
          "e = gas_ideal('Water', P=10 [bar], T=100 [C])", "agua(P=10, T=300).phase",
+        "c = trifasica(400 [V], [10, 8+6j, 5-5j], neutro=0.5 [ohm], linea=0.1+0.2j [ohm])", "c.UNN",
+        "compensar(trifasica(400 [V], 24+18j [ohm], carga='triangulo'), 0.95, 50 [Hz])",
         "plot(x*y, (x, -1, 1), (y, -1, 1))"])
     export = prepare_export(text, tmp_path / "a.tex", document=True)
     write_export(export)

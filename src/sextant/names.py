@@ -19,7 +19,7 @@ ENGLISH_NAMES = {
     "trapezoid": "trapecios",
     "ode": "edo", "midpoint": "punto_medio", "euler_sys": "euler_sis",
     "euler_imp_sys": "euler_imp_sis", "rk4_sys": "rk4_sis",
-    "inverse_laplace": "laplace_inversa",
+    "inverse_laplace": "laplace_inversa", "three_phase": "trifasica", "compensate": "compensar",
     "sweep": "barrido", "rank": "rango", "eigen": "autovalores",
     "mean": "media", "stdev": "desviacion",
     "t_dist": "t_student", "f_dist": "f_snedecor", "exponential": "exponencial", "describe": "describir",
@@ -41,8 +41,13 @@ ENGLISH_NAMES = {
 FREE_NAMES = {"media", "desviacion", "comun", "tabla_datos"}
 # Datos de las funciones que también tienen nombre inglés: air(T=25, RH=50).RH
 ENGLISH_DATA = {"RH": "HR"}
-# Y al revés, los que se llaman en inglés: ajuste_lineal(I, V, ponderado=True), tabla_datos(V, I, cifras=2)
-SPANISH_DATA = {"ponderado": "weighted", "cifras": "digits"}
+# Y al revés, los que se llaman en inglés: ajuste_lineal(I, V, ponderado=True), tabla_datos(V, I, cifras=2). Cada
+# nombre inglés es de un solo dato en todas las funciones: así el menú sabe cómo escribirlo en español.
+SPANISH_DATA = {"ponderado": "weighted", "cifras": "digits",
+                "carga": "load", "neutro": "neutral", "linea": "line", "secuencia": "sequence", "tension": "voltage",
+                "origen": "origin", "desde": "from_pf", "caracter": "nature", "fp": "pf"}
+# Los resultados con nombre en español: b.antes.fp
+SPANISH_RESULTS = {"fp": "pf", "antes": "before", "despues": "after"}
 
 
 def is_english_call(node) -> bool:
@@ -66,7 +71,7 @@ def to_spanish(tree) -> None:
             for keyword in node.keywords:
                 keyword.arg = (ENGLISH_DATA | SPANISH_DATA).get(keyword.arg, keyword.arg)
         elif isinstance(node, ast.Attribute):
-            node.attr = ENGLISH_DATA.get(node.attr, node.attr)
+            node.attr = (ENGLISH_DATA | SPANISH_RESULTS).get(node.attr, node.attr)
 
 
 def used_names(tree) -> list[str]:
@@ -80,7 +85,7 @@ def used_names(tree) -> list[str]:
 def shown_name(name: str) -> str:
     """El nombre de una función o de un dato en el idioma de la interfaz: estado → state."""
     if language() == "en":
-        for english, spanish in {**ENGLISH_NAMES, **ENGLISH_DATA}.items():
-            if spanish == name:
-                return english
-    return name
+        names = {spanish: english for english, spanish in reversed((ENGLISH_NAMES | ENGLISH_DATA).items())}
+    else:
+        names = {english: spanish for spanish, english in SPANISH_DATA.items()}
+    return names.get(name, name)
