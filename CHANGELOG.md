@@ -11,6 +11,25 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `s.Q(y)`: el momento estático de la parte de encima de una fibra y el ancho en ella, con los dos anchos donde cambia de golpe.
 - `perfil('IPE 300')` lee tus perfiles de un CSV tuyo, `perfiles.csv`. Con un IPN o un UPN, o si no se sabe si las alas son inclinadas, avisa en la línea: con alas de espesor constante, I_y sale entre un 15 y un 18 % por encima.
 - Ejemplo nuevo: `viga_armada.sx`, con datos inventados.
+
+### In English
+
+**Added**
+- **Beam sections**: `section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))` gives the area, the centroid, I_z, I_y, I_zy, the principal axes, the section moduli and the radii of gyration. It draws the section with its axes and shows the Steiner table, also in LaTeX, with a dimensioned drawing. Pieces: `rectangle`, `circle`, `tube`, `triangle`, `polygon`, `profile_I` and `profile_U`, with their fillet radii, rotations and holes.
+- `s.Q(y)`: the first moment of the part above a fibre and the width at it, with both widths where it changes suddenly.
+- `profile('IPE 300')` reads your profiles from a CSV of your own, `profiles.csv`. With an IPN or a UPN, or if it is not known whether the flanges are tapered, it warns on the line: with flanges of constant thickness, I_y comes out between 15 and 18 % above.
+- New example: `plate_girder.sx`, with made-up data.
+
+## [1.3.0] - 2026-12-31
+
+> **Antes de actualizar, cuatro cosas cambian en las hojas que ya tienes:**
+>
+> - **`[1, 2]*2` da `[2, 4]`**, y no `[1, 2, 1, 2]`. `[1, 2] + [3, 4]` da `[4, 6]`. Si una hoja contaba con lo de antes, cámbiala.
+> - **La incertidumbre sale con 1 cifra**: `1058 ± 28 W` pasa a `1060 ± 30 W`. Solo cambia lo que se ve. Con `Ctrl+P` → *Incertidumbre con 2 cifras* vuelve lo de antes.
+> - **Las columnas con huecos ya no dan `nan`**: en su sitio sale «—», y una cuenta que necesita todos los datos, como `media`, dice qué filas faltan.
+> - **El tema por defecto es otro**, neutro. El verde se elige en `Ctrl+P` → *Tema* → `sextant-verde`.
+
+### Añadido
 - **Informes en LaTeX**: `sextant informe hojas/` exporta a un solo `sextant.tex` los valores, las tablas y las gráficas de tus hojas. En el documento, `\sx{P}` escribe el valor de `P` con su ± y su unidad; `\sxtabla`, una tabla; `\sxgrafica`, una gráfica, y `\sx[ecuacion]{f}`, la ecuación de un ajuste. Un nombre que no existe da error al compilar. Solo se exporta lo que ha cambiado, y `--check` dice si falta algo por exportar. Hay un informe de ejemplo en `examples/informe/`.
 - **Trifásica**: `trifasica(400 [V], [Z_R, Z_S, Z_T])` resuelve una carga en estrella, con o sin neutro, o en triángulo, equilibrada o no. Tensiones, corrientes y potencias como fasores, con sus pasos, también en LaTeX. Secuencia directa o inversa, U_ST o U_RS a 0° e impedancia de la línea. Circuito de ejemplo: `trifasica.sxc`.
 - `compensar` da los condensadores, en triángulo y en estrella, para llegar a un cos φ, y vuelve a resolver el circuito con ellos puestos para comprobarlo. Avisa si la carga es desequilibrada o si pasa a ser capacitiva.
@@ -35,6 +54,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### Corregido
 - **`[1, 2]*2` da `[2, 4]` y `[1, 2] + [3, 4]` da `[4, 6]`.** Antes, como en Python, repetía o unía las listas, y el resultado parecía bueno sin serlo. Si una hoja tuya contaba con lo de antes, cámbiala.
+- **Un hueco de una columna sigue siendo un hueco** en las cuentas: `V*2` da «—» en esa fila, y no `nan`. `media(V)` no da un número a medias: dice qué filas faltan.
 - **Un complejo con su unidad dentro de una llamada o de una lista**: `f(8+6j [ohm])` es un solo valor. Antes el corchete iba solo con `6j` y daba un error de unidades.
 - Ningún mensaje dice ya «dimensionless»: las cantidades salen como se escriben, «30 kW» y no «30 kilowatt».
 - Si a una función le faltan o le sobran datos, el error los llama por su nombre en la Hoja. En `trifasica` y `compensar` enseña, además, una llamada bien escrita.
@@ -43,11 +63,14 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### In English
 
+> **Before you update, four things change in the sheets you already have:**
+>
+> - **`[1, 2]*2` gives `[2, 4]`**, not `[1, 2, 1, 2]`. `[1, 2] + [3, 4]` gives `[4, 6]`. If a sheet relied on that, change it.
+> - **The uncertainty is shown with 1 digit**: `1058 ± 28 W` becomes `1060 ± 30 W`. Only what you see changes. `Ctrl+P` → *Uncertainty with 2 digits* brings it back.
+> - **Columns with gaps no longer give `nan`**: "—" appears in their place, and a calculation that needs every value, such as `mean`, says which rows are missing.
+> - **The default theme is a different one**, neutral. The green one is in `Ctrl+P` → *Theme* → `sextant-verde`.
+
 **Added**
-- **Beam sections**: `section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))` gives the area, the centroid, I_z, I_y, I_zy, the principal axes, the section moduli and the radii of gyration. It draws the section with its axes and shows the Steiner table, also in LaTeX, with a dimensioned drawing. Pieces: `rectangle`, `circle`, `tube`, `triangle`, `polygon`, `profile_I` and `profile_U`, with their fillet radii, rotations and holes.
-- `s.Q(y)`: the first moment of the part above a fibre and the width at it, with both widths where it changes suddenly.
-- `profile('IPE 300')` reads your profiles from a CSV of your own, `profiles.csv`. With an IPN or a UPN, or if it is not known whether the flanges are tapered, it warns on the line: with flanges of constant thickness, I_y comes out between 15 and 18 % above.
-- New example: `plate_girder.sx`, with made-up data.
 - **Reports in LaTeX**: `sextant report sheets/` exports the values, tables and plots of your sheets to a single `sextant.tex`. In the document, `\sx{P}` writes the value of `P` with its ± and its unit; `\sxtable`, a table; `\sxplot`, a plot, and `\sx[equation]{f}`, the equation of a fit. A name that does not exist gives an error when compiling. Only what has changed is exported, and `--check` says if anything is left to export. There is an example report in `examples/en/report/`.
 - **Three-phase**: `three_phase(400 [V], [Z_R, Z_S, Z_T])` solves a star load, with or without neutral, or a delta one, balanced or not. Voltages, currents and powers as phasors, with their steps, also in LaTeX. Direct or inverse sequence, U_ST or U_RS at 0° and line impedance. Example circuit: `three_phase.sxc`.
 - `compensate` gives the capacitors, in delta and in star, to reach a power factor, and solves the circuit again with them connected to check it. It warns if the load is unbalanced or becomes leading.
@@ -72,6 +95,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Fixed**
 - **`[1, 2]*2` gives `[2, 4]` and `[1, 2] + [3, 4]` gives `[4, 6]`.** Before, as in Python, it repeated or joined the lists, and the result looked right without being so. If one of your sheets relied on that, change it.
+- **A gap in a column is still a gap** in calculations: `V*2` gives "—" in that row, not `nan`. `mean(V)` does not give a partial number: it says which rows are missing.
 - **A complex number with its unit inside a call or a list**: `f(8+6j [ohm])` is a single value. Before, the bracket only took `6j` and gave a unit error.
 - No message says "dimensionless" any more: quantities are written the usual way, "30 kW" and not "30 kilowatt".
 - If a function has too little or too much data, the error calls it by its name in the Sheet. In `three_phase` and `compensate` it also shows a call that works.

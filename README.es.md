@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 1.2.0" src="https://img.shields.io/badge/versi%C3%B3n-1.2.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 1.3.0" src="https://img.shields.io/badge/versi%C3%B3n-1.3.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -121,6 +121,14 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
   <tr>
     <td><b>Editor de circuitos.</b> 60 elementos, con el ratón o con el teclado. Sale en código circuitikz, listo para LaTeX (<code>sextant circuits</code>).</td>
     <td><b>Resultados.</b> Ctrl+R lo resuelve en continua o en alterna, con los pasos, el balance de potencias y los equivalentes de Thévenin y Norton. De ahí, a la Hoja o a LaTeX.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/informe.svg" alt="Primera página del informe de ejemplo: la ley de Ohm con una bobina, con una tabla de lecturas, cada una con su incertidumbre, la ecuación del ajuste y la resistencia, 10,0 ± 0,1 ohmios. Los datos son inventados"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/informe-grafica.svg" alt="La figura del mismo informe: tensión y corriente con sus barras de error y la recta del ajuste"></td>
+  </tr>
+  <tr>
+    <td><b>Informes en LaTeX.</b> Los números, las tablas y las gráficas salen de tu hoja: escribes <code>\sx{R}</code> y aparece el valor con su ± y su unidad. Este es el <a href="https://github.com/Dacongan/sextant/tree/main/examples/informe">informe de ejemplo</a>, con datos inventados.</td>
+    <td><b>Si cambian los datos</b>, <code>sextant informe hojas/</code> los exporta otra vez y el documento cambia solo. Un nombre que no existe da un error al compilar, nunca un hueco.</td>
   </tr>
 </table>
 

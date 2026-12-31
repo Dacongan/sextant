@@ -236,7 +236,7 @@ Distribuciones (normal, t, χ² y F y sus inversas; binomial, Poisson y exponenc
 - Los datos de `anova` siguen una normal, son independientes y con la misma varianza en todos los grupos: Sextant no lo comprueba.
 - Los pasos de `binomial`, `poisson`, `exponencial` y `anova` salen también en LaTeX.
 - `columnas` acepta `,`, `;` o tabulador como separador; con `;` o tabulador, la coma decimal.
-- Si a una columna le faltan celdas en medio, avisa de qué filas son y en su sitio queda `nan`, para que cada dato siga en su fila. Los ajustes y sus gráficas usan solo las filas completas, y dicen cuántas quedan fuera. Una columna puede ser más corta por el final.
+- Si a una columna le faltan celdas en medio, avisa de qué filas son y en su sitio sale «—», para que cada dato siga en su fila. Las cuentas fila a fila dejan ahí el hueco, y `media` o `desviacion` dicen qué filas faltan en lugar de dar un número a medias. Los ajustes y sus gráficas usan solo las filas completas, y dicen cuántas quedan fuera. Una columna puede ser más corta por el final.
 
 ## Naval
 

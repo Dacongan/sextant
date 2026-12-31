@@ -127,7 +127,7 @@ Sextant se adapta a la terminal y funciona desde unas 60 columnas y 20 filas; co
 | `e` (Termodinámica, Psicrometría) | abre el diagrama en el visor para exportarlo a PDF, SVG o PNG |
 | `Ctrl+T` (Termodinámica, Psicrometría, en terminales pequeñas) | cambia entre el diagrama y la tabla |
 | `Ctrl+L` (en la casilla de la sustancia de Termodinámica o del menú de funciones) | abre el catálogo de sustancias |
-| `Ctrl+P` | herramientas y ajustes: escribe el nombre de una herramienta para abrirla, *Tema* para cambiar de tema *Idioma* para cambiar de idioma o *Incertidumbre* para verla con 1 o 2 cifras |
+| `Ctrl+P` | herramientas y ajustes: escribe el nombre de una herramienta para abrirla, *Tema* para cambiar de tema, *Idioma* para cambiar de idioma o *Incertidumbre* para verla con 1 o 2 cifras |
 | `Esc` (en una herramienta) | vuelve a la Hoja |
 | `Ctrl+Q` | sale de la app; si hay cambios sin guardar, pregunta antes |
 
