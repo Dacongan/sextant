@@ -1,4 +1,4 @@
-// sx-format: 1 · Sextant 1.4.0
+// sx-format: 1 · Sextant 1.5.0
 "Viga armada de tres chapas: tensiones con un momento y un cortante (datos inventados)"
 "Sección: ala de 200 × 15, alma de 8 × 370 y ala de 200 × 15 mm"
 s = seccion(rectangulo(200 [mm], 15 [mm]), rectangulo(8 [mm], 370 [mm]), rectangulo(200 [mm], 15 [mm]))

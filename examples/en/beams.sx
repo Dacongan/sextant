@@ -1,4 +1,4 @@
-// sx-format: 1 · Sextant 1.4.0
+// sx-format: 1 · Sextant 1.5.0
 "Beams: one fixed and simply supported, and the same one with a hinge (made-up data)"
 "Section: the plate girder of plate_girder.sx"
 s = section(rectangle(200 [mm], 15 [mm]), rectangle(8 [mm], 370 [mm]), rectangle(200 [mm], 15 [mm]))

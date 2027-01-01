@@ -6,6 +6,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+## [1.5.0] - 2027-01-01
+
+**Estructuras**: dibujar vigas, pórticos y arcos en la terminal y sacarlos en LaTeX.
+
+> **Lo que conviene saber antes de actualizar:**
+>
+> - **El editor dibuja; no calcula pórticos ni arcos.** Lo que se resuelve son las vigas rectas y horizontales, al enviarlas a la Hoja.
+> - Las hojas y los circuitos que ya tienes dan lo mismo que antes.
+
 ### Añadido
 - **Editor de estructuras** (`Ctrl+P` → Estructuras, `sextant structures` o `sextant viga.sxe`): se dibujan vigas, pórticos y arcos con el ratón o el teclado, con sus apoyos, rótulas, cargas, momentos y cotas. Se copia el código TikZ (`Ctrl+L`), se guarda el `.tex` (`Ctrl+E`) o se abre el PDF (`p`).
 - En el editor, el cursor se engancha a las barras, también a sus tercios y a su centro; al mover un nudo se mueven todas sus barras, y lo que está en una barra va con ella. `L` pone las cotas que faltan. Tiene copia de recuperación, como la Hoja y los circuitos.
@@ -19,7 +28,14 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ### In English
 
-#### Added
+**Structures**: draw beams, frames and arches in the terminal and take them to LaTeX.
+
+> **Worth knowing before you update:**
+>
+> - **The editor draws; it does not calculate frames or arches.** What gets solved are straight, horizontal beams, when you send them to the Sheet.
+> - The sheets and circuits you already have give the same as before.
+
+**Added**
 - **Structure editor** (`Ctrl+P` → Structures, `sextant structures` or `sextant beam.sxe`): draw beams, frames and arches with the mouse or the keyboard, with their supports, hinges, loads, moments and dimensions. Copy the TikZ code (`Ctrl+L`), save the `.tex` (`Ctrl+E`) or open the PDF (`p`).
 - In the editor, the cursor snaps to the bars, also to their thirds and middle; moving a joint moves all its bars, and what is on a bar goes with it. `L` adds the missing dimensions. It keeps a recovery copy, like the Sheet and the circuits.
 - **From drawing a beam to solving it**: in the structure editor, `h` sends a straight beam to the Sheet as `beam(...)`, with its data, sizes and signs. Letters without a number are left ready for their value.
@@ -572,7 +588,10 @@ Si tienes hojas de la v0.9.0 o anteriores, busca en ellas `[%]`, `[deg]` y las u
 ### Añadido
 - Primera versión: `sextant calc`, el evaluador con funciones permitidas, complejos y fasores, sistemas lineales y la interfaz con pestañas.
 
-[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.2.0...HEAD
+[Sin publicar]: https://github.com/Dacongan/sextant/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/Dacongan/sextant/compare/v1.4.0...v1.5.0
+[1.4.0]: https://github.com/Dacongan/sextant/compare/v1.3.0...v1.4.0
+[1.3.0]: https://github.com/Dacongan/sextant/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/Dacongan/sextant/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/Dacongan/sextant/compare/v1.0.1...v1.1.0
 [1.0.1]: https://github.com/Dacongan/sextant/compare/v1.0.0...v1.0.1

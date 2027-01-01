@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 1.5.0" src="https://img.shields.io/badge/version-1.5.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -76,7 +76,7 @@ s       7.1246  kJ/kg·K
 | `sextant report sheets/` | the values, tables and plots of your sheets, to cite them in LaTeX with `\sx{P}` |
 | `sextant thermo`, `sextant psychro` | open the Thermodynamics or Psychrometrics screen |
 | `sextant circuits` | circuit editor: draw it with the mouse or the keyboard, solve it (DC and AC) and take it to LaTeX as `circuitikz` code |
-| `sextant structures` | structure editor: beams, frames and arches with their loads and dimensions, which come out as TikZ and as a PDF (from v1.5) |
+| `sextant structures` | structure editor: beams, frames and arches with their loads and dimensions, which come out as TikZ and as a PDF |
 | `sextant materials` | materials catalog: alloys, composites, ceramics, woods and polymers, with filters, their source, Ashby charts and stress-strain curve |
 | `sextant materials 7075-T6` | the data of one material |
 | `sextant elements` | periodic table, 18 or 32 columns |
@@ -122,6 +122,14 @@ Sextant works in **English and Spanish**. It follows the language of your system
   <tr>
     <td><b>Beams.</b> Statically determinate and indeterminate, with hinges: reactions, diagrams, stresses, slopes and deflection, with their steps. The section, from pieces or from your own profiles, with its parallel axis table.</td>
     <td><b>Stresses and buckling.</b> Mohr's circle, Von Mises and Tresca at a point, the worst point of a beam, and buckling with Euler, Johnson-Ostenfeld and Eurocode 3.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/structures.svg" alt="Structure editor: a pitched frame with a hinge, wind on a column, a load on the rafter, a weight and its dimensions; on the right, the palette of elements and the properties of the chosen load"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/structures-pdf.svg" alt="The same frame in the PDF, with its supports, loads and dimensions, the axes of each bar and a legend with the sign convention"></td>
+  </tr>
+  <tr>
+    <td><b>Structure editor.</b> Beams, frames and arches, with the mouse or the keyboard (<code>sextant structures</code>). One key takes a straight beam to the Sheet, where it is solved.</td>
+    <td><b>In LaTeX.</b> The drawing comes out as TikZ, with dimensions and texts placed without overlapping and the sign convention in a legend. It does not calculate frames or arches: it draws them.</td>
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/circuits.svg" alt="Circuit editor: a voltage source, a current source and three resistors, one of them turned 30 degrees, with their names, values and polarities; on the right, the palette of elements and the properties of the chosen one"></td>
