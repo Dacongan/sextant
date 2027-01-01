@@ -1,0 +1,396 @@
+% =====================================================================
+%  SEXTANT · ESTRUCTURAS PLANAS
+%  Copyright (c) 2026 David Conesa Pagán · Licencia MIT
+%  https://github.com/Dacongan/sextant
+% =====================================================================
+%  Dibuja vigas, pórticos y arcos con sus apoyos, cargas y cotas.
+%  Sextant lo copia junto al .tex cuando se exporta con las macros.
+%
+%      \usepackage{sextant_estructuras}
+%      ...
+%      \begin{estructuraplana}
+%        \nudo[-0.2,-0.3]{A}{(0,0)}
+%        \nudo[0.2,-0.3]{B}{(6,0)}
+%        \barras{(A) -- (B)}
+%        \apoyoFijo{A}
+%        \apoyoMovil{B}
+%        \carga[texto={0,1.1}]{A}{B}{1}{1}{$q$}
+%        \cota[desfase=-1.1]{A}{B}{$L$}
+%      \end{estructuraplana}
+%
+%  Las órdenes (\nudo, \carga...) solo existen dentro de ese entorno, así
+%  que no chocan con las de otros paquetes que se llamen igual.
+%
+%   · Todo va en centímetros, y los ángulos en grados, desde la derecha y
+%     en sentido antihorario.
+%   · Un punto P es una coordenada, (3,0), o el nombre de un nudo, A.
+%   · texto={x,y} es lo que se separa un texto de su punto. En las cargas y
+%     en las cotas, del centro de la línea que une sus dos puntos.
+%
+%   \nudo[x,y]{A}{(3,0)}            un punto con su letra · \nudo*: sin letra
+%   \centro[x,y]{O}{(3,0)}          igual, con un punto: el centro de un arco
+%   \barras{(A) -- (B) -- (C)}      barras unidas; los arcos, con arc o parabola
+%   \tirante{A}{B}
+%   \apoyoFijo[angulo=0]{P}   \apoyoMovil[angulo=0]{P}   \empotramiento[angulo=0]{P}
+%   \rotula{P}
+%   \fuerza[opciones]{P}{ángulo}{texto}
+%        largo, separacion, empuja (sale del punto), lado (se aparta a la izquierda)
+%   \peso[opciones]{P}{texto}
+%   \momento[opciones]{P}{texto}    horario, radio, centro (hacia dónde queda), abre
+%   \carga[opciones]{P}{Q}{q1}{q2}{texto}      q1 y q2, de 0 a 1
+%        alto, separacion, flechas, derecha, vertical, tira (flechas hacia fuera)
+%   \cargaHorizontal[opciones]{P}{Q}{y}{q1}{q2}{texto}   por metro en horizontal, a la altura y
+%        alto, flechas, debajo
+%   \cota[desfase=d]{P}{Q}{texto}   paralela a PQ; d > 0, a la izquierda de P → Q
+%   \cotaH{P}{Q}{y}{texto}          horizontal, a la altura y
+%   \cotaV{P}{Q}{x}{texto}          vertical, en x
+%        desde P, desde Q: a cuánto de cada punto empieza la línea fina que lo une a su cota
+%   \angulo[radio=0.5]{P}{ángulo}{lo que abarca}{texto}
+%   \guia{(A) -- (B)}
+%   \ejes{P}{ángulo}{x}{z}          ejes de una barra · con giro=90, el segundo a la izquierda
+%   \criterio[opciones]{(x,y)}{tabla}   la leyenda con el criterio de signos
+% =====================================================================
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{sextant_estructuras}[2027/01/01 v1.0 Estructuras planas de Sextant]
+\RequirePackage{tikz}
+\usetikzlibrary{arrows.meta, bending, calc}
+
+% ---------------------------------------------------------------------
+%  Colores y estilos: el aspecto se cambia aquí
+% ---------------------------------------------------------------------
+\definecolor{sxeBarra}{RGB}{100,100,100}
+\definecolor{sxeTirante}{RGB}{35,35,35}
+\definecolor{sxeFuerza}{RGB}{200,40,40}
+\definecolor{sxeMomento}{RGB}{30,80,180}
+\definecolor{sxeCarga}{RGB}{30,80,180}
+\definecolor{sxeEsfuerzo}{RGB}{140,40,200}
+\definecolor{sxeEje}{RGB}{60,60,60}
+
+\tikzset{
+    sxe/dibujo/.style   = {x=1cm, y=1cm, every node/.style={}, every path/.style={}, line width=0.4pt},
+    sxe/halo/.style     = {preaction={draw=white, line width=3.2pt, -}},
+    % barras, apoyos y rótulas
+    sxe/borde/.style    = {draw=black, line width=6.2pt, line cap=rect, line join=miter},
+    sxe/relleno/.style  = {draw=sxeBarra!25, line width=4pt, line cap=rect, line join=miter},
+    sxe/tirante/.style  = {draw=sxeTirante, line width=1.6pt},
+    sxe/apoyo/.style    = {draw=black, fill=white, line width=0.8pt, line join=round},
+    sxe/rayado/.style   = {draw=black, line width=0.4pt},
+    sxe/rotula/.style   = {draw=black, fill=white, line width=1.2pt},
+    % cargas
+    sxe/fuerza/.style   = {sxe/halo, draw=sxeFuerza, line width=1.3pt, -{Stealth[length=2.6mm, width=2mm]}},
+    sxe/momento/.style  = {sxe/halo, draw=sxeMomento, line width=1.2pt, -{Stealth[length=2.3mm, width=1.9mm, bend]}},
+    sxe/carga/.style    = {draw=sxeCarga, line width=0.9pt, line join=round},
+    sxe/flecha carga/.style = {draw=sxeCarga, line width=0.7pt, -{Stealth[length=1.7mm, width=1.3mm]}},
+    % líneas finas
+    sxe/cota/.style     = {draw=black, line width=0.5pt, {Stealth[length=1.8mm, width=1.2mm]}-{Stealth[length=1.8mm, width=1.2mm]}},
+    sxe/auxiliar/.style = {draw=gray!70, line width=0.4pt},
+    sxe/guia/.style     = {draw=gray!70, dashed, line width=0.4pt},
+    sxe/angulo/.style   = {draw=black!70, line width=0.5pt},
+    sxe/eje/.style      = {draw=sxeEje, line width=0.7pt, -{Stealth[length=1.6mm, width=1.2mm]}},
+    % textos
+    sxe/letra/.style    = {font=\fontsize{9}{11}\selectfont\bfseries, inner sep=1pt},
+    sxe/texto/.style    = {font=\fontsize{9}{11}\selectfont, inner sep=1.5pt},
+    sxe/texto cota/.style = {font=\fontsize{8}{10}\selectfont, inner sep=2pt, fill=white},
+    sxe/texto angulo/.style = {font=\fontsize{8}{10}\selectfont, inner sep=1.5pt},
+    sxe/texto eje/.style = {font=\fontsize{8}{10}\selectfont, inner sep=1pt, text=sxeEje},
+    sxe/leyenda/.style  = {font=\fontsize{8}{10}\selectfont, inner sep=0pt, text=black!85},
+}
+
+% ---------------------------------------------------------------------
+%  Opciones, con su valor de partida
+% ---------------------------------------------------------------------
+\newif\ifsxe@empuja
+\newif\ifsxe@tira
+\newif\ifsxe@vertical
+\pgfqkeys{/sxe}{
+    texto/.store in=\sxe@texto,           texto=,
+    angulo/.store in=\sxe@angulo,         angulo=0,
+    largo/.store in=\sxe@largo,           largo=0.95,
+    separacion/.store in=\sxe@separacion, separacion=0.14,
+    lado/.store in=\sxe@lado,             lado=0,
+    empuja/.is if=sxe@empuja,             empuja/.default=true,
+    horario/.code={\def\sxe@sentido{-1}},
+    radio/.store in=\sxe@radio,           radio=0.42,
+    centro/.store in=\sxe@centro,         centro=90,
+    abre/.store in=\sxe@abre,             abre=65,
+    alto/.store in=\sxe@alto,             alto=0.7,
+    flechas/.store in=\sxe@flechas,       flechas=8,
+    derecha/.code={\def\sxe@mano{-1}},
+    debajo/.code={\def\sxe@mano{-1}},
+    vertical/.is if=sxe@vertical,         vertical/.default=true,
+    tira/.is if=sxe@tira,                 tira/.default=true,
+    desfase/.store in=\sxe@desfase,       desfase=-0.8,
+    desde P/.store in=\sxe@desdep,        desde P=0.14,
+    desde Q/.store in=\sxe@desdeq,        desde Q=0.14,
+    giro/.store in=\sxe@giro,             giro=-90,
+    titulos/.store in=\sxe@titulos,       titulos={{}{}{}},
+    eje/.store in=\sxe@eje,               eje=z,
+    cortante/.store in=\sxe@cortante,     cortante=V_z,
+    flector/.store in=\sxe@flector,       flector=M_y,
+}
+\def\sxe@sentido{1}
+\def\sxe@mano{1}
+
+% \sxe@punto{nombre}{P}: la coordenada 'nombre' en P, que es (x,y) o el nombre de un nudo.
+\newcommand{\sxe@punto}[2]{\def\sxe@nombre{#1}\sxe@leer#2\sxe@fin}
+\def\sxe@leer{\@ifnextchar(\sxe@par\sxe@nudo@}
+\def\sxe@par#1\sxe@fin{\coordinate (\sxe@nombre) at #1;}
+\def\sxe@nudo@#1\sxe@fin{\coordinate (\sxe@nombre) at (#1);}
+
+% \sxe@escribe{estilo}{P}{x,y de partida}{texto}: un texto, a 'texto' de P o donde se suele poner.
+\newcommand{\sxe@escribe}[4]{%
+    \def\sxe@t{#4}%
+    \ifx\sxe@t\@empty\else
+        \ifx\sxe@texto\@empty\edef\sxe@d{#3}\else\edef\sxe@d{\sxe@texto}\fi
+        \path (#2) ++(\sxe@d) node[#1] {#4};%
+    \fi
+}
+
+% ---------------------------------------------------------------------
+%  Nudos, barras y apoyos
+% ---------------------------------------------------------------------
+\NewDocumentCommand{\sxe@nudo}{s O{0.25,-0.25} m m}{%
+    \sxe@punto{#3}{#4}%
+    \IfBooleanF{#1}{\path (#3) ++(#2) node[sxe/letra] {#3};}%
+}
+\NewDocumentCommand{\sxe@centroarco}{O{0.25,-0.25} m m}{%
+    \sxe@nudo[#1]{#2}{#3}%
+    \fill (#2) circle[radius=0.04];%
+}
+\newcommand{\sxe@barras}[1]{\draw[sxe/borde] #1; \draw[sxe/relleno] #1;}
+\newcommand{\sxe@tirante}[2]{%
+    \sxe@punto{sxe-a}{#1}\sxe@punto{sxe-b}{#2}%
+    \draw[sxe/tirante] (sxe-a) -- (sxe-b);
+    \draw[sxe/tirante, fill=white] (sxe-a) circle[radius=0.07] (sxe-b) circle[radius=0.07];%
+}
+\newcommand{\sxe@suelo}[2]{%    suelo rayado de medio ancho #1 a la altura #2
+    \draw[sxe/apoyo] (-#1,#2) -- (#1,#2);
+    \foreach \sxe@i in {0,...,8} {\draw[sxe/rayado] ({-#1+\sxe@i*#1/4},#2) -- ++(-0.09,-0.13);}%
+}
+\newcommand{\sxe@sujeta}[3]{%   {opciones}{P}{dibujo}
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}%
+        \begin{scope}[shift={(sxe-p)}, rotate=\sxe@angulo] #3 \end{scope}
+    \end{scope}%
+}
+\NewDocumentCommand{\sxe@apoyofijo}{O{} m}{\sxe@sujeta{#1}{#2}{%
+    \draw[sxe/apoyo] (0,-0.11) -- (-0.22,-0.43) -- (0.22,-0.43) -- cycle;
+    \sxe@suelo{0.34}{-0.43}}}
+\NewDocumentCommand{\sxe@apoyomovil}{O{} m}{\sxe@sujeta{#1}{#2}{%
+    \draw[sxe/apoyo] (0,-0.11) -- (-0.22,-0.36) -- (0.22,-0.36) -- cycle;
+    \draw[sxe/apoyo] (-0.11,-0.415) circle[radius=0.055] (0.11,-0.415) circle[radius=0.055];
+    \sxe@suelo{0.34}{-0.47}}}
+\NewDocumentCommand{\sxe@empotramiento}{O{} m}{\sxe@sujeta{#1}{#2}{\sxe@suelo{0.4}{-0.11}}}
+\newcommand{\sxe@rotula}[1]{\sxe@punto{sxe-p}{#1}\draw[sxe/rotula] (sxe-p) circle[radius=0.12];}
+
+% ---------------------------------------------------------------------
+%  Fuerzas y momentos
+% ---------------------------------------------------------------------
+\NewDocumentCommand{\sxe@fuerza}{O{} m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}%
+        \pgfmathsetmacro{\sxe@v}{#3+(\ifsxe@empuja 0\else 180\fi)}%   de la barra hacia fuera
+        \coordinate (sxe-a) at ($(sxe-p)+({#3+90}:\sxe@lado)+(\sxe@v:\sxe@separacion)$);
+        \coordinate (sxe-b) at ($(sxe-a)+(\sxe@v:\sxe@largo)$);
+        \ifsxe@empuja \draw[sxe/fuerza] (sxe-a) -- (sxe-b); \else \draw[sxe/fuerza] (sxe-b) -- (sxe-a); \fi
+        \sxe@escribe{sxe/texto, text=sxeFuerza!75!black}{sxe-p}{\sxe@v:\sxe@separacion+\sxe@largo+0.3}{#4}%
+    \end{scope}%
+}
+\NewDocumentCommand{\sxe@peso}{O{} m m}{%
+    \sxe@fuerza[empuja, #1]{#2}{-90}{#3}%
+    \sxe@punto{sxe-p}{#2}\fill[sxeFuerza] (sxe-p) circle[radius=0.06];%
+}
+\NewDocumentCommand{\sxe@momento}{O{} m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}%
+        \pgfmathsetmacro{\sxe@i}{\sxe@centro-\sxe@sentido*\sxe@abre}%
+        \pgfmathsetmacro{\sxe@f}{\sxe@centro+\sxe@sentido*\sxe@abre}%
+        \draw[sxe/momento] (sxe-p) ++(\sxe@i:\sxe@radio) arc[start angle=\sxe@i, end angle=\sxe@f, radius=\sxe@radio];
+        \fill[sxeMomento] (sxe-p) circle[radius=0.045];
+        \sxe@escribe{sxe/texto, text=sxeMomento!80!black}{sxe-p}{\sxe@centro:\sxe@radio+0.3}{#3}%
+    \end{scope}%
+}
+
+% ---------------------------------------------------------------------
+%  Cargas repartidas
+% ---------------------------------------------------------------------
+% \sxe@banda{q1}{q2}{cierre}: la banda de sxe-a a sxe-b, hacia \sxe@n, con sus flechas
+\newcommand{\sxe@banda}[3]{%
+    \coordinate (sxe-1) at ($(sxe-a)+(\sxe@n:\sxe@separacion)$);
+    \coordinate (sxe-2) at ($(sxe-a)+(\sxe@n:{\sxe@separacion+\sxe@alto*(#1)})$);
+    \coordinate (sxe-3) at ($(sxe-b)+(\sxe@n:{\sxe@separacion+\sxe@alto*(#2)})$);
+    \coordinate (sxe-4) at ($(sxe-b)+(\sxe@n:\sxe@separacion)$);
+    \draw[sxe/carga, fill=sxeCarga!8] (sxe-1) -- (sxe-2) -- (sxe-3) -- (sxe-4) #3;
+    \foreach \sxe@i in {0,...,\sxe@flechas} {%
+        \pgfmathsetmacro{\sxe@t}{\sxe@i/\sxe@flechas}%
+        \pgfmathtruncatemacro{\sxe@cabe}{\sxe@alto*((#1)+((#2)-(#1))*\sxe@t) > 0.2}%
+        \ifnum\sxe@cabe=1
+            \ifsxe@tira
+                \draw[sxe/flecha carga] ($(sxe-1)!\sxe@t!(sxe-4)$) -- ($(sxe-2)!\sxe@t!(sxe-3)$);
+            \else
+                \draw[sxe/flecha carga] ($(sxe-2)!\sxe@t!(sxe-3)$) -- ($(sxe-1)!\sxe@t!(sxe-4)$);
+            \fi
+        \fi
+    }%
+}
+\NewDocumentCommand{\sxe@carga}{O{} m m m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-a}{#2}\sxe@punto{sxe-b}{#3}%
+        \ifsxe@vertical
+            \pgfmathsetmacro{\sxe@n}{90*\sxe@mano}%
+        \else
+            \pgfmathanglebetweenpoints{\pgfpointanchor{sxe-a}{center}}{\pgfpointanchor{sxe-b}{center}}%
+            \pgfmathsetmacro{\sxe@n}{\pgfmathresult+90*\sxe@mano}%
+        \fi
+        \ifsxe@tira\pgfmathsetmacro{\sxe@n}{\sxe@n+180}\fi
+        \sxe@banda{#4}{#5}{}%
+        \coordinate (sxe-p) at ($(sxe-a)!0.5!(sxe-b)$);
+        \sxe@escribe{sxe/texto, text=sxeCarga!70!black}{sxe-p}{\sxe@n:\sxe@separacion+\sxe@alto+0.3}{#6}%
+    \end{scope}%
+}
+\newcommand{\sxe@baja}[2]{%     de una punta de la carga a su barra, si no están juntas
+    \pgfpointdiff{\pgfpointanchor{#1}{center}}{\pgfpointanchor{#2}{center}}%
+    \pgfmathveclen{\pgf@x}{\pgf@y}%
+    \ifdim\pgfmathresult pt > 0.4cm \draw[sxe/guia] (#1) -- (#2);\fi
+}
+\NewDocumentCommand{\sxe@cargahorizontal}{O{} m m m m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{separacion=0, #1}\sxe@punto{sxe-p}{#2}\sxe@punto{sxe-q}{#3}%
+        \coordinate (sxe-a) at (sxe-p |- 0,#4);
+        \coordinate (sxe-b) at (sxe-q |- 0,#4);
+        \pgfmathsetmacro{\sxe@n}{90*\sxe@mano}%
+        \sxe@baja{sxe-p}{sxe-a}\sxe@baja{sxe-q}{sxe-b}%
+        \sxe@banda{#5}{#6}{-- cycle}%
+        \coordinate (sxe-p) at ($(sxe-p)!0.5!(sxe-q)$);
+        \sxe@escribe{sxe/texto, text=sxeCarga!70!black}{sxe-p}{\sxe@n:\sxe@alto+0.3}{#7}%
+    \end{scope}%
+}
+
+% ---------------------------------------------------------------------
+%  Cotas, ángulos y guías
+% ---------------------------------------------------------------------
+\newcommand{\sxe@une}[3]{%     la línea fina de un punto a su cota: empieza a #3 del punto
+    \pgfpointdiff{\pgfpointanchor{#1}{center}}{\pgfpointanchor{#2}{center}}%
+    \pgfmathveclen{\pgf@x}{\pgf@y}%
+    \ifdim\dimexpr\pgfmathresult pt-0.02pt\relax > #3cm
+        \draw[sxe/auxiliar] ($(#1)!#3cm!(#2)$) -- ($(#2)!-0.1cm!(#1)$);%
+    \fi
+}
+\newcommand{\sxe@acota}[1]{%   la cota entre sxe-a y sxe-b, de los puntos sxe-p y sxe-q
+    \sxe@une{sxe-p}{sxe-a}{\sxe@desdep}\sxe@une{sxe-q}{sxe-b}{\sxe@desdeq}%
+    \draw[sxe/cota] (sxe-a) -- (sxe-b);
+    \coordinate (sxe-m) at ($(sxe-p)!0.5!(sxe-q)$);
+    \coordinate (sxe-c) at ($(sxe-a)!0.5!(sxe-b)$);
+    \ifx\sxe@texto\@empty \node[sxe/texto cota] at (sxe-c) {#1};
+    \else \path (sxe-m) ++(\sxe@texto) node[sxe/texto cota] {#1}; \fi%
+}
+\NewDocumentCommand{\sxe@cota}{O{} m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}\sxe@punto{sxe-q}{#3}%
+        \pgfmathanglebetweenpoints{\pgfpointanchor{sxe-p}{center}}{\pgfpointanchor{sxe-q}{center}}%
+        \pgfmathsetmacro{\sxe@n}{\pgfmathresult+90}%
+        \coordinate (sxe-a) at ($(sxe-p)+(\sxe@n:\sxe@desfase)$);
+        \coordinate (sxe-b) at ($(sxe-q)+(\sxe@n:\sxe@desfase)$);
+        \sxe@acota{#4}%
+    \end{scope}%
+}
+\NewDocumentCommand{\sxe@cotah}{O{} m m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}\sxe@punto{sxe-q}{#3}%
+        \coordinate (sxe-a) at (sxe-p |- 0,#4);
+        \coordinate (sxe-b) at (sxe-q |- 0,#4);
+        \sxe@acota{#5}%
+    \end{scope}%
+}
+\NewDocumentCommand{\sxe@cotav}{O{} m m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}\sxe@punto{sxe-q}{#3}%
+        \coordinate (sxe-a) at (#4,0 |- sxe-p);
+        \coordinate (sxe-b) at (#4,0 |- sxe-q);
+        \sxe@acota{#5}%
+    \end{scope}%
+}
+\newcommand{\sxe@guia}[1]{\draw[sxe/guia] #1;}
+\NewDocumentCommand{\sxe@angulo@}{O{} m m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{radio=0.5, #1}\sxe@punto{sxe-p}{#2}%
+        \draw[sxe/angulo] (sxe-p) ++(#3:\sxe@radio) arc[start angle=#3, delta angle=#4, radius=\sxe@radio];
+        \sxe@escribe{sxe/texto angulo}{sxe-p}{{#3+(#4)/2}:\sxe@radio+0.3}{#5}%
+    \end{scope}%
+}
+
+% ---------------------------------------------------------------------
+%  El criterio de signos
+% ---------------------------------------------------------------------
+\NewDocumentCommand{\sxe@ejes}{O{} m m m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}%
+        \draw[sxe/eje] (sxe-p) -- ++(#3:0.5);
+        \draw[sxe/eje] (sxe-p) -- ++({#3+(\sxe@giro)}:0.5);
+        \path (sxe-p) ++(#3:0.64) node[sxe/texto eje] {$#4$};
+        \path (sxe-p) ++({#3+(\sxe@giro)}:0.64) node[sxe/texto eje] {$#5$};
+    \end{scope}%
+}
+\def\sxe@titulo#1#2#3{%
+    \node[sxe/leyenda, anchor=base west] at (0.2,-0.4) {\bfseries #1};
+    \node[sxe/leyenda, anchor=base west] at (2.6,-0.4) {\bfseries #2};
+    \node[sxe/leyenda, anchor=base west] at (5.7,-0.4) {\bfseries #3};%
+}
+\NewDocumentCommand{\sxe@criterio}{O{} m m}{%
+    \begin{scope}
+        \pgfqkeys{/sxe}{#1}\sxe@punto{sxe-p}{#2}%
+        \begin{scope}[shift={(sxe-p)}]
+            \expandafter\sxe@titulo\sxe@titulos
+            % ejes globales y momento positivo
+            \draw[sxe/eje] (0.5,-2) -- ++(0.9,0) node[sxe/texto eje, right] {$X$};
+            \draw[sxe/eje] (0.5,-2) -- ++(0,0.9) node[sxe/texto eje, above] {$Y$};
+            \draw[sxe/momento] (0.5,-2) ++(12:0.6) arc[start angle=12, end angle=78, radius=0.6];
+            \node[sxe/texto eje, text=sxeMomento] at (1.12,-1.38) {$M$};
+            % ejes de una barra
+            \sxe@barras{(2.9,-1.5) -- (4.7,-1.5)}%
+            \draw[sxe/eje] (3.3,-1.5) -- ++(1,0) node[sxe/texto eje, above=3pt] {$x$};
+            \draw[sxe/eje] (3.3,-1.5) -- ++(\sxe@giro:0.65) node[sxe/texto eje, right=2pt] {$\sxe@eje$};
+            % rebanada con los esfuerzos positivos
+            \fill[sxeBarra!15] (6.75,-1.8) rectangle (7.35,-1.2);
+            \draw[line width=0.7pt] (6.75,-1.8) rectangle (7.35,-1.2);
+            \begin{scope}[draw=sxeEsfuerzo, line width=1pt, -{Stealth[length=1.9mm, width=1.5mm, bend]}]
+                \draw (6.55,-1.5) -- (5.85,-1.5);  \draw (7.55,-1.5) -- (8.25,-1.5);
+                \draw (6.6,-1.8) -- (6.6,-1.2);    \draw (7.5,-1.2) -- (7.5,-1.8);
+                \draw[sxe/halo] (7.05,-1.5) ++(220:0.85) arc[start angle=220, end angle=140, radius=0.85];
+                \draw[sxe/halo] (7.05,-1.5) ++(-40:0.85) arc[start angle=-40, end angle=40, radius=0.85];
+            \end{scope}
+            \begin{scope}[every node/.style={sxe/texto eje, text=sxeEsfuerzo}]
+                \node at (5.85,-1.72) {$N_x$};  \node at (8.25,-1.72) {$N_x$};
+                \node at (6.6,-1.02) {$\sxe@cortante$};  \node at (7.5,-1.98) {$\sxe@cortante$};
+                \node at (6.1,-0.85) {$\sxe@flector$};   \node at (8,-0.85) {$\sxe@flector$};
+            \end{scope}
+            % tabla y marco
+            \node[sxe/leyenda, anchor=north west] (sxe-tabla) at (0.2,-2.5) {\renewcommand\arraystretch{1.1}%
+                \begin{tabular}{@{}c@{\ \ }l@{\quad}l@{}}#3\end{tabular}};
+            \draw[black!25] (0,-2.35) -- (8.7,-2.35);
+            \draw[black!35, rounded corners=2pt] (0,0) rectangle ([yshift=-0.15cm]8.7,0 |- sxe-tabla.south);
+        \end{scope}
+    \end{scope}%
+}
+\newcommand{\sxe@marca}[1]{\textcolor{sxe#1}{\rule{1ex}{1ex}}}
+
+% ---------------------------------------------------------------------
+%  El entorno: solo dentro de él tienen nombre las órdenes
+% ---------------------------------------------------------------------
+\newenvironment{estructuraplana}[1][]{%
+    \let\nudo\sxe@nudo              \let\centro\sxe@centroarco
+    \let\barras\sxe@barras          \let\tirante\sxe@tirante
+    \let\apoyoFijo\sxe@apoyofijo    \let\apoyoMovil\sxe@apoyomovil
+    \let\empotramiento\sxe@empotramiento \let\rotula\sxe@rotula
+    \let\fuerza\sxe@fuerza          \let\peso\sxe@peso
+    \let\momento\sxe@momento        \let\carga\sxe@carga
+    \let\cargaHorizontal\sxe@cargahorizontal
+    \let\cota\sxe@cota              \let\cotaH\sxe@cotah
+    \let\cotaV\sxe@cotav            \let\angulo\sxe@angulo@
+    \let\guia\sxe@guia              \let\ejes\sxe@ejes
+    \let\criterio\sxe@criterio      \let\marca\sxe@marca
+    \begin{tikzpicture}[sxe/dibujo, #1]%
+}{%
+    \end{tikzpicture}%
+}
+\endinput
