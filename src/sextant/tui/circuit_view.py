@@ -44,7 +44,8 @@ from sextant.preview import compile_pdf, open_file
 from sextant.tui import ship_render
 from sextant.tui.circuit_draw import SCALES, View, draw, fit
 from sextant.tui.circuit_palette import CircuitPalette
-from sextant.tui.circuit_properties import CircuitProperties, fields_of, read_angle
+from sextant.tui.circuit_properties import CircuitProperties, fields_of
+from sextant.tui.editor_properties import read_angle
 from sextant.tui.circuit_results import CircuitResults
 from sextant.tui.dialogs import Dialog
 from sextant.tui.faults import safely
