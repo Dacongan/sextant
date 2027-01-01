@@ -14,6 +14,8 @@ Las magnitudes físicas llevan unidades ([Pint](https://pint.readthedocs.io)). P
 
 También se admite la coma decimal: `2,5 bar`. En la Hoja, las unidades van entre corchetes (`P = 2.5 [bar]`), los resultados con unidades se pueden operar entre sí (`h1 - h2`) y se cambian de unidad con un corchete detrás: `h1 [Btu/lb]`.
 
+Si las unidades se anulan, sale solo el número: `30 [kW]/(500 [W])` da `60`. Las proporciones de longitudes, masas o moles conservan la suya (`1.5 mm/m`, `5 g/kg`).
+
 ## Cambiar de unidad
 
 | Quiero | Escribe | Resultado |

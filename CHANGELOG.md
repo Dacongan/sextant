@@ -6,6 +6,24 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Cambiado
+- **Si las unidades de un resultado se anulan, sale solo el número**: un COP se lee `4.1248` y no `4.1248 kJ/kW/s`, y `30 [kW]/(500 [W])` da `60` y no `0.06 kW/W`. El valor es el mismo. `mm/m`, `g/kg` y los factores de `convert` conservan su unidad.
+- Una incógnita que es un argumento de `estado`, `agua`, `sat`, `gas_ideal` o `aire` ya no necesita siempre valor inicial: `estado('Water', P=P4, T=440).s = s1` da P4. Si no llega a la solución, lo pide con la unidad que toca.
+
+### Corregido
+- Esa misma incógnita, en un sistema, salía sin unidad: `P4 = 5.823` en lugar de `5.823 bar`.
+- Una ecuación igualada a cero (`m*(h1 - h2) - W = 0 [kW]`) marcaba ⚠ con residuo 1 aunque estuviera bien resuelta. Ahora se compara con el tamaño de sus términos.
+
+### In English
+
+**Changed**
+- **If the units of a result cancel out, only the number is shown**: a COP reads `4.1248` and not `4.1248 kJ/kW/s`, and `30 [kW]/(500 [W])` gives `60` and not `0.06 kW/W`. The value is the same. `mm/m`, `g/kg` and the factors from `convert` keep their unit.
+- An unknown that is an argument of `state`, `water`, `sat`, `ideal_gas` or `air` no longer always needs an initial value: `state('Water', P=P4, T=440).s = s1` gives P4. If it does not reach the solution, it asks for one with the right unit.
+
+**Fixed**
+- That same unknown, in a system, came out without a unit: `P4 = 5.823` instead of `5.823 bar`.
+- An equation set equal to zero (`m*(h1 - h2) - W = 0 [kW]`) was marked ⚠ with a residual of 1 even when it was solved properly. It is now compared with the size of its terms.
+
 ## [1.5.0] - 2027-01-01
 
 **Estructuras**: dibujar vigas, pórticos y arcos en la terminal y sacarlos en LaTeX.

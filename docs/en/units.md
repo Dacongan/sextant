@@ -14,6 +14,8 @@ Physical quantities have units ([Pint](https://pint.readthedocs.io)). You can wr
 
 The decimal comma is accepted too: `2,5 bar`. In the Sheet, units go in brackets (`P = 2.5 [bar]`), results with units can be combined with each other (`h1 - h2`) and their unit is changed with a bracket after them: `h1 [Btu/lb]`.
 
+If the units cancel out, only the number is shown: `30 [kW]/(500 [W])` gives `60`. Ratios of lengths, masses or moles keep theirs (`1.5 mm/m`, `5 g/kg`).
+
 ## Changing units
 
 | I want to | Type | Result |
