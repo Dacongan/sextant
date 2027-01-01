@@ -156,11 +156,31 @@ def _is_electric(name: str) -> bool:
     return "[current]" in registry().Unit(name).dimensionality
 
 
+# Proporciones que se escriben con su unidad: mm/m, g/kg, mol/mol.
+PROPORTIONS = ("[length]", "[mass]", "[substance]")
+
+
+def _cancels(q, names: list) -> bool:
+    """True si las unidades se anulan entre sí: kW/W, kJ/(kW·s). Los ángulos y mm/m o g/kg, no."""
+    from sextant.modules.units import registry
+
+    ureg = registry()
+    if not q.dimensionless or ureg.get_base_units(q.units)[1] != ureg.dimensionless:
+        return False   # rpm·min es un ángulo
+    dims = {d for name, _ in names for d in ureg.Unit(name).dimensionality}
+    return not (len(names) == 2 and len(dims) == 1 and dims.issubset(PROPORTIONS))
+
+
 def electric(q):
-    """Unidad compuesta con algo eléctrico → su unidad SI con prefijo: Hz·mH → Ω"""
+    """Unidad compuesta → la que se lee: Hz·mH → Ω, con prefijo, y kJ/(kW·s) → sin unidad"""
     names = list(q.unit_items())
     if len(names) == 1 and names[0][1] == 1:
         return q   # una sola unidad, como la puso el usuario: [mA], [kVA]
+    if len(names) > 1 and _cancels(q, names):
+        plain = q.to("dimensionless")
+        # Si vale 1 es un factor de conversión: convert('kPa', 'psi') son 0.145 psi/kPa.
+        factor = isinstance(plain.magnitude, (int, float)) and math.isclose(plain.magnitude, 1)
+        return q if factor else plain
     if not any(_is_electric(name) for name, _ in names):
         return q   # kJ/s, kg·m/s²: no se tocan
     target = next((u for u in ELECTRIC_UNITS if q.check(u)), None)
@@ -201,10 +221,11 @@ def quantity_text(q) -> str:
         return _matrix_text(magnitude, unit_label(q.units))
     if isinstance(magnitude, complex):
         text = _complex(magnitude)
-        text = f"({text})" if "∠" in text else text   # sin parte imaginaria, sin paréntesis
-        return f"{text} {unit_label(q.units)}"
+        unit = unit_label(q.units)
+        text = f"({text})" if "∠" in text and unit else text   # sin parte imaginaria, sin paréntesis
+        return f"{text} {unit}".rstrip()
     if is_sympy(magnitude) and magnitude.free_symbols:
-        return f"{magnitude} {unit_label(q.units)}"
+        return f"{magnitude} {unit_label(q.units)}".rstrip()
     return f"{number(float(magnitude))} {unit_label(q.units)}".rstrip()
 
 

@@ -142,7 +142,7 @@ def test_matrix_exact_and_decimal():
 
 import pytest  # noqa: E402
 
-from sextant.modules.units import Q_  # noqa: E402
+from sextant.modules.units import Q_, convert  # noqa: E402
 
 
 @pytest.mark.parametrize("value, text", [
@@ -171,6 +171,30 @@ def test_unit_written_by_user_is_kept():
 def test_non_electric_units_are_not_touched():
     assert format_result(Q_(2, "kg/s") * Q_(100, "kJ/kg")) == "200 kJ/s"
     assert format_result(Q_(10, "V/m")) == "10 V/m"
+
+
+@pytest.mark.parametrize("value, text", [
+    (Q_(0.044568, "kg/s") * Q_(1121.9, "kJ/kg") / Q_(12.122, "kW"), "4.1248"),   # un COP
+    (Q_(30, "kW") / Q_(500, "W"), "60"),
+    (Q_(0.69, "kW") / (Q_(1000, "V") * Q_(1, "A")), "0.69"),                      # un factor de potencia
+    (Q_(3 + 4j, "V") * Q_(1, "A") / Q_(2, "W"), "1.5 + 2j  =  2.5000 ∠ 53.13°"),
+    (Q_(50, "Hz") * Q_(2, "s"), "100"),
+])
+def test_units_that_cancel_are_not_shown(value, text):
+    assert format_result(value) == text
+
+
+@pytest.mark.parametrize("value, text", [
+    (Q_(3, "mm") / Q_(2, "m"), "1.5 mm/m"),        # una pendiente o una deformación
+    (Q_(10, "g") / Q_(2, "kg"), "5 g/kg"),         # una humedad
+    (Q_(25, "percent"), "25 %"),
+    (Q_(30, "deg"), "30 deg"),
+    (Q_(10, "kJ") / Q_(2, "kW"), "5 kJ/kW"),       # no se anulan: es un tiempo
+    (convert("kPa", "psi"), "0.14504 psi/kPa"),    # un factor de conversión vale 1
+    (convert("kWh", "kJ"), "3600 kJ/kWh"),
+])
+def test_proportions_and_angles_keep_their_unit(value, text):
+    assert format_result(value) == text
 
 
 def test_complex_quantity_without_imaginary_part():

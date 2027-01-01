@@ -499,7 +499,7 @@ def value_latex(value) -> tuple[str, str]:
             return _with_unit(_sympy_latex(size), unit), ""
         if isinstance(size, complex):
             text = format_result(size)
-            if "∠" in text:
+            if "∠" in text and unit:
                 return _with_unit(f"\\left({_numbers(text)}\\right)", unit), ""
             return _quantity(text, unit), ""
         return _quantity(number(float(size)), unit), ""
