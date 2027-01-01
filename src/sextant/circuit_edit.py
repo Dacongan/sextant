@@ -20,9 +20,9 @@ from sextant.circuits import (
     KINDS, MIN_LENGTH, TOLERANCE, Branch, Circuit, Device, End, Point, _check_not_on, _check_not_over, check, describe,
     distance, inside, local, position, state_of, terminals, turn,
 )
+from sextant.drawing import GRID, snap
 from sextant.i18n import tr
 
-GRID = 0.5            # cm entre dos puntos de la cuadrícula
 DETOUR = 3            # cm que se puede apartar un cable para no tocar nada
 LENGTH = 2            # cm que mide un elemento recién puesto
 # Por qué letra empieza el nombre automático. Los nudos, las tierras y los aparatos de medida no llevan.
@@ -54,11 +54,6 @@ def by_points(circuit: Circuit) -> Circuit:
 
     return circuit._replace(elements=[
         e._replace(start=point(e.start), end=point(e.end)) if isinstance(e, Branch) else e for e in circuit.elements])
-
-
-def snap(point: Point) -> Point:
-    """El punto de la cuadrícula más cercano: (1.2, 0.4) → (1.0, 0.5)"""
-    return tuple(round(value / GRID) * GRID for value in point)
 
 
 def _exact(point: Point) -> Point:

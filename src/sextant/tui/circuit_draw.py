@@ -1,24 +1,25 @@
 """Dibujo de un circuito en la terminal: símbolos en braille sobre una cuadrícula.
 
 Las medidas son las que tienen los símbolos en circuitikz, en cm: así, lo que cabe en la
-pantalla cabe en el papel. draw() da los caracteres y los colores de cada celda; View dice
-qué trozo del plano se ve.
+pantalla cabe en el papel. draw() da los caracteres y los colores de cada celda. Lo que vale para
+cualquier dibujo (qué trozo se ve, la cuadrícula, las flechas) está en editor_draw.py.
 """
 
 import math
 from collections import defaultdict
-from typing import NamedTuple
 
-from sextant.circuit_edit import GRID, ends, snap
+from sextant.circuit_edit import ends
 from sextant.circuit_shapes import CONTACT, RADIUS, Part, circle, parts
 from sextant.circuits import (
-    KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, datum_text, dots, local, place, state_of, turn, upright,
+    KINDS, MARKED, SIGNED, Branch, Circuit, Device, Point, datum_text, dots, local, place, state_of, upright,
 )
+from sextant.drawing import turn
 from sextant.format import pretty_name
 from sextant.tui import ship_render
+from sextant.tui.editor_draw import (  # noqa: F401  (MARK, para los tests)
+    DETAIL, ELEMENT, LINE, MARK, PICKED, SCALES, View, arrow, fits, limits, sheet, write, write_marks,
+)
 
-SCALES = (2, 4, 8, 12, 16)   # columnas por cm (y la mitad de filas): la cuadrícula cae en celdas enteras
-DETAIL = 8                   # con menos, no caben los signos ni los textos secundarios
 BOX = (0.56, 0.21)           # media resistencia: largo y ancho
 CONTACTS = {name for name, kind in KINDS.items() if kind.states and not kind.terminals}
 # Medio ancho de un símbolo, para no escribir encima; el de BOX, si no está aquí.
@@ -28,7 +29,6 @@ HEIGHT = {"capacitor": 0.3, "inductor": 0.2, "polarized capacitor": 0.3, "batter
           **{name: RADIUS for name, kind in KINDS.items() if kind.source and name != "battery" or kind.letter}}
 DIODES = ("diode", "led", "zener", "schottky", "photodiode")
 CHARS = {"open": "○", "dot": "•"}
-MARK = "◉"                   # un terminal que conecta, o del que se puede tirar
 # Los símbolos de un punto, sin girar. El nudo y el terminal son un carácter.
 SHAPES = {
     "node": [], "terminal": [],
@@ -39,39 +39,12 @@ SHAPES = {
     "pnp": [[(-1, 0), (-0.36, 0)], [(-0.36, -0.36), (-0.36, 0.36)], [(-0.36, 0.16), (0, 0.5), (0, 1)],
             [(-0.36, -0.16), (0, -0.5), (0, -1)], [(-0.15, 0.21), (-0.36, 0.16), (-0.31, 0.36)]],
 }
-WIRE, ELEMENT, PICKED = 1, 2, 3   # qué se ve si dos líneas comparten celda
-
-
-class View(NamedTuple):
-    """El trozo del plano que se ve: su centro, en cm, la escala y el tamaño en celdas."""
-    x: float
-    y: float
-    scale: int
-    columns: int
-    rows: int
-
-    def cell(self, point: Point) -> tuple[int, int]:
-        """La columna y la fila de un punto."""
-        u, v = self.dot(point)
-        return math.floor(u / 2), math.floor(v / 4)
-
-    def dot(self, point: Point) -> tuple[float, float]:
-        """Lo mismo en puntos de braille: 2 por columna y 4 por fila."""
-        return (2 * (self.columns // 2) + 2 * self.scale * (point[0] - self.x) + 0.5,
-                4 * (self.rows // 2) - 2 * self.scale * (point[1] - self.y) + 1.5)
-
-    def point(self, column: int, row: int) -> Point:
-        """El punto del plano que hay en una celda."""
-        return (self.x + (column - self.columns // 2) / self.scale,
-                self.y - 2 * (row - self.rows // 2) / self.scale)
 
 
 def fit(circuit: Circuit, columns: int, rows: int) -> tuple[float, float, int]:
     """El centro y la mayor escala con la que un circuito cabe entero, con sitio para los nombres."""
-    points = [p for e in circuit.elements for p in ends(e)] or [(0, 0)]
-    low, high = ([pick(p[k] for p in points) for k in (0, 1)] for pick in (min, max))
-    centre = snap(((low[0] + high[0]) / 2, (low[1] + high[1]) / 2))
-    room = [s for s in SCALES if (high[0] - low[0] + 3) * s <= columns and (high[1] - low[1] + 2) * s / 2 <= rows
+    centre, low, high = limits([p for e in circuit.elements for p in ends(e)] or [(0, 0)])
+    room = [s for s in SCALES if fits(low, high, s, columns, rows)
             and all(_text_reach(e, centre[0], s) <= columns / 2 for e in circuit.elements)]
     return *centre, max(room, default=SCALES[0])
 
@@ -149,14 +122,6 @@ def _is_nearest(spot: tuple[int, int], size: int, k: int, drawn: dict[int, list[
     return all(own < _gap(spot, size, cell) for other in drawn if other != k for cell in drawn[other])
 
 
-def _arrow(points: list[Point], size: float = 0.17) -> list[list[Point]]:
-    """Una línea acabada en flecha."""
-    (x1, y1), (x2, y2) = points[-2:]
-    way = math.degrees(math.atan2(y1 - y2, x1 - x2))
-    left, right = (turn((size, 0), way + side) for side in (30, -30))
-    return [points, [(x2 + left[0], y2 + left[1]), (x2, y2), (x2 + right[0], y2 + right[1])]]
-
-
 def symbol(element: Branch) -> tuple[float, list[list[Point]]]:
     """Media longitud del símbolo y sus líneas, centradas en el origen y de `start` a `end`."""
     kind = element.kind
@@ -166,7 +131,7 @@ def symbol(element: Branch) -> tuple[float, list[list[Point]]]:
         return CONTACT, _lines(parts(element, state_of(element)))
     if kind in ("capacitor", "variable capacitor"):
         a, b = 0.1, HEIGHT["capacitor"]
-        across = _arrow([(-0.33, -0.36), (0.36, 0.36)]) if kind != "capacitor" else []
+        across = arrow([(-0.33, -0.36), (0.36, 0.36)]) if kind != "capacitor" else []
         return a, [[(-a, -b), (-a, b)], [(a, -b), (a, b)], *across]
     if kind == "polarized capacitor":     # la placa del +, hueca, y la otra, llena
         a, b = 0.13, HEIGHT[kind]
@@ -176,14 +141,14 @@ def symbol(element: Branch) -> tuple[float, list[list[Point]]]:
         return a, [[(-a, -b / 2), (-a, b / 2)], [(a, -b), (a, b)]]
     if kind in ("inductor", "variable inductor"):     # cuatro arcos
         a, b = 0.48, HEIGHT["inductor"]
-        across = _arrow([(-0.33, -0.3), (0.33, 0.42)]) if kind != "inductor" else []
+        across = arrow([(-0.33, -0.3), (0.33, 0.42)]) if kind != "inductor" else []
         return a, [[(a * (t / 16 - 1), b * abs(math.sin(math.pi * t / 8))) for t in range(33)], *across]
     if kind in DIODES:                    # el triángulo apunta al cátodo
         a, b = 0.2, 0.26
         bar = {"zener": [(a - 0.12, -b), (a, -b), (a, b), (a + 0.12, b)],
                "schottky": [(a - 0.12, -b + 0.1), (a - 0.12, -b), (a, -b), (a, b), (a + 0.12, b), (a + 0.12, b - 0.1)]}
         light = {"led": [(-0.1, 0.3), (0.12, 0.62)], "photodiode": [(0.12, 0.62), (-0.1, 0.3)]}.get(kind, [])
-        rays = [line for x in (0, 0.2) if light for line in _arrow([(p + x, q) for p, q in light], 0.12)]
+        rays = [line for x in (0, 0.2) if light for line in arrow([(p + x, q) for p, q in light], 0.12)]
         return a, [[(-a, -b), (-a, b), (a, 0), (-a, -b)], bar.get(kind, [(a, -b), (a, b)]), *rays]
     if kind == "lamp":
         d = RADIUS * math.sqrt(0.5)
@@ -193,8 +158,8 @@ def symbol(element: Branch) -> tuple[float, list[list[Point]]]:
         return a, [[(-a, -b), (a, -b), (a, b), (-a, b), (-a, -b)], [(-a, 0), (a, 0)]]
     if not KINDS[kind].source and not KINDS[kind].letter:
         a, b = BOX
-        across = {"variable resistor": _arrow([(-0.3, -0.4), (0.3, 0.4)]),
-                  "photoresistor": [*_arrow([(-0.3, 0.6), (-0.1, 0.27)], 0.12), *_arrow([(0, 0.6), (0.2, 0.27)], 0.12)]}
+        across = {"variable resistor": arrow([(-0.3, -0.4), (0.3, 0.4)]),
+                  "photoresistor": [*arrow([(-0.3, 0.6), (-0.1, 0.27)], 0.12), *arrow([(0, 0.6), (0.2, 0.27)], 0.12)]}
         slanted = [[(-0.5, -0.33), (-0.28, -0.33), (0.3, 0.33)]] if kind in ("thermistor", "varistor") else []
         return a, [[(-a, -b), (a, -b), (a, b), (-a, b), (-a, -b)], *across.get(kind, slanted)]
     if KINDS[kind].control:               # un rombo
@@ -215,7 +180,7 @@ def _lines(symbol_parts: list[Part]) -> list[list[Point]]:
         if part.what in ("line", "thick"):
             lines.append(part.points)
         elif part.what == "arrow":
-            lines += _arrow(part.points)
+            lines += arrow(part.points)
         elif part.what == "circle":
             lines.append(circle(part.points[0]))
         elif part.what in ("R", "L"):
@@ -246,55 +211,26 @@ def draw(circuit: Circuit, view: View, tones: dict, picked: set[int] = frozenset
     """
     lines = []
     for k, element in enumerate(circuit.elements):
-        rank = PICKED if k in picked else WIRE if element.kind == "wire" else ELEMENT
-        tone = tones[look if k in picked else "data"]
-        lines += [([(*view.dot(p), 0) for p in line], tone, False, rank) for line in strokes(element)]
-    if box:
-        (x1, y1), (x2, y2) = box
-        corners = [(x1, y1), (x2, y1), (x2, y2), (x1, y2), (x1, y1)]
-        lines.append(([(*view.dot(p), 0) for p in corners], tones["active"], False, WIRE))
-    if wrong:
-        lines.append(([(*view.dot(p), 0) for p in wrong], tones["error"], False, PICKED))
-    cells = ship_render.paint(ship_render.sheet(view.columns, view.rows), lines=lines, solid=False)
-    _grid(cells, view, tones["faint"])
+        rank = PICKED if k in picked else LINE if element.kind == "wire" else ELEMENT
+        lines += [(line, tones[look if k in picked else "data"], rank) for line in strokes(element)]
+    cells = sheet(view, lines, tones, wrong, box)
     for k, element in enumerate(circuit.elements):
-        write = _device_texts if isinstance(element, Device) else _texts
-        write(cells, view, element, tones[look if k in picked else "data"])
+        write_texts = _device_texts if isinstance(element, Device) else _texts
+        write_texts(cells, view, element, tones[look if k in picked else "data"])
     for point in dots(circuit):
-        _write(cells, view, point, "●", tones["data"])
+        write(cells, view, point, "●", tones["data"])
     for k, element in enumerate(circuit.elements):
         if element.kind in ("node", "terminal"):
-            _write(cells, view, element.at, "●" if element.kind == "node" else "○", tones[look if k in picked else "data"])
-    for point in marks:
-        _write(cells, view, point, MARK, tones["active"])
-    if cursor:
-        _write(cells, view, cursor, "╋", tones["active"])
+            write(cells, view, element.at, "●" if element.kind == "node" else "○", tones[look if k in picked else "data"])
+    write_marks(cells, view, marks, cursor, tones["active"])
     return cells
-
-
-def _grid(cells, view: View, tone: int) -> None:
-    """Un punto cada 0.5 cm (o cada más, si queda muy junto) donde no haya nada dibujado."""
-    step = max(GRID, 4 / view.scale)
-    left, top = view.point(0, 0)
-    right, bottom = view.point(view.columns - 1, view.rows - 1)
-    for i in range(math.ceil(left / step), math.floor(right / step) + 1):
-        for j in range(math.ceil(bottom / step), math.floor(top / step) + 1):
-            column, row = view.cell((i * step, j * step))
-            if 0 <= column < view.columns and 0 <= row < view.rows and cells.chars[row, column] == ord(" "):
-                cells.chars[row, column], cells.front[row, column] = ord("·"), tone
-
-
-def _write(cells, view: View, point: Point, text: str, tone: int, align: float = 0) -> None:
-    """Escribe un texto en un punto: align 0 lo empieza ahí, 0.5 lo centra y 1 lo acaba."""
-    column, row = view.cell(point)
-    ship_render.write(cells, text, column - round(align * (len(text) - 1)), row, tone)
 
 
 def _beside(cells, view: View, element: Branch, along: float, away: float, text: str, tone: int) -> None:
     """Un texto al lado de un elemento, sin pisarlo: `away` positivo es la izquierda de su sentido."""
     (at,), (x, y) = place(element, [(along, away)]), place(element, [(along, 0)])[0]
     side = (at[0] - x) / abs(away)
-    _write(cells, view, at, text, tone, 0.5 if abs(side) < 0.5 else 0 if side > 0 else 1)
+    write(cells, view, at, text, tone, 0.5 if abs(side) < 0.5 else 0 if side > 0 else 1)
 
 
 def _label(element: Branch | Device, detail: bool) -> str:
@@ -329,7 +265,7 @@ def _device_texts(cells, view: View, element: Device, tone: int) -> None:
         _outside(cells, view, element, turn((max(away, 0.35), 0), angle), text, tone)
     for part in parts(element, state_of(element)):
         if part.what in CHARS or part.what == "text":
-            _write(cells, view, local(element, part.points[0]), part.text or CHARS[part.what], tone)
+            write(cells, view, local(element, part.points[0]), part.text or CHARS[part.what], tone)
     if view.scale >= DETAIL:              # la inductancia de cada bobina acoplada
         for value, x in ((element.primary, -0.85), (element.secondary, 0.85)):
             if value:
@@ -340,7 +276,7 @@ def _outside(cells, view: View, element: Device, at: Point, text: str, tone: int
     """Un texto junto a un símbolo, que se aleja de él."""
     point = local(element, at)
     side = (point[0] - element.at[0]) / math.dist(point, element.at)
-    _write(cells, view, point, text, tone, 0.5 if abs(side) < 0.5 else 0 if side > 0 else 1)
+    write(cells, view, point, text, tone, 0.5 if abs(side) < 0.5 else 0 if side > 0 else 1)
 
 
 def _texts(cells, view: View, element: Branch, tone: int) -> None:
@@ -357,22 +293,22 @@ def _texts(cells, view: View, element: Branch, tone: int) -> None:
         gap, other = (0.7, -0.4) if side > 0 else (-0.4, 0.7)
         for part in parts(element, state_of(element)):
             if part.what in CHARS:
-                _write(cells, view, place(element, part.points)[0], CHARS[part.what], tone)
+                write(cells, view, place(element, part.points)[0], CHARS[part.what], tone)
     if KINDS[element.kind].letter:
-        _write(cells, view, place(element, [(0, 0)])[0], KINDS[element.kind].letter, tone)
+        write(cells, view, place(element, [(0, 0)])[0], KINDS[element.kind].letter, tone)
     text = _label(element, detail)
     if text:
         _beside(cells, view, element, 0, gap, text, tone)
     if element.kind == "polarized capacitor" and detail:
-        _write(cells, view, place(element, [(-0.32, 0.2)])[0], "+", tone)
+        write(cells, view, place(element, [(-0.32, 0.2)])[0], "+", tone)
     if element.kind in SIGNED:
-        _write(cells, view, place(element, [(0.22, 0)])[0], "+", tone)
+        write(cells, view, place(element, [(0.22, 0)])[0], "+", tone)
         if detail:
-            _write(cells, view, place(element, [(-0.22, 0)])[0], "−", tone)
+            write(cells, view, place(element, [(-0.22, 0)])[0], "−", tone)
     if not detail:
         return
     if element.kind == "ac current source":
-        _write(cells, view, place(element, [(0, 0.24)])[0], "~", tone)
+        write(cells, view, place(element, [(0, 0.24)])[0], "~", tone)
     if element.voltage or element.kind in MARKED:
         plus = 1 if bool(source) != element.voltage_reversed else -1      # el + está en `start`, salvo en las fuentes
         if element.kind not in SIGNED:
@@ -383,8 +319,8 @@ def _texts(cells, view: View, element: Branch, tone: int) -> None:
     if element.current:
         way = -1 if element.current_reversed else 1
         dx, dy = (way * (b - a) for a, b in zip(element.start, element.end))
-        arrow = ("▶" if dx > 0 else "◀") if abs(dx) >= abs(dy) else "▲" if dy > 0 else "▼"
+        tip = ("▶" if dx > 0 else "◀") if abs(dx) >= abs(dy) else "▲" if dy > 0 else "▼"
         reach = math.dist(element.start, element.end) / 2
         along = out * (half + reach) / 2 if half else 0
-        _write(cells, view, place(element, [(along, 0)])[0], arrow, tone)
+        write(cells, view, place(element, [(along, 0)])[0], tip, tone)
         _beside(cells, view, element, along, -0.5 * side if half else 0.5, _named(element, "current"), tone)

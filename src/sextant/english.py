@@ -2126,7 +2126,7 @@ ENGLISH = {
 
     # circuit_file.py
     "está dañado o no es un circuito de Sextant": "is damaged or is not a Sextant circuit",
-    "está dañado o no es un circuito de Sextant (línea {})": "is damaged or is not a Sextant circuit (line {})",
+    "{} (línea {})": "{} (line {})",
     "está dañado: el elemento {} no se entiende": "is damaged: element {} is not understood",
     "está dañado: el elemento {} tiene mal el campo «{}»": "is damaged: element {} has a wrong “{}” field",
     "el elemento {} es de un tipo que este Sextant no conoce: «{}»":
@@ -2166,7 +2166,6 @@ ENGLISH = {
     "Guardar .tex": "Save .tex",
     "Ver PDF": "View PDF",
     "Guardar el .tex": "Save the .tex",
-    "circuito.tex": "circuit.tex",
     "Guardar el circuito en LaTeX": "Save the circuit as LaTeX",
     "Fragmento: para incluirlo con \\input en tu documento.\nDocumento completo: listo para compilar.":
         "Fragment: to include it with \\input in your document.\nComplete document: ready to compile.",
