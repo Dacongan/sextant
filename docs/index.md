@@ -52,6 +52,7 @@ sextant                              # abre la interfaz en la Hoja
 sextant ciclo.sx                     # abre esa hoja (o: sextant hoja ciclo.sx)
 sextant solve ciclo.sx               # resuelve la hoja como sistema, sin abrir la interfaz
 sextant latex ciclo.sx               # exporta la hoja a LaTeX (ciclo.tex)
+sextant latex viga.sxe               # dibuja una estructura en LaTeX (viga.tex)
 sextant informe hojas/               # sus valores, para citarlos en tu documento de LaTeX
 sextant thermo                       # abre la interfaz en Termodinámica
 sextant psychro                      # abre la interfaz en Psicrometría
@@ -100,5 +101,13 @@ Y circuitos, que se abren igual y se resuelven con `Ctrl+R` ([cómo](circuitos.m
 | [`fasores.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/fasores.sxc) | un circuito en alterna, a 50 Hz |
 | [`trifasica.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/trifasica.sxc) | una carga trifásica desequilibrada en estrella, sin neutro |
 | [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/thevenin.sxc) | una carga y el equivalente de Thévenin del resto |
+
+Y estructuras, que se exportan a LaTeX con `sextant latex` ([cómo](estructuras.md)):
+
+| Estructura | Qué es |
+|---|---|
+| [`viga.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/viga.sxe) | una viga con voladizo, una carga trapecial, una fuerza inclinada y un momento |
+| [`portico.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/portico.sxe) | un pórtico a dos aguas con una rótula, viento y un peso |
+| [`arco.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/arco.sxe) | un arco parabólico de tres rótulas con media carga |
 
 Las mismas hojas en inglés están en [`examples/en/`](https://github.com/Dacongan/sextant/tree/main/examples/en). Los tests abren cada una de ellas, así que siempre funcionan con la versión actual.

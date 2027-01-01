@@ -73,6 +73,10 @@ src/sextant/
 ├── circuit_report.py   circuitos: resultados y pasos en texto
 ├── circuit_report_latex.py  y en LaTeX
 ├── circuit_sheet.py    circuitos: sus datos y ecuaciones, a la Hoja
+├── structures.py       estructuras planas: modelo, escala, cotas y comprobaciones
+├── structure_layout.py estructuras: dónde va cada cosa en el papel, sin que nada se pise
+├── structure_latex.py  estructuras: TikZ suelto o con las macros de data/sextant_estructuras.sty
+├── structure_file.py   estructuras: archivos .sxe
 ├── preview.py          vista previa en PDF de un circuito
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── i18n.py             idioma: tr(...) y qué idioma se usa

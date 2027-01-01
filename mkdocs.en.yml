@@ -61,6 +61,7 @@ nav:
   - Units: units.md
   - Materials and periodic table: materials.md
   - Circuits: circuits.md
+  - Structures: structures.md
   - Checked against NIST: validation.md
   - How it works inside: architecture.md
   - Roadmap: roadmap.md

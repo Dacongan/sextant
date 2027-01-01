@@ -4,6 +4,24 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Desde la v1.0**, cualquier cambio que rompa hojas `.sx` guardadas o que cambie el nombre de un atajo se anuncia aquí, en una sección «Incompatible», y sube la versión mayor (2.0, 3.0…). Antes de la v1.0, la interfaz y los atajos todavía podían cambiar entre versiones.
 
+## [Sin publicar]
+
+### Añadido
+- **Estructuras en LaTeX**: `sextant latex viga.sxe` dibuja una viga, un pórtico o un arco con sus apoyos, rótulas, cargas, momentos y cotas, y con el criterio de signos en una leyenda. Los textos, las cotas y las cargas se colocan solos sin pisarse. Solo lo dibuja: no lo resuelve.
+- El código sale en TikZ suelto o, con `--macros`, con las de `sextant_estructuras.sty`, que se copia junto al `.tex`. Si ya hay uno distinto, pregunta antes de cambiarlo.
+- Archivos `.sxe`, con una escala opcional (`1 cm = 2 m`): con ella, las cotas salen con su número, y avisa de las escritas que no cuadran.
+- Lo que está mal puesto (un apoyo suelto, una rótula en el aire, una carga que no toca ninguna barra) da un error con el nombre del elemento.
+- Ejemplos nuevos: `viga.sxe`, `portico.sxe` y `arco.sxe`, con datos inventados.
+
+### In English
+
+#### Added
+- **Structures in LaTeX**: `sextant latex beam.sxe` draws a beam, a frame or an arch with its supports, hinges, loads, moments and dimensions, and with the sign convention in a legend. Texts, dimensions and loads place themselves without overlapping. It only draws it: it does not solve it.
+- The code comes as loose TikZ or, with `--macros`, with those of `sextant_estructuras.sty`, which is copied next to the `.tex`. If there is already a different one, it asks before replacing it.
+- `.sxe` files, with an optional scale (`1 cm = 2 m`): with it, dimensions come out with their number, and it warns about the written ones that do not match.
+- Whatever is badly placed (a loose support, a hinge in the air, a load that touches no bar) gives an error with the name of the element.
+- New examples: `beam.sxe`, `frame.sxe` and `arch.sxe`, with made-up data.
+
 ## [1.4.0] - 2027-01-01
 
 **Resistencia**: secciones, vigas, tensiones y pandeo, con sus pasos y en LaTeX.

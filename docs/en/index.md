@@ -51,6 +51,7 @@ sextant                              # opens the interface on the Sheet
 sextant cycle.sx                     # opens that sheet (or: sextant sheet cycle.sx)
 sextant solve cycle.sx               # solves the sheet as a system, without opening the interface
 sextant latex cycle.sx               # exports the sheet to LaTeX (cycle.tex)
+sextant latex beam.sxe               # draws a structure in LaTeX (beam.tex)
 sextant report sheets/               # their values, to cite them in your LaTeX document
 sextant thermo                       # opens the interface on Thermodynamics
 sextant psychro                      # opens the interface on Psychrometrics
@@ -99,5 +100,13 @@ And circuits, which open the same way and are solved with `Ctrl+R` ([how](circui
 | [`phasors.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/phasors.sxc) | an AC circuit, at 50 Hz |
 | [`three_phase.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/three_phase.sxc) | an unbalanced three-phase star load, with no neutral |
 | [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/thevenin.sxc) | a load and the Thévenin equivalent of the rest |
+
+And structures, which are exported to LaTeX with `sextant latex` ([how](structures.md)):
+
+| Structure | What it is |
+|---|---|
+| [`beam.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/beam.sxe) | a beam with an overhang, a trapezoidal load, an inclined force and a moment |
+| [`frame.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/frame.sxe) | a pitched frame with a hinge, wind and a weight |
+| [`arch.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/arch.sxe) | a three-hinged parabolic arch loaded on one half |
 
 The tests open every one of them, so they always work with the current version.
