@@ -26,7 +26,10 @@
 - [x] **v1.1** Incertidumbres en la Hoja (`230 ± 2 [V]`), exportar una hoja a LaTeX y curva de estabilidad GZ a grandes ángulos.
 - [x] **v1.2** Circuitos: editor con 60 elementos y código circuitikz, resolvedor en continua y en alterna con sus pasos, Thévenin y Norton, y hallar un valor. Un CSV con celdas vacías ya no mezcla filas.
 - [x] **v1.3** Informes en LaTeX que toman sus números de la hoja (`\sx{P}`), columnas de datos con unidades e incertidumbre, ajustes con sus barras de error, trifásica con corrección del cos φ, transformada de Laplace directa e inversa y más distribuciones (binomial, Poisson, exponencial y ANOVA). Tema nuevo por defecto, neutro.
-- [ ] **v1.4** Resistencia de materiales: secciones (centroide, inercias, Steiner y perfiles), vigas isostáticas e hiperestáticas con sus diagramas y su flecha, y tensiones (círculo de Mohr, Von Mises, Tresca y pandeo).
+- [x] **v1.4** Resistencia de materiales: secciones (centroide, inercias, Steiner y perfiles), vigas isostáticas e hiperestáticas con sus diagramas y su flecha, y tensiones (círculo de Mohr, Von Mises, Tresca y pandeo).
+- [ ] **v1.5** Ciclos termodinámicos: un editor en el que dibujas el esquema (caldera, turbina, condensador, bomba, compresor, válvula…), das los datos y te da los estados, los trabajos, los calores y el rendimiento, con sus pasos y en LaTeX.
+- [ ] **v1.6** Fluidos: tuberías y pérdidas de carga, bombas y su punto de funcionamiento, y empujes sobre superficies.
+- [ ] **v1.7** Estabilidad del buque: trimado, pesos, superficies libres y avería.
 
 Los métodos numéricos que se estudian en clase (Euler, RK4, Simpson, Gauss-Jordan…) se programan a mano a propósito, para enseñar la tabla de pasos, y cada uno se compara con la librería de referencia indicando el error.
 

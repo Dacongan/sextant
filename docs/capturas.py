@@ -6,7 +6,7 @@ Uso, desde la raíz del repo y con el entorno activado:
     python docs/capturas.py --lang en     # en inglés, en docs/en/screenshots/
 
 Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termodinámica,
-Psicrometría, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
+Psicrometría, una viga, el círculo de Mohr, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores. El informe de ejemplo se compila con pdflatex y
 se pasa a SVG con pdftocairo, de Poppler.
 """
@@ -173,6 +173,28 @@ async def ashby(pilot) -> None:
     await pilot.app.workers.wait_for_complete()
 
 
+async def example_plot(pilot, spanish: str, english: str) -> None:
+    """La gráfica de una hoja de examples/, en grande."""
+    name = Path("en", english) if ENGLISH else Path(spanish)
+    text = (Path(__file__).parent.parent / "examples" / name).read_text(encoding="utf-8")
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text(text)
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    editor.move_cursor((next(n for n, line in enumerate(text.splitlines()) if line.startswith("plot(")), 0))
+    await pilot.press("ctrl+g")
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+
+
+async def beam(pilot) -> None:
+    await example_plot(pilot, "vigas.sx", "beams.sx")
+
+
+async def mohr(pilot) -> None:
+    await example_plot(pilot, "tensiones.sx", "stresses.sx")
+
+
 async def materials(pilot) -> None:
     pilot.app.open_tool("materials")
     await pilot.pause()
@@ -237,6 +259,8 @@ CAPTURES = [
     ("termo-r134a", "thermo-r134a", "thermo", thermo_r134a),
     ("psicro", "psychro", "psychro", psychro),
     ("ashby", "ashby", "", ashby),
+    ("viga", "beam", "", beam),
+    ("mohr", "mohr", "", mohr),
     ("materiales", "materials", "", materials),
     ("filtros", "filters", "", filters),
     ("tabla-periodica", "periodic-table", "", elements),

@@ -2,13 +2,13 @@ cff-version: 1.2.0
 message: "If you use Sextant in your work, please cite it with these data. / Si usas Sextant en un trabajo, cítalo con estos datos."
 type: software
 title: Sextant
-abstract: "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, materials and numerical methods."
+abstract: "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, strength of materials, materials and numerical methods."
 authors:
   - family-names: Conesa Pagán
     given-names: David
     orcid: https://orcid.org/0009-0003-9942-884X
-version: 1.3.0
-date-released: 2026-12-31
+version: 1.4.0
+date-released: 2027-01-01
 license: MIT
 doi: 10.5281/zenodo.25615117
 repository-code: https://github.com/Dacongan/sextant
@@ -17,6 +17,7 @@ keywords:
   - engineering
   - thermodynamics
   - psychrometrics
+  - strength of materials
   - materials
   - equation solver
   - terminal

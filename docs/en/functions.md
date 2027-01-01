@@ -399,7 +399,7 @@ The supports are called A, B, C… from left to right. A negative load acts the 
 
 **What it gives.** `v.RA`, `v.HA` and `v.MA` (and those of the other supports); `v.Mmax` and `v.xMmax`, and the same for V and N; `v.M(3 [m])`, `v.V(3 [m])` and `v.N(3 [m])` at any point. Where the value jumps you get both, the one on the left and the one on the right.
 
-- With `section=s`: `v.sigma` and `v.tau`, the largest values; `v.sigma_t` and `v.sigma_c`, the largest tension and compression, and `v.f`, the shear flow at the joint between pieces. Also `v.sigma_vm`, the largest Von Mises stress, and [`v.mohr(x, y)`](#in-a-beam), the state at a point.
+- With `section=s`: `v.sigma` and `v.tau`, the largest values; `v.sigma_t` and `v.sigma_c`, the largest tension and compression, and `v.f`, the shear flow at the joint between pieces. Also `v.sigma_vm`, the largest Von Mises stress, shown in the table as “max σ_VM” with its point, and [`v.mohr(x, y)`](#in-a-beam), the state at a point.
 - With `E=210 [GPa]`: `v.deflection` and `v.xdeflection`, `v.v(3 [m])` and `v.slope(0 [m])`, in radians.
 - With `sigma_e=275 [MPa]`: `v.eta`, the safety against yield, and `v.W`, the section modulus needed. With `gamma_M=1.05` it also says whether it passes.
 
@@ -410,6 +410,8 @@ The supports are called A, B, C… from left to right. A negative load acts the 
 - v is positive upwards and the slope, counterclockwise: EI·v″ = M. So the deflection of a loaded beam comes out negative. The table always says it in words: “1.9774 mm downwards”.
 
 **The steps.** First equilibrium, then the internal forces, and then the stresses, the slopes and the deflection. If the beam is statically indeterminate, the redundant constraints are removed, the movement of each point under each load is worked out (superposition) and compatibility is imposed. The degree also counts the horizontal constraints: a beam fixed at both ends is of degree 3, one of them horizontal.
+
+<img src="screenshots/beam.svg" alt="V, M and deflected-shape diagrams of the beam of beams.sx in the viewer" width="100%">
 
 **The diagrams.** `plot(v)` draws V, M and, if there are any, N and the deflected shape, one below the other and with the values at the important points. **A positive bending moment is drawn downwards**, on the side of the fibre in tension. `plot(v, file='beam.pdf')` exports them.
 
@@ -460,6 +462,8 @@ The data are σ_x, σ_y and τ_xy. Those left out are 0: `mohr(125 [MPa])` is si
 **The two maximum τ.** The third principal stress, normal to the plane, is 0 and it counts too. If σ₁ and σ₂ have the same sign, the maximum τ is out of plane: with 100 and 60 MPa it is 50 MPa, not 20, and Tresca gives 100 MPa. `m.tau_plane` is the in-plane one and `m.tau_max`, the absolute one.
 
 **The drawing.** `plot(m)` opens it full screen and `plot(m, file='mohr.pdf')` exports it. In LaTeX (`Ctrl+L`) it comes out in TikZ, with the values and the steps.
+
+<img src="screenshots/mohr.svg" alt="Mohr's circle of stresses.sx in the viewer, with the element as given and turned" width="100%">
 
 ### In a beam
 

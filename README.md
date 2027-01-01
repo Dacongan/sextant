@@ -1,13 +1,13 @@
 <h1 align="center">Sextant</h1>
 
 <p align="center">
-  <b>Equation solver for the terminal, with units, thermodynamics and circuits, that exports to LaTeX</b>
+  <b>Equation solver for the terminal, with units, thermodynamics, beams and circuits, that exports to LaTeX</b>
 </p>
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="MIT license" src="https://img.shields.io/badge/license-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Version 1.3.0" src="https://img.shields.io/badge/version-1.3.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Version 1.4.0" src="https://img.shields.io/badge/version-1.4.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/en/"><img alt="Documentation" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -113,6 +113,14 @@ Sextant works in **English and Spanish**. It follows the language of your system
   <tr>
     <td><b>Materials.</b> About a hundred aerospace alloys, 39 composites, 52 ceramics, 194 woods and 70 polymers, each value with its source, with filters (strength, seawater corrosion…), Ashby charts, rankings and an approximate stress-strain curve.</td>
     <td><b>Periodic table.</b> The 118 elements, in 18 or 32 columns, with their properties and their orbitals in 3D.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/beam.svg" alt="Diagrams of an 8-metre beam fixed on the left and supported on the right: shear force, bending moment with positive values downwards and deflected shape, with the value written at each important point"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/mohr.svg" alt="Mohr's circle of a point with its principal stresses and its maximum shear stress; beside it, the element with the given stresses and the same one turned 15.48 degrees, with the principal ones"></td>
+  </tr>
+  <tr>
+    <td><b>Beams.</b> Statically determinate and indeterminate, with hinges: reactions, diagrams, stresses, slopes and deflection, with their steps. The section, from pieces or from your own profiles, with its parallel axis table.</td>
+    <td><b>Stresses and buckling.</b> Mohr's circle, Von Mises and Tresca at a point, the worst point of a beam, and buckling with Euler, Johnson-Ostenfeld and Eurocode 3.</td>
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/en/screenshots/circuits.svg" alt="Circuit editor: a voltage source, a current source and three resistors, one of them turned 30 degrees, with their names, values and polarities; on the right, the palette of elements and the properties of the chosen one"></td>

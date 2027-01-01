@@ -399,7 +399,7 @@ Los apoyos se llaman A, B, C… de izquierda a derecha. Una carga negativa va en
 
 **Qué da.** `v.RA`, `v.HA` y `v.MA` (y las de los demás apoyos); `v.Mmax` y `v.xMmax`, y lo mismo con V y N; `v.M(3 [m])`, `v.V(3 [m])` y `v.N(3 [m])` en cualquier punto. Donde la ley salta, salen los dos valores, el de la izquierda y el de la derecha.
 
-- Con `seccion=s`: `v.sigma` y `v.tau`, los valores máximos; `v.sigma_t` y `v.sigma_c`, la mayor tracción y la mayor compresión, y `v.f`, el flujo rasante en la unión entre piezas. También `v.sigma_vm`, la mayor tensión de Von Mises, y [`v.mohr(x, y)`](#en-una-viga), el estado de un punto.
+- Con `seccion=s`: `v.sigma` y `v.tau`, los valores máximos; `v.sigma_t` y `v.sigma_c`, la mayor tracción y la mayor compresión, y `v.f`, el flujo rasante en la unión entre piezas. También `v.sigma_vm`, la mayor tensión de Von Mises, que en la tabla sale como «σ_VM máx» con su punto, y [`v.mohr(x, y)`](#en-una-viga), el estado de un punto.
 - Con `E=210 [GPa]`: `v.flecha` y `v.xflecha`, `v.v(3 [m])` y `v.giro(0 [m])`, en radianes.
 - Con `sigma_e=275 [MPa]`: `v.eta`, la seguridad frente al límite elástico, y `v.W`, el módulo resistente que hace falta. Con `gamma_M=1.05` dice también si cumple.
 
@@ -410,6 +410,8 @@ Los apoyos se llaman A, B, C… de izquierda a derecha. Una carga negativa va en
 - v es positiva hacia arriba y el giro, en sentido antihorario: EI·v″ = M. La flecha de una viga cargada sale así negativa. En la tabla va siempre con palabras: «1.9774 mm hacia abajo».
 
 **Los pasos.** Primero el equilibrio, luego las leyes y después las tensiones, los giros y la flecha. Si la viga es hiperestática, se quitan los vínculos que sobran, se calcula lo que se mueve cada punto con cada carga (superposición) y se plantea la compatibilidad. El grado cuenta también los vínculos horizontales, como en clase: una biempotrada es de grado 3, uno en horizontal.
+
+<img src="capturas/viga.svg" alt="Diagramas de V, M y la deformada de la viga de vigas.sx en el visor" width="100%">
 
 **Los diagramas.** `plot(v)` dibuja V, M y, si los hay, N y la deformada, uno debajo de otro y con los valores en los puntos importantes. **El flector positivo se dibuja hacia abajo**, en el lado de la fibra traccionada. `plot(v, file='viga.pdf')` los exporta.
 
@@ -460,6 +462,8 @@ Los datos son σ_x, σ_y y τ_xy. Los que no se escriben valen 0: `mohr(125 [MPa
 **Las dos τ máximas.** La tercera tensión principal, perpendicular al plano, vale 0 y también cuenta. Si σ₁ y σ₂ tienen el mismo signo, la τ máxima está fuera del plano: con 100 y 60 MPa es 50 MPa, y no 20, y Tresca da 100 MPa. `m.tau_plano` es la del plano y `m.tau_max`, la absoluta.
 
 **El dibujo.** `plot(m)` lo abre a pantalla completa y `plot(m, file='mohr.pdf')` lo exporta. En LaTeX (`Ctrl+L`) sale en TikZ, con los valores y los pasos.
+
+<img src="capturas/mohr.svg" alt="Círculo de Mohr de tensiones.sx en el visor, con el cuadradito como está y girado" width="100%">
 
 ### En una viga
 
