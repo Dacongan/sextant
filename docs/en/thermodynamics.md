@@ -204,3 +204,58 @@ In the Sheet, the line starts with `⚠` and the full text appears in the panel 
 [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/brayton.sx) is an air gas turbine from 1 to 10 bar, with 1100 °C at the turbine inlet and isentropic efficiencies of 0.82 in the compressor and 0.87 in the turbine. `Ctrl+R` gives an efficiency of 31.434 %, a net work of 269.21 kJ/kg and the T-s diagram.
 
 As with `state`, an unknown that goes into `ideal_gas` may need a guess value with its unit: `h3 ~ 700 [kJ/kg]`.
+
+## Cycles
+
+A cycle is written in an `.sxt` file, with its devices and the pipes that join them, and it is solved in the terminal:
+
+```
+sextant solve rankine_reheat.sxt
+```
+
+```
+   P [bar]  T [°C]  h [kJ/kg]  s [kJ/kg·K]                  x
+1     0.08  41.509     173.84      0.59249                  0
+2       80  42.234      183.9      0.59887  compressed liquid
+3       80     480     3349.6       6.6613  superheated vapor
+...
+η        35.057 %
+ṁ        77.39 kg/s
+```
+
+```json
+{
+"sextant_cycle": 1,
+"fluid": "Water",
+"power": "100 [MW]",
+"elements": [
+{"kind": "pump", "name": "P", "eta": "0.8"},
+{"kind": "boiler", "name": "Boiler"},
+{"kind": "turbine", "name": "T", "eta": "0.85"},
+{"kind": "condenser", "name": "Cond"},
+{"kind": "pipe", "start": "Cond", "end": "P", "x": "0"},
+{"kind": "pipe", "start": "P", "end": "Boiler"},
+{"kind": "pipe", "start": "Boiler", "end": "T", "P": "80 [bar]", "T": "480 [C]"},
+{"kind": "pipe", "start": "T", "end": "Cond", "P": "0.08 [bar]"}
+]
+}
+```
+
+- **Devices** (`kind`): `turbine`, `compressor` and `pump`, with `eta` (isentropic efficiency) or `W`; `boiler`, `reheater`, `evaporator` and `condenser`, with `Q` if it is known; and `valve`. Each one has one inlet and one outlet.
+- **A pipe is a state**: `P`, `T`, `x`, `h`, `s` and the flow rate `m`. They number themselves following the fluid, with 1 at the inlet of the pump or the compressor; `"number": 3` changes it. Without `start` or without `end`, the cycle is open.
+- **Of the whole cycle**: `fluid`, `"ideal": true` for an ideal gas with variable cp, and `power`, `eta`, `EER` or `COP` if they are data.
+- **Signs**: W > 0 if the fluid gives it and Q > 0 if it goes into the fluid.
+- **With nothing else given**, the heat devices lose no pressure, and turbines, compressors, pumps and valves are adiabatic. If you write a different pressure on each side of a boiler, there is a loss.
+- **If a datum is missing or there is one too many, it says which**. Without a flow rate or a power, everything comes out per kg of fluid.
+- **Also backwards**: give the efficiency and remove a pressure, and it is searched for between 0.01 and 1000 bar (a temperature, between −60 and 1200 °C). If two values satisfy it, both come out. It only searches for one datum at a time.
+- **It warns about the impossible**: a turbine in which the entropy falls, a pump that takes in vapour.
+- In a pump, `"incompressible": true` calculates the ideal work with v·ΔP instead of h₂ₛ − h₁.
+
+The equations of each device:
+
+| Device | Equations |
+|---|---|
+| Turbine | $h_2 = h_1 - \eta\,(h_1 - h_{2s})$ |
+| Compressor and pump | $h_2 = h_1 + (h_{2s} - h_1)/\eta$ |
+| Heat devices | $q = h_2 - h_1$, $P_2 = P_1$ |
+| Valve | $h_2 = h_1$ |

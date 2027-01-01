@@ -6,6 +6,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 ## [Sin publicar]
 
+### Añadido
+- **Ciclos termodinámicos**: `sextant solve rankine.sxt` resuelve un ciclo escrito con sus equipos y tuberías (turbina, compresor, bomba, caldera, recalentador, evaporador, condensador y válvula), con fluido real o gas ideal. Da cada estado, el trabajo y el calor de cada equipo, y el rendimiento o el EER y el COP. Si falta o sobra un dato dice cuál, avisa de lo imposible y busca una presión o una temperatura a partir del rendimiento, con todas las soluciones.
+- Ejemplos nuevos: `rankine_recalentamiento.sxt`, `frigorifico.sxt` y `brayton.sxt`, con datos inventados.
+
 ### Cambiado
 - **Si las unidades de un resultado se anulan, sale solo el número**: un COP se lee `4.1248` y no `4.1248 kJ/kW/s`, y `30 [kW]/(500 [W])` da `60` y no `0.06 kW/W`. El valor es el mismo. `mm/m`, `g/kg` y los factores de `convert` conservan su unidad.
 - Una incógnita que es un argumento de `estado`, `agua`, `sat`, `gas_ideal` o `aire` ya no necesita siempre valor inicial: `estado('Water', P=P4, T=440).s = s1` da P4. Si no llega a la solución, lo pide con la unidad que toca.
@@ -15,6 +19,10 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Una ecuación igualada a cero (`m*(h1 - h2) - W = 0 [kW]`) marcaba ⚠ con residuo 1 aunque estuviera bien resuelta. Ahora se compara con el tamaño de sus términos.
 
 ### In English
+
+**Added**
+- **Thermodynamic cycles**: `sextant solve rankine.sxt` solves a cycle written with its devices and pipes (turbine, compressor, pump, boiler, reheater, evaporator, condenser and valve), with a real fluid or an ideal gas. It gives every state, the work and heat of each device, and the efficiency or the EER and the COP. If a datum is missing or there is one too many it says which, it warns about the impossible, and it searches for a pressure or a temperature from the efficiency, with every solution.
+- New examples: `rankine_reheat.sxt`, `refrigeration.sxt` and `brayton.sxt`, with made-up data.
 
 **Changed**
 - **If the units of a result cancel out, only the number is shown**: a COP reads `4.1248` and not `4.1248 kJ/kW/s`, and `30 [kW]/(500 [W])` gives `60` and not `0.06 kW/W`. The value is the same. `mm/m`, `g/kg` and the factors from `convert` keep their unit.

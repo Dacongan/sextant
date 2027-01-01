@@ -204,3 +204,58 @@ En la Hoja, la línea lleva un `⚠` delante y el texto completo sale en el pane
 [`brayton.sx`](https://github.com/Dacongan/sextant/blob/main/examples/brayton.sx) es una turbina de gas con aire de 1 a 10 bar, 1100 °C a la entrada de la turbina y rendimientos isentrópicos de 0.82 en el compresor y 0.87 en la turbina. `Ctrl+R` da un rendimiento del 31.434 %, un trabajo neto de 269.21 kJ/kg y el diagrama T-s.
 
 Como con `estado`, una incógnita que entra en `gas_ideal` puede necesitar un valor inicial con su unidad: `h3 ~ 700 [kJ/kg]`.
+
+## Ciclos
+
+Un ciclo se escribe en un archivo `.sxt`, con sus equipos y las tuberías que los unen, y se resuelve en la terminal:
+
+```
+sextant solve rankine_recalentamiento.sxt
+```
+
+```
+   P [bar]  T [°C]  h [kJ/kg]  s [kJ/kg·K]                     x
+1     0.08  41.509     173.84      0.59249                     0
+2       80  42.234      183.9      0.59887    líquido comprimido
+3       80     480     3349.6       6.6613  vapor sobrecalentado
+...
+η        35.057 %
+ṁ        77.39 kg/s
+```
+
+```json
+{
+"sextant_cycle": 1,
+"fluid": "Water",
+"power": "100 [MW]",
+"elements": [
+{"kind": "pump", "name": "B", "eta": "0.8"},
+{"kind": "boiler", "name": "Caldera"},
+{"kind": "turbine", "name": "T", "eta": "0.85"},
+{"kind": "condenser", "name": "Cond"},
+{"kind": "pipe", "start": "Cond", "end": "B", "x": "0"},
+{"kind": "pipe", "start": "B", "end": "Caldera"},
+{"kind": "pipe", "start": "Caldera", "end": "T", "P": "80 [bar]", "T": "480 [C]"},
+{"kind": "pipe", "start": "T", "end": "Cond", "P": "0.08 [bar]"}
+]
+}
+```
+
+- **Equipos** (`kind`): `turbine`, `compressor` y `pump`, con `eta` (rendimiento isentrópico) o `W`; `boiler`, `reheater`, `evaporator` y `condenser`, con `Q` si se conoce; y `valve`. Cada uno tiene una entrada y una salida.
+- **Una tubería es un estado**: `P`, `T`, `x`, `h`, `s` y el caudal `m`. Se numeran solas siguiendo el fluido, con el 1 a la entrada de la bomba o del compresor; `"number": 3` lo cambia. Sin `start` o sin `end`, el ciclo es abierto.
+- **Del ciclo entero**: `fluid`, `"ideal": true` para un gas ideal con cp variable, y `power`, `eta`, `EER` o `COP` si son datos.
+- **Signos**: W > 0 si lo da el fluido y Q > 0 si entra en él.
+- **Sin dar nada más**, los equipos de calor no pierden presión, y turbinas, compresores, bombas y válvulas son adiabáticos. Si escribes una presión distinta a cada lado de una caldera, hay pérdida.
+- **Si falta o sobra un dato, dice cuál**. Sin caudal ni potencia, todo sale por kg de fluido.
+- **También al revés**: da el rendimiento y quita una presión, y la busca entre 0.01 y 1000 bar (una temperatura, entre −60 y 1200 °C). Si la cumplen dos valores, salen los dos. Solo busca un dato a la vez.
+- **Avisa de lo imposible**: una turbina en la que baja la entropía, una bomba a la que le entra vapor.
+- En una bomba, `"incompressible": true` calcula el trabajo ideal con v·ΔP en lugar de h₂ₛ − h₁.
+
+Las ecuaciones de cada equipo:
+
+| Equipo | Ecuaciones |
+|---|---|
+| Turbina | $h_2 = h_1 - \eta\,(h_1 - h_{2s})$ |
+| Compresor y bomba | $h_2 = h_1 + (h_{2s} - h_1)/\eta$ |
+| Equipos de calor | $q = h_2 - h_1$, $P_2 = P_1$ |
+| Válvula | $h_2 = h_1$ |
