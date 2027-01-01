@@ -38,6 +38,18 @@ P                   101.33      kPa
 
 ## Processes
 
+!!! formula "In formulas"
+
+    With $\dot m_a$ of dry air, humidity ratio $W$ and $h_w$ the enthalpy of the water added or condensed:
+
+    $$\dot m_w = \dot m_a\,(W_2 - W_1) \qquad \dot Q = \dot m_a\,(h_2 - h_1) - \dot m_w\,h_w \qquad \mathrm{SHF} = \frac{\dot Q_s}{\dot Q_s + \dot Q_l}$$
+
+    Coil with bypass factor $BF$, and evaporative cooling with efficiency $\varepsilon$:
+
+    $$h_2 = h_{ADP} + BF\,(h_1 - h_{ADP}) \qquad W_2 = W_{ADP} + BF\,(W_1 - W_{ADP})$$
+
+    $$T_2 = T_1 - \varepsilon\,(T_1 - T_{wb})$$
+
 They are calculated in the Sheet. A flow without a unit is in kg/s of dry air. With a unit it can be a volume flow, measured at the inlet: `10 [m^3/min]` or `3000 [m^3/h]`.
 
 | Type | Calculates |

@@ -1,6 +1,53 @@
+---
+hide:
+  - navigation
+---
+
+<div class="sx-hero" markdown>
+
 # Sextant
 
+An engineering calculator for the terminal. Write the equations as you would on paper, with their units, and get the result and the steps.
+
+[First steps](first-steps.md){ .md-button .md-button--primary }
+[Tutorials](tutorials.md){ .md-button }
+[Cheat sheet](cheat-sheet.md){ .md-button }
+
+</div>
+
+```console
+pipx install sextant-eng
+```
+
 <img src="screenshots/thermo.svg" alt="Thermodynamics in Sextant: water dome on the T-s diagram, three marked states and the property table" width="100%">
+
+<div class="grid cards" markdown>
+
+-   :material-console-line: **[The Sheet](sheet.md)**
+
+    Each line is calculated as you type. `Ctrl+R` solves it all as a system of equations.
+
+-   :material-thermometer-lines: **[Thermodynamics](thermodynamics.md)**
+
+    States, saturation, tables and diagrams for 240 fluids, and moist air.
+
+-   :material-sine-wave: **[Electricity](electricity.md)**
+
+    Phasors, three-phase loads and a [circuit editor](circuits.md) that solves them.
+
+-   :material-bridge: **[Strength](strength.md)**
+
+    Sections, beams, Mohr's circle and buckling, with their steps.
+
+-   :material-function-variant: **[Mathematics](calculus.md)**
+
+    Integrals, differential equations, matrices, Laplace and [statistics](statistics.md).
+
+-   :material-file-document-outline: **[LaTeX](report.md)**
+
+    The numbers from your sheet, inside your report and always up to date.
+
+</div>
 
 Sextant is a calculator for engineering work in the terminal: quick lookups (the enthalpy of steam at 10 bar and 300 °C, the water condensed in a cooling coil, operations with impedances) and heavier calculations (a system of equations with thermodynamic properties inside). The maths is done by established libraries (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant provides the interface, the shortcuts and textbook-style output.
 

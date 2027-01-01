@@ -13,6 +13,7 @@ se pasa a SVG con pdftocairo, de Poppler.
 
 import asyncio
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -191,6 +192,43 @@ async def beam(pilot) -> None:
     await example_plot(pilot, "vigas.sx", "beams.sx")
 
 
+def page_lines(page: str) -> list[str]:
+    """Las líneas de la hoja de una página: sus bloques ```sx, uno detrás de otro, sin los resultados."""
+    text = (Path(__file__).parent / ("en" if ENGLISH else "") / page).read_text(encoding="utf-8")
+    blocks = re.findall(r"(?ms)^```sx\n(.*?)^```$", text)
+    return [line.split("//")[0].rstrip() for line in "".join(blocks).splitlines()]
+
+
+async def page_sheet(pilot, page: str, start: str, plot: bool = True) -> None:
+    """La hoja de una página, con el cursor en la línea que empieza así y, si es una gráfica, en grande."""
+    lines = page_lines(page)
+    editor = pilot.app.query_one("SheetTab TextArea")
+    editor.load_text("\n".join(lines))
+    await pilot.pause(0.5)
+    await pilot.app.workers.wait_for_complete()
+    editor.move_cursor((next(n for n, line in enumerate(lines) if line.startswith(start)), 0))
+    if plot:
+        await pilot.press("ctrl+g")
+        await pilot.pause(0.5)
+        await pilot.app.workers.wait_for_complete()
+
+
+async def first_steps(pilot) -> None:
+    await page_sheet(pilot, "first-steps.md" if ENGLISH else "primeros-pasos.md", "Q =", plot=False)
+
+
+async def rankine_page(pilot) -> None:
+    await page_sheet(pilot, "tutorial-rankine.md", "diagram")
+
+
+async def beam_page(pilot) -> None:
+    await page_sheet(pilot, "tutorial-beam.md" if ENGLISH else "tutorial-viga.md", "plot(")
+
+
+async def lab_page(pilot) -> None:
+    await page_sheet(pilot, "tutorial-lab.md" if ENGLISH else "tutorial-laboratorio.md", "line =" if ENGLISH else "recta =")
+
+
 async def mohr(pilot) -> None:
     await example_plot(pilot, "tensiones.sx", "stresses.sx")
 
@@ -267,6 +305,10 @@ CAPTURES = [
     ("orbitales", "orbitals", "", orbitals),
     ("circuitos", "circuits", "circuits", circuits),
     ("circuitos-resultados", "circuit-results", "circuits", circuit_results),
+    ("primeros-pasos", "first-steps", "", first_steps),
+    ("tutorial-rankine", "tutorial-rankine", "", rankine_page),
+    ("tutorial-viga", "tutorial-beam", "", beam_page),
+    ("tutorial-laboratorio", "tutorial-lab", "", lab_page),
 ]
 
 
@@ -284,31 +326,51 @@ async def capture(name: str, tool: str, steps) -> None:
 REPORT = [("informe", "report", 1, 45, 88, 505, 615), ("informe-grafica", "report-plot", 2, 105, 280, 385, 280)]
 
 
+def compiled(work: Path, name: str, pieces: list[tuple]) -> None:
+    """Compila name.tex y guarda en SVG los trozos que se piden de sus páginas."""
+    for _ in range(2):     # dos veces, por las referencias
+        subprocess.run(["pdflatex", "-no-shell-escape", "-interaction=batchmode", "-halt-on-error", f"{name}.tex"],
+                       cwd=work, check=True, stdout=subprocess.DEVNULL)
+    for spanish, english, page, x, y, width, height in pieces:
+        drawn = work / "pagina.svg"
+        subprocess.run(["pdftocairo", "-svg", "-f", str(page), "-l", str(page), f"{name}.pdf", drawn.name],
+                       cwd=work, check=True)
+        head, body = drawn.read_text(encoding="utf-8").split("viewBox=", 1)
+        head = head[:head.rindex("width=")]
+        sheet = f'<rect x="{x}" y="{y}" width="{width}" height="{height}" fill="white"/>'
+        target = FOLDER / f"{english if ENGLISH else spanish}.svg"
+        target.write_text(f'{head}width="{width}" height="{height}" viewBox="{x} {y} {width} {height}">\n{sheet}'
+                          + body.split(">", 1)[1], encoding="utf-8")
+        print(target)
+
+
 def report() -> None:
     """El informe de ejemplo, compilado como está en examples/, sin los márgenes de la página."""
     source = Path(__file__).parent.parent / "examples" / ("en/report" if ENGLISH else "informe")
     with tempfile.TemporaryDirectory() as folder:
         work = shutil.copytree(source, Path(folder) / "informe")
-        name = "report" if ENGLISH else "informe"
-        for _ in range(2):     # dos veces, por las referencias
-            subprocess.run(["pdflatex", "-no-shell-escape", "-interaction=batchmode", "-halt-on-error", f"{name}.tex"],
-                           cwd=work, check=True, stdout=subprocess.DEVNULL)
-        for spanish, english, page, x, y, width, height in REPORT:
-            drawn = work / "pagina.svg"
-            subprocess.run(["pdftocairo", "-svg", "-f", str(page), "-l", str(page), f"{name}.pdf", drawn.name],
-                           cwd=work, check=True)
-            head, body = drawn.read_text(encoding="utf-8").split("viewBox=", 1)
-            head = head[:head.rindex("width=")]
-            sheet = f'<rect x="{x}" y="{y}" width="{width}" height="{height}" fill="white"/>'
-            target = FOLDER / f"{english if ENGLISH else spanish}.svg"
-            target.write_text(f'{head}width="{width}" height="{height}" viewBox="{x} {y} {width} {height}">\n{sheet}'
-                              + body.split(">", 1)[1], encoding="utf-8")
-            print(target)
+        compiled(work, "report" if ENGLISH else "informe", REPORT)
+
+
+def report_page() -> None:
+    """El documento del tutorial del informe, con su hoja exportada por Sextant."""
+    page = "tutorial-report.md" if ENGLISH else "tutorial-informe.md"
+    sheets, sheet = ("sheets", "spring.sx") if ENGLISH else ("hojas", "muelle.sx")
+    text = (Path(__file__).parent / ("en" if ENGLISH else "") / page).read_text(encoding="utf-8")
+    with tempfile.TemporaryDirectory() as folder:
+        work = Path(folder)
+        (work / sheets).mkdir()
+        (work / sheets / sheet).write_text("\n".join(page_lines(page)) + "\n", encoding="utf-8")
+        (work / "informe.tex").write_text(re.search(r"(?ms)^```latex\n(.*?)^```$", text)[1], encoding="utf-8")
+        subprocess.run(["sextant", "--lang", language(), "report", sheets],
+                       cwd=work, check=True)
+        compiled(work, "informe", [("tutorial-informe", "tutorial-report", 1, 115, 110, 380, 440)])
 
 
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
     report()
+    report_page()
     # Configuración temporal: ni ofrece tus hojas sin guardar ni deja copias de las de ejemplo.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         config.CONFIG = Path(folder) / "config.json"

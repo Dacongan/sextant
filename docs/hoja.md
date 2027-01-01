@@ -111,6 +111,12 @@ P2 [kPa]                                → 14.117 kPa
 
 ## Incertidumbres
 
+!!! formula "En fórmulas"
+
+    Sextant recalcula la hoja con cada dato $x_i$ movido su incertidumbre $u_i$, y combina lo que cambia el resultado $y$:
+
+    $$u_y = \sqrt{\sum_i \left(\frac{y(x_i + u_i) - y(x_i - u_i)}{2}\right)^2}$$
+
 Un dato medido se escribe con su incertidumbre, y Sextant la propaga a todo lo que depende de él, mientras escribes y con `Ctrl+R`:
 
 ```
@@ -172,7 +178,7 @@ plot(I, V, f)                    los puntos con sus barras de error y la recta
 - Las matrices con punto y coma siguen con su producto: `[1 2; 3 4]*[5; 6]`.
 - **Hasta la v1.2.0, `[1, 2]*2` repetía la lista** y `[1, 2] + [3, 4]` las unía, como en Python. Ahora dan `[2, 4]` y `[4, 6]`.
 
-Los pesos de un ajuste y el error típico están en [Estadística](funciones.md#estadística), y las barras, en [Gráficas](graficas.md). La hoja de ejemplo [`ley_de_ohm.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ley_de_ohm.sx) lo junta todo, con datos inventados.
+Los pesos de un ajuste y el error típico están en [Estadística](estadistica.md), y las barras, en [Gráficas](graficas.md). La hoja de ejemplo [`ley_de_ohm.sx`](https://github.com/Dacongan/sextant/blob/main/examples/ley_de_ohm.sx) lo junta todo, con datos inventados.
 
 ## Tablas paramétricas (barrido)
 
@@ -213,7 +219,7 @@ Esto exporta la hoja entera. Para citar valores sueltos en tu texto, con `\sx{P}
 | `barrido(...)` | la tabla y su gráfica |
 | gráficas y diagramas | `ciclo-1.pdf`, `ciclo-2.pdf`…, al lado del `.tex` y ya incluidos |
 
-- **Paquetes**: `amsmath`, `booktabs`, `graphicx` y `siunitx` (de 2021 o posterior). Con `pdflatex`, también `\usepackage[T1]{fontenc}`. Si hay una [sección](funciones.md#secciones), una [viga](funciones.md#vigas) o un [círculo de Mohr](funciones.md#tensiones), también `tikz`.
+- **Paquetes**: `amsmath`, `booktabs`, `graphicx` y `siunitx` (de 2021 o posterior). Con `pdflatex`, también `\usepackage[T1]{fontenc}`. Si hay una [sección](resistencia.md#secciones), una [viga](resistencia.md#vigas) o un [círculo de Mohr](resistencia.md#tensiones), también `tikz`.
 - **Coma o punto**: en un fragmento, todos los números siguen a tu documento. Se fija con `\sisetup{output-decimal-marker={,}}`. Las gráficas llevan siempre punto.
 - **En una subcarpeta**: si el fragmento y sus gráficas están en `hojas/`, pon `\graphicspath{{hojas/}}` en el preámbulo.
 - **Si hace falta `Ctrl+R`**, la hoja se resuelve antes de exportarla.

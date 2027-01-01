@@ -117,5 +117,6 @@ pytest -q
 
 - **Capturas del README:** se regeneran con `python docs/capturas.py`, que abre la app real y guarda cada pantalla en `docs/capturas/`; con `--lang en`, en inglés en `docs/en/screenshots/`.
 - **Demo animada del README:** se regenera con `vhs docs/demo.tape` y, en inglés, `vhs docs/en/demo.tape` (hace falta [VHS](https://github.com/charmbracelet/vhs) y ttyd: `brew install vhs ttyd`; no son dependencias de Sextant).
-- **Esta documentación:** `mkdocs serve` la abre en local y `mkdocs build --strict` comprueba los enlaces; con `-f mkdocs.en.yml`, la inglesa. Se publica sola en GitHub Pages al subir cambios en `docs/` a `main`.
+- **Esta documentación:** `mkdocs serve` la abre en local y `mkdocs build --strict` comprueba los enlaces; con `-f mkdocs.en.yml`, la inglesa. Se publica sola en GitHub Pages al subir cambios en `docs/` a `main`. Los estilos y el arranque de KaTeX, que dibuja las fórmulas, están en `web/assets/`, comunes a los dos idiomas.
+- **Bloques de la Hoja en la web:** <code>```sx</code> sigue a los anteriores de su página, <code>```sx-sheet</code> es una hoja suelta y <code>```sx-solve</code> se resuelve con Ctrl+R. El resultado va detrás de `//`, y `tests/test_web.py` comprueba que es el que sale.
 - **Añadir un módulo:** mira [CONTRIBUTING.es.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.es.md).

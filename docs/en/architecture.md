@@ -118,5 +118,6 @@ pytest -q
 
 - **Screenshots:** `python docs/capturas.py` opens the real app and saves each screen in `docs/capturas/`; with `--lang en`, in English in `docs/en/screenshots/`.
 - **Animated demo:** `vhs docs/en/demo.tape` (it needs [VHS](https://github.com/charmbracelet/vhs) and ttyd: `brew install vhs ttyd`; they are not Sextant dependencies). The Spanish one is `docs/demo.tape`.
-- **This documentation:** `mkdocs serve -f mkdocs.en.yml` opens it locally and `mkdocs build --strict -f mkdocs.en.yml` checks the links; without `-f`, the Spanish one. It is published on GitHub Pages when changes in `docs/` reach `main`.
+- **This documentation:** `mkdocs serve -f mkdocs.en.yml` opens it locally and `mkdocs build --strict -f mkdocs.en.yml` checks the links; without `-f`, the Spanish one. It is published on GitHub Pages when changes in `docs/` reach `main`. The styles and the KaTeX start-up code, which draws the formulas, are in `web/assets/`, shared by both languages.
+- **Sheet blocks on the website:** <code>```sx</code> follows the previous ones on its page, <code>```sx-sheet</code> is a separate sheet and <code>```sx-solve</code> is solved with Ctrl+R. The result goes after `//`, and `tests/test_web.py` checks that it is the one you get.
 - **Adding a module:** see [CONTRIBUTING.md](https://github.com/Dacongan/sextant/blob/main/CONTRIBUTING.md).
