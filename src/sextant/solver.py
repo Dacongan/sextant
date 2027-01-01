@@ -23,9 +23,10 @@ from types import SimpleNamespace
 
 from sextant.columns import is_column
 from sextant.evaluator import error_text, evaluate, matrices, raw_strings, reserved_names
-from sextant.format import is_quantity, pretty_name, short_result
+from sextant.format import is_quantity, pretty_name, short_result, unit_label
 from sextant.i18n import tr
 from sextant.names import to_spanish, used_names
+from sextant.modules import psychro, thermo
 from sextant.modules.units import registry, with_unit
 
 # x y z t s son símbolos del evaluador, pero en una ecuación cuentan como incógnitas.
@@ -41,6 +42,11 @@ TOLERANCE = 1e-8
 # Unidad de la incógnita pegada a ella: «V_1 [m^3]», que la Hoja traduce a unidad(V_1, 'm^3').
 UNIT_CALL = r"unidad\(\s*{name}\s*,\s*'([^']*)'\s*\)"
 LITERAL_UNIT = re.compile(r"unidad\([^()]*,\s*'([^']*)'\s*\)")
+
+# Unidad que toma cada función un dato escrito sin ella: P=10 son 10 bar en estado(...).
+ARGUMENT_UNITS = {name: {key: unit for key, (_, _, unit) in thermo.INPUTS.items()}
+                  for name in ("estado", "agua", "sat", "gas_ideal")}
+ARGUMENT_UNITS["aire"] = {key: unit for key, (_, _, unit) in psychro.INPUTS.items()} | {"P": "kPa"}
 
 # Cómo se ha resuelto cada incógnita.
 DIRECT, NUMERIC, SOLVED_FOR = tr("directa"), tr("numérica"), tr("despejada")
@@ -177,6 +183,26 @@ def unknown_unit(left: str, right: str, session: dict, name: str) -> str:
            where, _unit_text(_si_unit(_dims(l_value))), _unit_text(_si_unit(_dims(r_value)))))
 
 
+def argument_start(name: str, *sides: str):
+    """1 en la unidad que espera la función si la incógnita es un argumento: P=P4 → 1 bar; si no, None."""
+    for code in sides:
+        tree = ast.parse(raw_strings(code.strip().replace("^", "**")), mode="eval")
+        to_spanish(tree)
+        for node in ast.walk(tree):
+            if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+                units = ARGUMENT_UNITS.get(node.func.id, {})
+                for argument in node.keywords:
+                    if isinstance(argument.value, ast.Name) and argument.value.id == name \
+                            and units.get(argument.arg):
+                        return registry().Quantity(1.0, units[argument.arg])
+    return None
+
+
+def _start_hint(name: str, start) -> str:
+    """El consejo si no se llega a la solución desde argument_start."""
+    return tr(". Dale un valor inicial cercano: {} ~ … [{}]", name, unit_label(start.units))
+
+
 # --- Resolver ---
 
 def _unknown(value, unit: str):
@@ -241,7 +267,7 @@ def _numeric_solution(left: str, right: str, session: dict, name: str, unit: str
         else:
             root, info, ok, _ = fsolve(f, [start], full_output=True)
     except Exception as error:
-        raise ValueError(tr("No se pudo despejar {}: {}", name, error)) from None
+        raise ValueError(tr("No se pudo despejar {}: {}", name, _message(error))) from None
     values = dict(session)
     values[name] = _unknown(float(root[0]), unit)
     if relative_residual(left, right, values) > TOLERANCE:
@@ -274,15 +300,43 @@ def _inside(start: float, low: float, high: float) -> float:
 
 
 def relative_residual(left: str, right: str, values: dict) -> float:
-    """|izquierda − derecha| / el mayor de los dos lados (absoluto si los dos son casi 0)."""
-    return _relative_difference(evaluate(left, dict(values)), evaluate(right, dict(values)))
+    """|izquierda − derecha| / el mayor de los dos lados (absoluto si los dos son casi 0).
+
+    Con un lado igual a 0 (m*(h1 - h2) - W = 0) se compara con sus sumandos: el otro lado es
+    solo el error de redondeo, y dividirlo entre sí mismo daría siempre 1.
+    """
+    l_value, r_value = evaluate(left, dict(values)), evaluate(right, dict(values))
+    size = 0.0
+    if si_value(l_value) == 0 or si_value(r_value) == 0:
+        size = max(_terms_size(code, values) for code in (left, right))
+    return _relative_difference(l_value, r_value, size)
 
 
-def _relative_difference(l_value, r_value) -> float:
-    """El residuo relativo de dos lados ya evaluados."""
+def _relative_difference(l_value, r_value, size: float = 0.0) -> float:
+    """El residuo relativo de dos lados ya evaluados; `size`, el tamaño de sus sumandos."""
     difference = abs(complex(si_value(l_value - r_value)))
-    scale = max(abs(complex(si_value(l_value))), abs(complex(si_value(r_value))))
+    scale = max(abs(complex(si_value(l_value))), abs(complex(si_value(r_value))), size)
     return difference / scale if scale > 1e-12 else difference
+
+
+def _terms_size(code: str, values: dict) -> float:
+    """El mayor sumando de una expresión, en SI y sin signo: m*(h1 - h2) - W → el mayor de m·h1, m·h2 y W."""
+    def size(node) -> float:
+        if isinstance(node, ast.UnaryOp):
+            return size(node.operand)
+        if isinstance(node, ast.BinOp):
+            if isinstance(node.op, (ast.Add, ast.Sub)):
+                return max(size(node.left), size(node.right))
+            if isinstance(node.op, ast.Mult):
+                return size(node.left) * size(node.right)
+            if isinstance(node.op, ast.Div):
+                return size(node.left) / value(node.right)
+        return value(node)
+
+    def value(node) -> float:
+        return abs(complex(si_value(evaluate(ast.unparse(node), dict(values)))))
+
+    return size(ast.parse(raw_strings(code.strip().replace("^", "**")), mode="eval").body)
 
 
 def _real(value):
@@ -324,6 +378,9 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
         raise ValueError(tr("{} lleva dos unidades distintas: {}", name, ', '.join(wanted)))
     left, right = pattern.sub(name, left), pattern.sub(name, right)
 
+    automatic = argument_start(name, left, right) if guess is None and not wanted else None
+    if automatic is not None:
+        guess = automatic   # estado(P=P4): P4 en bar, desde 1 bar
     if is_quantity(guess):
         unit = _si_unit(guess.dimensionality)
     else:
@@ -339,7 +396,12 @@ def solve_equation(left: str, right: str, session: dict, guess=None,
             raise ValueError(tr("Ninguna solución de {} está dentro de sus límites", name))
         solutions = inside
     if solutions is None:
-        solutions = [_numeric_solution(left, right, session, name, unit, start, bounds)]
+        try:
+            solutions = [_numeric_solution(left, right, session, name, unit, start, bounds)]
+        except ValueError as error:
+            if automatic is None:
+                raise
+            raise ValueError(f"{error}{_start_hint(name, automatic)}") from None
         notes.append(tr("{} (scipy, desde {} = {:g} en SI)", NUMERIC_SOLUTION, name, start))
 
     output = next(iter(wanted), None) or guess_unit(guess)
@@ -645,6 +707,13 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
             for line, left, right in rest]
     torn = [n for n in names if n not in definitions]
     units = _block_units(rest, torn, known, guesses, wanted)
+    # Las que siguen sin unidad y son un argumento (estado(P=P4)) toman la de la función.
+    sides = [side for _, left, right in rest for side in (left, right)]
+    starts = {n: argument_start(n, *sides) for n in torn if n not in units}
+    starts = {n: start for n, start in starts.items() if start is not None}
+    if starts:
+        guesses = guesses | starts
+        units = _block_units(rest, torn, known, guesses, wanted)
     lines = ", ".join(str(line) for line, *_ in block)
     nameless = [n for n in torn if n not in units]
     for name in nameless:
@@ -670,7 +739,7 @@ def _solve_block(block, names, known, guesses, limits, wanted) -> tuple[dict, st
         except Exception as error:
             hint = (tr(". Da un valor inicial con su unidad, por ejemplo {} ~ 300 [C]",
                        nameless[0])
-                    if nameless else "")
+                    if nameless else "".join(_start_hint(n, s) for n, s in list(starts.items())[:1]))
             raise line_error(line, tr("no se puede evaluar en el punto inicial: {}{}",
                                       _message(error), hint)) from None
         if _dims(l_value) != _dims(r_value):

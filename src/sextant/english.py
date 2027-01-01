@@ -460,6 +460,7 @@ ENGLISH = {
     "{} desaparece al despejar: la ecuación no depende de {}":
         "{} cancels out: the equation does not depend on {}",
     "No se pudo despejar {}: {}": "Could not solve for {}: {}",
+    ". Dale un valor inicial cercano: {} ~ … [{}]": ". Give it a nearby initial value: {} ~ … [{}]",
     "No se encontró solución para {} (numérica, desde {} = {:g} en SI)":
         "No solution found for {} (numerical, from {} = {:g} in SI)",
     "el resultado es complejo": "the result is complex",

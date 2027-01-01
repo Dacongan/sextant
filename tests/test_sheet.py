@@ -349,8 +349,12 @@ def test_equation_with_state_attributes_keeps_units():
     assert value.magnitude == pytest.approx(3.7763, abs=1e-4)
 
 
-def test_unknown_inside_a_function_is_for_v07():
-    _, _, error, _ = solved("estado('Water', P=10 [bar], T=T_x).h = 3051.6 [kJ/kg]")
+def test_unknown_inside_a_function():
+    name, value, error, _ = solved("estado('Water', P=10 [bar], T=T_x).h = 3051.6 [kJ/kg]")
+    assert error is None and name == "T_x" and f"{value.units:~P}" == "°C"
+    assert value.magnitude == pytest.approx(300, abs=0.1)
+    # Dentro de una cuenta no se sabe su unidad: se pide el valor inicial.
+    _, _, error, _ = solved("estado('Water', P=10 [bar], T=2*T_x).h = 3051.6 [kJ/kg]")
     assert "T_x va dentro de una función" in error and "T_x ~ 300 [C]" in error
 
 

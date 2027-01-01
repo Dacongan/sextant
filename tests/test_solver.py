@@ -88,12 +88,44 @@ h1 = estado('Water', P=P1, T=T1).h
                                                              "kJ/kg"))
 
 
-def test_unknown_inside_a_state_needs_a_guess():
+def test_unknown_inside_a_state_starts_in_the_unit_of_its_argument():
     text = "estado('Water', P=P1, T=T2).h = 3051.6 [kJ/kg]\nP1 = 10 [bar]"
-    r = solve(text, guesses={"T2": Q_(200, "degC")})
-    assert m(r.values["T2"], "degC") == pytest.approx(300, abs=0.1)
-    with pytest.raises(ValueError, match=r"Línea 1: .*T2 ~ 300 \[C\]"):
+    for guesses in ({"T2": Q_(200, "degC")}, {}):   # T=... va en °C: no hace falta valor inicial
+        r = solve(text, guesses=guesses)
+        assert f"{r.values['T2'].units}" == "degree_Celsius"
+        assert m(r.values["T2"], "degC") == pytest.approx(300, abs=0.1)
+
+
+@pytest.mark.parametrize("text, unit", [
+    ("s1 = 7.8 [kJ/kg/K]\nestado('Water', P=q, T=440 [C]).s = s1", "bar"),          # sola
+    ("s1 = 7.8 [kJ/kg/K]\ne = estado('Water', P=q, T=440 [C])\ne.s = s1", "bar"),   # en un bloque
+    ("s1 = 7.8 [kJ/kg/K]\nstate('Water', P=q, T=440 [C]).s = s1", "bar"),           # en inglés
+    ("gas_ideal('Air', P=q, T=300 [C]).s = 4.2 [kJ/kg/K]", "bar"),
+    ("sat(P=q).hfg = 2000 [kJ/kg]", "bar"),
+    ("aire(T=q, HR=50).h = 50 [kJ/kg]", "degC"),
+])
+def test_unknown_argument_comes_out_with_its_unit(text, unit):
+    """P4 salía «5.823», sin unidad, o pedía un valor inicial en °C para una presión."""
+    from sextant.solver import relative_residual
+
+    r = solve(text)
+    assert r.values["q"].units == Q_(1, unit).units
+    line, left, right = equations(text)[-1]
+    assert relative_residual(left, right, r.values) < 1e-8
+
+
+def test_unit_deduced_from_another_equation_is_kept():
+    # P2 se resta a una presión: su unidad sale de ahí, como antes, y no de estado(P=P2).
+    r = solve("h2 = estado('Water', P=P2, T=440 [C]).h\nW = 5 [m^3/kg]*(P2 - 1 [bar])\nW = h2")
+    assert m(r.values["W"], "kJ/kg") == pytest.approx(m(r.values["h2"], "kJ/kg"))
+    assert m(r.values["P2"], "bar") == pytest.approx(7.7059, abs=1e-3)
+
+
+def test_without_solution_from_the_start_asks_for_a_guess_in_its_unit():
+    text = "estado('Water', P=5 [bar], h=h2).s = 7.5 [kJ/kg/K]"
+    with pytest.raises(ValueError, match=r"h2 ~ … \[kJ/kg\]"):
         solve(text)
+    assert m(solve(text, guesses={"h2": Q_(2900, "kJ/kg")}).values["h2"], "kJ/kg") > 2700
 
 
 def test_state_object_inside_a_block():
@@ -201,3 +233,31 @@ def test_wrong_solution_has_a_large_residual(monkeypatch):
     residuals = dict(r.residuals)
     assert residuals[1] == pytest.approx(0.5) and residuals[2] == pytest.approx(0.75)
     assert residuals[3] < 1e-9
+
+
+BALANCE = """m = 77.39 [kg/s]
+h1 = 3349.63 [kJ/kg]
+m*(h1 - h2) - W = 0 [kW]
+W = 0.1374*m*(h2 + h3)
+h3 = 0.713*h2 + W/m/7.3"""
+STARTS = {"h2": Q_(2500, "kJ/kg"), "W": Q_(1000, "kW"), "h3": Q_(2000, "kJ/kg")}
+
+
+def test_equation_equal_to_zero_is_compared_with_its_terms():
+    """Antes, el error de redondeo se dividía entre sí mismo: residuo 1 en una ecuación bien resuelta."""
+    assert max(residual for _, residual in solve(BALANCE, guesses=STARTS).residuals) < 1e-12
+
+
+@pytest.mark.parametrize("equation", [
+    "m*(h1 - h2) - W = 0 [kW]", "0 [kW] = m*(h1 - h2) - W", "-(W - m*(h1 - h2))/2 = 0 [kW]",
+])
+def test_equation_equal_to_zero_badly_solved_is_still_noticed(equation):
+    from sextant.solver import TOLERANCE, relative_residual
+
+    (_, left, right), = equations(equation)
+    values = {"m": Q_(77.39, "kg/s"), "h1": Q_(3349.63, "kJ/kg"), "h2": Q_(2701.6, "kJ/kg")}
+    exact = values["m"] * (values["h1"] - values["h2"])
+    for error in (1e-6, 1e-3, 0.5):   # W con ese error relativo
+        residual = relative_residual(left, right, values | {"W": exact * (1 + error)})
+        assert residual > TOLERANCE and residual < 1
+    assert relative_residual(left, right, values | {"W": exact}) < 1e-12
