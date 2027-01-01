@@ -241,6 +241,10 @@ def plot(*items, file: str = "", view: tuple = VIEW, xlabel: str = "", ylabel: s
 
     if any(getattr(item, "beam", None) for item in items):
         return _beam_plot(items, file)
+    if any(getattr(item, "stress", None) for item in items):
+        return _mohr_plot(items, file)
+    if any(getattr(item, "buckling", None) for item in items):
+        return _buckling_plot(items, file)
     ranges, exprs, series, exacts = [], [], [], set()
     ode_var, ode_span = None, None
     points, items, axes, skipped = _data_series(items, [*names, *[""] * (len(items) - len(names))])
@@ -306,6 +310,30 @@ def _beam_plot(items: tuple, file: str) -> SimpleNamespace:
     if len(items) != 1 or items[0].beam != "whole":
         raise ValueError(tr("Los diagramas son de una sola viga entera: plot(v), con v = viga(…)"))
     result = diagrams(items[0])
+    if file:
+        result.file = export(result, file)
+    return result
+
+
+def _mohr_plot(items: tuple, file: str) -> SimpleNamespace:
+    """El círculo de Mohr de un estado de tensiones, con el cuadradito como está y girado."""
+    from sextant.modules.stresses_format import mohr_plot
+
+    if len(items) != 1 or items[0].stress != "state":
+        raise ValueError(tr("El círculo es de un solo estado: plot(m), con m = mohr(…). Si el punto tiene dos, plot(m.encima) o plot(m.izquierda)"))
+    result = mohr_plot(items[0])
+    if file:
+        result.file = export(result, file)
+    return result
+
+
+def _buckling_plot(items: tuple, file: str) -> SimpleNamespace:
+    """La curva σ–λ de una barra comprimida, con la barra marcada."""
+    from sextant.modules.buckling import curve_plot
+
+    if len(items) != 1 or items[0].buckling != "whole":
+        raise ValueError(tr("La curva es de una sola barra: plot(p), con p = pandeo(…)"))
+    result = curve_plot(items[0])
     if file:
         result.file = export(result, file)
     return result
@@ -469,7 +497,9 @@ def export(p: SimpleNamespace, file: str, view: tuple | None = None) -> str:
         # Sin recortar al guardar (bbox_inches="tight"): el archivo mide justo lo pedido.
         figure = Figure(figsize=[cm / CM_PER_INCH for cm in size], facecolor="white",
                         layout="constrained")
-        if hasattr(p, "panels"):
+        if hasattr(p, "scene"):
+            _export_scene(figure, p.scene, comma)
+        elif hasattr(p, "panels"):
             _export_panels(figure, p.panels, comma)
         elif p.dim == 2:
             _export_2d(figure, p, comma)
@@ -522,7 +552,7 @@ def _export_2d(figure, p: SimpleNamespace, comma: bool = False) -> None:
             else:
                 ax.plot(s.xs, s.ys, color=color, linestyle=LINES[drawn % len(LINES)], label=written(s.tex) or None)
             drawn += 1
-    for text, x, y in getattr(p, "texts", []):
+    for text, x, y in getattr(p, "tex_texts", None) or getattr(p, "texts", []):
         left = near_right(p, x)
         ax.annotate(written(text), (x, y), xytext=(-3 if left else 3, 3),
                     textcoords="offset points", fontsize=7, ha="right" if left else "left")
@@ -576,6 +606,36 @@ def _export_panels(figure, panels: list, comma: bool = False) -> None:
         ax.grid(True)
     axes[-1].set_xlabel(panels[-1].tex_labels[0])
     figure.align_ylabels(axes)
+
+
+def _export_scene(figure, scene: SimpleNamespace, comma: bool = False) -> None:
+    """Un dibujo a escala hecho de líneas, flechas, puntos y textos."""
+    from sextant.modules.stresses_format import plain_math
+
+    colors = {"axis": "black", "text": "black", "guide": "0.4", "main": COLORS[0], "pull": COLORS[0], "accent": COLORS[1], "push": COLORS[1],
+              "shear": COLORS[2]}
+    written = lambda text: _with_comma(_subscripts(text)) if comma else _subscripts(text)
+    ax = figure.add_subplot()
+    ax.set_axis_off()
+    ax.set_aspect("equal")
+    left, right, low, high = scene.box
+    ax.set_xlim(left, right)
+    ax.set_ylim(low, high)
+    arrow = lambda tail, tip, color, width: ax.annotate("", tip, tail, arrowprops={"arrowstyle": "-|>,head_width=0.18,head_length=0.35", "color": color,
+                                                                                   "linewidth": width, "shrinkA": 0, "shrinkB": 0})
+    for points, role in scene.lines:
+        if role == "axis" and len(points) == 2 and abs(points[1][0] - points[0][0]) + abs(points[1][1] - points[0][1]) > 1:
+            arrow(*points, "black", 0.6)
+            continue
+        ax.plot([x for x, _ in points], [y for _, y in points], color=colors[role], linestyle="--" if role == "guide" else "-",
+                linewidth={"main": 1.2, "accent": 1.0}.get(role, 0.6))
+    for tail, tip, role in scene.arrows:
+        arrow(tail, tip, colors[role], 1.0)
+    for x, y, role in scene.dots:
+        ax.plot([x], [y], "o", color=colors[role], markersize=3)
+    for t in scene.texts:
+        ax.text(t.x, t.y, written(f"${plain_math(t.math)}$" if t.math else t.plain), ha=t.side, va="center", fontsize=8,
+                bbox={"facecolor": "white", "edgecolor": "none", "pad": 0.6} if t.math else None)
 
 
 def _export_3d(figure, p: SimpleNamespace, view: tuple) -> None:

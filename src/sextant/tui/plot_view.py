@@ -18,7 +18,7 @@ from textual_plotext import PlotextPlot
 from sextant.format import number
 from sextant.i18n import tr
 from sextant.modules.plot import VIEW, export, export_options
-from sextant.modules.plot_format import draw
+from sextant.modules.plot_format import HEIGHT, WIDTH, draw
 from sextant.tui.key_bar import KeyFooter
 from sextant.tui.theme import ThemedApp, plot_colors, plotext_theme, text_colors
 
@@ -92,7 +92,9 @@ class PlotScreen(Screen):
             sizes, first = SIZES, "12x8"
             if own := getattr(self.plot, "size", None):      # varios diagramas, uno debajo de otro
                 first = f"{number(own[0])}x{number(own[1])}"
-                sizes = [(tr("{}×{} cm · sus {} diagramas", *map(number, own), len(self.plot.panels)), first), *SIZES]
+                name = tr("{}×{} cm · sus {} diagramas", *map(number, own), len(self.plot.panels)) if hasattr(self.plot, "panels") else \
+                    tr("{}×{} cm · a escala", *map(number, own))
+                sizes = [(name, first), *SIZES]
             yield Select(sizes, value=first, allow_blank=False, id="export-size")
             yield Select(RESOLUTIONS, value="300dpi", allow_blank=False, id="export-dpi")
         yield KeyFooter()
@@ -104,13 +106,17 @@ class PlotScreen(Screen):
         if self.ask_file:
             self.action_ask_file()
 
+    def on_resize(self) -> None:
+        if hasattr(self.plot, "scene"):        # a escala: depende de las columnas que haya
+            self.call_after_refresh(self.redraw)
+
     def redraw(self) -> None:
         widget = self.query_one(PlotextPlot)
         widget.theme = plotext_theme(self.app)
         widget.plt.clear_figure()
         c = plot_colors(self.app)
         draw(widget.plt, self.plot, self.view, palette=c["series"], axes_color=c["dim"],
-             background=c["background"])
+             background=c["background"], size=tuple(widget.size) if widget.size.width else (WIDTH, HEIGHT))
         widget.refresh()
         t = text_colors(self.app)
         status = Text()

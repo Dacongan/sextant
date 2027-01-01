@@ -53,7 +53,7 @@ def test_example_gives_the_same_as_v120(name):
 # Las hojas en inglés calculan lo mismo que las españolas.
 PAIRS = {"rankine": "rankine", "rankine_pressure": "rankine_presion", "phasors": "fasores",
          "brayton": "brayton", "air_conditioning": "climatizacion", "hydrostatics": "hidrostatica",
-         "pump_test": "ensayo_bomba", "plate_girder": "viga_armada", "beams": "vigas", "ohms_law": "ley_de_ohm", "stability": "estabilidad"}
+         "pump_test": "ensayo_bomba", "plate_girder": "viga_armada", "beams": "vigas", "stresses": "tensiones", "ohms_law": "ley_de_ohm", "stability": "estabilidad"}
 
 
 @pytest.mark.parametrize("english, spanish", PAIRS.items())

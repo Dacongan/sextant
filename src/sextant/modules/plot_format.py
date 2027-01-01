@@ -11,7 +11,8 @@ from types import SimpleNamespace
 from sextant.format import number
 from sextant.i18n import tr
 
-WIDTH, HEIGHT = 72, 22                  # tamaño del dibujo de texto, en caracteres
+WIDTH, HEIGHT = 72, 22
+SCENE = 84             # columnas de un dibujo a escala                  # tamaño del dibujo de texto, en caracteres
 PANEL = 14                              # renglones de cada diagrama, si van varios uno debajo de otro
 # Símbolo de cada serie: todos distintos, porque los colores se repiten (o no hay, o no se distinguen).
 MARKERS = ["●", "×", "+", "◆", "■", "▲", "○", "◇", "□", "▼", "★", "▶", "◀"]
@@ -267,14 +268,61 @@ def _draw_panels(plt, panels: list, palette, axes_color, background) -> None:
     plt.main()             # plotext se queda en el último diagrama, y la gráfica siguiente se dibujaría dentro de él
 
 
+def _draw_scene(plt, scene: SimpleNamespace, palette, axes_color, background, size: tuple[int, int]) -> None:
+    """Un dibujo hecho de líneas, flechas, puntos y textos, en cm. `size`: columnas y renglones, para que un círculo salga redondo."""
+    left, right, low, high = scene.box
+    cols, rows = max(size[0] - 2, 1), max(size[1] - 2, 1)                   # sin el marco
+    unit = max((right - left) / cols, (high - low) / (2 * rows))            # cm de una columna; un renglón mide el doble
+    x, y = (left + right) / 2, (low + high) / 2
+    plt.xlim(x - unit * cols / 2, x + unit * cols / 2)
+    plt.ylim(y - unit * rows, y + unit * rows)
+    plt.xticks([])
+    plt.yticks([])
+    gray = {"color": axes_color} if axes_color else {}
+    look = {"axis": gray, "guide": gray, "main": _style(palette, 0), "pull": _style(palette, 0), "accent": _style(palette, 1),
+            "push": _style(palette, 1), "shear": _style(palette, 2)}
+    for points, role in sorted(scene.lines, key=lambda line: line[1] not in ("axis", "guide")):
+        plt.plot([a for a, _ in points], [b for _, b in points], marker="braille", **look[role])
+    for (x1, y1), (x2, y2), role in scene.arrows:
+        plt.plot([x1, x2], [y1, y2], marker="braille", **look[role])
+        turn = math.degrees(math.atan2(y2 - y1, x2 - x1)) % 360
+        plt.scatter([x2], [y2], marker="→↗↑↖←↙↓↘"[round(turn / 45) % 8], **look[role])
+    for a, b, role in scene.dots:
+        plt.scatter([a], [b], marker="●", **look[role])
+    for t in scene.texts:
+        plt.text(t.plain, t.x, t.y, alignment=t.side, **({"color": axes_color, "background": background} if axes_color else {}))
+
+
+def scene_text(scene: SimpleNamespace) -> str:
+    """El dibujo en texto, sin marco y con los renglones que le hacen falta."""
+    import plotext as plt
+
+    left, right, low, high = scene.box
+    notes = [t.y for t in scene.texts if t.role == "note"]         # las notas van debajo, como texto
+    low = max(notes, default=low) + 0.2
+    scene = SimpleNamespace(**{**vars(scene), "box": (left, right, low, high), "texts": [t for t in scene.texts if t.role != "note"]})
+    size = SCENE + 2, round((high - low) / (right - left) * SCENE / 2) + 2
+    plt.clear_figure()
+    plt.theme("clear")
+    plt.plotsize(*size)
+    _draw_scene(plt, scene, None, None, "default", size)
+    plt.frame(False)
+    text = plt.uncolorize(plt.build())
+    plt.clear_figure()
+    return "\n".join(line.rstrip() for line in text.split("\n")).rstrip().lstrip("\n")
+
+
 def draw(plt, p: SimpleNamespace, view: tuple | None = None,
-         palette: list | None = None, axes_color=None, background="default") -> None:
+         palette: list | None = None, axes_color=None, background="default", size: tuple[int, int] = (WIDTH, HEIGHT)) -> None:
     """Dibuja la gráfica con plotext; en 3D, con la vista dada o la de la gráfica.
 
-    palette, axes_color y background son colores de plotext (los da el tema de la TUI).
+    palette, axes_color y background son colores de plotext (los da el tema de la TUI). size, las columnas y los
+    renglones que hay: solo cuenta en los dibujos a escala.
     """
     plt.clear_data()
-    if hasattr(p, "panels"):
+    if hasattr(p, "scene"):
+        _draw_scene(plt, p.scene, palette, axes_color, background, size)
+    elif hasattr(p, "panels"):
         _draw_panels(plt, p.panels, palette, axes_color, background)
     elif p.dim == 2:
         _draw_2d(plt, p, palette, axes_color, background)
@@ -289,6 +337,9 @@ def format_result(value) -> str | None:
         return None
     import plotext as plt
 
+    if hasattr(value, "scene"):
+        return scene_text(value.scene) + (tr("\n"
+                                             "Guardada en {}", value.file) if value.file else "")
     plt.clear_figure()
     plt.theme("clear")
     plt.plotsize(WIDTH, PANEL * len(value.panels) if hasattr(value, "panels") else HEIGHT)

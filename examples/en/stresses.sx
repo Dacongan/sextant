@@ -1,0 +1,22 @@
+// sx-format: 1 · Sextant 1.3.0
+"Stresses at a point and buckling: Mohr's circle, a short beam and a strut (made-up data)"
+"A point of a plate, with σ positive in tension and τ_xy positive if it points up on the right face"
+m = mohr(80 [MPa], -20 [MPa], 30 [MPa], sigma_e=275 [MPa], gamma_M=1.05)
+"On a plane turned 25°"
+m.plane(25)
+"The circle and, beside it, the turned element"
+plot(m)
+"A short beam: the point with the largest Von Mises stress is not at the top or the bottom, but where the web meets the flange"
+s = section(rectangle(200 [mm], 15 [mm]), rectangle(8 [mm], 370 [mm]), rectangle(200 [mm], 15 [mm]))
+v = beam(1 [m], fixed(0 [m]), load(300 [kN], 1 [m]), section=s, sigma_e=355 [MPa], gamma_M=1.05)
+q = v.mohr()
+"Von Mises against the σ of the extreme fibre"
+q.sigma_vm/v.sigma
+"Right at the joint, both sides: in the flange and in the web"
+v.mohr(0 [m], 15 [mm])
+"A tubular strut, fixed and pinned, with 180 kN"
+t = section(tube(114.3 [mm], 6.3 [mm]))
+p = buckling(t, 5 [m], 210 [GPa], 275 [MPa], supports='fixed-pinned', N=180 [kN], curve='a')
+plot(p)
+"The length at which λ = λ_lim"
+p.lambda_lim*t.iz/0.7

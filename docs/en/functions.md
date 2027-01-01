@@ -399,7 +399,7 @@ The supports are called A, B, C… from left to right. A negative load acts the 
 
 **What it gives.** `v.RA`, `v.HA` and `v.MA` (and those of the other supports); `v.Mmax` and `v.xMmax`, and the same for V and N; `v.M(3 [m])`, `v.V(3 [m])` and `v.N(3 [m])` at any point. Where the value jumps you get both, the one on the left and the one on the right.
 
-- With `section=s`: `v.sigma` and `v.tau`, the largest values; `v.sigma_t` and `v.sigma_c`, the largest tension and compression, and `v.f`, the shear flow at the joint between pieces.
+- With `section=s`: `v.sigma` and `v.tau`, the largest values; `v.sigma_t` and `v.sigma_c`, the largest tension and compression, and `v.f`, the shear flow at the joint between pieces. Also `v.sigma_vm`, the largest Von Mises stress, and [`v.mohr(x, y)`](#in-a-beam), the state at a point.
 - With `E=210 [GPa]`: `v.deflection` and `v.xdeflection`, `v.v(3 [m])` and `v.slope(0 [m])`, in radians.
 - With `sigma_e=275 [MPa]`: `v.eta`, the safety against yield, and `v.W`, the section modulus needed. With `gamma_M=1.05` it also says whether it passes.
 
@@ -424,9 +424,101 @@ b ~ 150 [mm]                       b = 165.1 mm
 
 **In LaTeX** (`Ctrl+L`) you get the drawing of the beam, the values and the steps. If you have the macro package `resistencia_macros.sty`, next to the `.tex` or installed, the beam is drawn with its symbols, with the diagrams below it using `\ley`. LaTeX decides when it compiles: without it, the beam is drawn with TikZ.
 
-**What it does not calculate**: shear deflection, buckling, torsion, elastic supports or settlements. The section and E are the same along the whole beam. If a constraint is missing or the beam is a mechanism, it says so and gives no numbers.
+**What it does not calculate**: shear deflection, buckling (for a compressed bar, [`buckling`](#buckling)), torsion, elastic supports or settlements. The section and E are the same along the whole beam. If a constraint is missing or the beam is a mechanism, it says so and gives no numbers.
 
 The sheet [`beams.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/beams.sx) solves a statically indeterminate beam and the same one with a hinge.
+
+## Stresses
+
+`mohr` studies a point in plane stress. It gives the principal stresses and their direction, the maximum τ, Von Mises and Tresca, with the steps. It draws Mohr's circle and, beside it, the element as given and turned.
+
+```
+m = mohr(80 [MPa], -20 [MPa], 30 [MPa], sigma_e=275 [MPa], gamma_M=1.05)
+
+σ₁              88.31 MPa   at 15.48° from the x axis
+σ₂              −28.31 MPa  at −74.52° from the x axis
+in-plane max τ  58.31 MPa   at −29.52° and 60.48° from the x axis
+absolute max τ  58.31 MPa   the same
+σ_VM            105.36 MPa  Von Mises
+σ_Tresca        116.62 MPa  Tresca: 2·absolute max τ
+η_VM            2.6102      σ_e = 275 MPa and γ_M = 1.05: met
+…
+```
+
+The data are σ_x, σ_y and τ_xy. Those left out are 0: `mohr(125 [MPa])` is simple tension.
+
+**What it gives.** `m.sigma1`, `m.sigma2`, `m.theta`, `m.tau_plane`, `m.tau_max`, `m.sigma_vm` and `m.sigma_tresca`. With `sigma_e`, also `m.eta_vm` and `m.eta_tresca`, and with `gamma_M` it says whether the check is met. `m.plane(25)` gives σ and τ on the plane turned 25°.
+
+**Signs**
+
+- σ is positive in tension. **τ_xy is positive if it points up on the right face.**
+- Angles are measured from the x axis, counterclockwise.
+- On the circle, τ points upwards if it tends to turn the element clockwise. So turning φ on the element is turning 2φ on the circle, **in the same direction**. X is the right face and Y, the top one.
+- That is why `m.plane(0).tau` has the opposite sign to τ_xy: a τ_xy that points up on the right turns the element counterclockwise.
+- To leave no doubt, `m.plane(…)` gives τ with both signs. With τ_xy = +30 MPa, `m.plane(0)` says “τ_φ = −30 MPa (in the τ_xy convention, +30)”. The second number is the τ_xy the element would have if the x axis were turned φ: positive if it points up on the face of the plane, seen as the right face. They are the same stress. `m.plane(0).tau` holds the first one.
+
+**The two maximum τ.** The third principal stress, normal to the plane, is 0 and it counts too. If σ₁ and σ₂ have the same sign, the maximum τ is out of plane: with 100 and 60 MPa it is 50 MPa, not 20, and Tresca gives 100 MPa. `m.tau_plane` is the in-plane one and `m.tau_max`, the absolute one.
+
+**The drawing.** `plot(m)` opens it full screen and `plot(m, file='mohr.pdf')` exports it. In LaTeX (`Ctrl+L`) it comes out in TikZ, with the values and the steps.
+
+### In a beam
+
+`v.mohr(3 [m], 5 [cm])` gives the state at a point of a [beam](#beams) with a section, with x from the left and y **from the top**. `v.mohr()` looks for the point with the largest Von Mises stress, which is not always at the top or bottom fibre: in a short I-beam it is usually where the web meets the flange.
+
+```
+q = v.mohr()                       at A, 15 mm from the top (just below)
+v.mohr(0 [m], 15 [mm]).below       in the web, just below the flange
+```
+
+- Where the width changes suddenly you get both states, `.above` and `.below`. Where V, M or N jump, `.left` and `.right`.
+- Positive V points down on the right face of the piece, opposite to τ_xy. That is why τ_xy = −V·Q/(I·b), and σ_x = N/A − M·y/I, with y upwards from the centroid.
+
+**What it does not calculate**: three-dimensional stresses or stress concentrations. In a beam, neither the σ_y under a load nor the horizontal τ in the flanges.
+
+## Buckling
+
+`buckling` gives the load at which a compressed bar buckles, in both planes. Its data are the section, the length, E and the yield stress.
+
+```
+t = section(tube(88.9 [mm], 5 [mm]))
+p = buckling(t, 4 [m], 210 [GPa], 275 [MPa], supports='fixed-free', N=20 [kN])
+
+plane  β  L_k [m]  i [mm]  λ       σ_E [MPa]  P_cr [kN]
+both   2  8        29.716  269.22  28.596     37.687
+
+λ         269.22      both planes alike
+λ_lim     86.815      where σ_E = σ_e
+P_c       37.687 kN   the load at which it buckles
+n         1.8844      P_c/N, with N = 20 kN
+…
+```
+
+| `supports=` | β |
+|---|---|
+| `'fixed-free'` | 2 |
+| `'pinned-pinned'` (if nothing is said) | 1 |
+| `'fixed-pinned'` | 0.7 |
+| `'fixed-fixed'` | 0.5 |
+
+The number works too: `beta=0.7`.
+
+**A value that differs between planes** goes as a pair: first the one for plane xy, in which the bar bends about the z axis (I_z), and then the one for plane xz (I_y). For example, `buckling(s, (6 [m], 3 [m]), …)`, `beta=(1, 0.5)` or `curve=('b', 'c')`. The plane with the largest slenderness governs.
+
+**Which formula is used**
+
+- If σ_E ≤ σ_e/2, **Euler** is valid: σ_c = σ_E = π²E/λ².
+- If not, **Johnson-Ostenfeld**: σ_c = σ_e·(1 − σ_e/(4σ_E)). It never exceeds σ_e, however short the bar.
+- λ_lim = π·√(E/σ_e) is the slenderness at which σ_E = σ_e. Some exercises take Euler as valid from there on. Between λ_lim and √2·λ_lim the two criteria differ: both results are shown, and `p.Pc` is the Johnson-Ostenfeld one.
+
+**Eurocode 3.** With `curve='a'` it computes χ and N_b,Rd according to EN 1993-1-1:2005, clause 6.3.1. You choose the curve (a0, a, b, c or d), with table 6.2 of the standard. γ_M1 is 1.05 unless you give another with `gamma_M1=`: check the one in your national annex.
+
+**Unsymmetrical sections.** If the z and y axes are not the principal ones, the bar buckles about the axis of least inertia: I₁ and I₂ are used. If the data also differ between planes, the worst case is used, with a warning.
+
+**What it gives.** `p.Pcr`, `p.Pc`, `p.sigma_c`, `p.slenderness`, `p.lambda_lim`, `p.n`, `p.chi` and `p.Nb`, and those of each plane in `p.xy` and `p.xz`. `plot(p)` draws σ against λ, with the bar marked.
+
+**What it does not calculate**: torsional buckling, lateral buckling of beams, plate buckling or bending with compression. Thin-walled open profiles may buckle earlier by torsion.
+
+The sheet [`stresses.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stresses.sx) has a point with its circle, a short beam and a strut.
 
 ## Spanish names
 
@@ -472,5 +564,6 @@ Each function also has a Spanish name, and both always work. Functions that are 
 | `support` | `apoyo` | `fixed` | `empotrado` |
 | `hinge` | `rotula` | `load` | `carga` |
 | `distributed` | `repartida` | `moment` | `momento` |
+| `buckling` | `pandeo` | | |
 
 The relative humidity is `RH` in English and `HR` in Spanish, both as an input (`air(T=25, RH=50)`) and as a result (`a1.RH`).

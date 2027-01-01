@@ -97,6 +97,8 @@ src/sextant/
     ├── naval.py        hydrostatics from tabulated data (Simpson and trapezoidal), initial stability and GZ curve
     ├── sections.py     sections: centroid, second moments, Steiner, section moduli and Q
     ├── beams.py        beams: reactions, N, V, M, stresses, slopes and deflection, with SymPy's Beam
+    ├── stresses.py     stresses at a point: Mohr's circle, Von Mises, Tresca and the worst point of a beam
+    ├── buckling.py     buckling: Euler, Johnson-Ostenfeld and Eurocode 3
     └── units.py        units (Pint)
 ```
 

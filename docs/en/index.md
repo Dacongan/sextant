@@ -87,6 +87,7 @@ Sheet functions have a name in each language, such as `state` and `estado`, and 
 | [`stability.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stability.sx) | GZ curve of a ship at large angles, with its plot, and what happens if GM is negative |
 | [`plate_girder.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/plate_girder.sx) | section of a beam made of three plates and its stresses under M and V (made-up data) |
 | [`beams.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/beams.sx) | a statically indeterminate beam and the same one with a hinge: diagrams, stresses and deflection (made-up data) |
+| [`stresses.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/stresses.sx) | Mohr's circle of a point, the worst point of a short beam and the buckling of a strut (made-up data) |
 
 In [`examples/en/report/`](https://github.com/Dacongan/sextant/tree/main/examples/en/report) there is a lab report in LaTeX, with made-up data, that takes its numbers from a sheet ([how](report.md)).
 

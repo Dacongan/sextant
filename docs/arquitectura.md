@@ -96,6 +96,8 @@ src/sextant/
     ├── naval.py        hidrostática con datos tabulados (Simpson y trapecios), estabilidad inicial y curva GZ
     ├── sections.py     secciones: centroide, inercias, Steiner, módulos resistentes y Q
     ├── beams.py        vigas: reacciones, N, V, M, tensiones, giros y flecha, con Beam de SymPy
+    ├── stresses.py     tensiones en un punto: círculo de Mohr, Von Mises, Tresca y el peor punto de una viga
+    ├── buckling.py     pandeo: Euler, Johnson-Ostenfeld y Eurocódigo 3
     └── units.py        unidades (Pint)
 ```
 
