@@ -7,7 +7,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
-- **Ciclos termodinámicos**: `sextant solve rankine.sxt` resuelve un ciclo escrito con sus equipos y tuberías (turbina, compresor, bomba, caldera, recalentador, evaporador, condensador y válvula), con fluido real o gas ideal. Da cada estado, el trabajo y el calor de cada equipo, y el rendimiento o el EER y el COP. Si falta o sobra un dato dice cuál, avisa de lo imposible y busca una presión o una temperatura a partir del rendimiento, con todas las soluciones.
+- **Ciclos termodinámicos**: `sextant solve rankine.sxt` resuelve un ciclo escrito con sus equipos y tuberías (turbina, compresor, bomba, caldera, recalentador, evaporador, condensador, enfriador y válvula), con fluido real o gas ideal, de cp variable o constante. Da cada estado, el trabajo y el calor de cada equipo, y el rendimiento o el EER y el COP. Si falta o sobra un dato dice cuál, avisa de lo imposible y busca una presión o una temperatura a partir del rendimiento, con todas las soluciones.
 - Ejemplos nuevos: `rankine_recalentamiento.sxt`, `frigorifico.sxt` y `brayton.sxt`, con datos inventados.
 
 ### Cambiado
@@ -21,7 +21,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### In English
 
 **Added**
-- **Thermodynamic cycles**: `sextant solve rankine.sxt` solves a cycle written with its devices and pipes (turbine, compressor, pump, boiler, reheater, evaporator, condenser and valve), with a real fluid or an ideal gas. It gives every state, the work and heat of each device, and the efficiency or the EER and the COP. If a datum is missing or there is one too many it says which, it warns about the impossible, and it searches for a pressure or a temperature from the efficiency, with every solution.
+- **Thermodynamic cycles**: `sextant solve rankine.sxt` solves a cycle written with its devices and pipes (turbine, compressor, pump, boiler, reheater, evaporator, condenser, cooler and valve), with a real fluid or an ideal gas, with variable or constant cp. It gives every state, the work and heat of each device, and the efficiency or the EER and the COP. If a datum is missing or there is one too many it says which, it warns about the impossible, and it searches for a pressure or a temperature from the efficiency, with every solution.
 - New examples: `rankine_reheat.sxt`, `refrigeration.sxt` and `brayton.sxt`, with made-up data.
 
 **Changed**

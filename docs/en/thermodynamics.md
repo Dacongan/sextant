@@ -241,9 +241,9 @@ sextant solve rankine_reheat.sxt
 }
 ```
 
-- **Devices** (`kind`): `turbine`, `compressor` and `pump`, with `eta` (isentropic efficiency) or `W`; `boiler`, `reheater`, `evaporator` and `condenser`, with `Q` if it is known; and `valve`. Each one has one inlet and one outlet.
+- **Devices** (`kind`): `turbine`, `compressor` and `pump`, with `eta` (isentropic efficiency) or `W`; `boiler`, `reheater`, `evaporator`, `condenser` and `cooler` (for a gas), with `Q` if it is known; and `valve`. Each one has one inlet and one outlet.
 - **A pipe is a state**: `P`, `T`, `x`, `h`, `s` and the flow rate `m`. They number themselves following the fluid, with 1 at the inlet of the pump or the compressor; `"number": 3` changes it. Without `start` or without `end`, the cycle is open.
-- **Of the whole cycle**: `fluid`, `"ideal": true` for an ideal gas with variable cp, and `power`, `eta`, `EER` or `COP` if they are data.
+- **Of the whole cycle**: `fluid`; `"ideal": true` for an ideal gas with variable cp, or `"cp": "1.005 [kJ/kg-K]", "gamma": "1.4"` for one with constant cp; and `power`, `eta`, `EER` or `COP` if they are data.
 - **Signs**: W > 0 if the fluid gives it and Q > 0 if it goes into the fluid.
 - **With nothing else given**, the heat devices lose no pressure, and turbines, compressors, pumps and valves are adiabatic. If you write a different pressure on each side of a boiler, there is a loss.
 - **If a datum is missing or there is one too many, it says which**. Without a flow rate or a power, everything comes out per kg of fluid.
@@ -259,3 +259,5 @@ The equations of each device:
 | Compressor and pump | $h_2 = h_1 + (h_{2s} - h_1)/\eta$ |
 | Heat devices | $q = h_2 - h_1$, $P_2 = P_1$ |
 | Valve | $h_2 = h_1$ |
+
+With constant cp, $h = c_p\,T$ and $T_{2s} = T_1\,(P_2/P_1)^{(\gamma-1)/\gamma}$, with T in kelvin; entropy is counted from 0 °C and 1 bar.

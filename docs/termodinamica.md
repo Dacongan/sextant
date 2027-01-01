@@ -241,9 +241,9 @@ sextant solve rankine_recalentamiento.sxt
 }
 ```
 
-- **Equipos** (`kind`): `turbine`, `compressor` y `pump`, con `eta` (rendimiento isentrópico) o `W`; `boiler`, `reheater`, `evaporator` y `condenser`, con `Q` si se conoce; y `valve`. Cada uno tiene una entrada y una salida.
+- **Equipos** (`kind`): `turbine`, `compressor` y `pump`, con `eta` (rendimiento isentrópico) o `W`; `boiler`, `reheater`, `evaporator`, `condenser` y `cooler` (enfriador de un gas), con `Q` si se conoce; y `valve`. Cada uno tiene una entrada y una salida.
 - **Una tubería es un estado**: `P`, `T`, `x`, `h`, `s` y el caudal `m`. Se numeran solas siguiendo el fluido, con el 1 a la entrada de la bomba o del compresor; `"number": 3` lo cambia. Sin `start` o sin `end`, el ciclo es abierto.
-- **Del ciclo entero**: `fluid`, `"ideal": true` para un gas ideal con cp variable, y `power`, `eta`, `EER` o `COP` si son datos.
+- **Del ciclo entero**: `fluid`; `"ideal": true` para un gas ideal con cp variable, o `"cp": "1.005 [kJ/kg-K]", "gamma": "1.4"` para uno con cp constante; y `power`, `eta`, `EER` o `COP` si son datos.
 - **Signos**: W > 0 si lo da el fluido y Q > 0 si entra en él.
 - **Sin dar nada más**, los equipos de calor no pierden presión, y turbinas, compresores, bombas y válvulas son adiabáticos. Si escribes una presión distinta a cada lado de una caldera, hay pérdida.
 - **Si falta o sobra un dato, dice cuál**. Sin caudal ni potencia, todo sale por kg de fluido.
@@ -259,3 +259,5 @@ Las ecuaciones de cada equipo:
 | Compresor y bomba | $h_2 = h_1 + (h_{2s} - h_1)/\eta$ |
 | Equipos de calor | $q = h_2 - h_1$, $P_2 = P_1$ |
 | Válvula | $h_2 = h_1$ |
+
+Con cp constante, $h = c_p\,T$ y $T_{2s} = T_1\,(P_2/P_1)^{(\gamma-1)/\gamma}$, con T en kelvin; la entropía se cuenta desde 0 °C y 1 bar.
