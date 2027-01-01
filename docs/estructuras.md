@@ -61,7 +61,7 @@ En la terminal, un texto puede quedar encima de una línea. En el PDF todo se co
 
 - `p` abre el PDF, si tienes LaTeX instalado.
 - `Ctrl+L` copia el código, en TikZ suelto.
-- `Ctrl+E` lo guarda en un `.tex`: suelto o con macros, y como fragmento o como documento completo ([en qué se diferencian](#el-codigo)).
+- `Ctrl+E` lo guarda en un `.tex`: suelto o con macros, y como fragmento o como documento completo ([en qué se diferencian](#el-código)).
 
 Sin abrir el editor, desde la terminal:
 
