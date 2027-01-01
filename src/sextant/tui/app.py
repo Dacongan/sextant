@@ -31,7 +31,9 @@ TOOLS = {
     "elements": (tr("Tabla periódica"), tr("Los 118 elementos y sus propiedades")),
     "naval": (tr("Ingeniería naval"), tr("Casco en 3D, hidrostáticas y estabilidad")),
     "circuits": (tr("Circuitos"), tr("Dibujar un circuito y copiar su código circuitikz")),
+    "structures": (tr("Estructuras"), tr("Dibujar una viga, un pórtico o un arco y copiar su código TikZ")),
 }
+EDITORS = ("circuits", "structures")     # las herramientas que abren y guardan archivos
 
 
 def tool_screen(name: str) -> Screen:
@@ -51,6 +53,9 @@ def tool_screen(name: str) -> Screen:
     if name == "circuits":
         from sextant.tui.circuit_view import CircuitScreen
         return CircuitScreen()
+    if name == "structures":
+        from sextant.tui.structure_view import StructureScreen
+        return StructureScreen()
     from sextant.tui.naval_view import NavalScreen
     return NavalScreen()
 
@@ -112,13 +117,13 @@ class SextantApp(ThemedApp):
     def __init__(self, tool: str = "", path: str | None = None, theme: str | None = None) -> None:
         super().__init__(theme)
         self.tool = tool          # herramienta que se abre al arrancar: "thermo"...; "" es la Hoja
-        self.path = path          # archivo que se abre al arrancar: una hoja o, con "circuits", un circuito
+        self.path = path          # archivo que se abre al arrancar: una hoja o, con una de EDITORS, su dibujo
         self.session: dict = {}   # variables de la Hoja; las usan también los formularios
         # Sin animaciones: menos redibujados y la terminal va más fluida.
         self.animation_level = "none"
 
     def compose(self) -> ComposeResult:
-        yield SheetTab(None if self.tool == "circuits" else self.path)
+        yield SheetTab(None if self.tool in EDITORS else self.path)
         # La firma va en la misma línea que los atajos; si no cabe entera, solo la versión.
         yield KeyFooter(notes=(SIGNATURE, f"Sextant {__version__}"))
 
@@ -135,9 +140,9 @@ class SextantApp(ThemedApp):
         if self.tool:
             self.open_tool(self.tool)
         if self.path is None:
-            self.query_one(SheetTab).offer_recovery(self.offer_circuits)
-        elif self.tool == "circuits":
-            self.offer_circuits()
+            self.query_one(SheetTab).offer_recovery(partial(self.offer_drawings, EDITORS))
+        elif self.tool in EDITORS:
+            self.offer_drawings((self.tool,))
         else:
             self.query_one(SheetTab).offer_recovery()
         # SymPy, NumPy y CoolProp se cargan en segundo plano: el primer cálculo no espera.
@@ -189,31 +194,40 @@ class SextantApp(ThemedApp):
 
     async def action_quit(self) -> None:
         """Sale de Sextant (Ctrl+Q y Ctrl+P → Salir); con cambios sin guardar, pregunta antes."""
-        sheet = partial(self.query_one(SheetTab).confirm_changes, self.leave, tr("Salir sin guardar"))
-        if self.is_screen_installed("circuits"):
-            self.get_screen("circuits").confirm_changes(sheet, tr("Salir sin guardar"))
-        else:
-            sheet()
+        ask = partial(self.query_one(SheetTab).confirm_changes, self.leave, tr("Salir sin guardar"))
+        for name in EDITORS:                  # cada pregunta, al contestarla, lleva a la siguiente
+            if self.is_screen_installed(name):
+                ask = partial(self.get_screen(name).confirm_changes, ask, tr("Salir sin guardar"))
+        ask()
 
     def leave(self) -> None:
         self.query_one(SheetTab).drop_copy()
-        if self.is_screen_installed("circuits"):
-            self.get_screen("circuits").drop_copy()
+        for name in EDITORS:
+            if self.is_screen_installed(name):
+                self.get_screen(name).drop_copy()
         self.exit()
 
-    def offer_circuits(self) -> None:
-        """Al abrir: si algún circuito se quedó sin guardar, ofrece recuperarlo."""
-        path = Path(self.path).expanduser() if self.path and self.tool == "circuits" else None
-        copies = recovery.find_copies(path, circuits=True)
-        if copies:
+    def offer_drawings(self, names: tuple[str, ...]) -> None:
+        """Al abrir: si algún circuito o alguna estructura se quedó sin guardar, ofrece recuperarlo."""
+        if not names:
+            return
+        name, then = names[0], partial(self.offer_drawings, names[1:])
+        path = Path(self.path).expanduser() if self.path and self.tool == name else None
+        copies = recovery.find_copies(path, **{name: True})
+        if not copies:
+            then()
+            return
+        if name == "circuits":
             from sextant.tui.circuit_view import copy_preview
+            title, unnamed = tr("Sextant se cerró sin guardar este circuito"), tr("circuito sin guardar")
+        else:
+            from sextant.tui.structure_view import copy_preview
+            title, unnamed = tr("Sextant se cerró sin guardar esta estructura"), tr("estructura sin guardar")
+        offer_copies(self, copies, title, unnamed, copy_preview, partial(self.recover_drawing, name), then)
 
-            offer_copies(self, copies, tr("Sextant se cerró sin guardar este circuito"),
-                         tr("circuito sin guardar"), copy_preview, self.recover_circuit)
-
-    def recover_circuit(self, lock, copy) -> None:
-        self.open_tool("circuits")
-        self.get_screen("circuits").recover(lock, copy)
+    def recover_drawing(self, name: str, lock, copy) -> None:
+        self.open_tool(name)
+        self.get_screen(name).recover(lock, copy)
 
     def action_command_palette(self) -> None:
         # Con una pregunta abierta no hay paleta: primero se contesta.
@@ -246,7 +260,7 @@ class SextantApp(ThemedApp):
         """
         if not self.is_screen_installed(name):
             screen = tool_screen(name)
-            if name == self.tool == "circuits":
+            if name == self.tool and name in EDITORS:
                 screen.start_path = self.path
             self.install_screen(screen, name)
         if self.screen is not self.get_screen(name):
@@ -266,5 +280,6 @@ class SextantApp(ThemedApp):
 
 def run(tool: str = "", path: str | None = None, theme: str | None = None) -> None:
     """Arranca la interfaz en la Hoja, con el archivo .sx dado, o con una herramienta de TOOLS
-    abierta encima ("thermo", "naval"...). Al cerrarla queda la Hoja. Con "circuits", el archivo es .sxc."""
+    abierta encima ("thermo", "naval"...). Al cerrarla queda la Hoja.
+    Con "circuits", el archivo es .sxc, y con "structures", .sxe."""
     SextantApp(tool, path, theme).run()

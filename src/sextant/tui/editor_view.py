@@ -283,6 +283,10 @@ class EditorScreen(Screen):
         """Por qué no se gira un elemento que está en la mano, o ""."""
         return ""
 
+    def usual_angle(self) -> float:
+        """El ángulo de lo que hay en la mano antes de girarlo."""
+        return 0
+
     def no_mirror(self, kind: str) -> str:
         """Por qué no se refleja un elemento, en la mano o elegido, o ""."""
         return ""
@@ -983,7 +987,7 @@ class EditorScreen(Screen):
         if self.tool and self.no_turn(self.tool):
             self.action_rotate()              # dice por qué no se gira
         elif self.tool:
-            self.ask("angle", tr("Ángulo, en grados"), f"{self.angle:g}",
+            self.ask("angle", tr("Ángulo, en grados"), f"{self.angle + self.usual_angle():g}",
                      tr("0 es hacia la derecha, y crece en sentido antihorario · Enter: girar · Esc: cancelar"))
         elif self.ready(single=True):
             if "angle" in self.query_one(EditorProperties).boxes(self.drawing.elements[self.picked]):
@@ -995,7 +999,7 @@ class EditorScreen(Screen):
     def turn_hand(self, text: str) -> None:
         """Gira lo que hay en la mano al ángulo escrito."""
         try:
-            self.angle, self.note = read_angle(text) % 360, None
+            self.angle, self.note = (read_angle(text) - self.usual_angle()) % 360, None
         except ValueError as error:
             self.note = str(error), "error"
         else:

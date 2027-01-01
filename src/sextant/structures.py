@@ -159,7 +159,8 @@ def gap(point: Point, a: Point, b: Point) -> float:
 
 def touches(point: Point, member: Span) -> bool:
     """True si el punto está en la barra."""
-    if member.kind == "parabolic arch":      # la cuerda entre dos puntos se aparta de la curva: se mira la curva
+    if member.kind == "parabolic arch" and abs(member.end[0] - member.start[0]) > TOUCH:
+        # La cuerda entre dos puntos se aparta de la curva: se mira la curva.
         low, high = sorted((member.start[0], member.end[0]))
         t = (point[0] - member.start[0]) / (member.end[0] - member.start[0])
         top = crown(member)[1]
