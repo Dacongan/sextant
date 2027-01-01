@@ -22,6 +22,11 @@ def pages(folder: Path) -> list[Path]:
     return [page for page in sorted(folder.glob("*.md")) if BLOCK.search(page.read_text(encoding="utf-8"))]
 
 
+def same_mu(text: str) -> str:
+    """«µ» tiene dos caracteres que se ven igual, y cada versión de Pint escribe uno."""
+    return text.replace("\u00b5", "\u03bc")
+
+
 def differences(page: Path) -> list[str]:
     """Las líneas de una página que dan un error o un resultado distinto del que dicen."""
     from sextant.sheet import evaluate_sheet, result_text, solve_sheet
@@ -34,7 +39,7 @@ def differences(page: Path) -> list[str]:
         results = run("\n".join(previous + lines))[0][len(previous):]
         for line, result in zip(lines, results, strict=True):
             written = line.partition("//")[2].strip()
-            if result.error or written and written != result_text(result):
+            if result.error or written and same_mu(written) != same_mu(result_text(result)):
                 found.append(f"{page.name}: {line}  →  {result.error or result_text(result)}")
         if kind == "sx":
             before += lines
