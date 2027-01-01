@@ -19,27 +19,46 @@ exclude_docs: |
 
 theme:
   name: material
+  custom_dir: web        # los estilos y el arranque de KaTeX, los mismos en los dos idiomas
   language: es
   font: false
+  icon:
+    logo: material/math-compass
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: black
-      accent: green
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Tema oscuro
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: black
-      accent: green
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Tema claro
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
     - navigation.footer
+    - toc.follow
     - content.code.copy
     - search.highlight
+    - search.suggest
+
+# Las fórmulas: $...$ en una línea y $$...$$ aparte. KaTeX se carga de jsDelivr, con la versión fijada.
+extra_css:
+  - https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/katex.min.css
+  - assets/sextant.css
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/contrib/auto-render.min.js
+  - assets/katex.js
 
 extra:
   # Selector de idioma: cada idioma tiene su configuración (mkdocs.yml y mkdocs.en.yml).
@@ -53,24 +72,49 @@ extra:
 
 nav:
   - Inicio: index.md
-  - Instalación: instalacion.md
-  - Recorrido por la interfaz: interfaz.md
-  - "Hoja: cálculo por líneas": hoja.md
-  - Funciones de la Hoja: funciones.md
-  - Gráficas 2D y 3D: graficas.md
-  - Informes en LaTeX: informe.md
-  - Termodinámica: termodinamica.md
-  - Psicrometría: psicrometria.md
-  - Unidades: unidades.md
-  - Materiales y tabla periódica: materiales.md
-  - Circuitos: circuitos.md
-  - Estructuras: estructuras.md
-  - Comprobado frente al NIST: validacion.md
-  - Cómo funciona por dentro: arquitectura.md
-  - Hoja de ruta: hoja-de-ruta.md
-  - Créditos y licencia: creditos.md
+  - Empezar:
+      - Instalación: instalacion.md
+      - Primeros pasos: primeros-pasos.md
+      - Recorrido por la interfaz: interfaz.md
+      - Chuleta: chuleta.md
+      - Dudas frecuentes: dudas.md
+  - Tutoriales:
+      - Todos: tutoriales.md
+      - Ciclo Rankine: tutorial-rankine.md
+      - Circuito en alterna: tutorial-alterna.md
+      - Una viga: tutorial-viga.md
+      - Datos de laboratorio: tutorial-laboratorio.md
+      - Un informe en LaTeX: tutorial-informe.md
+  - Manual:
+      - La Hoja:
+          - Cálculo por líneas: hoja.md
+          - Unidades: unidades.md
+          - Gráficas 2D y 3D: graficas.md
+          - Informes en LaTeX: informe.md
+      - Termodinámica:
+          - Termodinámica: termodinamica.md
+          - Psicrometría: psicrometria.md
+      - Matemáticas:
+          - Cálculo y sistemas: calculo.md
+          - Estadística: estadistica.md
+      - Electricidad:
+          - Electricidad y fasores: electricidad.md
+          - Circuitos: circuitos.md
+      - Estructuras y buques:
+          - Resistencia de materiales: resistencia.md
+          - Estructuras: estructuras.md
+          - Ingeniería naval: naval.md
+      - Materiales:
+          - Materiales y tabla periódica: materiales.md
+  - Referencia:
+      - Índice de funciones: funciones.md
+      - Comprobado frente al NIST: validacion.md
+      - Cómo funciona por dentro: arquitectura.md
+      - Hoja de ruta: hoja-de-ruta.md
+      - Créditos y licencia: creditos.md
 
 markdown_extensions:
+  - admonition
   - tables
   - attr_list
   - md_in_html
@@ -80,6 +124,11 @@ markdown_extensions:
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
           case: lower
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.details
   - pymdownx.superfences:
       custom_fences:

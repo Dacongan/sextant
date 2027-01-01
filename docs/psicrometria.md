@@ -38,6 +38,18 @@ P               101.33      kPa
 
 ## Procesos
 
+!!! formula "En fórmulas"
+
+    Con $\dot m_a$ de aire seco, $W$ de humedad y $h_w$ la entalpía del agua que se añade o se condensa:
+
+    $$\dot m_w = \dot m_a\,(W_2 - W_1) \qquad \dot Q = \dot m_a\,(h_2 - h_1) - \dot m_w\,h_w \qquad \mathrm{SHF} = \frac{\dot Q_s}{\dot Q_s + \dot Q_l}$$
+
+    Batería con factor de bypass $BF$, y enfriamiento evaporativo con eficiencia $\varepsilon$:
+
+    $$h_2 = h_{ADP} + BF\,(h_1 - h_{ADP}) \qquad W_2 = W_{ADP} + BF\,(W_1 - W_{ADP})$$
+
+    $$T_2 = T_1 - \varepsilon\,(T_1 - T_{wb})$$
+
 Se calculan en la Hoja. El caudal sin unidad es kg/s de aire seco. Con unidad puede ser volumétrico, medido a la entrada: `10 [m^3/min]` o `3000 [m^3/h]`.
 
 | Escribe | Calcula |

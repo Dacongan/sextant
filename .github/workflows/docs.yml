@@ -4,7 +4,7 @@ name: docs
 on:
   push:
     branches: [main]
-    paths: ["docs/**", "mkdocs.yml", "mkdocs.en.yml", ".github/workflows/docs.yml"]
+    paths: ["docs/**", "web/**", "mkdocs.yml", "mkdocs.en.yml", ".github/workflows/docs.yml"]
   workflow_dispatch:
 
 permissions:

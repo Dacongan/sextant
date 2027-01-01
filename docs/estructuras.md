@@ -1,6 +1,6 @@
 # Estructuras
 
-*(Desde la v1.5.0.)* `sextant latex viga.sxe` dibuja en LaTeX una viga, un pórtico o un arco con sus apoyos, sus cargas y sus cotas, y añade el criterio de signos. Solo lo dibuja: no calcula las reacciones ni los esfuerzos. Para resolver una viga recta está [`viga`](funciones.md#vigas).
+*(Desde la v1.5.0.)* `sextant latex viga.sxe` dibuja en LaTeX una viga, un pórtico o un arco con sus apoyos, sus cargas y sus cotas, y añade el criterio de signos. Solo lo dibuja: no calcula las reacciones ni los esfuerzos. Para resolver una viga recta está [`viga`](resistencia.md#vigas).
 
 ```console
 sextant latex viga.sxe               # viga.tex, para incluirlo con \input
@@ -67,7 +67,7 @@ La leyenda sale a la derecha o debajo del dibujo. `"legend": false` la quita, ju
 - `"notation": "xz"`, la de siempre: z es perpendicular a la barra, hacia abajo en una viga. El cortante es V_z y el flector, M_y.
 - `"notation": "xy"`: y es perpendicular a la barra, hacia arriba en una viga. El cortante es V_y y el flector, M_z.
 
-[`viga`](funciones.md#vigas) y [`seccion`](funciones.md#secciones) usan V, M e I_z. Los signos son los mismos en los tres casos:
+[`viga`](resistencia.md#vigas) y [`seccion`](resistencia.md#secciones) usan V, M e I_z. Los signos son los mismos en los tres casos:
 
 | En el dibujo, `xz` | En el dibujo, `xy` | En `viga` y `seccion` | Es positivo si… |
 |---|---|---|---|

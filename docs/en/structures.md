@@ -1,6 +1,6 @@
 # Structures
 
-*(Since v1.5.0.)* `sextant latex beam.sxe` draws in LaTeX a beam, a frame or an arch with its supports, its loads and its dimensions, and adds the sign convention. It only draws it: it does not calculate the reactions or the internal forces. To solve a straight beam there is [`beam`](functions.md#beams).
+*(Since v1.5.0.)* `sextant latex beam.sxe` draws in LaTeX a beam, a frame or an arch with its supports, its loads and its dimensions, and adds the sign convention. It only draws it: it does not calculate the reactions or the internal forces. To solve a straight beam there is [`beam`](strength.md#beams).
 
 ```console
 sextant latex beam.sxe               # beam.tex, to include it with \input
@@ -67,7 +67,7 @@ The legend goes to the right of the drawing or below it. `"legend": false` remov
 - `"notation": "xz"`, the default: z is perpendicular to the bar, downwards on a beam. The shear force is V_z and the bending moment, M_y.
 - `"notation": "xy"`: y is perpendicular to the bar, upwards on a beam. The shear force is V_y and the bending moment, M_z.
 
-[`beam`](functions.md#beams) and [`section`](functions.md#sections) use V, M and I_z. The signs are the same in all three cases:
+[`beam`](strength.md#beams) and [`section`](strength.md#sections) use V, M and I_z. The signs are the same in all three cases:
 
 | In the drawing, `xz` | In the drawing, `xy` | In `beam` and `section` | It is positive if… |
 |---|---|---|---|

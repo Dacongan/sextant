@@ -143,6 +143,10 @@ You change it with `--ref IIR` in the CLI, with the selector of the Thermodynami
 
 ## Ideal gas
 
+!!! formula "In formulas"
+
+    $$P\,v = R\,T \qquad h_2 - h_1 = \int_{T_1}^{T_2} c_p(T)\,\mathrm{d}T \qquad s_2 - s_1 = \int_{T_1}^{T_2} \frac{c_p(T)}{T}\,\mathrm{d}T - R\,\ln\frac{P_2}{P_1}$$
+
 `ideal_gas` computes a state with P·v = R·T and **variable cp**: h, u and cp depend only on temperature, as in the air tables of textbooks. The gas data come from CoolProp.
 
 ```console

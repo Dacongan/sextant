@@ -12,6 +12,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Archivos `.sxe`, con una escala opcional (`1 cm = 2 m`): con ella, las cotas salen con su número, y avisa de las escritas que no cuadran.
 - Lo que está mal puesto (un apoyo suelto, una rótula en el aire, una carga que no toca ninguna barra) da un error con el nombre del elemento.
 - Ejemplos nuevos: `viga.sxe`, `portico.sxe` y `arco.sxe`, con datos inventados.
+- **La documentación, rehecha para aprender a usarlo**: primeros pasos, cinco tutoriales (ciclo Rankine, circuito en alterna, viga, datos de laboratorio e informe en LaTeX), dudas frecuentes y una chuleta. Cada función del manual lleva las ecuaciones que usa.
 
 ### In English
 
@@ -21,6 +22,7 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - `.sxe` files, with an optional scale (`1 cm = 2 m`): with it, dimensions come out with their number, and it warns about the written ones that do not match.
 - Whatever is badly placed (a loose support, a hinge in the air, a load that touches no bar) gives an error with the name of the element.
 - New examples: `beam.sxe`, `frame.sxe` and `arch.sxe`, with made-up data.
+- **Documentation redone for learning**: first steps, five tutorials (Rankine cycle, AC circuit, beam, laboratory data and a LaTeX report), common questions and a cheat sheet. The manual shows the equations each function uses.
 
 ## [1.4.0] - 2027-01-01
 

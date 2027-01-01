@@ -1,9 +1,55 @@
+---
+hide:
+  - navigation
+---
+
+<div class="sx-hero" markdown>
+
 # Sextant
+
+Calculadora de ingeniería para la terminal. Escribes las ecuaciones como en el papel, con sus unidades, y salen el resultado y los pasos.
+
+[Primeros pasos](primeros-pasos.md){ .md-button .md-button--primary }
+[Tutoriales](tutoriales.md){ .md-button }
+[Chuleta](chuleta.md){ .md-button }
+
+</div>
+
+```console
+pipx install sextant-eng
+```
 
 <img src="capturas/termo.svg" alt="Termodinámica en Sextant: campana del agua en el diagrama T-s, tres estados marcados y la tabla de propiedades" width="100%">
 
-Sextant es una calculadora para el trabajo de ingeniería en la terminal: consultas rápidas (la entalpía del vapor a 10 bar y 300 °C, el agua que condensa en una batería de frío, operar con impedancias) y cálculos más pesados (un sistema de ecuaciones con propiedades termodinámicas dentro). Las cuentas las hacen librerías probadas (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
+<div class="grid cards" markdown>
 
+-   :material-console-line: **[La Hoja](hoja.md)**
+
+    Cada línea se calcula al escribirla. `Ctrl+R` la resuelve entera como un sistema de ecuaciones.
+
+-   :material-thermometer-lines: **[Termodinámica](termodinamica.md)**
+
+    Estados, saturación, tablas y diagramas de 240 fluidos, y aire húmedo.
+
+-   :material-sine-wave: **[Electricidad](electricidad.md)**
+
+    Fasores, trifásica y un [editor de circuitos](circuitos.md) que los resuelve.
+
+-   :material-bridge: **[Resistencia](resistencia.md)**
+
+    Secciones, vigas, círculo de Mohr y pandeo, con sus pasos.
+
+-   :material-function-variant: **[Matemáticas](calculo.md)**
+
+    Integrales, ecuaciones diferenciales, matrices, Laplace y [estadística](estadistica.md).
+
+-   :material-file-document-outline: **[LaTeX](informe.md)**
+
+    Los números de tu hoja, dentro de tu informe y siempre al día.
+
+</div>
+
+Sextant es una calculadora para el trabajo de ingeniería en la terminal: consultas rápidas (la entalpía del vapor a 10 bar y 300 °C, el agua que condensa en una batería de frío, operar con impedancias) y cálculos más pesados (un sistema de ecuaciones con propiedades termodinámicas dentro). Las cuentas las hacen librerías probadas (SymPy, NumPy/SciPy, CoolProp, Pint). Sextant pone la interfaz, los atajos y el formato de salida, que es como el de los libros.
 
 ## En 30 segundos
 

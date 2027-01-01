@@ -143,6 +143,10 @@ Se cambia con `--ref IIR` en la CLI, con el selector de la pantalla de Termodin�
 
 ## Gas ideal
 
+!!! formula "En fórmulas"
+
+    $$P\,v = R\,T \qquad h_2 - h_1 = \int_{T_1}^{T_2} c_p(T)\,\mathrm{d}T \qquad s_2 - s_1 = \int_{T_1}^{T_2} \frac{c_p(T)}{T}\,\mathrm{d}T - R\,\ln\frac{P_2}{P_1}$$
+
 `gas_ideal` calcula un estado con P·v = R·T y **cp variable**: h, u y cp dependen solo de la temperatura, como en las tablas de aire de los libros. Los datos del gas los da CoolProp.
 
 ```console

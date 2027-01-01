@@ -111,6 +111,12 @@ P2 [kPa]                                → 14.117 kPa
 
 ## Uncertainties
 
+!!! formula "In formulas"
+
+    Sextant recalculates the sheet with each value $x_i$ moved by its uncertainty $u_i$, and combines how much the result $y$ changes:
+
+    $$u_y = \sqrt{\sum_i \left(\frac{y(x_i + u_i) - y(x_i - u_i)}{2}\right)^2}$$
+
 A measured value is written with its uncertainty, and Sextant propagates it to everything that depends on it, while you type and with `Ctrl+R`:
 
 ```
@@ -172,7 +178,7 @@ plot(I, V, f)                    the points with their error bars, and the line
 - Matrices with semicolons keep their product: `[1 2; 3 4]*[5; 6]`.
 - **Up to v1.2.0, `[1, 2]*2` repeated the list** and `[1, 2] + [3, 4]` joined them, as in Python. Now they give `[2, 4]` and `[4, 6]`.
 
-The weights of a fit and the standard error are in [Statistics](functions.md#statistics), and the bars, in [Plots](plots.md). The example sheet [`ohms_law.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/ohms_law.sx) puts it all together, with made-up data.
+The weights of a fit and the standard error are in [Statistics](statistics.md), and the bars, in [Plots](plots.md). The example sheet [`ohms_law.sx`](https://github.com/Dacongan/sextant/blob/main/examples/en/ohms_law.sx) puts it all together, with made-up data.
 
 ## Parametric tables (sweep)
 
@@ -213,7 +219,7 @@ This exports the whole sheet. To cite single values in your text, with `\sx{P}`,
 | `sweep(...)` | the table and its plot |
 | plots and diagrams | `cycle-1.pdf`, `cycle-2.pdf`…, next to the `.tex` and already included |
 
-- **Packages**: `amsmath`, `booktabs`, `graphicx` and `siunitx` (from 2021 or later). With `pdflatex`, also `\usepackage[T1]{fontenc}`. If there is a [section](functions.md#sections), a [beam](functions.md#beams) or a [Mohr's circle](functions.md#stresses), also `tikz`.
+- **Packages**: `amsmath`, `booktabs`, `graphicx` and `siunitx` (from 2021 or later). With `pdflatex`, also `\usepackage[T1]{fontenc}`. If there is a [section](strength.md#sections), a [beam](strength.md#beams) or a [Mohr's circle](strength.md#stresses), also `tikz`.
 - **Comma or point**: in a fragment, every number follows your document. Set it with `\sisetup{output-decimal-marker={.}}`. The plots always use a point.
 - **In a subfolder**: if the fragment and its plots are in `sheets/`, put `\graphicspath{{sheets/}}` in the preamble.
 - **If it needs `Ctrl+R`**, the sheet is solved before exporting it.
