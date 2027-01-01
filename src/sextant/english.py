@@ -2166,7 +2166,6 @@ ENGLISH = {
     "Guardar .tex": "Save .tex",
     "Ver PDF": "View PDF",
     "Guardar el .tex": "Save the .tex",
-    "circuito.tex": "circuit.tex",
     "Guardar el circuito en LaTeX": "Save the circuit as LaTeX",
     "Fragmento: para incluirlo con \\input en tu documento.\nDocumento completo: listo para compilar.":
         "Fragment: to include it with \\input in your document.\nComplete document: ready to compile.",
