@@ -11,8 +11,8 @@ class Fault(ValueError):
     """Un fallo de Sextant, con un texto para enseñarlo."""
 
 
-def safely(work: Callable, *args):
-    """Llama a work(*args). Los errores previstos (ValueError y OSError) salen igual; los demás, como un Fault."""
+def safely(work: Callable, *args, still: str = tr("El circuito sigue abierto")):
+    """Llama a work(*args). `still` dice qué no se ha perdido. Los errores previstos (ValueError y OSError) salen igual; los demás, como un Fault."""
     try:
         return work(*args)
     except (OSError, ValueError):
@@ -20,5 +20,4 @@ def safely(work: Callable, *args):
     except Exception as error:
         if RERAISE:
             raise
-        raise Fault(tr("es un fallo de Sextant, no tuyo ({}). El circuito sigue abierto",
-                       f"{type(error).__name__}: {error}")) from error
+        raise Fault(tr("es un fallo de Sextant, no tuyo ({}). {}", f"{type(error).__name__}: {error}", still)) from error

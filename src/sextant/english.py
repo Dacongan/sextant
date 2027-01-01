@@ -2676,8 +2676,11 @@ ENGLISH = {
     "No se ha enviado a la Hoja: {}": "Not sent to the Sheet: {}",
     "No se puede enseñar: {}": "It cannot be shown: {}",
     "No se puede dibujar: {}": "It cannot be drawn: {}",
-    "es un fallo de Sextant, no tuyo ({}). El circuito sigue abierto":
-        "it is a bug in Sextant, not your mistake ({}). The circuit is still open",
+    "es un fallo de Sextant, no tuyo ({}). {}": "it is a bug in Sextant, not your mistake ({}). {}",
+    "El circuito sigue abierto": "The circuit is still open",
+    "El dibujo sigue abierto": "The drawing is still open",
+    "Seleccionar · Enter: cambiar los datos del dibujo · Tab: elegir un elemento · {}":
+        "Select · Enter: edit the drawing's settings · Tab: pick an element · {}",
     # Thévenin, la incógnita, la Hoja y LaTeX
     "Corrientes de cada nudo": "Currents at each node",
     "Ecuaciones que añaden las fuentes de tensión": "Equations added by the voltage sources",

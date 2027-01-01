@@ -2,15 +2,13 @@
 código circuitikz.
 
 La pantalla, el ratón y los archivos son los de cualquier editor y están en editor_view.py. Aquí está lo
-de los circuitos: los cables, girar y reflejar, los contactos y resolver.
+de los circuitos: los cables, los contactos y resolver.
 
 El circuito es siempre un Circuit de circuits.py. Cada cambio lo hace una función pura de
 circuit_edit.py y da otro circuito. Se guarda en archivos .sxc (circuit_file.py).
 """
 
 import math
-from collections.abc import Callable
-from functools import partial
 from pathlib import Path
 
 from textual.binding import Binding
@@ -18,8 +16,8 @@ from textual.binding import Binding
 from sextant import circuit_edit, recovery
 from sextant.circuit_connections import check_connections, check_wire
 from sextant.circuit_edit import (
-    add, by_points, centre, check_place, duplicate, flip_dot, flip_label, insert, joined, mirror_group, move_group,
-    next_state, put, replace, rotate_group, stretch, swap, touched, turn_to,
+    add, by_points, check_place, duplicate, flip_dot, flip_label, insert, joined, move_group, next_state, put, replace,
+    stretch, swap, touched, turn_to,
 )
 from sextant.circuit_file import circuit_path, circuit_text, parse_circuit, read_circuit
 from sextant.circuit_solver import FrequencyError, labels
@@ -32,17 +30,14 @@ from sextant.tui.circuit_draw import draw, fit
 from sextant.tui.circuit_palette import CircuitPalette
 from sextant.tui.circuit_properties import CircuitProperties, fields_of
 from sextant.tui.circuit_results import CircuitResults
-from sextant.tui.editor_properties import read_angle
 from sextant.tui.editor_view import (
-    DELETE_KEYS, FILE_KEYS, GROUP_KEYS, MOVE_KEYS, VIEW_KEYS, EditorCanvas, EditorScreen, to_clipboard,
+    ANGLE, DELETE_KEYS, FILE_KEYS, GROUP_KEYS, MIRROR, MOVE_KEYS, TURN_KEYS, TURNS, VIEW_KEYS, EditorCanvas, EditorScreen,
+    to_clipboard,
 )
 from sextant.tui.faults import safely
 from sextant.tui.key_bar import Key
 
 NO_MIRROR = tr("Se reflejan los símbolos de más de dos terminales y los grupos. Lo demás: g lo gira y x lo invierte")
-# Teclas del pie.
-TURNS = [("g", tr("Girar 90°"), "screen.rotate"), ("G", tr("Girar −90°"), "screen.rotate(-1)")]
-MIRROR, ANGLE = ("y", tr("Reflejar"), "screen.mirror"), ("a", tr("Ángulo"), "screen.angle")
 
 
 def can_mirror(kind: str) -> bool:
@@ -82,10 +77,7 @@ class CircuitCanvas(EditorCanvas):
         Binding("P", "screen.tool('potentiometer')", tr("Potenciómetro"), key_display="P"),
         *FILE_KEYS,
         *MOVE_KEYS,
-        Binding("g", "screen.rotate", tr("Girar 90°")),
-        Binding("G", "screen.rotate(-1)", tr("Girar −90°"), key_display="G"),
-        Binding("y", "screen.mirror", tr("Reflejar")),
-        Binding("a", "screen.angle", tr("Ángulo")),
+        *TURN_KEYS,
         Binding("d", "screen.duplicate", tr("Duplicar")),
         Binding("x", "screen.swap", tr("Invertir")),
         Binding("w", "screen.next_state", tr("Abrir o cerrar un contacto")),
@@ -107,13 +99,10 @@ class CircuitScreen(EditorScreen):
     EMPTY, LINES = Circuit([]), ("wire",)
     CANVAS, PALETTE, PROPERTIES = CircuitCanvas, CircuitPalette, CircuitProperties
     geometry = circuit_edit
-    ASKS = EditorScreen.ASKS | {"angle": tr("girar a ese ángulo")}
+    STILL_OPEN = tr("El circuito sigue abierto")
 
     def __init__(self) -> None:
         super().__init__()
-        self.mirrored = False                 # si va reflejado lo que se pone; se conserva igual que el ángulo
-        self.angle = 0                        # del elemento que se está poniendo; el siguiente lo conserva
-        self.turning: tuple | None = None     # último giro o reflejo: (circuito, elementos, centro)
         self.straight = False                 # cables rectos en lugar de con codo
 
     @property
@@ -270,44 +259,14 @@ class CircuitScreen(EditorScreen):
         self.commit(circuit, {index})
         self.show()
 
-    def action_rotate(self, way: int = 1) -> None:
-        """g y G: 90° sobre su centro (way −1, al revés), tanto lo que hay en la mano como lo elegido."""
-        if self.tool == "wire":
-            self.note = tr("Un cable no se gira: va de un punto a otro"), "data"
-        elif self.tool:
-            self.note, self.angle = None, (self.angle + 90 * way) % 360
-        elif self.ready():
-            self.turn(partial(rotate_group, way=way), tr("No se ha girado. {}"))
-        self.show()
+    def no_turn(self, kind: str) -> str:
+        return tr("Un cable no se gira: va de un punto a otro") if kind == "wire" else ""
 
-    def turn(self, change: Callable, failed: str) -> None:
-        """Gira o refleja lo elegido sobre su centro, si no se suelta ni se une nada que no toque."""
-        chosen = self.chosen()
-        pivot = centre(self.circuit, chosen)
-        if self.turning and self.turning[0] is self.circuit and self.turning[1] == chosen:
-            pivot = self.turning[2]           # varios seguidos: el mismo centro, y al volver queda igual
-        circuit, turned = change(self.circuit, chosen, pivot)
-        try:
-            check_connections(self.circuit, chosen, circuit, turned)
-        except ValueError as error:
-            self.note = failed.format(error), "error"
-        else:
-            self.commit(circuit, turned)
-            self.turning = self.circuit, self.chosen(), pivot
+    def no_mirror(self, kind: str) -> str:
+        return "" if can_mirror(kind) else NO_MIRROR
 
-    def action_mirror(self) -> None:
-        """y: refleja de izquierda a derecha un símbolo, en la mano o elegido, o un grupo entero."""
-        if self.tool and can_mirror(self.tool):
-            self.note, self.mirrored, self.angle = None, not self.mirrored, -self.angle % 360
-        elif self.tool:
-            self.note = NO_MIRROR, "data"
-        elif self.ready():
-            chosen = self.chosen()
-            if len(chosen) == 1 and not can_mirror(self.circuit.elements[min(chosen)].kind):
-                self.note = NO_MIRROR, "data"
-            else:
-                self.turn(mirror_group, tr("No se ha reflejado. {}"))
-        self.show()
+    def check_turned(self, chosen: set[int], circuit: Circuit, turned: set[int]) -> None:
+        check_connections(self.circuit, chosen, circuit, turned)
 
     def pivot(self) -> Point:
         """El extremo del elemento elegido más cercano al cursor, o el sitio de un símbolo."""
@@ -315,30 +274,6 @@ class CircuitScreen(EditorScreen):
         if isinstance(element, Device):
             return element.at
         return min(element.end, element.start, key=lambda end: math.dist(end, self.cursor))
-
-    def action_angle(self) -> None:
-        """a: un ángulo cualquiera, para lo que hay en la mano o para el elemento elegido."""
-        if self.tool == "wire":
-            self.action_rotate()              # dice que un cable no se gira
-        elif self.tool:
-            self.ask("angle", tr("Ángulo, en grados"), f"{self.angle:g}",
-                     tr("0 es hacia la derecha, y crece en sentido antihorario · Enter: girar · Esc: cancelar"))
-        elif self.ready(single=True):
-            if "angle" in fields_of(self.circuit.elements[self.picked]):
-                self.edit("angle")
-            else:
-                self.note = tr("Eso no se gira"), "data"
-                self.show()
-
-    def answered(self, what: str, text: str) -> None:
-        """Gira lo que hay en la mano al ángulo escrito."""
-        try:
-            self.angle, self.note = read_angle(text) % 360, None
-        except ValueError as error:
-            self.note = str(error), "error"
-        else:
-            self.close_box()
-        self.show()
 
     def action_swap(self) -> None:
         """x: cambia sus extremos o, si son dos bobinas, el punto de la segunda."""
