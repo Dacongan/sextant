@@ -94,7 +94,7 @@ There is no need to remember names:
 
 - **`Ctrl+F`** opens the function menu. Pick one, fill in the boxes and `Enter` writes it in the Sheet.
 - **`Tab`** completes a half-typed name: `fit_l` + `Tab`.
-- **`Ctrl+P`** opens the tools with their own screen: Thermodynamics, Psychrometrics, Circuits, Materials…
+- **`Ctrl+P`** opens the tools with their own screen: Thermodynamics, Psychrometrics, Circuits, Structures, Materials…
 
 Try the enthalpy of steam at 10 bar and 300 °C: `Ctrl+F`, *Thermodynamics*, `state`. You can also type it:
 

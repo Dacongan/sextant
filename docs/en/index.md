@@ -148,7 +148,7 @@ And circuits, which open the same way and are solved with `Ctrl+R` ([how](circui
 | [`three_phase.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/three_phase.sxc) | an unbalanced three-phase star load, with no neutral |
 | [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/en/thevenin.sxc) | a load and the Thévenin equivalent of the rest |
 
-And structures, which are exported to LaTeX with `sextant latex` ([how](structures.md)):
+And structures, which open the same way and are exported to LaTeX ([how](structures.md)):
 
 | Structure | What it is |
 |---|---|

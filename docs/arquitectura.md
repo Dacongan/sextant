@@ -46,7 +46,7 @@ Las ideas que guían el código:
 2. **Cálculo y presentación separados.** Cada módulo de `modules/` es un archivo de funciones puras: reciben datos y devuelven resultados. La interfaz y la línea de comandos llaman a esas mismas funciones, así que cada cálculo está escrito una sola vez.
 3. **Un módulo, una categoría.** Cada módulo declara su categoría (`CATEGORY`, y `CATEGORY_ORDER` para su posición) y sus funciones se usan desde la Hoja. El menú `Ctrl+F` genera sus formularios solo, a partir de la firma y la descripción de cada función. Las herramientas de `Ctrl+P` (Termodinámica, Psicrometría, Materiales, Tabla periódica e Ingeniería naval) tienen además su propia pantalla, dada de alta en `TOOLS`, en `tui/app.py`.
 4. **Arranque rápido.** SymPy, CoolProp y Pint se importan la primera vez que hacen falta, no al abrir. La interfaz los precarga en segundo plano mientras empiezas a escribir. Hay tests que comprueban que una cuenta sencilla no carga SymPy y que importar los módulos no carga CoolProp ni Pint.
-5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar. La única excepción es la vista previa en PDF de un circuito, y solo cuando se pide.
+5. **Solo terminal y solo Python.** Sin navegador ni ventanas, y nada que compilar. La única excepción es la vista previa en PDF de un circuito o de una estructura, y solo cuando se pide.
 6. **Dos idiomas, un solo original.** En el código, cada texto que ve el usuario se escribe en español dentro de `tr(...)`, y su versión en inglés está en `english.py`. Un test falla si falta alguna. Los archivos de datos se traducen al leerlos, sin tocar sus cifras.
 
 ```
@@ -74,10 +74,12 @@ src/sextant/
 ├── circuit_report_latex.py  y en LaTeX
 ├── circuit_sheet.py    circuitos: sus datos y ecuaciones, a la Hoja
 ├── structures.py       estructuras planas: modelo, escala, cotas y comprobaciones
+├── structure_shapes.py estructuras: los trazos de cada elemento en la pantalla
+├── structure_edit.py   estructuras: mover, girar, alargar... con lo que va en cada barra
 ├── structure_layout.py estructuras: dónde va cada cosa en el papel, sin que nada se pise
 ├── structure_latex.py  estructuras: TikZ suelto o con las macros de data/sextant_estructuras.sty
 ├── structure_file.py   estructuras: archivos .sxe
-├── preview.py          vista previa en PDF de un circuito
+├── preview.py          vista previa en PDF de un circuito o de una estructura
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── i18n.py             idioma: tr(...) y qué idioma se usa
 ├── names.py            nombres de las funciones en inglés

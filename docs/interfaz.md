@@ -20,6 +20,7 @@ Al abrir Sextant estás en la **Hoja**. Las demás pantallas son herramientas y 
 | [Tabla periódica](materiales.md#tabla-periódica) | los 118 elementos y sus orbitales | `sextant elements` |
 | [Ingeniería naval](#ingeniería-naval) | casco en 3D, hidrostáticas y estabilidad | `sextant naval` |
 | [Circuitos](circuitos.md) | dibujar un circuito, resolverlo y llevarlo a LaTeX (desde la v1.2.0) | `sextant circuits` |
+| [Estructuras](estructuras.md) | dibujar una viga, un pórtico o un arco y llevarlo a LaTeX (desde la v1.5.0) | `sextant structures` |
 
 Cada una ocupa toda la pantalla. `Esc` vuelve a la Hoja, y si abres otra vez la herramienta, sigue como la dejaste hasta que cierres Sextant. Todas pueden enviar a la Hoja lo que has calculado o elegido.
 

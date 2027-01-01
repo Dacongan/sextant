@@ -7,6 +7,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ## [Sin publicar]
 
 ### Añadido
+- **Editor de estructuras** (`Ctrl+P` → Estructuras, `sextant structures` o `sextant viga.sxe`): se dibujan vigas, pórticos y arcos con el ratón o el teclado, con sus apoyos, rótulas, cargas, momentos y cotas. Se copia el código TikZ (`Ctrl+L`), se guarda el `.tex` (`Ctrl+E`) o se abre el PDF (`p`).
+- En el editor, el cursor se engancha a las barras, también a sus tercios y a su centro; al mover un nudo se mueven todas sus barras, y lo que está en una barra va con ella. `L` pone las cotas que faltan. Tiene copia de recuperación, como la Hoja y los circuitos.
 - **Estructuras en LaTeX**: `sextant latex viga.sxe` dibuja una viga, un pórtico o un arco con sus apoyos, rótulas, cargas, momentos y cotas, y con el criterio de signos en una leyenda. Los textos, las cotas y las cargas se colocan solos sin pisarse. Solo lo dibuja: no lo resuelve.
 - El código sale en TikZ suelto o, con `--macros`, con las de `sextant_estructuras.sty`, que se copia junto al `.tex`. Si ya hay uno distinto, pregunta antes de cambiarlo.
 - Archivos `.sxe`, con una escala opcional (`1 cm = 2 m`): con ella, las cotas salen con su número, y avisa de las escritas que no cuadran.
@@ -17,6 +19,8 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 ### In English
 
 #### Added
+- **Structure editor** (`Ctrl+P` → Structures, `sextant structures` or `sextant beam.sxe`): draw beams, frames and arches with the mouse or the keyboard, with their supports, hinges, loads, moments and dimensions. Copy the TikZ code (`Ctrl+L`), save the `.tex` (`Ctrl+E`) or open the PDF (`p`).
+- In the editor, the cursor snaps to the bars, also to their thirds and middle; moving a joint moves all its bars, and what is on a bar goes with it. `L` adds the missing dimensions. It keeps a recovery copy, like the Sheet and the circuits.
 - **Structures in LaTeX**: `sextant latex beam.sxe` draws a beam, a frame or an arch with its supports, hinges, loads, moments and dimensions, and with the sign convention in a legend. Texts, dimensions and loads place themselves without overlapping. It only draws it: it does not solve it.
 - The code comes as loose TikZ or, with `--macros`, with those of `sextant_estructuras.sty`, which is copied next to the `.tex`. If there is already a different one, it asks before replacing it.
 - `.sxe` files, with an optional scale (`1 cm = 2 m`): with it, dimensions come out with their number, and it warns about the written ones that do not match.

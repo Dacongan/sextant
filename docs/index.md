@@ -148,7 +148,7 @@ Y circuitos, que se abren igual y se resuelven con `Ctrl+R` ([cómo](circuitos.m
 | [`trifasica.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/trifasica.sxc) | una carga trifásica desequilibrada en estrella, sin neutro |
 | [`thevenin.sxc`](https://github.com/Dacongan/sextant/blob/main/examples/thevenin.sxc) | una carga y el equivalente de Thévenin del resto |
 
-Y estructuras, que se exportan a LaTeX con `sextant latex` ([cómo](estructuras.md)):
+Y estructuras, que se abren igual y se exportan a LaTeX ([cómo](estructuras.md)):
 
 | Estructura | Qué es |
 |---|---|
