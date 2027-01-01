@@ -1,0 +1,30 @@
+{
+"sextant_structure": 1,
+"made_with": "1.4.0",
+"scale": "1 cm = 1.2 m",
+"notation": "xz",
+"legend": true,
+"elements": [
+{"kind": "bar", "start": [0, 0], "end": [0, 3.5]},
+{"kind": "bar", "start": [0, 3.5], "end": [3, 5]},
+{"kind": "bar", "start": [3, 5], "end": [6, 3.5]},
+{"kind": "bar", "start": [6, 3.5], "end": [6, 0]},
+{"kind": "node", "at": [0, 0], "text": "A"},
+{"kind": "node", "at": [0, 3.5], "text": "B"},
+{"kind": "node", "at": [3, 5], "text": "C"},
+{"kind": "node", "at": [6, 3.5], "text": "D"},
+{"kind": "node", "at": [6, 0], "text": "E"},
+{"kind": "fixed support", "at": [0, 0]},
+{"kind": "roller support", "at": [6, 0]},
+{"kind": "hinge", "at": [3, 5]},
+{"kind": "distributed load", "start": [0, 0], "end": [0, 3.5], "text": "q_v = 2 [kN/m]", "q1": 0},
+{"kind": "distributed load", "start": [3, 5], "end": [6, 3.5], "text": "q_n = 4 [kN/m]", "direction": "vertical"},
+{"kind": "weight", "at": [1.5, 4.25], "text": "G = 5 [kN]"},
+{"kind": "dimension", "start": [0, 0], "end": [1.5, 4.25], "direction": "x"},
+{"kind": "dimension", "start": [1.5, 4.25], "end": [3, 5], "direction": "x"},
+{"kind": "dimension", "start": [3, 5], "end": [6, 0], "direction": "x"},
+{"kind": "dimension", "start": [6, 0], "end": [6, 3.5], "direction": "y"},
+{"kind": "dimension", "start": [6, 3.5], "end": [1.5, 4.25], "direction": "y"},
+{"kind": "dimension", "start": [1.5, 4.25], "end": [3, 5], "direction": "y"}
+]
+}

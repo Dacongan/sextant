@@ -1,0 +1,23 @@
+{
+"sextant_structure": 1,
+"made_with": "1.4.0",
+"scale": "1 cm = 1 m",
+"notation": "xz",
+"legend": true,
+"elements": [
+{"kind": "bar", "start": [0, 0], "end": [7, 0]},
+{"kind": "node", "at": [0, 0], "text": "A"},
+{"kind": "node", "at": [3, 0], "text": "B"},
+{"kind": "node", "at": [5, 0], "text": "C"},
+{"kind": "node", "at": [7, 0], "text": "D"},
+{"kind": "pinned support", "at": [0, 0]},
+{"kind": "roller support", "at": [5, 0]},
+{"kind": "distributed load", "start": [0, 0], "end": [3, 0], "text": "q = 6 [kN/m]", "q1": 0.4},
+{"kind": "force", "at": [4, 0], "angle": -60, "text": "P = 15 [kN]"},
+{"kind": "moment", "at": [7, 0], "text": "M = 8 [kN·m]"},
+{"kind": "dimension", "start": [0, 0], "end": [3, 0], "direction": "x"},
+{"kind": "dimension", "start": [3, 0], "end": [4, 0], "direction": "x"},
+{"kind": "dimension", "start": [4, 0], "end": [5, 0], "direction": "x"},
+{"kind": "dimension", "start": [5, 0], "end": [7, 0], "direction": "x"}
+]
+}
