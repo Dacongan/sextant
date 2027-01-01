@@ -2,7 +2,7 @@
 
 *Available since v1.5.0.*
 
-An editor to draw beams, frames and arches with their supports, loads and dimensions, with the mouse or the keyboard, and take them to LaTeX with the sign convention. It only draws them: it does not calculate the reactions or the internal forces. To solve a straight beam there is [`beam`](strength.md#beams). Open it with `Ctrl+P` → *Structures* or from the terminal:
+An editor to draw beams, frames and arches with their supports, loads and dimensions, with the mouse or the keyboard, and take them to LaTeX with the sign convention. It only draws them: it does not calculate the reactions or the internal forces. A straight beam can be [sent to the Sheet](#solving-a-straight-beam), which solves it with [`beam`](strength.md#beams). Open it with `Ctrl+P` → *Structures* or from the terminal:
 
 ```console
 sextant structures            # the editor, empty
@@ -56,6 +56,28 @@ Select an element with a click or with `Tab`. With nothing selected, the propert
 - **Deleting a bar** also deletes what is left without one, and the line below says so.
 
 In the terminal, a text may end up on top of a line. In the PDF everything is placed so that nothing overlaps.
+
+## Solving a straight beam
+
+`h` adds the beam at the end of the Sheet, with its data and their names. The one in [`beam.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/beam.sxe) looks like this:
+
+```sx-sheet
+q = 6 [kN/m]
+P = 15 [kN]
+M = 8 [kN·m]
+v = beam(7 [m], support(0 [m]), support(5 [m]), distributed(0.4*q, 0 [m], 3 [m], q2=q), load(P, 4 [m], angle=30), moment(-M, 7 [m]))
+v.RA                       // 12.478 kN
+```
+
+Some comments go first, with what changes from the drawing: here, that the supports are lettered in order, so `R_B` is the reaction at C, and that whatever points up or turns anticlockwise has a minus sign.
+
+- **Distances** come from the dimensions with a text and, where there are none, from the [scale](#the-scale). If one is missing, nothing is sent and it says which.
+- **A letter without a number** (`q`, `L`) goes as a letter, with a line ready to give it its value. Until then, the beam gives an error in the Sheet.
+- **Nothing in the sheet is overwritten**: if it already has a `q`, the one of the beam is called `q_2`.
+- **In a triangular or trapezoidal load**, the written value is that of the highest end, and the other comes from its height in the drawing.
+- **Only straight, horizontal beams go.** Frames, arches, ties, inclined bars and turned rollers are not sent, and it says why.
+
+Afterwards, the beam in the Sheet and the drawing are separate: a change in one does not reach the other.
 
 ## Taking it to LaTeX
 
