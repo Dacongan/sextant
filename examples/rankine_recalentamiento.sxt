@@ -1,0 +1,20 @@
+{
+"sextant_cycle": 1,
+"made_with": "1.5.0",
+"fluid": "Water",
+"power": "100 [MW]",
+"elements": [
+{"kind": "pump", "name": "B", "at": [3, 0], "eta": "0.8"},
+{"kind": "boiler", "name": "Caldera", "at": [0, 2]},
+{"kind": "turbine", "name": "TA", "at": [4, 4], "eta": "0.85"},
+{"kind": "reheater", "name": "Rec", "at": [4, 2]},
+{"kind": "turbine", "name": "TB", "at": [8, 4], "eta": "0.85"},
+{"kind": "condenser", "name": "Cond", "at": [8, 1]},
+{"kind": "pipe", "start": "Cond", "end": "B", "x": "0"},
+{"kind": "pipe", "start": "B", "end": "Caldera"},
+{"kind": "pipe", "start": "Caldera", "end": "TA", "P": "80 [bar]", "T": "480 [C]"},
+{"kind": "pipe", "start": "TA", "end": "Rec", "P": "7 [bar]"},
+{"kind": "pipe", "start": "Rec", "end": "TB", "T": "440 [C]"},
+{"kind": "pipe", "start": "TB", "end": "Cond", "P": "0.08 [bar]"}
+]
+}

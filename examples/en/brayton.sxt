@@ -1,0 +1,15 @@
+{
+"sextant_cycle": 1,
+"made_with": "1.5.0",
+"fluid": "Air",
+"ideal": true,
+"elements": [
+{"kind": "compressor", "name": "C", "at": [2, 2], "eta": "0.82"},
+{"kind": "boiler", "name": "Comb", "at": [4, 4]},
+{"kind": "turbine", "name": "T", "at": [6, 2], "eta": "0.87"},
+{"kind": "pipe", "start": "", "end": "C", "P": "1 [bar]", "T": "20 [C]"},
+{"kind": "pipe", "start": "C", "end": "Comb", "P": "10 [bar]"},
+{"kind": "pipe", "start": "Comb", "end": "T", "T": "1100 [C]"},
+{"kind": "pipe", "start": "T", "end": "", "P": "1 [bar]"}
+]
+}

@@ -1,0 +1,15 @@
+{
+"sextant_cycle": 1,
+"made_with": "1.5.0",
+"fluid": "R134a",
+"elements": [
+{"kind": "compressor", "name": "C", "at": [6, 2], "eta": "0.8"},
+{"kind": "condenser", "name": "Cond", "at": [3, 4]},
+{"kind": "valve", "name": "V", "at": [0, 2]},
+{"kind": "evaporator", "name": "Evap", "at": [3, 0], "Q": "12 [kW]"},
+{"kind": "pipe", "start": "Evap", "end": "C", "T": "-10 [C]", "x": "1"},
+{"kind": "pipe", "start": "C", "end": "Cond"},
+{"kind": "pipe", "start": "Cond", "end": "V", "T": "40 [C]", "x": "0"},
+{"kind": "pipe", "start": "V", "end": "Evap"}
+]
+}
