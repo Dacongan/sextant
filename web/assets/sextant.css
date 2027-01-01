@@ -1,0 +1,98 @@
+/* El aspecto de la web: papel y tinta, con el latón de un sextante. El resto es Material for MkDocs. */
+
+:root {
+  --sx-serif: "Charter", "Bitstream Charter", "Sitka Text", "Cambria", "Georgia", serif;
+  --md-text-font: system-ui, -apple-system, "Segoe UI", "Helvetica Neue", "Arial";
+  --md-code-font: ui-monospace, "SF Mono", "Cascadia Mono", "Consolas", "DejaVu Sans Mono", "Menlo";
+}
+
+[data-md-color-scheme="default"] {
+  --md-default-bg-color: #fdfcfa;
+  --md-default-fg-color: #1d2730;
+  --md-default-fg-color--light: #4c5a66;
+  --md-primary-fg-color: #14283a;
+  --md-primary-fg-color--dark: #0e1d2b;
+  --md-typeset-a-color: #1f5f8b;
+  --md-accent-fg-color: #96601a;
+  --md-code-bg-color: #f3f1ec;
+  --md-footer-bg-color: #14283a;
+  --md-footer-bg-color--dark: #0e1d2b;
+  --sx-rule: #ddd8cd;
+  --sx-panel: #f7f5f0;
+  --sx-brass: #96601a;
+}
+
+[data-md-color-scheme="slate"] {
+  --md-hue: 208;
+  --md-default-bg-color: #11171d;
+  --md-default-fg-color: #dbe1e6;
+  --md-default-fg-color--light: #a3afb9;
+  --md-primary-fg-color: #0c1218;
+  --md-primary-fg-color--dark: #0c1218;
+  --md-typeset-a-color: #7fb8df;
+  --md-accent-fg-color: #e0ae62;
+  --md-code-bg-color: #19212a;
+  --md-footer-bg-color: #0c1218;
+  --md-footer-bg-color--dark: #0c1218;
+  --sx-rule: #2b3640;
+  --sx-panel: #161e26;
+  --sx-brass: #e0ae62;
+}
+
+/* --- Texto --- */
+
+.md-typeset { font-size: 0.78rem; line-height: 1.65; }
+.md-typeset h1, .md-typeset h2, .md-typeset h3 { font-family: var(--sx-serif); color: var(--md-default-fg-color); letter-spacing: 0; }
+.md-typeset h1 { font-weight: 700; font-size: 1.9rem; margin-bottom: 1rem; }
+.md-typeset h2 { font-weight: 700; font-size: 1.3rem; margin-top: 2.2rem; padding-top: 0.9rem; border-top: 1px solid var(--sx-rule); }
+.md-typeset h1 + h2 { margin-top: 0; padding-top: 0; border-top: 0; }
+.md-typeset h3 { font-weight: 700; font-size: 1.02rem; }
+.md-header__title { font-family: var(--sx-serif); }
+.md-tabs { border-top: 1px solid rgb(255 255 255 / 12%); }
+.md-tabs__link { opacity: 0.8; }
+.md-nav__item .md-nav__link--active { font-weight: 700; }
+.md-typeset a:not(.md-button, .headerlink) { text-underline-offset: 0.15em; }
+.md-typeset a:not(.md-button, .headerlink):hover { text-decoration: underline; }
+
+/* --- Tablas: de libro, con filetes horizontales --- */
+
+.md-typeset table:not([class]) { border: 0; border-top: 2px solid var(--md-default-fg-color); border-bottom: 2px solid var(--md-default-fg-color); border-radius: 0; font-size: 0.7rem; }
+.md-typeset table:not([class]) th { border-bottom: 1px solid var(--md-default-fg-color); font-weight: 700; min-width: 0; }
+.md-typeset table:not([class]) th, .md-typeset table:not([class]) td { padding: 0.55em 1em; }
+.md-typeset table:not([class]) td { border-top: 1px solid var(--sx-rule); }
+.md-typeset table:not([class]) tr:first-child td { border-top: 0; }
+
+/* --- Capturas de la terminal y código --- */
+
+.md-typeset img[src*="capturas/"], .md-typeset img[src*="screenshots/"] { border: 1px solid var(--sx-rule); border-radius: 6px; }
+.md-typeset pre > code { border: 1px solid var(--sx-rule); border-radius: 4px; }
+
+/* --- Fórmulas --- */
+
+.katex { font-size: 1.1em; }
+.md-typeset div.arithmatex { overflow-x: auto; overflow-y: hidden; margin: 0.3rem 0; padding: 0.2rem 0; }
+.md-typeset div.arithmatex .katex-display { margin: 0; }
+.md-typeset .admonition.formula { padding-bottom: 0.3rem; }
+.md-typeset .admonition.formula, .md-typeset .admonition.formula > .admonition-title { border-color: var(--sx-brass); }
+.md-typeset .admonition.formula { background: var(--sx-panel); font-size: inherit; box-shadow: none; border-width: 0 0 0 3px; border-radius: 0; }
+.md-typeset .admonition.formula > .admonition-title { background: transparent; padding-left: 0.6rem; }
+.md-typeset .admonition.formula > .admonition-title::before { display: none; }
+
+/* --- Portada --- */
+
+.sx-hero { padding: 1.2rem 0 0.4rem; }
+.md-typeset .sx-hero h1 { font-size: 2.7rem; line-height: 1.1; margin: 0 0 0.6rem; }
+.md-typeset .sx-hero p { font-size: 1rem; max-width: 34rem; color: var(--md-default-fg-color--light); }
+.md-typeset .md-button { border-radius: 3px; border-width: 1px; font-size: 0.75rem; padding: 0.5em 1.4em; margin: 0 0.3rem 0.3rem 0; color: var(--md-default-fg-color); border-color: var(--md-default-fg-color--light); }
+.md-typeset .md-button--primary, .md-typeset .md-button:hover { background: var(--sx-brass); border-color: var(--sx-brass); color: var(--md-default-bg-color); }
+.md-typeset .grid.cards > ul > li, .md-typeset .grid > .card { border-color: var(--sx-rule); border-radius: 3px; box-shadow: none; }
+.md-typeset .grid.cards > ul > li:hover { border-color: var(--sx-brass); box-shadow: none; }
+
+@media print {
+  .md-typeset { font-size: 0.6rem; }
+  .md-typeset h2 { margin-top: 1rem; }
+  .md-typeset table:not([class]) { font-size: 0.55rem; }
+  .md-typeset table:not([class]) th, .md-typeset table:not([class]) td { padding: 0.25em 0.8em; }
+  .md-typeset h2 { break-after: avoid; }
+  .md-typeset table, .md-typeset pre { break-inside: avoid; }
+}

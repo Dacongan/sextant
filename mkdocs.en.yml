@@ -16,27 +16,45 @@ exclude_docs: |
 
 theme:
   name: material
+  custom_dir: web
   language: en
   font: false
+  icon:
+    logo: material/math-compass
   palette:
     - media: "(prefers-color-scheme: light)"
       scheme: default
-      primary: black
-      accent: green
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-night
         name: Dark theme
     - media: "(prefers-color-scheme: dark)"
       scheme: slate
-      primary: black
-      accent: green
+      primary: custom
+      accent: custom
       toggle:
         icon: material/weather-sunny
         name: Light theme
   features:
+    - navigation.tabs
+    - navigation.tabs.sticky
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
     - navigation.footer
+    - toc.follow
     - content.code.copy
     - search.highlight
+    - search.suggest
+
+extra_css:
+  - https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/katex.min.css
+  - assets/sextant.css
+extra_javascript:
+  - https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/katex.min.js
+  - https://cdn.jsdelivr.net/npm/katex@0.19.8/dist/contrib/auto-render.min.js
+  - assets/katex.js
 
 extra:
   # Selector de idioma: cada idioma tiene su configuración (mkdocs.yml y mkdocs.en.yml).
@@ -50,24 +68,49 @@ extra:
 
 nav:
   - Home: index.md
-  - Installation: installation.md
-  - Tour of the interface: interface.md
-  - "Sheet: line-by-line calculation": sheet.md
-  - Sheet functions: functions.md
-  - 2D and 3D plots: plots.md
-  - Reports in LaTeX: report.md
-  - Thermodynamics: thermodynamics.md
-  - Psychrometrics: psychrometrics.md
-  - Units: units.md
-  - Materials and periodic table: materials.md
-  - Circuits: circuits.md
-  - Structures: structures.md
-  - Checked against NIST: validation.md
-  - How it works inside: architecture.md
-  - Roadmap: roadmap.md
-  - Credits and license: credits.md
+  - Get started:
+      - Installation: installation.md
+      - First steps: first-steps.md
+      - Tour of the interface: interface.md
+      - Cheat sheet: cheat-sheet.md
+      - Common questions: questions.md
+  - Tutorials:
+      - All: tutorials.md
+      - Rankine cycle: tutorial-rankine.md
+      - AC circuit: tutorial-ac.md
+      - A beam: tutorial-beam.md
+      - Laboratory data: tutorial-lab.md
+      - A report in LaTeX: tutorial-report.md
+  - Manual:
+      - The Sheet:
+          - Line-by-line calculation: sheet.md
+          - Units: units.md
+          - 2D and 3D plots: plots.md
+          - Reports in LaTeX: report.md
+      - Thermodynamics:
+          - Thermodynamics: thermodynamics.md
+          - Psychrometrics: psychrometrics.md
+      - Mathematics:
+          - Calculus and systems: calculus.md
+          - Statistics: statistics.md
+      - Electricity:
+          - Electricity and phasors: electricity.md
+          - Circuits: circuits.md
+      - Structures and ships:
+          - Strength of materials: strength.md
+          - Structures: structures.md
+          - Naval engineering: naval.md
+      - Materials:
+          - Materials and periodic table: materials.md
+  - Reference:
+      - Function index: functions.md
+      - Checked against NIST: validation.md
+      - How it works inside: architecture.md
+      - Roadmap: roadmap.md
+      - Credits and license: credits.md
 
 markdown_extensions:
+  - admonition
   - tables
   - attr_list
   - md_in_html
@@ -76,6 +119,11 @@ markdown_extensions:
       slugify: !!python/object/apply:pymdownx.slugs.slugify
         kwds:
           case: lower
+  - pymdownx.arithmatex:
+      generic: true
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
   - pymdownx.details
   - pymdownx.superfences:
       custom_fences:
