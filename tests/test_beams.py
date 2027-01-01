@@ -493,3 +493,18 @@ def test_the_diagrams_do_not_change_the_next_plot():
     before = format_result(plot(x**2, (x, 0, 3)))
     format_result(plot(beam(m(8), support(m(0)), support(m(8)), distributed(q(5)))))
     assert format_result(plot(x**2, (x, 0, 3))) == before
+
+
+def test_the_two_numbers_of_a_jump_go_next_to_their_end():
+    """Donde el cortante cambia de signo de golpe, cada número va junto a su extremo, y no al otro lado del eje."""
+    r = beam(m(8), fixed(m(0)), support(m(8)), distributed(q(12)), load(kN(40), m(5)))
+    jump = {text: (y, side) for text, x, y, side in plot(r).panels[0].marks if x == 5}
+    assert jump == {"21.445": (near(21.445, rel=1e-4), "left"), "-18.555": (near(-18.555, rel=1e-4), "right")}
+
+
+def test_a_distributed_load_does_not_cover_the_hinges():
+    r = beam(m(8), fixed(m(0)), hinge(m(6)), support(m(8)), distributed(q(12)))
+    tex = beams_format.picture(r)
+    assert tex.index("fill=black!8") < tex.index("circle[radius=0.09]")
+    tex = beams_format.class_picture(r)
+    assert tex.index("\\carga[") < tex.index("\\rotula{")

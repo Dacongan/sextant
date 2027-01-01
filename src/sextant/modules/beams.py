@@ -661,6 +661,8 @@ def _marks(r: SimpleNamespace, name: str, size: float) -> list[tuple[str, float,
         left, right = (float(v) for v in sides(r.pieces, name, x if cut is None else cut))
         if abs(left - right) > 1e-9 * top:             # en un salto, cada número de su lado
             side = "right" if abs(left - y) < 1e-9 * top else "left"
+            if left * right < 0 and _height(r, name, x, y, side, top) != y:      # ahí lo pisa la curva: al otro lado del salto no hay nada
+                side = "left" if side == "right" else "right"
         else:                                          # en una cuesta, donde la curva no lo pisa
             before, after = (abs(float(sides(r.pieces, name, min(max(x + step, 0), L))[0])) - abs(y) for step in (-0.02 * L, 0.02 * L))
             side = "left" if before > 0 > after else "right" if after > 0 > before else "center"
