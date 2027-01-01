@@ -122,10 +122,11 @@ def test_unit_deduced_from_another_equation_is_kept():
 
 
 def test_without_solution_from_the_start_asks_for_a_guess_in_its_unit():
-    text = "estado('Water', P=5 [bar], h=h2).s = 7.5 [kJ/kg/K]"
-    with pytest.raises(ValueError, match=r"h2 ~ … \[kJ/kg\]"):
-        solve(text)
-    assert m(solve(text, guesses={"h2": Q_(2900, "kJ/kg")}).values["h2"], "kJ/kg") > 2700
+    # El agua no llega a ese calor latente a ninguna presión: falla en cualquier sistema.
+    with pytest.raises(ValueError, match=r"q ~ … \[bar\]"):
+        solve("sat(P=q).hfg = 9000 [kJ/kg]")
+    r = solve("estado('Water', P=5 [bar], h=h2).s = 7.5 [kJ/kg/K]", guesses={"h2": Q_(2900, "kJ/kg")})
+    assert r.values["h2"].units == Q_(1, "kJ/kg").units and m(r.values["h2"], "kJ/kg") > 2700
 
 
 def test_state_object_inside_a_block():
