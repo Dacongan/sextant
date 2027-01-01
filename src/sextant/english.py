@@ -81,14 +81,16 @@ ENGLISH = {
     "Ejemplos:\n\n"
     "  sextant solve ciclo.sx      tabla con la solución, los bloques y los residuos\n\n"
     "  sextant resolver ciclo.sx   lo mismo\n\n"
+    "  sextant solve rankine.sxt   un ciclo termodinámico: sus estados, trabajos, calores y rendimiento\n\n"
     "En el archivo, cada línea con «=» es una ecuación, en cualquier orden.\n"
     "T2 ~ 300 [C] da un valor inicial y 0 <= x2 <= 1 (o x2 >= 0) unos límites.":
         "Examples:\n\n"
         "  sextant solve cycle.sx      table with the solution, the blocks and the residuals\n\n"
+        "  sextant solve rankine.sxt   a thermodynamic cycle: its states, work, heat and efficiency\n\n"
         'In the file, each line with "=" is an equation, in any order.\n'
         "T2 ~ 300 [C] gives an initial value and 0 <= x2 <= 1 (or x2 >= 0) sets limits.",
-    "Resuelve una hoja .sx como sistema de ecuaciones, sin abrir la interfaz.":
-        "Solves an .sx sheet as a system of equations, without opening the interface.",
+    "Resuelve una hoja .sx como sistema de ecuaciones, o un ciclo .sxt, sin abrir la interfaz.":
+        "Solves an .sx sheet as a system of equations, or an .sxt cycle, without opening the interface.",
     "[red]Error:[/red] no se pudo abrir {}: {}": "[red]Error:[/red] could not open {}: {}",
     "[yellow]Aviso:[/yellow] {}": "[yellow]Warning:[/yellow] {}",
     "Solución de {}": "Solution of {}",
@@ -3600,4 +3602,76 @@ ENGLISH = {
         "These letters still need a value: delete the two slashes and type the number",
     "✓ Enviada a la Hoja. Allí falta dar valor a: {}": "✓ Sent to the Sheet. There, these still need a value: {}",
     "✓ Enviada a la Hoja, ya resuelta. Esc vuelve a ella": "✓ Sent to the Sheet, already solved. Esc goes back to it",
+
+    # --- cycles.py, cycle_*.py: ciclos termodinámicos ---
+    "Archivo .sx de una hoja o .sxt de un ciclo.": "An .sx file of a sheet or an .sxt file of a cycle.",
+    "w_neto": "w_net",
+    "W_neto": "W_net",
+    "q_ent": "q_in",
+    "Ciclo": "Cycle",
+    "Estado {}": "State {}",
+    "Datos": "Data",
+    "Valores iniciales": "Initial values",
+    "está dañado o no es un ciclo de Sextant": "it is damaged or is not a Sextant cycle",
+    "equipo": "device",
+    "gas ideal": "ideal gas",
+    "fluido real": "real fluid",
+    "EER (frío)": "EER (cooling)",
+    "COP (calor)": "COP (heating)",
+    "Σq − Σw − Δh": "Σq − Σw − Δh",
+    "Buscado: {}": "Searched: {}",
+    "Solución {} de {}": "Solution {} of {}",
+    "P, igual en las tuberías {}": "P, the same in pipes {}",
+    "No se ha encontrado ninguna solución con estos datos. Comprueba que son posibles o da una presión, una temperatura o un rendimiento en lugar de un resultado":
+        "No solution has been found with these data. Check that they are possible, or give a pressure, a temperature or an efficiency instead of a result",
+    "Falta 1 dato. Con cualquiera de estos basta:": "1 datum is missing. Any of these is enough:",
+    "Faltan {} datos. Elige entre estos:": "{} data are missing. Choose from these:",
+    "Sobra 1 dato. Quita uno de estos:": "There is 1 datum too many. Remove one of these:",
+    "Sobran {} datos. Quita de entre estos:": "There are {} data too many. Remove some of these:",
+    "{}: la presión sube, y una válvula solo la baja": "{}: the pressure rises, and a valve only lowers it",
+    "{}: le entra vapor (x = {:.3g}), y una bomba solo mueve líquido":
+        "{}: vapor goes into it (x = {:.3g}), and a pump only moves liquid",
+    "Con estos datos hay que buscar dos incógnitas a la vez, y Sextant solo busca una: cambia un resultado (η, x, W...) por una presión, una temperatura o un rendimiento":
+        "These data need a search for two unknowns at once, and Sextant only searches for one: replace a result (η, x, W...) with a pressure, a temperature or an efficiency",
+    "la potencia neta": "the net power",
+    "el rendimiento del ciclo": "the efficiency of the cycle",
+    "{}: la entropía baja {:.3g} kJ/kg·K sin ceder calor: con estos datos es imposible":
+        "{}: the entropy falls by {:.3g} kJ/kg·K without giving off heat: impossible with these data",
+    "{}: da trabajo en lugar de consumirlo": "{}: gives work instead of using it",
+    "{}: cede calor en lugar de tomarlo": "{}: gives off heat instead of taking it",
+    "{}: consume trabajo en lugar de darlo": "{}: uses work instead of giving it",
+    "{}: toma calor en lugar de cederlo": "{}: takes heat instead of giving it off",
+    "tubería {} ({} → {})": "pipe {} ({} → {})",
+    "turbina": "turbine",
+    "compresor": "compressor",
+    "bomba": "pump",
+    "caldera": "boiler",
+    "condensador de vapor": "condenser",
+    "recalentador": "reheater",
+    "evaporador": "evaporator",
+    "válvula": "valve",
+    "«{}» no se entiende: escribe un número y su unidad, como 80 [bar]":
+        "\"{}\" is not understood: type a number and its unit, such as 80 [bar]",
+    "{} va de 0 a 1 (o en %): {}": "{} goes from 0 to 1 (or in %): {}",
+    "fuera": "outside",
+    "El ciclo no tiene ningún equipo": "The cycle has no devices",
+    "«{}» no es el nombre de un fluido": "\"{}\" is not the name of a fluid",
+    "Hay dos circuitos separados: cada ciclo va en su archivo":
+        "There are two separate loops: each cycle goes in its own file",
+    "ciclo": "cycle",
+    "«{}» no es una unidad de {}": "\"{}\" is not a unit of {}",
+    "«{}»: {} no lleva unidad": "\"{}\": {} has no unit",
+    "Este Sextant no conoce el equipo «{}»": "This Sextant does not know the device \"{}\"",
+    "El nombre de un equipo solo lleva letras, números y _: «{}»":
+        "The name of a device only has letters, numbers and _: \"{}\"",
+    "Un equipo no se puede llamar «{}»: es el nombre de un resultado":
+        "A device cannot be called \"{}\": it is the name of a result",
+    "Hay dos equipos que se llaman «{}»": "There are two devices called \"{}\"",
+    "{}: tiene que tener una tubería de entrada y una de salida, y tiene {} y {}":
+        "{}: it must have one inlet pipe and one outlet pipe, and it has {} and {}",
+    "Hay una tubería que no está unida a ningún equipo": "There is a pipe that is not joined to any device",
+    "Hay dos tuberías con el número {}": "There are two pipes with the number {}",
+    "{}: un gas ideal no tiene título x": "{}: an ideal gas has no quality x",
+    "Una tubería va a «{}», que no es ningún equipo": "A pipe goes to \"{}\", which is not a device",
+    "{}: no lleva el dato {}": "{}: it does not take the datum {}",
 }

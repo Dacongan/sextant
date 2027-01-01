@@ -126,13 +126,37 @@ SOLVE_EXAMPLES = tr(
     "Ejemplos:\n\n"
     "  sextant solve ciclo.sx      tabla con la solución, los bloques y los residuos\n\n"
     "  sextant resolver ciclo.sx   lo mismo\n\n"
+    "  sextant solve rankine.sxt   un ciclo termodinámico: sus estados, trabajos, calores y rendimiento\n\n"
     "En el archivo, cada línea con «=» es una ecuación, en cualquier orden.\n"
     "T2 ~ 300 [C] da un valor inicial y 0 <= x2 <= 1 (o x2 >= 0) unos límites."
 )
 
 
-def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja."))) -> None:
-    """Resuelve una hoja .sx como sistema de ecuaciones, sin abrir la interfaz."""
+def _solve_cycle(path: str) -> None:
+    """sextant solve ciclo.sxt: los resultados del ciclo, en texto."""
+    from sextant.cycle_file import read_cycle
+    from sextant.cycle_report import report
+    from sextant.cycle_solver import solve_cycle
+
+    try:
+        cycle = read_cycle(path)
+    except (OSError, ValueError) as error:
+        reason = NOT_FOUND if isinstance(error, FileNotFoundError) else getattr(error, "strerror", None) or str(error)
+        error_console.print(tr("[red]Error:[/red] no se pudo abrir {}: {}", escape(path), escape(reason)))
+        raise typer.Exit(1)
+    try:
+        text = report(solve_cycle(cycle))
+    except ValueError as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    console.print(text, markup=False, highlight=False, soft_wrap=True)
+
+
+def solve(path: str = typer.Argument(..., help=tr("Archivo .sx de una hoja o .sxt de un ciclo."))) -> None:
+    """Resuelve una hoja .sx como sistema de ecuaciones, o un ciclo .sxt, sin abrir la interfaz."""
+    if path.endswith(".sxt"):
+        _solve_cycle(path)
+        return
     from rich.table import Table
 
     from rich.text import Text
