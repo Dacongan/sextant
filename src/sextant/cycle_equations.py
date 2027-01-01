@@ -5,6 +5,8 @@ llevan el número de la tubería (P_3, T_3, h_3, e3) o el nombre del equipo (eta
 
 Cada estado se escribe con los dos datos que se conocen (P y T, P y x...) y, si no, con P y h, que
 viene del equipo anterior. Así casi todos los ciclos se resuelven paso a paso, sin iterar.
+
+Un gas con cp constante no llama a ninguna función: h = cp·T y las relaciones de clase, con T en kelvin.
 """
 
 from typing import NamedTuple
@@ -39,7 +41,19 @@ def pressures(cycle: Cycle) -> dict[int, int]:
     return {n: next(k for k in order if same[k] == group) for n, group in same.items()}
 
 
+def _perfect_gas_states(cycle: Cycle) -> list[Equation]:
+    """Los estados con cp constante: h = cp·T, y s desde 0 °C y 1 bar."""
+    same, found = pressures(cycle), []
+    for n, _ in numbered(cycle):
+        part = tr("Estado {}", n)
+        found += [Equation(f"h_{n}", f"cp*T_{n}", part),
+                  Equation(f"s_{n}", f"cp*ln(T_{n}/(273.15 [K])) - Rg*ln(P_{same[n]}/(1 [bar]))", part)]
+    return [Equation("Rg", "cp*(gamma - 1)/gamma", tr("Gas"))] + found
+
+
 def _state_equations(cycle: Cycle) -> list[Equation]:
+    if cycle.cp:
+        return _perfect_gas_states(cycle)
     function = "gas_ideal" if cycle.ideal else "estado"
     same, pipes = pressures(cycle), dict(numbered(cycle))
     found = []
@@ -75,6 +89,9 @@ def _device_equations(cycle: Cycle) -> list[Equation]:
         else:
             if device.incompressible and device.kind == "pump":
                 ideal = f"e{a}.v*(P_{same[b]} - P_{same[a]})"
+            elif cycle.cp:
+                found.append(Equation(f"T_{b}s", f"T_{a}*(P_{same[b]}/P_{same[a]})^((gamma - 1)/gamma)", part))
+                ideal = f"(h_{a} - cp*T_{b}s)" if device.kind == "turbine" else f"(cp*T_{b}s - h_{a})"
             else:
                 found.append(Equation(f"e{b}s", f"{function}('{cycle.fluid}', P=P_{same[b]}, s=e{a}.s)", part))
                 ideal = f"(h_{a} - e{b}s.h)" if device.kind == "turbine" else f"(e{b}s.h - h_{a})"
@@ -107,7 +124,7 @@ def _cycle_equations(cycle: Cycle) -> list[Equation]:
     elif work:                          # solo compresor: máquina frigorífica o bomba de calor
         if hot:
             found.append(Equation("EER", f"-{HEAT_IN}/{NET_WORK}", part))
-        cold = _names(cycle, "condenser")
+        cold = _names(cycle, "condenser", "cooler")
         if cold:
             found.append(Equation("COP", f"({' + '.join(cold)})/{NET_WORK}", part))
     if has_flow(cycle):
@@ -118,6 +135,14 @@ def _cycle_equations(cycle: Cycle) -> list[Equation]:
     return found
 
 
+def _kelvin(temperature: str) -> str:
+    """'20 [C]' → '293.15 [K]': h = cp·T solo vale con la temperatura absoluta."""
+    from sextant.modules.units import registry, parse_unit
+
+    number, unit = temperature.rstrip("]").split(" [")
+    return f"{registry().Quantity(float(number), parse_unit(unit)).to('K').magnitude:.15g} [K]"
+
+
 def _data_equations(cycle: Cycle) -> list[Equation]:
     part, same = tr("Datos"), pressures(cycle)
     found = []
@@ -125,11 +150,12 @@ def _data_equations(cycle: Cycle) -> list[Equation]:
         for field in ("P", "T", "x", "h", "s", "m"):
             if getattr(pipe, field):
                 name = {"P": f"P_{same[n]}", "m": "m"}.get(field, f"{field}_{n}")
-                found.append(Equation(name, datum(field, getattr(pipe, field)), part, (n, field)))
+                value = datum(field, getattr(pipe, field))
+                found.append(Equation(name, _kelvin(value) if cycle.cp and field == "T" else value, part, (n, field)))
     for device in cycle.devices:
         found += [Equation(f"{field}_{device.name}", datum(field, getattr(device, field)), part, (device.name, field))
                   for field in KINDS[device.kind].data if getattr(device, field)]
-    names = {"power": NET_POWER, "eta": "eta", "EER": "EER", "COP": "COP"}
+    names = {"cp": "cp", "gamma": "gamma", "power": NET_POWER, "eta": "eta", "EER": "EER", "COP": "COP"}
     found += [Equation(name, datum(field, getattr(cycle, field)), part, (None, field))
               for field, name in names.items() if getattr(cycle, field)]
     return found

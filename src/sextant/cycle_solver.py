@@ -18,7 +18,7 @@ from typing import NamedTuple
 
 from sextant.cycle_equations import NET_WORK, Equation, equations, has_flow, pressures, sheet_text
 from sextant.cycles import (
-    KINDS, UNITS, Cycle, Device, around, check, datum, device_title, numbered, pipe_title,
+    KINDS, UNITS, Cycle, Device, around, check, datum, device_title, is_gas, numbered, pipe_title,
 )
 from sextant.format import is_quantity, short_result
 from sextant.i18n import tr
@@ -45,9 +45,8 @@ class Solution(NamedTuple):
 # --- Contar: qué falta y qué sobra ---
 
 def _names(equation: Equation) -> set[str]:
-    if equation.datum:                     # lo de la derecha es un número con su unidad
-        return {equation.left}
-    return {name for side in (equation.left.split(" [")[0], equation.right) for name in unknowns(side, {})}
+    sides = (re.sub(r"\[[^\]]*\]", "", side) for side in (equation.left, equation.right))   # sin las unidades
+    return {name for side in sides for name in unknowns(side.strip(), {})}
 
 
 def _count(cycle: Cycle) -> tuple[int, int]:
@@ -97,7 +96,7 @@ def _candidates(cycle: Cycle) -> list[tuple[object, str]]:
     found = [(n, "P") for n in pipes if same[n] == n and n not in known]
     found += [(d.name, "eta") for d in cycle.devices if "eta" in KINDS[d.kind].data and not d.eta]
     found += [(n, field) for field in ("T", "x") for n, pipe in pipes.items()
-              if not getattr(pipe, field) and not (field == "x" and cycle.ideal)]
+              if not getattr(pipe, field) and not (field == "x" and is_gas(cycle))]
     return found
 
 
@@ -173,6 +172,18 @@ def _solve(text: str) -> SimpleNamespace:
     return SimpleNamespace(values=session, worst=worst)
 
 
+def _solve_cycle(cycle: Cycle, guesses: dict | None = None) -> SimpleNamespace:
+    """La hoja de un ciclo, resuelta. Con cp constante, los estados se montan con sus variables."""
+    solved = _solve(sheet_text(cycle, guesses))
+    if cycle.cp:
+        same, values = pressures(cycle), solved.values
+        for n in same:
+            values[f"e{n}"] = SimpleNamespace(
+                fluid=cycle.fluid, reference="h = cp·T", T=values[f"T_{n}"].to("degC"), P=values[f"P_{same[n]}"],
+                h=values[f"h_{n}"], s=values[f"s_{n}"])
+    return solved
+
+
 def _variable(cycle: Cycle, owner, field: str) -> str:
     """El nombre en la hoja de un dato: (3, "P") → 'P_2' si la 3 tiene la presión de la 2."""
     marked = _with(cycle, owner, field, "1")
@@ -242,7 +253,7 @@ def _search(cycle: Cycle) -> list[tuple[SimpleNamespace, str, dict]]:
             """Lo que se aparta el dato si la incógnita vale `value`; nan si ese ciclo no puede ser."""
             trial = _with(less, *new, f"{value:.15g}")
             try:
-                solved[value] = values = _solve(sheet_text(trial)).values
+                solved[value] = values = _solve_cycle(trial).values
                 return _plain(values[target_name], given[1]) - target if not _impossible(trial, values) else math.nan
             except Exception:       # fuera del rango de CoolProp, división por cero...
                 return math.nan
@@ -263,7 +274,7 @@ def _search(cycle: Cycle) -> list[tuple[SimpleNamespace, str, dict]]:
             wanted = set().union(*(_names(e) for e in equations(cycle)))
             guesses = {name: guess for name, guess in guesses.items() if name in wanted}
             try:
-                real = _solve(sheet_text(cycle, guesses))
+                real = _solve_cycle(cycle, guesses)
             except ValueError:
                 continue
             if real.worst <= TOLERANCE:
@@ -309,6 +320,7 @@ def _impossible(cycle: Cycle, values: dict) -> list[str]:
                 found.append({
                     "turbine": tr("{}: consume trabajo en lugar de darlo", title),
                     "condenser": tr("{}: toma calor en lugar de cederlo", title),
+                    "cooler": tr("{}: toma calor en lugar de cederlo", title),
                 }.get(device.kind, tr("{}: da trabajo en lugar de consumirlo", title) if kind.role == "work" else
                       tr("{}: cede calor en lugar de tomarlo", title)))
     return found
@@ -338,7 +350,7 @@ def solve_cycle(cycle: Cycle) -> list[Solution]:
     if message:
         raise ValueError(message)
     if _step_by_step(cycle):
-        found = [(_solve(sheet_text(cycle)), "", {})]
+        found = [(_solve_cycle(cycle), "", {})]
     elif next(_swaps(cycle), None) is None:
         raise ValueError(tr("Con estos datos hay que buscar dos incógnitas a la vez, y Sextant solo busca una: "
                             "cambia un resultado (η, x, W...) por una presión, una temperatura o un rendimiento"))

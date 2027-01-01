@@ -326,3 +326,47 @@ def test_english_examples_give_the_same(name, spanish):
     numbers = re.findall(r"\d+\.\d+", text)
     assert numbers == re.findall(r"\d+\.\d+", report(solve_cycle(read_cycle(FOLDER / f"{spanish}.sxt"))))
     assert "capacitor" not in text and sheet_text(REHEAT)
+
+
+# --- Gas con cp constante ---
+
+INTERCOOLED = Cycle(
+    [Device("compressor", "C1", eta="0.82"), Device("cooler", "Int"), Device("compressor", "C2", eta="0.82"),
+     Device("boiler", "Cal"), Device("turbine", "T", eta="0.88"), Device("cooler", "Enf")],
+    [Pipe("Enf", "C1", P="1 [bar]", T="17 [C]", m="5 [kg/s]"), Pipe("C1", "Int", P="3 [bar]"), Pipe("Int", "C2", T="290.15 [K]"),
+     Pipe("C2", "Cal", P="9 [bar]"), Pipe("Cal", "T", T="1100 [K]"), Pipe("T", "Enf")],
+    fluid="Air", cp="1.005", gamma="1.4")
+
+
+def test_constant_cp_gives_the_formulas_of_class():
+    k, T1, T5 = 0.4 / 1.4, 290.15, 1100
+    T2 = T1 + T1 * (3 ** k - 1) / 0.82
+    T6 = T5 - 0.88 * T5 * (1 - 9 ** -k)
+    net, heat = (T5 - T6) - 2 * (T2 - T1), T5 - T2
+    solution = solved(INTERCOOLED)
+    assert [state.T.to("K").magnitude for _, _, state in solution.states] == pytest.approx([T1, T2, T1, T2, T5, T6], rel=1e-9)
+    assert float(solution.values["eta"]) == pytest.approx(net / heat, rel=1e-9)
+    assert solution.values["W_neto"].to("kW").magnitude == pytest.approx(5 * 1.005 * net, rel=1e-9)
+    assert solution.warnings == [] and balance(solution)[2] == 0
+    text = report([solution])
+    assert "gas con cp constante" in text and "enfriador Int" in text
+    assert parse_cycle(cycle_text(INTERCOOLED)) == INTERCOOLED
+
+
+def test_constant_cp_searches_and_counts_too():
+    value = float(solved(INTERCOOLED).values["eta"])
+    found = solve_cycle(change(INTERCOOLED, (5, "T", ""), (None, "eta", repr(value))))
+    assert any(s.states[4][2].T.to("K").magnitude == pytest.approx(1100, rel=1e-6) for s in found)
+    assert (5, "T") in missing_and_extra(change(INTERCOOLED, (5, "T", "")))[1]
+
+
+@pytest.mark.parametrize("cycle, message", [
+    (INTERCOOLED._replace(gamma=""), "necesita los dos datos"),
+    (INTERCOOLED._replace(gamma="0.9"), "γ tiene que ser mayor que 1"),
+    (INTERCOOLED._replace(cp="-1"), "cp tiene que ser mayor que 0"),
+    (change(INTERCOOLED, (1, "x", "1")), "no tiene título"),
+    (REHEAT._replace(cp="1", gamma="1.4"), "una bomba no mueve un gas"),
+])
+def test_bad_gas(cycle, message):
+    with pytest.raises(ValueError, match=message):
+        check(cycle)

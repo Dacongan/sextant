@@ -83,7 +83,7 @@ def report(solutions: list[Solution]) -> str:
     parts = []
     for k, solution in enumerate(solutions, 1):
         cycle, state = solution.cycle, solution.states[0][2]
-        kind = tr("gas ideal") if cycle.ideal else tr("fluido real")
+        kind = tr("gas con cp constante") if cycle.cp else tr("gas ideal") if cycle.ideal else tr("fluido real")
         heading = tr("{} · {} · referencia {}", state.fluid, kind, state.reference)
         if len(solutions) > 1:
             heading = tr("Solución {} de {}", k, len(solutions)) + "\n" + heading

@@ -56,6 +56,8 @@ class Cycle(NamedTuple):
     pipes: Sequence[Pipe]
     fluid: str = "Water"
     ideal: bool = False           # gas ideal con cp variable, en lugar del fluido real
+    cp: str = ""                  # con cp y gamma, un gas perfecto: cp constante, como en clase
+    gamma: str = ""
     power: str = ""               # potencia neta
     eta: str = ""                 # rendimiento del ciclo
     EER: str = ""
@@ -78,15 +80,16 @@ KINDS = {
     "reheater": Kind(tr("recalentador"), "heat", 1, ("Q",)),
     "evaporator": Kind(tr("evaporador"), "heat", 1, ("Q",)),
     "condenser": Kind(tr("condensador de vapor"), "heat", -1, ("Q",)),
+    "cooler": Kind(tr("enfriador"), "heat", -1, ("Q",)),
     "valve": Kind(tr("válvula"), "valve", 0, ()),
 }
 PIPE_DATA = ("P", "T", "x", "h", "s", "m")
-CYCLE_DATA = ("power", "eta", "EER", "COP")
+CYCLE_DATA = ("power", "eta", "EER", "COP", "cp", "gamma")
 RESERVED = ("neto", "ent", "net", "in")     # w_neto y q_ent son del ciclo entero, en los dos idiomas
 
 # La unidad de cada dato si se escribe solo el número; vacía si no lleva.
 UNITS = {"P": "bar", "T": "C", "x": "", "h": "kJ/kg", "s": "kJ/kg-K", "m": "kg/s", "eta": "", "W": "kW",
-         "Q": "kW", "power": "kW", "EER": "", "COP": ""}
+         "Q": "kW", "power": "kW", "EER": "", "COP": "", "cp": "kJ/kg-K", "gamma": ""}
 DATUM = re.compile(r"\s*([-+]?\d+(?:[.,]\d+)?(?:[eE][-+]?\d+)?)\s*(?:\[([^\[\]]+)\]|([^\s\d\[\]][^\[\]]*))?\s*")
 
 
@@ -106,6 +109,11 @@ def datum(field: str, text: str) -> str:
         raise ValueError(tr("«{}» no es una unidad de {}", unit, field) if usual else
                          tr("«{}»: {} no lleva unidad", text, field))
     return f"{number} [{unit}]" if unit else number
+
+
+def is_gas(cycle: Cycle) -> bool:
+    """True si es un gas ideal, con cp variable o constante: no tiene título x."""
+    return cycle.ideal or bool(cycle.cp or cycle.gamma)
 
 
 def _between_0_and_1(field: str, text: str) -> None:
@@ -195,12 +203,17 @@ def check(cycle: Cycle) -> None:
     pipes = numbered(cycle)
     if len(pipes) < len(cycle.pipes):
         raise ValueError(tr("Hay dos circuitos separados: cada ciclo va en su archivo"))
+    pump = next((device for device in cycle.devices if device.kind == "pump"), None)
+    if pump and is_gas(cycle):
+        raise ValueError(tr("{}: una bomba no mueve un gas: pon un compresor", device_title(pump)))
     numbers = [n for n, _ in pipes]
     for n, pipe in pipes:
         if numbers.count(n) > 1 or n < 0:
             raise ValueError(tr("Hay dos tuberías con el número {}", n))
-        if cycle.ideal and pipe.x:
+        if is_gas(cycle) and pipe.x:
             raise ValueError(tr("{}: un gas ideal no tiene título x", pipe_title(pipe, n)))
+    if bool(cycle.cp) != bool(cycle.gamma):
+        raise ValueError(tr("Un gas con cp constante necesita los dos datos: cp y gamma"))
     owners = [(pipe_title(pipe, n), pipe, PIPE_DATA) for n, pipe in pipes]
     owners += [(device_title(device), device, ("eta", "W", "Q")) for device in cycle.devices]
     owners.append((tr("ciclo"), cycle, CYCLE_DATA))
@@ -215,5 +228,9 @@ def check(cycle: Cycle) -> None:
                 datum(field, text)
                 if field in ("eta", "x"):
                     _between_0_and_1(field, text)
+                if field == "gamma" and float(datum(field, text)) <= 1:
+                    raise ValueError(tr("γ tiene que ser mayor que 1: {}", text))
+                if field == "cp" and float(datum(field, text).split()[0]) <= 0:
+                    raise ValueError(tr("cp tiene que ser mayor que 0: {}", text))
             except ValueError as error:
                 raise ValueError(f"{title}: {error}") from None
