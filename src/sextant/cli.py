@@ -199,21 +199,30 @@ LATEX_EXAMPLES = tr(
     "  sextant latex ciclo.sx               ciclo.tex, para incluirlo con \\input en tu documento\n\n"
     "  sextant latex ciclo.sx --document    un documento completo, listo para compilar\n\n"
     "  sextant latex ciclo.sx -o cap2.tex   con otro nombre\n\n"
+    "  sextant latex viga.sxe               el dibujo de una estructura, en TikZ; con --macros, más corto\n\n"
     "Las gráficas se guardan al lado, en PDF: ciclo-1.pdf, ciclo-2.pdf…\n"
     "Si la hoja necesita Ctrl+R, se resuelve antes. Lo que ya existe no se sobrescribe sin --force."
 )
 
 
 def latex(
-    path: str = typer.Argument(..., help=tr("Archivo .sx de la hoja.")),
-    output: str = typer.Option(None, "--output", "-o", help=tr("Archivo .tex (si no, el nombre de la hoja).")),
+    path: str = typer.Argument(..., help=tr("Archivo .sx de una hoja o .sxe de una estructura.")),
+    output: str = typer.Option(None, "--output", "-o", help=tr("Archivo .tex (si no, el mismo nombre).")),
     document: bool = typer.Option(False, "--document", "-d",
                                   help=tr("Un documento completo, en lugar de un fragmento.")),
     force: bool = typer.Option(False, "--force", "-f", help=tr("Sobrescribe los archivos que ya existan.")),
+    macros: bool = typer.Option(False, "--macros", "-m",
+                                help=tr("Solo una estructura: con las macros de sextant_estructuras.sty, que se copia al lado.")),
 ) -> None:
-    """Exporta una hoja .sx a LaTeX, con sus gráficas en PDF."""
+    """Exporta a LaTeX una hoja .sx, con sus gráficas en PDF, o el dibujo de una estructura .sxe."""
     from pathlib import Path
 
+    if path.endswith(".sxe"):
+        _export_structure(path, output or Path(path).with_suffix(".tex"), document, macros, force)
+        return
+    if macros:
+        error_console.print(tr("[red]Error:[/red] --macros solo vale con una estructura, un archivo .sxe"))
+        raise typer.Exit(1)
     from sextant.latex import exported_text, prepare_export, write_export
     from sextant.sheet import newer_format_warning, read_sheet
 
@@ -240,6 +249,39 @@ def latex(
         error_console.print(f"[red]Error:[/red] {escape(str(error))}")
         raise typer.Exit(1)
     console.print(exported_text(export), markup=False)
+
+
+def _export_structure(path: str, output, document: bool, macros: bool, force: bool) -> None:
+    """sextant latex viga.sxe: su dibujo. Antes de cambiar un .sty distinto que ya esté allí, pregunta."""
+    from pathlib import Path
+
+    from sextant.structure_file import read_structure
+    from sextant.structure_latex import STYLE_FILE, other_style, write_latex
+    from sextant.structures import warnings
+
+    try:
+        structure = read_structure(path)
+    except (OSError, ValueError) as error:
+        reason = NOT_FOUND if isinstance(error, FileNotFoundError) else getattr(error, "strerror", None) or str(error)
+        error_console.print(tr("[red]Error:[/red] no se pudo abrir {}: {}", escape(path), escape(reason)))
+        raise typer.Exit(1)
+    try:
+        other = other_style(output) if macros and (force or not Path(output).exists()) else None
+        if other and not typer.confirm(tr("Ya hay un {} distinto en {}. ¿Lo cambio por el de Sextant?", STYLE_FILE, other.parent)):
+            error_console.print(tr("No se ha escrito nada."))
+            raise typer.Exit(1)
+        written = write_latex(output, structure, document, macros, overwrite=force, replace_style=bool(other))
+        for warning in warnings(structure):
+            error_console.print(tr("[yellow]Aviso:[/yellow] {}", escape(warning)))
+    except FileExistsError as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        error_console.print(tr("Con --force se sobrescribe."))
+        raise typer.Exit(1)
+    except (OSError, ValueError) as error:
+        error_console.print(f"[red]Error:[/red] {escape(str(error))}")
+        raise typer.Exit(1)
+    names = ", ".join(file.name for file in written[1:])
+    console.print(tr("Exportada a {}, con {}", written[0], names) if names else tr("Exportada a {}", written[0]), markup=False)
 
 
 app.command("latex", help=tr(latex.__doc__), epilog=LATEX_EXAMPLES)(latex)

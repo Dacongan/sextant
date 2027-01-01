@@ -1,0 +1,23 @@
+{
+"sextant_structure": 1,
+"made_with": "1.4.0",
+"scale": "1 cm = 2 m",
+"notation": "xz",
+"legend": true,
+"elements": [
+{"kind": "parabolic arch", "start": [0, 0], "end": [7, 0], "rise": 2.5},
+{"kind": "node", "at": [0, 0], "text": "A"},
+{"kind": "node", "at": [3.5, 2.5], "text": "C"},
+{"kind": "node", "at": [7, 0], "text": "B"},
+{"kind": "pinned support", "at": [0, 0]},
+{"kind": "pinned support", "at": [7, 0]},
+{"kind": "hinge", "at": [3.5, 2.5]},
+{"kind": "distributed load", "start": [3.5, 2.5], "end": [7, 0], "text": "q = 5 [kN/m]", "direction": "projected"},
+{"kind": "force", "at": [0.7, 0.9], "text": "F = 9 [kN]"},
+{"kind": "dimension", "start": [0, 0], "end": [0.7, 0.9], "direction": "x"},
+{"kind": "dimension", "start": [0.7, 0.9], "end": [3.5, 2.5], "direction": "x"},
+{"kind": "dimension", "start": [3.5, 2.5], "end": [7, 0], "direction": "x"},
+{"kind": "dimension", "start": [7, 0], "end": [0.7, 0.9], "direction": "y"},
+{"kind": "dimension", "start": [0.7, 0.9], "end": [3.5, 2.5], "direction": "y"}
+]
+}
