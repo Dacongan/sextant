@@ -1,13 +1,13 @@
 <h1 align="center">Sextant</h1>
 
 <p align="center">
-  <b>Resolvedor de ecuaciones para la terminal, con unidades, termodinámica y circuitos, que exporta a LaTeX</b>
+  <b>Resolvedor de ecuaciones para la terminal, con unidades, termodinámica, vigas y circuitos, que exporta a LaTeX</b>
 </p>
 
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 1.3.0" src="https://img.shields.io/badge/versi%C3%B3n-1.3.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 1.4.0" src="https://img.shields.io/badge/versi%C3%B3n-1.4.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -113,6 +113,14 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
   <tr>
     <td><b>Materiales.</b> Unas cien aleaciones aeronáuticas, 39 compuestos, 52 cerámicas, 194 maderas y 70 polímeros, cada dato con su fuente, con filtros (tracción, corrosión en agua de mar…), diagramas de Ashby, rankings y una curva de tensión-deformación aproximada.</td>
     <td><b>Tabla periódica.</b> Los 118 elementos, en 18 o 32 columnas, con sus propiedades y sus orbitales en 3D.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/viga.svg" alt="Diagramas de una viga de 8 metros empotrada a la izquierda y apoyada a la derecha: el cortante, el flector con lo positivo hacia abajo y la deformada, con el valor escrito en cada punto importante"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/mohr.svg" alt="Círculo de Mohr de un punto con sus tensiones principales y su tensión tangencial máxima; al lado, el cuadradito con las tensiones dadas y el mismo girado 15,48 grados, con las principales"></td>
+  </tr>
+  <tr>
+    <td><b>Vigas.</b> Isostáticas e hiperestáticas, con rótulas: reacciones, diagramas, tensiones, giros y flecha, con sus pasos. La sección, de piezas o de tus perfiles, con su tabla de Steiner.</td>
+    <td><b>Tensiones y pandeo.</b> El círculo de Mohr, Von Mises y Tresca en un punto, el peor punto de una viga y el pandeo con Euler, Johnson-Ostenfeld y el Eurocódigo 3.</td>
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión, una de corriente y tres resistencias, una de ellas girada 30 grados, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido"></td>

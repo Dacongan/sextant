@@ -838,9 +838,9 @@ def picture(r: SimpleNamespace) -> str:
     lines = [f"\\draw[line width=1.6pt] (0, 0) -- ({LONG:g}, 0);"]
     for s in d.supports:
         lines += _tex_support(s, out.place(s.x), left=s.x == 0)
-    lines += [f"\\draw[fill=white, thick] ({out.place(x)}, 0) circle[radius=0.09];" for x in d.hinges]
     for l in out.spread:
         lines += _tex_distributed(l)
+    lines += [f"\\draw[fill=white, thick] ({out.place(x)}, 0) circle[radius=0.09];" for x in d.hinges]      # encima de la carga, que si no la tapa
     lines += [f"\\node[fill=white, inner sep=1pt] at ({x:.3f}, {y:.3f}) {{${text}$}};" for l in out.spread for x, y, text in l.tags]
     for l in out.forces:
         tail, tip = (l.x + l.dx * l.long, l.dy * l.long), (l.x, 0.04)
@@ -902,11 +902,11 @@ def class_picture(r: SimpleNamespace) -> str:
             lines += [f"\\empotramiento[angulo={90 * side}]{{({x},0)}}", f"\\node[rm/punto] at ({x + 0.5 * side:g},0) {{{s.name}}};"]
         else:
             lines += [f"\\apoyo{'Fijo' if s.pinned else 'Movil'}{{({x},0)}}", f"\\node[rm/punto] at ({x + 0.55:g},-0.3) {{{s.name}}};"]
-    lines += [f"\\rotula{{({out.place(x)},0)}}" for x in d.hinges]
     for l in out.spread:
         lines.append(f"\\carga[flechas={max(2, round((l.b - l.a) / 0.6))}{', estilo={{Stealth[length=2mm, width=1.6mm]}-}' if l.up else ''}]"
                      f"{{({l.a},{l.base:.3f})}}{{({l.b},{l.base:.3f})}}{{{l.one:.3f}}}{{{l.two:.3f}}}{{}}")
         lines += [f"\\node[rm/carga etiqueta] at ({x:.3f},{y + 0.2:.3f}) {{${text}$}};" for x, y, text in l.tags]
+    lines += [f"\\rotula{{({out.place(x)},0)}}" for x in d.hinges]
     for l in out.forces:                     # el ángulo, hacia donde apunta; largo, el que deja libre su etiqueta
         tail = round(math.degrees(math.atan2(l.dy, l.dx)), 3)
         long = max(l.long, (l.y - 0.25) / l.dy if l.dy > 0.2 else l.long)

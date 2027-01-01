@@ -285,6 +285,7 @@ def _draw_scene(plt, scene: SimpleNamespace, palette, axes_color, background, si
         plt.plot([a for a, _ in points], [b for _, b in points], marker="braille", **look[role])
     for (x1, y1), (x2, y2), role in scene.arrows:
         plt.plot([x1, x2], [y1, y2], marker="braille", **look[role])
+    for (x1, y1), (x2, y2), role in scene.arrows:            # las puntas, al final: que no las tape la flecha de al lado
         turn = math.degrees(math.atan2(y2 - y1, x2 - x1)) % 360
         plt.scatter([x2], [y2], marker="→↗↑↖←↙↓↘"[round(turn / 45) % 8], **look[role])
     for a, b, role in scene.dots:

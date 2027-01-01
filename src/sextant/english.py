@@ -3289,6 +3289,8 @@ ENGLISH = {
     "hacia la derecha de la normal": "to the right of the normal",
     "hacia la izquierda de la normal": "to the left of the normal",
     "plano a {}": "plane at {}",
+    "planos {} y {}": "planes {} and {}",
+    "ejes {} y {}": "axes {} and {}",
     "en el convenio de τ_xy, {}": "in the τ_xy convention, {}",
     "τ máx absoluta": "absolute max τ",
     "τ máx en el plano": "in-plane max τ",

@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "sextant-eng"  # «sextant» está cogido en PyPI; el paquete que se importa sigue siendo sextant
 dynamic = ["version"]
-description = "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, materials and numerical methods"
+description = "Engineering calculator for the terminal: equations with units, thermodynamics, psychrometrics, strength of materials, materials and numerical methods"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE"]

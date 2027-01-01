@@ -164,6 +164,8 @@ def _eurocode(r: SimpleNamespace, curves: list) -> None:
 
 # --- La curva σ–λ ---
 
+CLOSE = 0.12           # parte del ancho de la gráfica en la que dos textos se pisarían
+
 def curve_plot(r: SimpleNamespace) -> SimpleNamespace:
     """La tensión crítica frente a la esbeltez, con la barra marcada en cada plano."""
     import numpy as np
@@ -189,7 +191,11 @@ def curve_plot(r: SimpleNamespace) -> SimpleNamespace:
     series.append(SimpleNamespace(kind="points", style="dots", label=tr("la barra"), tex=tr("la barra"), xs=[p.slenderness for p in planes], ys=heights))
     top = 1.35 * limit
     texts = [] if r.same else [(tr("eje {}", p.name) if r.skew else tr("plano {}", p.name), p.slenderness, y) for p, y in zip(planes, heights)]
-    marks = [(tr("λ_lím"), r.lambda_lim, 0.02 * top), (tr("√2·λ_lím"), joint, 0.02 * top), ("σ_e", 0.01 * last, limit)]
+    if len(texts) == 2 and abs(texts[0][1] - texts[1][1]) < CLOSE * last:          # dos puntos casi juntos: un solo texto, de izquierda a derecha
+        one, two = sorted(planes, key=lambda p: p.slenderness)
+        texts = [(tr("ejes {} y {}", one.name, two.name) if r.skew else tr("planos {} y {}", one.name, two.name), *max(text[1:] for text in texts))]
+    before = 0 if joint - r.lambda_lim > CLOSE * last else 0.075 * last            # sin sitio entre las dos rayas: λ_lím, a la izquierda de la suya
+    marks = [(tr("λ_lím"), max(r.lambda_lim - before, 0), 0.02 * top), (tr("√2·λ_lím"), joint, 0.02 * top), ("σ_e", 0.01 * last, limit)]
     in_tex = [f"$\\lambda_{{\\mathrm{{{tr('lím')}}}}}$", f"$\\sqrt{{2}}\\,\\lambda_{{\\mathrm{{{tr('lím')}}}}}$", "$\\sigma_e$"]
     return SimpleNamespace(dim=2, labels=("λ", "σ [MPa]"), tex_labels=("$\\lambda$", "$\\sigma$ [MPa]"), series=series, view=None, file="",
                            xlim=(0.0, last), ylim=(0.0, top), texts=texts + marks,

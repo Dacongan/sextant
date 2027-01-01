@@ -311,3 +311,15 @@ def test_buckling_compiles(tmp_path):
                           capture_output=True, text=True, encoding="utf-8", errors="replace")
     assert done.returncode == 0, done.stdout[-3000:]
     assert "Overfull \\hbox" not in done.stdout, [line for line in done.stdout.split("\n") if "Overfull" in line]
+
+
+def test_the_texts_of_the_curve_do_not_overlap():
+    """Con dos esbelteces parecidas, un solo texto; con una barra muy larga, λ_lím al otro lado de su raya."""
+    plate = section(rectangle(mm(200), mm(15)), rectangle(mm(8), mm(370)), rectangle(mm(200), mm(15)))
+    close = plot(buckling(plate, (m(6), m(3)), E, S355, beta=(1, 0.5)))
+    assert [text for text, *_ in close.texts][0] == "planos xz y xy" and len(close.texts) == 4
+    apart = plot(buckling(plate, m(4), E, S275))
+    assert [text for text, *_ in apart.texts][:2] == ["plano xy", "plano xz"]
+    slender = buckling(plate, m(25), E, S275, supports="empotrada-libre")
+    places = {text: x for text, x, _ in plot(slender).texts}
+    assert places["√2·λ_lím"] - places["λ_lím"] > 0.1 * plot(slender).xlim[1]

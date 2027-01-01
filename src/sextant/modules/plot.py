@@ -592,14 +592,14 @@ def _export_panels(figure, panels: list, comma: bool = False) -> None:
         ax.axhline(0, color="black", linewidth=0.8)
         ax.plot(xs, ys, color="black")
         low, high = min(ys.min(), 0), max(ys.max(), 0)
-        room = 0.22 * (high - low or 1)          # sitio para los números de las puntas
+        room = 0.28 * (high - low or 1)          # sitio para los números de las puntas
         ax.set_ylim(low - room, high + room)
         ax.set_xlim(*p.xlim)
         if p.flip:
             ax.invert_yaxis()
         for text, x, y, side in p.marks:
             up = (y >= 0) != p.flip
-            shift = {"left": 3, "right": -3, "center": 0}[side]
+            shift = {"left": 5, "right": -5, "center": 0}[side]
             ax.annotate(written(text.replace("-", "−")), (x, y), xytext=(shift, 3 if up else -3), textcoords="offset points",
                         fontsize=8, ha=side, va="bottom" if up else "top")
         ax.set_ylabel(p.tex_labels[1])

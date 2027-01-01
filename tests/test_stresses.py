@@ -363,6 +363,17 @@ def test_circle_is_round_in_the_terminal():
         assert x1 <= drawn.box[0] + 1e-9 and y2 >= drawn.box[3] - 1e-9
 
 
+def test_no_arrow_loses_its_head_in_the_terminal():
+    """Las puntas se dibujan al final: las de τ no tapan las de σ."""
+    from sextant.modules.plot_format import _draw_scene
+
+    drawn, calls = scene(state(80, -20, 30)), []
+    proxy = type("P", (), {"__getattr__": lambda self, name: lambda *a, **k: calls.append((name, k.get("marker")))})()
+    _draw_scene(proxy, drawn, None, None, "default", (150, 40))
+    heads = [n for n, (name, marker) in enumerate(calls) if name == "scatter" and marker in "→↗↑↖←↙↓↘"]
+    assert len(heads) == len(drawn.arrows) and min(heads) > max(n for n, (_, marker) in enumerate(calls) if marker == "braille")
+
+
 @pytest.mark.latex
 @pytest.mark.skipif(shutil.which("pdflatex") is None, reason="sin LaTeX instalado")
 def test_stresses_compile(tmp_path):

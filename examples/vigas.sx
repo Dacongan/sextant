@@ -1,4 +1,4 @@
-// sx-format: 1 · Sextant 1.3.0
+// sx-format: 1 · Sextant 1.4.0
 "Vigas: una empotrada y apoyada, y la misma con una rótula (datos inventados)"
 "Sección: la viga armada de viga_armada.sx"
 s = seccion(rectangulo(200 [mm], 15 [mm]), rectangulo(8 [mm], 370 [mm]), rectangulo(200 [mm], 15 [mm]))

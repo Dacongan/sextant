@@ -4,7 +4,15 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 
 **Desde la v1.0**, cualquier cambio que rompa hojas `.sx` guardadas o que cambie el nombre de un atajo se anuncia aquí, en una sección «Incompatible», y sube la versión mayor (2.0, 3.0…). Antes de la v1.0, la interfaz y los atajos todavía podían cambiar entre versiones.
 
-## [Sin publicar]
+## [1.4.0] - 2027-01-01
+
+**Resistencia**: secciones, vigas, tensiones y pandeo, con sus pasos y en LaTeX.
+
+> **Lo que conviene saber antes de actualizar:**
+>
+> - **Hace falta SymPy 1.14** o posterior, que trae las rótulas de las vigas. `pipx upgrade sextant-eng` lo instala solo; si tienes Sextant en un entorno tuyo con un SymPy anterior, `pip` lo sube.
+> - **Una viga con sección enseña también «σ_VM máx»**, la mayor tensión de Von Mises, con el punto en el que está. En una viga corta puede ser mayor que «σ máx» y no estar en la fibra extrema, sino en la unión del alma con el ala: la seguridad que manda es la menor de las dos.
+> - Las hojas que ya tienes dan lo mismo que antes.
 
 ### Añadido
 - **Secciones de vigas**: `seccion(rectangulo(12 [cm], 1 [cm]), rectangulo(0.5 [cm], 19 [cm]))` da el área, el centroide, I_z, I_y, I_zy, los ejes principales, los módulos resistentes y los radios de giro. Dibuja la sección con sus ejes y enseña la tabla de Steiner, también en LaTeX, con el dibujo acotado. Piezas: `rectangulo`, `circulo`, `tubo`, `triangulo`, `poligono`, `perfil_I` y `perfil_U`, con sus radios de acuerdo, giros y huecos.
@@ -21,6 +29,14 @@ Todos los cambios importantes de Sextant, de la versión más nueva a la más an
 - Hace falta SymPy 1.14 o posterior, que trae las rótulas de las vigas.
 
 ### In English
+
+**Strength of materials**: cross-sections, beams, stresses and buckling, with their steps and in LaTeX.
+
+> **Worth knowing before you update:**
+>
+> - **SymPy 1.14 or later is needed**, which brings the hinges of the beams. `pipx upgrade sextant-eng` installs it by itself; if you have Sextant in an environment of your own with an older SymPy, `pip` upgrades it.
+> - **A beam with a section also shows “max σ_VM”**, the largest Von Mises stress, with the point where it is. In a short beam it can be larger than “max σ” and lie not at the extreme fibre but where the web meets the flange: the safety factor that governs is the smaller of the two.
+> - The sheets you already have give the same as before.
 
 **Added**
 - **Beam sections**: `section(rectangle(12 [cm], 1 [cm]), rectangle(0.5 [cm], 19 [cm]))` gives the area, the centroid, I_z, I_y, I_zy, the principal axes, the section moduli and the radii of gyration. It draws the section with its axes and shows the Steiner table, also in LaTeX, with a dimensioned drawing. Pieces: `rectangle`, `circle`, `tube`, `triangle`, `polygon`, `profile_I` and `profile_U`, with their fillet radii, rotations and holes.
