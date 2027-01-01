@@ -81,6 +81,8 @@ Después, la viga de la Hoja y el dibujo van por separado: un cambio en uno no p
 
 ## Llevarlo a LaTeX
 
+<img src="capturas/estructuras-pdf.svg" alt="El pórtico de arriba en el PDF, con sus apoyos, cargas y cotas, los ejes de cada barra y la leyenda con el criterio de signos" width="60%">
+
 - `p` abre el PDF, si tienes LaTeX instalado.
 - `Ctrl+L` copia el código, en TikZ suelto.
 - `Ctrl+E` lo guarda en un `.tex`: suelto o con macros, y como fragmento o como documento completo ([en qué se diferencian](#el-código)).

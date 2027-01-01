@@ -7,7 +7,7 @@
 <p align="center">
   <img alt="Python 3.11+" src="https://img.shields.io/badge/python-3.11%2B-33ff66?style=flat-square&labelColor=000000">
   <img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-33ff66?style=flat-square&labelColor=000000">
-  <img alt="Versión 1.4.0" src="https://img.shields.io/badge/versi%C3%B3n-1.4.0-ffb000?style=flat-square&labelColor=000000">
+  <img alt="Versión 1.5.0" src="https://img.shields.io/badge/versi%C3%B3n-1.5.0-ffb000?style=flat-square&labelColor=000000">
   <a href="https://github.com/Dacongan/sextant/actions/workflows/tests.yml"><img alt="Tests" src="https://img.shields.io/github/actions/workflow/status/Dacongan/sextant/tests.yml?branch=main&label=tests&style=flat-square&labelColor=000000"></a>
   <a href="https://dacongan.github.io/sextant/"><img alt="Documentación" src="https://img.shields.io/badge/docs-dacongan.github.io-5f6f5f?style=flat-square&labelColor=000000"></a>
   <a href="https://doi.org/10.5281/zenodo.25615117"><img alt="DOI 10.5281/zenodo.25615117" src="https://img.shields.io/badge/DOI-10.5281%2Fzenodo.25615117-5f6f5f?style=flat-square&labelColor=000000"></a>
@@ -76,7 +76,7 @@ s       7.1246  kJ/kg·K
 | `sextant informe hojas/` | los valores, las tablas y las gráficas de tus hojas, para citarlos en LaTeX con `\sx{P}` |
 | `sextant thermo`, `sextant psychro` | abren la pantalla de Termodinámica o de Psicrometría |
 | `sextant circuits` | editor de circuitos: se dibujan con el ratón o el teclado, se resuelven (en continua y en alterna) y se llevan a LaTeX como código `circuitikz` |
-| `sextant structures` | editor de estructuras: vigas, pórticos y arcos con sus cargas y sus cotas, que salen en TikZ y en PDF (desde la v1.5) |
+| `sextant structures` | editor de estructuras: vigas, pórticos y arcos con sus cargas y sus cotas, que salen en TikZ y en PDF |
 | `sextant materials` | catálogo de materiales: aleaciones, compuestos, cerámicas, maderas y polímeros, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |
 | `sextant materials 7075-T6` | los datos de un material |
 | `sextant elements` | tabla periódica, normal o ampliada |
@@ -122,6 +122,14 @@ Sextant funciona en **español y en inglés**. Sigue el idioma de tu sistema; pa
   <tr>
     <td><b>Vigas.</b> Isostáticas e hiperestáticas, con rótulas: reacciones, diagramas, tensiones, giros y flecha, con sus pasos. La sección, de piezas o de tus perfiles, con su tabla de Steiner.</td>
     <td><b>Tensiones y pandeo.</b> El círculo de Mohr, Von Mises y Tresca en un punto, el peor punto de una viga y el pandeo con Euler, Johnson-Ostenfeld y el Eurocódigo 3.</td>
+  </tr>
+  <tr>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/estructuras.svg" alt="Editor de estructuras: un pórtico a dos aguas con una rótula, viento en un pilar, una carga en el faldón, un peso y sus cotas; a la derecha, la paleta de elementos y las propiedades de la carga elegida"></td>
+    <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/estructuras-pdf.svg" alt="El mismo pórtico en el PDF, con sus apoyos, cargas y cotas, los ejes de cada barra y una leyenda con el criterio de signos"></td>
+  </tr>
+  <tr>
+    <td><b>Editor de estructuras.</b> Vigas, pórticos y arcos, con el ratón o con el teclado (<code>sextant structures</code>). Una viga recta pasa a la Hoja con una tecla, y allí se resuelve.</td>
+    <td><b>En LaTeX.</b> El dibujo sale en TikZ, con las cotas y los textos colocados sin pisarse y el criterio de signos en una leyenda. No calcula pórticos ni arcos: los dibuja.</td>
   </tr>
   <tr>
     <td><img src="https://raw.githubusercontent.com/Dacongan/sextant/main/docs/capturas/circuitos.svg" alt="Editor de circuitos: una fuente de tensión, una de corriente y tres resistencias, una de ellas girada 30 grados, con sus nombres, valores y polaridades; a la derecha, la paleta de elementos y las propiedades del elegido"></td>

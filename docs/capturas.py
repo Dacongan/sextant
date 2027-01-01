@@ -8,7 +8,7 @@ Uso, desde la raíz del repo y con el entorno activado:
 Son los SVG de cada pantalla (la Hoja, el menú Ctrl+F, Termodinámica,
 Psicrometría, una viga, el círculo de Mohr, un diagrama de Ashby y la tabla periódica). Textual dibuja la interfaz tal
 cual se ve en la terminal, con sus colores. El informe de ejemplo se compila con pdflatex y
-se pasa a SVG con pdftocairo, de Poppler.
+se pasa a SVG con pdftocairo, de Poppler; el pórtico de ejemplo, igual.
 """
 
 import asyncio
@@ -30,6 +30,7 @@ from sextant.circuits import Branch, Circuit, Device
 from sextant.i18n import language
 from sextant.names import ENGLISH_NAMES
 from sextant.structure_file import read_structure
+from sextant.structure_latex import structure_latex
 from sextant.tui.app import SextantApp
 
 ENGLISH = language() == "en"      # sextant.i18n lee el --lang de la línea de comandos
@@ -377,10 +378,19 @@ def report_page() -> None:
         compiled(work, "informe", [("tutorial-informe", "tutorial-report", 1, 115, 110, 380, 440)])
 
 
+def frame_page() -> None:
+    """El pórtico de la captura del editor, en el PDF."""
+    with tempfile.TemporaryDirectory() as folder:
+        source = Path(__file__).parent.parent / "examples" / ("en/frame.sxe" if ENGLISH else "portico.sxe")
+        (Path(folder) / "portico.tex").write_text(structure_latex(read_structure(source), document=True), encoding="utf-8")
+        compiled(Path(folder), "portico", [("estructuras-pdf", "structures-pdf", 1, 0, 0, 346, 397)])
+
+
 async def main() -> None:
     FOLDER.mkdir(exist_ok=True)
     report()
     report_page()
+    frame_page()
     # Configuración temporal: ni ofrece tus hojas sin guardar ni deja copias de las de ejemplo.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as folder:
         config.CONFIG = Path(folder) / "config.json"

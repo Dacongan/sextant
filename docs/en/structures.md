@@ -81,6 +81,8 @@ Afterwards, the beam in the Sheet and the drawing are separate: a change in one 
 
 ## Taking it to LaTeX
 
+<img src="screenshots/structures-pdf.svg" alt="The frame above in the PDF, with its supports, loads and dimensions, the axes of each bar and the legend with the sign convention" width="60%">
+
 - `p` opens the PDF, if you have LaTeX installed.
 - `Ctrl+L` copies the code, as loose TikZ.
 - `Ctrl+E` saves it in a `.tex`: loose or with macros, and as a fragment or as a complete document ([how they differ](#the-code)).

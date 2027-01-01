@@ -27,7 +27,7 @@
 - [x] **v1.2** Circuits: editor with 60 elements and circuitikz code, solver in DC and AC with its steps, Thévenin and Norton, and finding a value. A CSV with empty cells no longer mixes rows.
 - [x] **v1.3** LaTeX reports that take their numbers from the sheet (`\sx{P}`), data columns with units and uncertainty, fits with their error bars, three-phase loads with power factor correction, direct and inverse Laplace transform and more distributions (binomial, Poisson, exponential and ANOVA). A new default theme, a neutral one.
 - [x] **v1.4** Strength of materials: cross-sections (centroid, second moments of area, parallel axis theorem and profiles), statically determinate and indeterminate beams with their diagrams and deflection, and stresses (Mohr's circle, Von Mises, Tresca and buckling).
-- [ ] **v1.5** 2D structures: an editor where you draw beams, frames and arches with their supports, loads and dimensions, and get the drawing in TikZ and as a PDF, with the sign convention.
+- [x] **v1.5** 2D structures: an editor where you draw beams, frames and arches with their supports, loads and dimensions, and get the drawing in TikZ and as a PDF, with the sign convention. A straight beam goes to the Sheet, which solves it.
 - [ ] **v1.6** Thermodynamic cycles: an editor where you draw the schematic (boiler, turbine, condenser, pump, compressor, valve…), give the data and get the states, the work, the heat and the efficiency, with the steps and in LaTeX.
 - [ ] **v1.7** Fluids: pipes and head losses, pumps and their operating point, and forces on surfaces.
 - [ ] **v1.8** Ship stability: trim, weights, free surfaces and damage.

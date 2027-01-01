@@ -1,4 +1,4 @@
-// sx-format: 1 · Sextant 1.4.0
+// sx-format: 1 · Sextant 1.5.0
 "Beam made of three plates: stresses under a bending moment and a shear force (made-up data)"
 "Section: flange of 200 × 15, web of 8 × 370 and flange of 200 × 15 mm"
 s = section(rectangle(200 [mm], 15 [mm]), rectangle(8 [mm], 370 [mm]), rectangle(200 [mm], 15 [mm]))

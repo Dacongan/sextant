@@ -7,7 +7,7 @@ authors:
   - family-names: Conesa Pagán
     given-names: David
     orcid: https://orcid.org/0009-0003-9942-884X
-version: 1.4.0
+version: 1.5.0
 date-released: 2027-01-01
 license: MIT
 doi: 10.5281/zenodo.25615117

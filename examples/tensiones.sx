@@ -1,4 +1,4 @@
-// sx-format: 1 · Sextant 1.4.0
+// sx-format: 1 · Sextant 1.5.0
 "Tensiones en un punto y pandeo: círculo de Mohr, una viga corta y un puntal (datos inventados)"
 "Un punto de una chapa, con σ positiva a tracción y τ_xy positiva si sube en la cara derecha"
 m = mohr(80 [MPa], -20 [MPa], 30 [MPa], sigma_e=275 [MPa], gamma_M=1.05)
