@@ -4,6 +4,7 @@ import asyncio
 from pathlib import Path
 
 import pytest
+from conftest import wait_until
 from textual.widgets import Input, Select, Static
 
 from sextant import recovery
@@ -344,17 +345,27 @@ def test_copy_and_export(copied, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     async def steps(screen, pilot):
+        async def asked(button: str) -> None:            # en un ordenador lento, la pregunta tarda en salir
+            await wait_until(pilot, lambda: screen.app.screen.query(button))
+
         await pilot.press("ctrl+l")
         assert copied == [structure_latex(BEAM)]
-        await pilot.press("ctrl+e", "enter", "enter", "enter")
+        await pilot.press("ctrl+e")
+        await asked("#loose")
+        await pilot.press("enter")
+        await asked("#fragment")
+        await pilot.press("enter", "enter")
         assert Path("estructura.tex").read_text(encoding="utf-8") == structure_latex(BEAM) and not Path(STYLE_FILE).exists()
         for answer, style in ((None, "% el mío\n"), ("replace", None)):       # otro .sty: pregunta antes de cambiarlo
             Path(STYLE_FILE).write_text("% el mío\n", encoding="utf-8")
             await pilot.press("ctrl+e")
+            await asked("#macros")
             await pilot.click("#macros")
+            await asked("#document")
             await pilot.click("#document")
             screen.query_one("#structure-file", Input).value = f"con{answer}"
             await pilot.press("enter")
+            await asked("#replace")
             assert isinstance(screen.app.screen, Dialog) and STYLE_FILE in str(
                 screen.app.screen.query_one("#dialog-title", Static).render())
             await (pilot.click(f"#{answer}") if answer else pilot.press("escape"))
