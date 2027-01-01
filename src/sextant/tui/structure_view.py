@@ -29,6 +29,7 @@ from sextant.tui.editor_view import (
     ANGLE, DELETE_KEYS, FILE_KEYS, GROUP_KEYS, MIRROR, MOVE_KEYS, NOT_SAVED, REACH, TURN_KEYS, TURNS, VIEW_KEYS, EditorCanvas,
     EditorScreen, to_clipboard,
 )
+from sextant.tui.faults import safely
 from sextant.tui.key_bar import Key
 from sextant.tui.structure_draw import draw, fit
 from sextant.tui.structure_palette import StructurePalette
@@ -67,6 +68,7 @@ class StructureCanvas(EditorCanvas):
         Binding("l", "screen.tool('dimension')", tr("Cota"), key_display="l"),
         Binding("L", "screen.dimensions", tr("Las cotas que faltan"), key_display="L"),
         *FILE_KEYS,
+        Binding("h", "screen.send_to_sheet", tr("Enviar a la Hoja")),
         *MOVE_KEYS,
         *TURN_KEYS,
         Binding("d", "screen.duplicate", tr("Duplicar")),
@@ -213,7 +215,8 @@ class StructureScreen(EditorScreen):
         return tr("{} · Clic o Enter: acabarlo en {} · Esc: cancelar", name, where)
 
     def first_keys(self) -> list[Key]:
-        return [("v", tr("Barra"), "screen.tool('bar')"), ("L", tr("Cotas"), "screen.dimensions")]
+        return [("v", tr("Barra"), "screen.tool('bar')"), ("L", tr("Cotas"), "screen.dimensions"),
+                ("h", tr("A la Hoja"), "screen.send_to_sheet")]
 
     def tool_keys(self) -> list[Key]:
         return [*TURNS, ANGLE] if turns(self.tool) else []
@@ -320,7 +323,26 @@ class StructureScreen(EditorScreen):
             self.note = tr("También se ha borrado lo que se quedaba sin barra: {}", ", ".join(lost[:3]) + more), "data"
             self.show()
 
-    # --- Exportar ---
+    # --- A la Hoja y a LaTeX ---
+
+    def action_send_to_sheet(self) -> None:
+        """h: añade la viga al final de la Hoja, como viga(...)."""
+        from sextant.structure_sheet import sheet_lines
+
+        self.cancel()
+        self.tool = None
+        sheet = self.app.query_one("SheetTab")
+        try:
+            if not self.drawing.elements:
+                raise ValueError(self.NOTHING)
+            lines, missing = safely(sheet_lines, self.drawing, sheet.editor.text, still=self.STILL_OPEN)
+        except ValueError as error:
+            self.note = tr("No se ha enviado a la Hoja: {}", error), "error"
+        else:
+            sheet.add_lines(lines)
+            self.note = (tr("✓ Enviada a la Hoja. Allí falta dar valor a: {}", ", ".join(missing)) if missing
+                         else tr("✓ Enviada a la Hoja, ya resuelta. Esc vuelve a ella")), "data"
+        self.show()
 
     def action_export(self) -> None:
         """Ctrl+E: primero, con qué código; después, lo de siempre."""

@@ -413,6 +413,12 @@ class SheetTab(Vertical):
         self.editor.insert(line, self.editor.document.end)
         return name
 
+    def add_lines(self, lines: str) -> None:
+        """Añade unas líneas al final, con una en blanco antes."""
+        text = self.editor.text
+        gap = "" if not text else "\n" if text.endswith("\n") else "\n\n"
+        self.editor.insert(gap + lines, self.editor.document.end)
+
     # --- Autocompletado (Tab) y menú de funciones (Ctrl+F) ---
 
     def action_complete(self) -> None:

@@ -79,6 +79,7 @@ src/sextant/
 ├── structure_layout.py estructuras: dónde va cada cosa en el papel, sin que nada se pise
 ├── structure_latex.py  estructuras: TikZ suelto o con las macros de data/sextant_estructuras.sty
 ├── structure_file.py   estructuras: archivos .sxe
+├── structure_sheet.py  estructuras: una viga recta, escrita en la Hoja como viga(...)
 ├── preview.py          vista previa en PDF de un circuito o de una estructura
 ├── format.py           salida: complejos en polar, tablas, unidades
 ├── i18n.py             idioma: tr(...) y qué idioma se usa

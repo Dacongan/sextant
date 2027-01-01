@@ -351,15 +351,13 @@ class CircuitResults(Screen):
             return
         from sextant.circuit_sheet import sheet_lines
 
-        editor = self.app.query_one("SheetTab").editor
-        text = editor.text
+        sheet = self.app.query_one("SheetTab")
         try:
-            lines = safely(sheet_lines, self.circuit, self.answer, self.which, text)
+            lines = safely(sheet_lines, self.circuit, self.answer, self.which, sheet.editor.text)
         except ValueError as error:
             self.say(tr("No se ha enviado a la Hoja: {}", error), "error")
             return
-        gap = "" if not text else "\n" if text.endswith("\n") else "\n\n"
-        editor.insert(gap + lines, editor.document.end)
+        sheet.add_lines(lines)
         self.say(tr("✓ Enviado a la Hoja: {} líneas. Allí, Ctrl+R lo resuelve", lines.count("\n")))
 
     def action_export(self) -> None:

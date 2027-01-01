@@ -4,13 +4,14 @@ import asyncio
 from pathlib import Path
 
 import pytest
+from conftest import wait_until
 from textual.widgets import Input, Select, Static
 
 from sextant import recovery
 from sextant.structure_file import read_structure, structure_text, write_structure
 from sextant.structure_latex import STYLE_FILE, structure_latex
 from sextant.structures import KINDS, Mark, Span, Structure, check
-from sextant.tui import structure_view
+from sextant.tui import faults, structure_view
 from sextant.tui.app import SextantApp
 from sextant.tui.dialogs import Dialog
 from sextant.tui.structure_palette import GROUPS
@@ -344,17 +345,27 @@ def test_copy_and_export(copied, tmp_path, monkeypatch):
     monkeypatch.chdir(tmp_path)
 
     async def steps(screen, pilot):
+        async def asked(button: str) -> None:            # en un ordenador lento, la pregunta tarda en salir
+            await wait_until(pilot, lambda: screen.app.screen.query(button))
+
         await pilot.press("ctrl+l")
         assert copied == [structure_latex(BEAM)]
-        await pilot.press("ctrl+e", "enter", "enter", "enter")
+        await pilot.press("ctrl+e")
+        await asked("#loose")
+        await pilot.press("enter")
+        await asked("#fragment")
+        await pilot.press("enter", "enter")
         assert Path("estructura.tex").read_text(encoding="utf-8") == structure_latex(BEAM) and not Path(STYLE_FILE).exists()
         for answer, style in ((None, "% el mío\n"), ("replace", None)):       # otro .sty: pregunta antes de cambiarlo
             Path(STYLE_FILE).write_text("% el mío\n", encoding="utf-8")
             await pilot.press("ctrl+e")
+            await asked("#macros")
             await pilot.click("#macros")
+            await asked("#document")
             await pilot.click("#document")
             screen.query_one("#structure-file", Input).value = f"con{answer}"
             await pilot.press("enter")
+            await asked("#replace")
             assert isinstance(screen.app.screen, Dialog) and STYLE_FILE in str(
                 screen.app.screen.query_one("#dialog-title", Static).render())
             await (pilot.click(f"#{answer}") if answer else pilot.press("escape"))
@@ -414,3 +425,37 @@ def test_warn_when_a_dimension_disagrees_with_the_scale():
         assert "copiado" in said(screen)                      # avisa, pero se exporta
     run(steps, BEAM._replace(scale="1 cm = 2 m", elements=[*BEAM.elements, Span("dimension", (0, 0), (6, 0), "5 [m]")]))
 
+
+# --- A la Hoja ---
+
+def test_send_a_beam_to_the_sheet():
+    beam = read_structure(EXAMPLES[-1].with_name("viga.sxe"))
+
+    async def steps(screen, pilot):
+        editor = screen.app.query_one("SheetTab").editor
+        editor.text = "a = 1"
+        await pilot.press("h")
+        await pilot.pause()
+        assert editor.text.startswith("a = 1\n\n// ") and "v = viga(7 [m], " in editor.text
+        assert screen.note == ("✓ Enviada a la Hoja, ya resuelta. Esc vuelve a ella", "data") and screen.drawing == beam
+        await pilot.press("h")                                 # otra vez: con otros nombres
+        await pilot.pause()
+        assert "v_2 = viga(7 [m], " in editor.text and "q_2 = 6 [kN/m]" in editor.text
+    run(steps, beam)
+
+
+def test_what_cannot_go_to_the_sheet_is_said(monkeypatch):
+    async def steps(screen, pilot):
+        editor = screen.app.query_one("SheetTab").editor
+        await pilot.press("h")
+        assert screen.note == ("No se ha enviado a la Hoja: la estructura está vacía", "error")
+        screen.load(BEAM, None)
+        await pilot.press("h")
+        assert screen.note[0].startswith("No se ha enviado a la Hoja: No se sabe cuánto mide la viga") and editor.text == ""
+        await pilot.press("L", "h")                            # con las cotas puestas, van como letras
+        assert screen.note[0].startswith("✓ Enviada a la Hoja. Allí falta dar valor a: L_") and "// P =  [kN]" in editor.text
+        monkeypatch.setattr(faults, "RERAISE", False)
+        monkeypatch.setattr("sextant.structure_sheet.sheet_lines", lambda *args: 1 / 0)
+        await pilot.press("h")
+        assert "es un fallo de Sextant" in screen.note[0] and "La estructura sigue abierta" in screen.note[0]
+    run(steps)

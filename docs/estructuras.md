@@ -2,7 +2,7 @@
 
 *Disponible desde la v1.5.0.*
 
-Un editor para dibujar vigas, pórticos y arcos con sus apoyos, sus cargas y sus cotas, con el ratón o el teclado, y llevarlos a LaTeX con el criterio de signos. Solo los dibuja: no calcula las reacciones ni los esfuerzos. Para resolver una viga recta está [`viga`](resistencia.md#vigas). Se abre con `Ctrl+P` → *Estructuras* o desde la terminal:
+Un editor para dibujar vigas, pórticos y arcos con sus apoyos, sus cargas y sus cotas, con el ratón o el teclado, y llevarlos a LaTeX con el criterio de signos. Solo los dibuja: no calcula las reacciones ni los esfuerzos. Una viga recta se puede [enviar a la Hoja](#resolver-una-viga-recta), que la resuelve con [`viga`](resistencia.md#vigas). Se abre con `Ctrl+P` → *Estructuras* o desde la terminal:
 
 ```console
 sextant structures            # el editor, vacío
@@ -56,6 +56,28 @@ Elige un elemento con un clic o con `Tab`. Sin nada elegido, las propiedades son
 - **Al borrar una barra** se borra también lo que se queda sin ella, y lo dice abajo.
 
 En la terminal, un texto puede quedar encima de una línea. En el PDF todo se coloca para que nada se pise.
+
+## Resolver una viga recta
+
+`h` añade la viga al final de la Hoja, con sus datos y su nombre. La de [`viga.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/viga.sxe) queda así:
+
+```sx-sheet
+q = 6 [kN/m]
+P = 15 [kN]
+M = 8 [kN·m]
+v = viga(7 [m], apoyo(0 [m]), apoyo(5 [m]), repartida(0.4*q, 0 [m], 3 [m], q2=q), carga(P, 4 [m], angulo=30), momento(-M, 7 [m]))
+v.RA                       // 12.478 kN
+```
+
+Delante van unos comentarios que explican lo que cambia respecto al dibujo: aquí, que los apoyos se llaman por orden y `R_B` es la reacción en C, y que lleva signo menos lo que va hacia arriba o en sentido antihorario.
+
+- **Las distancias** salen de las cotas que lleven texto y, donde no las hay, de la [escala](#la-escala). Si falta alguna, no se envía y dice cuál.
+- **Una letra sin número** (`q`, `L`) va como letra, con una línea preparada para darle su valor. Hasta entonces, la viga da un error en la Hoja.
+- **No se pisa nada** de la hoja: si ya tiene una `q`, la de la viga se llama `q_2`.
+- **En una carga triangular o trapecial**, el valor escrito es el del extremo más alto, y el otro sale de su altura en el dibujo.
+- **Solo van vigas rectas y horizontales.** No se envían pórticos, arcos, tirantes, barras inclinadas ni apoyos móviles girados, y dice por qué.
+
+Después, la viga de la Hoja y el dibujo van por separado: un cambio en uno no pasa al otro.
 
 ## Llevarlo a LaTeX
 

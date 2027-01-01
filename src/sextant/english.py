@@ -3567,4 +3567,36 @@ ENGLISH = {
     "TikZ suelto": "Loose TikZ",
     "Con macros": "With macros",
     "Cambiarlo por el de Sextant": "Replace it with Sextant's",
+    # --- structure_sheet.py y su tecla h ---
+    "Viga del editor de estructuras": "Beam from the structure editor",
+    "a la Hoja solo va una viga recta y horizontal": "only a straight, horizontal beam goes to the Sheet",
+    "{}: está separada de la otra barra; {}": "{}: it is apart from the other bar; {}",
+    "la viga no tiene apoyos": "the beam has no supports",
+    "la viga no tiene cargas": "the beam has no loads",
+    "{}: está girado, y a la Hoja solo van los apoyos móviles que sujetan en vertical":
+        "{}: it is turned, and only rollers that hold vertically go to the Sheet",
+    "{}: a la Hoja solo va un empotramiento en un extremo de la viga":
+        "{}: only a fixed support at one end of the beam goes to the Sheet",
+    "{}: está justo en una rótula. Ponlo un poco a un lado, para que se sepa cuál de los dos trozos lo lleva":
+        "{}: it is right at a hinge. Move it slightly to one side, to tell which of the two parts carries it",
+    "{}: falta su valor, o una letra": "{}: its value, or a letter, is missing",
+    "{}: el número va seguido, sin espacios: {}{}": "{}: write the number without spaces: {}{}",
+    "{}: la letra {} ya tiene otro valor en el dibujo": "{}: the letter {} already has another value in the drawing",
+    "La letra {} depende de sí misma": "The letter {} depends on itself",
+    "{}: su valor lleva una unidad como [{}]": "{}: its value needs a unit like [{}]",
+    "No se sabe cuánto mide la viga: falta una cota, o la escala del dibujo":
+        "The length of the beam is unknown: a dimension, or the scale of the drawing, is missing",
+    "No se sabe a qué distancia del extremo izquierdo está {}: falta una cota, o la escala del dibujo":
+        "The distance from the left end to {} is unknown: a dimension, or the scale of the drawing, is missing",
+    "{}: no cuadra con las demás cotas": "{}: it does not match the other dimensions",
+    "Las cotas no cuadran con el dibujo: con ellas, las cosas quedan en otro orden":
+        "The dimensions do not match the drawing: with them, things end up in another order",
+    "Las letras de los apoyos van por orden: {}": "The supports are lettered in order: {}",
+    "{} es {} en el dibujo": "{} is {} in the drawing",
+    "Con signo menos, lo que va hacia arriba o en sentido antihorario":
+        "With a minus sign, whatever points up or turns anticlockwise",
+    "Falta dar valor a estas letras: borra las dos barras y escribe su número":
+        "These letters still need a value: delete the two slashes and type the number",
+    "✓ Enviada a la Hoja. Allí falta dar valor a: {}": "✓ Sent to the Sheet. There, these still need a value: {}",
+    "✓ Enviada a la Hoja, ya resuelta. Esc vuelve a ella": "✓ Sent to the Sheet, already solved. Esc goes back to it",
 }

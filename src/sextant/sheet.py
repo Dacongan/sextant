@@ -1175,6 +1175,33 @@ def free_name(text: str, prefix: str, start: int = 1) -> str:
     return f"{prefix}{n}"
 
 
+class FreeNames:
+    """Da nombres que no están en la hoja ni en Sextant. `own`: los del dibujo que se envía."""
+
+    def __init__(self, sheet: str, own: set[str]) -> None:
+        # Una incógnita de la hoja no está asignada, pero también es suya.
+        self.used = assigned_names(sheet) | set(re.findall(r"[^\W\d]\w*", sheet)) | (reserved_names() - SYMBOLS)
+        self.own = own
+
+    def new(self, name: str, mine: bool = False) -> str:
+        """`name`, si está libre; si no, name_2, name_3... `mine` si es un nombre del dibujo."""
+        n, free = 1, name
+        while free in self.used or free in self.own and not (mine and n == 1):
+            n += 1
+            free = f"{name}_{n}"
+        self.used.add(free)
+        return free
+
+    def series(self, prefixes: tuple[str, ...], count: int) -> list[str]:
+        """Nombres numerados, U_1, U_2..., con el primer prefijo que los tenga todos libres."""
+        for prefix in prefixes:
+            found = [f"{prefix}{k}" for k in range(1, count + 1)]
+            if not (self.used | self.own) & set(found):
+                self.used.update(found)
+                return found
+        return [self.new(name) for name in found]
+
+
 def find_assignment(text: str, expr: str) -> str | None:
     """Nombre de la variable de la hoja que ya vale exactamente `expr`, si la hay."""
     for line in text.splitlines():
