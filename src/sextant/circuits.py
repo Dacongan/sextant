@@ -31,12 +31,12 @@ from typing import NamedTuple
 
 from sextant import __version__
 from sextant.circuit_shapes import CONTACT, RADIUS, Part, parts
+from sextant.drawing import Point, turn
 from sextant.format import unit_label
 from sextant.i18n import tr
 from sextant.latex import _numbers, _quantity, _with_unit, name_latex
 from sextant.modules.units import parse_unit
 
-Point = tuple[float, float]
 End = Point | str          # un punto, o el terminal de un Device: "Q1.C"
 
 
@@ -213,13 +213,6 @@ TOLERANCE = 1e-6      # dos puntos más cerca que esto son el mismo
 
 
 # --- Geometría ---
-
-def turn(point: Point, angle: float) -> Point:
-    """Gira un punto alrededor del origen, en grados: turn((1, 0), 90) → (0, 1)"""
-    x, y = point
-    cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
-    return x * cos - y * sin, x * sin + y * cos
-
 
 def _same(a: Point, b: Point) -> bool:
     return math.dist(a, b) < TOLERANCE

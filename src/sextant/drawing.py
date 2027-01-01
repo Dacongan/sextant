@@ -23,6 +23,13 @@ def snap(point: Point) -> Point:
     return tuple(round(value / GRID) * GRID for value in point)
 
 
+def turn(point: Point, angle: float) -> Point:
+    """Gira un punto alrededor del origen, en grados: turn((1, 0), 90) → (0, 1)"""
+    x, y = point
+    cos, sin = math.cos(math.radians(angle)), math.sin(math.radians(angle))
+    return x * cos - y * sin, x * sin + y * cos
+
+
 # --- Escribir ---
 
 def with_extension(path: str | Path, extension: str) -> Path:
