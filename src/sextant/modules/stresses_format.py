@@ -384,9 +384,15 @@ def _pair(value: SimpleNamespace) -> str:
     return "\n".join([_pair_title(value), columns(_pair_rows(value)), tr("Cada uno, con su círculo y sus pasos: m.{}", ways)])
 
 
+def _opposite(p: SimpleNamespace) -> str:
+    """τ_φ con el signo de τ_xy, que es el contrario: '+30' si τ_φ vale −30."""
+    return ("+" if p.tau.magnitude < 0 else "") + _text(-p.tau.magnitude)
+
+
 def _plane_text(p: SimpleNamespace) -> str:
     way = tr("hacia la derecha de la normal") if p.tau.magnitude > 0 else tr("hacia la izquierda de la normal") if p.tau.magnitude < 0 else ""
-    return tr("plano a {}", _degrees(p.angle.magnitude)) + f": σ_φ = {_stress(p.sigma)} · τ_φ = {_stress(p.tau)}" + (f", {way}" if way else "")
+    other = f" ({tr('en el convenio de τ_xy, {}', _opposite(p))})" if way else ""
+    return tr("plano a {}", _degrees(p.angle.magnitude)) + f": σ_φ = {_stress(p.sigma)} · τ_φ = {_stress(p.tau)}{other}" + (f", {way}" if way else "")
 
 
 def format_result(value) -> str | None:
@@ -457,7 +463,9 @@ def latex_result(value) -> tuple[str, list[str]] | None:
     w = _tex_style()
     if kind == "plane":
         unit = _label(value.state.unit)
-        return f"\\sigma_\\varphi = {w.qty(value.sigma.magnitude, unit)},\\quad \\tau_\\varphi = {w.qty(value.tau.magnitude, unit)}", []
+        tau = value.tau.magnitude
+        other = f"\\ (\\text{{{_tex_words(tr('en el convenio de τ_xy, {}', ''))}}}{{{'+' if tau < 0 else ''}{w.num(-tau)}}})" if tau else ""
+        return f"\\sigma_\\varphi = {w.qty(value.sigma.magnitude, unit)},\\quad \\tau_\\varphi = {w.qty(tau, unit)}{other}", []
     if kind == "pair":
         return f"\\text{{{_tex_words(_pair_title(value))}}}", _pair_latex(value)
     unit = _label(value.unit)

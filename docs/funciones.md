@@ -455,6 +455,7 @@ Los datos son σ_x, σ_y y τ_xy. Los que no se escriben valen 0: `mohr(125 [MPa
 - Los ángulos se miden desde el eje x, en sentido antihorario.
 - En el círculo, τ va hacia arriba si tiende a girar la pieza en sentido horario. Así, girar φ en la pieza es girar 2φ en el círculo, **en el mismo sentido**. X es la cara derecha e Y, la de arriba.
 - Por eso `m.plano(0).tau` sale con el signo contrario a τ_xy: una τ_xy que sube por la derecha gira la pieza en sentido antihorario.
+- Para que no haya dudas, `m.plano(…)` da τ con los dos signos. Con τ_xy = +30 MPa, `m.plano(0)` dice «τ_φ = −30 MPa (en el convenio de τ_xy, +30)». El segundo número es la τ_xy que tendría la pieza si se girase φ el eje x: positiva si sube en la cara del plano, mirándola como la cara derecha. Son la misma tensión. `m.plano(0).tau` guarda la primera.
 
 **Las dos τ máximas.** La tercera tensión principal, perpendicular al plano, vale 0 y también cuenta. Si σ₁ y σ₂ tienen el mismo signo, la τ máxima está fuera del plano: con 100 y 60 MPa es 50 MPa, y no 20, y Tresca da 100 MPa. `m.tau_plano` es la del plano y `m.tau_max`, la absoluta.
 

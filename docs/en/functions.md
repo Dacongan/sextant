@@ -455,6 +455,7 @@ The data are σ_x, σ_y and τ_xy. Those left out are 0: `mohr(125 [MPa])` is si
 - Angles are measured from the x axis, counterclockwise.
 - On the circle, τ points upwards if it tends to turn the element clockwise. So turning φ on the element is turning 2φ on the circle, **in the same direction**. X is the right face and Y, the top one.
 - That is why `m.plane(0).tau` has the opposite sign to τ_xy: a τ_xy that points up on the right turns the element counterclockwise.
+- To leave no doubt, `m.plane(…)` gives τ with both signs. With τ_xy = +30 MPa, `m.plane(0)` says “τ_φ = −30 MPa (in the τ_xy convention, +30)”. The second number is the τ_xy the element would have if the x axis were turned φ: positive if it points up on the face of the plane, seen as the right face. They are the same stress. `m.plane(0).tau` holds the first one.
 
 **The two maximum τ.** The third principal stress, normal to the plane, is 0 and it counts too. If σ₁ and σ₂ have the same sign, the maximum τ is out of plane: with 100 and 60 MPa it is 50 MPa, not 20, and Tresca gives 100 MPa. `m.tau_plane` is the in-plane one and `m.tau_max`, the absolute one.
 

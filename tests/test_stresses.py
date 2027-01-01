@@ -15,7 +15,7 @@ from sextant.modules.beams import beam, distributed, fixed, load, support
 from sextant.modules.plot import plot
 from sextant.modules.sections import circle, profile_i, rectangle, section
 from sextant.modules.stresses import mohr, on_plane
-from sextant.modules.stresses_format import scene, shear_plane
+from sextant.modules.stresses_format import latex_result, scene, shear_plane
 from sextant.modules.units import Q_
 from sextant.sheet import evaluate_sheet
 
@@ -54,6 +54,19 @@ def test_inclined_plane_of_the_class_notes():
     """Tema 4: 125 MPa de tracción y un plano a 25°."""
     p = state(125).plane(25)
     assert [p.sigma.magnitude, p.tau.magnitude] == near([102.67, 47.88], rel=1e-4)
+
+
+def test_plane_says_tau_with_both_signs():
+    """τ_φ sigue el convenio del tema 4, contrario al de τ_xy: se dicen los dos, en la pantalla y en LaTeX."""
+    s = state(80, -20, 30)
+    assert s.plane(0).tau.magnitude == near(-30)
+    assert "τ_φ = −30 MPa (en el convenio de τ_xy, +30)" in format_result(s.plane(0))
+    assert "τ_φ = 30 MPa (en el convenio de τ_xy, −30)" in format_result(s.plane(90))
+    assert "convenio" not in format_result(state(80).plane(0))               # sin τ no hay signo que aclarar
+    assert r"$\tau_{xy}$, }{+\num{30}}" in latex_result(s.plane(0))[0]
+    # El segundo es la τ_xy de la pieza con el eje x girado: (σ_y − σ_x)/2·sen 2φ + τ_xy·cos 2φ
+    turned = -50 * math.sin(math.radians(50)) + 30 * math.cos(math.radians(50))
+    assert -s.plane(25).tau.magnitude == near(turned)
 
 
 def test_general_state():
