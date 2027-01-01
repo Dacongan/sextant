@@ -20,6 +20,7 @@ When you open Sextant you are in the **Sheet**. The other screens are tools, and
 | [Periodic table](materials.md#periodic-table) | the 118 elements and their orbitals | `sextant elements` |
 | [Naval engineering](#naval-engineering) | 3D hull, hydrostatics and stability | `sextant naval` |
 | [Circuits](circuits.md) | draw a circuit, solve it and take it to LaTeX (from v1.2.0) | `sextant circuits` |
+| [Structures](structures.md) | draw a beam, a frame or an arch and take it to LaTeX (from v1.5.0) | `sextant structures` |
 
 Each one takes the whole screen. `Esc` goes back to the Sheet, and if you open the tool again, it is as you left it until you close Sextant. All of them can send what you have calculated or chosen to the Sheet.
 

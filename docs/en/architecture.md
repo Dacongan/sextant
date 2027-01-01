@@ -46,7 +46,7 @@ The ideas behind the code:
 2. **Calculation and presentation are separate.** Each module in `modules/` is a file of pure functions: they receive data and return results. The interface and the command line call those same functions, so each calculation is written only once.
 3. **One module, one category.** Each module declares its category (`CATEGORY`, and `CATEGORY_ORDER` for its position) and its functions are used from the Sheet. The `Ctrl+F` menu generates its forms on its own, from the signature and description of each function. The `Ctrl+P` tools (Thermodynamics, Psychrometrics, Materials, Periodic table and Naval engineering) also have a screen of their own, registered in `TOOLS`, in `tui/app.py`.
 4. **Fast start.** SymPy, CoolProp and Pint are imported the first time they are needed, not on opening. The interface preloads them in the background while you start typing. Tests check that a simple calculation does not load SymPy and that importing the modules does not load CoolProp or Pint.
-5. **Only the terminal and only Python.** No browser or windows, and nothing to compile. The only exception is the PDF preview of a circuit, and only on request.
+5. **Only the terminal and only Python.** No browser or windows, and nothing to compile. The only exception is the PDF preview of a circuit or a structure, and only on request.
 6. **Two languages, one source.** In the code, each text the user sees is written in Spanish inside `tr(...)`, and its English version is in `english.py`. A test fails if one is missing. The data files are translated when they are read, without touching their figures.
 
 ```
@@ -76,10 +76,12 @@ src/sextant/
 ├── circuit_report_latex.py  and in LaTeX
 ├── circuit_sheet.py    circuits: their data and equations, to the Sheet
 ├── structures.py       plane structures: model, scale, dimensions and checks
+├── structure_shapes.py structures: the strokes of each element on the screen
+├── structure_edit.py   structures: moving, rotating, stretching... with what each bar carries
 ├── structure_layout.py structures: where everything goes on the paper, with nothing overlapping
 ├── structure_latex.py  structures: loose TikZ or with the macros of data/sextant_estructuras.sty
 ├── structure_file.py   structures: .sxe files
-├── preview.py          PDF preview of a circuit
+├── preview.py          PDF preview of a circuit or a structure
 ├── format.py           output: complex numbers in polar form, tables, units
 ├── i18n.py             language: tr(...) and which language to use
 ├── english.py          the texts in English

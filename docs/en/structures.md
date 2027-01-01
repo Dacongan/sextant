@@ -1,6 +1,69 @@
 # Structures
 
-*(Since v1.5.0.)* `sextant latex beam.sxe` draws in LaTeX a beam, a frame or an arch with its supports, its loads and its dimensions, and adds the sign convention. It only draws it: it does not calculate the reactions or the internal forces. To solve a straight beam there is [`beam`](strength.md#beams).
+*Available since v1.5.0.*
+
+An editor to draw beams, frames and arches with their supports, loads and dimensions, with the mouse or the keyboard, and take them to LaTeX with the sign convention. It only draws them: it does not calculate the reactions or the internal forces. To solve a straight beam there is [`beam`](strength.md#beams). Open it with `Ctrl+P` → *Structures* or from the terminal:
+
+```console
+sextant structures            # the editor, empty
+sextant beam.sxe              # opens that structure; if it does not exist, it is created on saving
+```
+
+<img src="screenshots/structures.svg" alt="Structure editor: a gable frame with a hinge, wind on a column, a load on the rafter, a weight and its dimensions; on the right, the palette of elements and the properties of the selected load" width="100%">
+
+It works like the [circuit](circuits.md#drawing) one: palette on the right, `/` to search, `Esc` to let go, `Ctrl+Z` to undo, and the footer shows the keys that are useful at each moment.
+
+## Drawing
+
+1. **Bars**: take one from the palette (or `v`) and drag from one end to the other. To continue, drag from the end of a bar: another one comes out of it.
+2. **Supports, letters and hinges**: one click on the bar. Letters follow on their own (A, B, C…), and a fixed support turns to suit its bar.
+3. **Loads**: force, weight and moment, with one click; a distributed load, by dragging along the bar. They come with a name (`P`, `q`), which you change in their properties to `q = 4 [kN/m]`.
+4. **Dimensions**: `L` adds all the missing ones.
+
+The cursor snaps to the ends of each bar, its middle, its thirds and every 0.5 cm, also if it is inclined or curved. Any other position is typed in the properties.
+
+| Key | Element | Key | Element |
+|---|---|---|---|
+| `v` | bar | `q` | distributed load |
+| `t` | tie | `P` | force |
+| `c` · `C` | circular · parabolic arch | `W` | weight |
+| `n` | node letter | `M` | moment |
+| `r` | hinge | `l` | dimension |
+| `1` · `2` · `3` | pinned · roller · fixed support | `L` | all the missing dimensions |
+
+The angle and the guide line are taken from the palette.
+
+You can draw in any order. If something is unfinished, such as a support that touches no bar, the line below says what it is; until it is fixed the drawing cannot be exported, but it can be saved.
+
+## Changing what is drawn
+
+Select an element with a click or with `Tab`. With nothing selected, the properties are those of the drawing: its [scale](#the-scale), the notation and the legend.
+
+| With the mouse | Key | What it does |
+|---|---|---|
+| double click | `Enter` | go to the properties |
+| drag | `m` | move; a bar takes what it carries |
+| drag one end of the selected one | `e` | stretch. If it is a bar, the whole joint moves |
+| | `g` · `G` · `a` | rotate 90°, the other way or to an exact angle |
+| | `y` | mirror from left to right |
+| | `x` | reverse: the sense of a force, a moment or a bar, or which way a load grows |
+| | `o` | move a load, a dimension, a force or the curve of an arch to the other side |
+| | `w` | direction of a load (perpendicular, vertical or projected) or of a dimension (parallel, horizontal or vertical) |
+| | `d` · `Backspace` | duplicate · delete |
+
+- **A joint moves as a whole.** When you move the end of a bar, its letter or its hinge, every bar that reaches it stretches. That is how you change the height of a frame in one go.
+- **What is on a bar keeps its position on it.** A force at a third of the span stays at a third when the bar gets longer.
+- **Deleting a bar** also deletes what is left without one, and the line below says so.
+
+In the terminal, a text may end up on top of a line. In the PDF everything is placed so that nothing overlaps.
+
+## Taking it to LaTeX
+
+- `p` opens the PDF, if you have LaTeX installed.
+- `Ctrl+L` copies the code, as loose TikZ.
+- `Ctrl+E` saves it in a `.tex`: loose or with macros, and as a fragment or as a complete document ([how they differ](#the-code)).
+
+Without opening the editor, from the terminal:
 
 ```console
 sextant latex beam.sxe               # beam.tex, to include it with \input
@@ -8,9 +71,11 @@ sextant latex beam.sxe --document    # a complete document, ready to compile
 sextant latex beam.sxe --macros      # the same drawing, with short macros
 ```
 
-The structure is described in an `.sxe` file, which is text. The quickest way is to start from an example: a beam ([`beam.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/beam.sxe)), a frame ([`frame.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/frame.sxe)) or an arch ([`arch.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/arch.sxe)).
+The quickest way to begin is to start from an example: a beam ([`beam.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/beam.sxe)), a frame ([`frame.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/frame.sxe)) or an arch ([`arch.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/en/arch.sxe)).
 
 ## The file
+
+`Ctrl+S` saves the structure in an `.sxe` file, which is text and can also be written by hand. If Sextant closes without saving, it offers to recover it the next time you open it.
 
 ```json
 {

@@ -21,6 +21,7 @@ ENGLISH = {
     "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
     "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
     "  sextant circuits filtro.sxc     dibuja un circuito y da su código circuitikz (alias: circuitos)\n\n"
+    "  sextant structures viga.sxe     dibuja una viga o un pórtico y da su código TikZ (alias: estructuras)\n\n"
     "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
     "  sextant elements                tabla periódica (alias: elementos)\n\n"
     '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
@@ -41,6 +42,7 @@ ENGLISH = {
         "  sextant psychro T=25 RH=50      moist air\n\n"
         "  sextant naval                   3D hull, hydrostatics and stability\n\n"
         "  sextant circuits filter.sxc     draws a circuit and gives its circuitikz code\n\n"
+        "  sextant structures beam.sxe     draws a beam or a frame and gives its TikZ code (alias: estructuras)\n\n"
         "  sextant materials 7075-T6       properties and their source\n\n"
         "  sextant elements                periodic table\n\n"
         '  sextant units "250 MPa" ksi     converts units\n\n'
@@ -2676,8 +2678,11 @@ ENGLISH = {
     "No se ha enviado a la Hoja: {}": "Not sent to the Sheet: {}",
     "No se puede enseñar: {}": "It cannot be shown: {}",
     "No se puede dibujar: {}": "It cannot be drawn: {}",
-    "es un fallo de Sextant, no tuyo ({}). El circuito sigue abierto":
-        "it is a bug in Sextant, not your mistake ({}). The circuit is still open",
+    "es un fallo de Sextant, no tuyo ({}). {}": "it is a bug in Sextant, not your mistake ({}). {}",
+    "El circuito sigue abierto": "The circuit is still open",
+    "El dibujo sigue abierto": "The drawing is still open",
+    "Seleccionar · Enter: cambiar los datos del dibujo · Tab: elegir un elemento · {}":
+        "Select · Enter: edit the drawing's settings · Tab: pick an element · {}",
     # Thévenin, la incógnita, la Hoja y LaTeX
     "Corrientes de cada nudo": "Currents at each node",
     "Ecuaciones que añaden las fuentes de tensión": "Equations added by the voltage sources",
@@ -3468,4 +3473,98 @@ ENGLISH = {
     "{}: la letra ya está puesta en {}": "{}: the letter is already used at {}",
     "{}: está en el aire, no toca ninguna barra": "{}: is in the air, it does not touch any bar",
     "{}: está suelto, no toca ninguna barra": "{}: is loose, it does not touch any bar",
+    # El editor de estructuras
+    "Ejemplos:\n\n"
+    "  sextant structures             abre el editor, vacío\n\n"
+    "  sextant structures viga.sxe    abre esa estructura (si no existe, se crea al guardar)\n\n"
+    "  sextant viga.sxe               lo mismo\n\n"
+    "  sextant latex viga.sxe         su código, sin abrir el editor\n\n"
+    "Se dibuja con el teclado o el ratón. Ctrl+S guarda, Ctrl+L copia el código TikZ, p abre el PDF\n"
+    "y Esc vuelve a la Hoja.":
+        "Examples:\n\n"
+        "  sextant structures             opens the editor, empty\n\n"
+        "  sextant structures beam.sxe    opens that structure (if it does not exist, it is created on saving)\n\n"
+        "  sextant beam.sxe               the same\n\n"
+        "  sextant latex beam.sxe         its code, without opening the editor\n\n"
+        "Draw with the keyboard or the mouse. Ctrl+S saves, Ctrl+L copies the TikZ code, p opens the PDF\n"
+        "and Esc goes back to the Sheet.",
+    "Editor de estructuras: vigas, pórticos y arcos con sus cargas, en código TikZ.":
+        "Structure editor: beams, frames and arches with their loads, as TikZ code.",
+    "Archivo .sxe de la estructura.": ".sxe file of the structure.",
+    "{}: no tiene giro": "{}: has no rotation",
+    "{}: reflejado queda igual": "{}: looks the same when mirrored",
+    "{}: no se puede invertir": "{}: cannot be reversed",
+    "{}: no tiene otro lado": "{}: has no other side",
+    "{}: no tiene dirección": "{}: has no direction",
+    "Estructuras": "Structures",
+    "Dibujar una viga, un pórtico o un arco y copiar su código TikZ":
+        "Draw a beam, a frame or an arch and copy its TikZ code",
+    "Sextant se cerró sin guardar esta estructura": "Sextant closed without saving this structure",
+    "estructura sin guardar": "unsaved structure",
+    "Nudos y apoyos": "Nodes and supports",
+    "Cargas": "Loads",
+    "Anotaciones": "Annotations",
+    "Barra": "Bar",
+    "Tirante": "Tie",
+    "Arco circular": "Circular arch",
+    "Arco parabólico": "Parabolic arch",
+    "Letra de un nudo": "Node letter",
+    "Rótula": "Hinge",
+    "Apoyo fijo": "Pinned support",
+    "Apoyo móvil": "Roller support",
+    "Empotramiento": "Fixed support",
+    "Carga repartida": "Distributed load",
+    "Fuerza": "Force",
+    "Peso": "Weight",
+    "Momento": "Moment",
+    "Cota": "Dimension",
+    "Línea de guía": "Guide line",
+    "Largo, cm": "Length, cm",
+    "Abarca °": "Sweep °",
+    "Flecha, cm": "Rise, cm",
+    "Al inicio": "At start",
+    "de 0 a 1": "from 0 to 1",
+    "Al final": "At end",
+    "Alto, cm": "Height, cm",
+    "Separar cm": "Offset, cm",
+    "Sitio": "Position",
+    "Desde": "From",
+    "Hasta": "To",
+    "Escala": "Scale",
+    "Notación": "Notation",
+    "Escribe un punto en centímetros, como (3, 1.5)": "Write a point in centimetres, such as (3, 1.5)",
+    "Dibujo": "Drawing",
+    "Perpendicular": "Perpendicular",
+    "Vertical": "Vertical",
+    "En planta": "Projected",
+    "Paralela": "Parallel",
+    "Lado": "Side",
+    "Sentido": "Sense",
+    "Leyenda": "Legend",
+    "Las que faltan": "The missing ones",
+    "El largo tiene que ser mayor que 0": "The length must be greater than 0",
+    "Sí": "Yes",
+    "No": "No",
+    "Otro lado": "Other side",
+    "Guardar la estructura en LaTeX": "Save the structure as LaTeX",
+    "Empieza por una barra: cógela en la paleta de la derecha y arrastra en el dibujo de un extremo a otro. Después, pon encima los apoyos y las cargas.":
+        "Start with a bar: take it from the palette on the right and drag in the drawing from one end to the other. Then put the supports and the loads on it.",
+    "estructura.sxe": "structure.sxe",
+    "la estructura está vacía": "the structure is empty",
+    "La estructura sigue abierta": "The structure is still open",
+    "Las cotas que faltan": "The missing dimensions",
+    "Dirección de una carga o de una cota": "Direction of a load or a dimension",
+    "{} · Clic o Enter: ponerlo en {} · Esc: soltarlo": "{} · Click or Enter: place it at {} · Esc: let go",
+    "Se refleja lo que ya está puesto: una barra, una carga o un grupo":
+        "Only what is already placed is mirrored: a bar, a load or a group",
+    "También se ha borrado lo que se quedaba sin barra: {}": "What was left without a bar has been deleted too: {}",
+    "No se han puesto las cotas. {}": "The dimensions were not added. {}",
+    "Cotas puestas: {}": "Dimensions added: {}",
+    "No falta ninguna cota": "No dimension is missing",
+    "TikZ suelto: compila en cualquier sitio.\nCon macros: más corto, y necesita {}, que se copia al lado.":
+        "Loose TikZ: compiles anywhere.\nWith macros: shorter, and it needs {}, which is copied next to it.",
+    "Ya hay un {} distinto": "There is already a different {}",
+    "TikZ suelto": "Loose TikZ",
+    "Con macros": "With macros",
+    "Cambiarlo por el de Sextant": "Replace it with Sextant's",
 }

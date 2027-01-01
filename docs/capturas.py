@@ -29,6 +29,7 @@ from sextant import config
 from sextant.circuits import Branch, Circuit, Device
 from sextant.i18n import language
 from sextant.names import ENGLISH_NAMES
+from sextant.structure_file import read_structure
 from sextant.tui.app import SextantApp
 
 ENGLISH = language() == "en"      # sextant.i18n lee el --lang de la línea de comandos
@@ -288,6 +289,14 @@ async def circuit_results(pilot) -> None:
     await pilot.press("d")    # las tensiones, sobre el dibujo
 
 
+async def structures(pilot) -> None:
+    screen = pilot.app.screen
+    examples = Path(__file__).parent.parent / "examples"
+    screen.drawing = screen.saved = read_structure(examples / ("en/frame.sxe" if ENGLISH else "portico.sxe"))
+    screen.choose({next(k for k, e in enumerate(screen.drawing.elements) if e.kind == "distributed load")})
+    await pilot.press("f")        # entera, con una carga en ámbar y sus propiedades
+
+
 # (nombre del archivo en español y en inglés, herramienta con la que se abre, pasos)
 CAPTURES = [
     ("hoja", "sheet", "", sheet),
@@ -305,6 +314,7 @@ CAPTURES = [
     ("orbitales", "orbitals", "", orbitals),
     ("circuitos", "circuits", "circuits", circuits),
     ("circuitos-resultados", "circuit-results", "circuits", circuit_results),
+    ("estructuras", "structures", "structures", structures),
     ("primeros-pasos", "first-steps", "", first_steps),
     ("tutorial-rankine", "tutorial-rankine", "", rankine_page),
     ("tutorial-viga", "tutorial-beam", "", beam_page),

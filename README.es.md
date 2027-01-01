@@ -76,6 +76,7 @@ s       7.1246  kJ/kg·K
 | `sextant informe hojas/` | los valores, las tablas y las gráficas de tus hojas, para citarlos en LaTeX con `\sx{P}` |
 | `sextant thermo`, `sextant psychro` | abren la pantalla de Termodinámica o de Psicrometría |
 | `sextant circuits` | editor de circuitos: se dibujan con el ratón o el teclado, se resuelven (en continua y en alterna) y se llevan a LaTeX como código `circuitikz` |
+| `sextant structures` | editor de estructuras: vigas, pórticos y arcos con sus cargas y sus cotas, que salen en TikZ y en PDF (desde la v1.5) |
 | `sextant materials` | catálogo de materiales: aleaciones, compuestos, cerámicas, maderas y polímeros, con filtros, su fuente, diagramas de Ashby y curva de tensión-deformación |
 | `sextant materials 7075-T6` | los datos de un material |
 | `sextant elements` | tabla periódica, normal o ampliada |

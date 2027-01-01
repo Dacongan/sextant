@@ -16,8 +16,8 @@ COMPILE_TIME = 60      # segundos: la primera vez, MiKTeX puede tener que descar
 OPEN_TIME = 3          # segundos que se espera a que el visor diga si algo va mal
 
 
-def compile_pdf(tex: str) -> Path:
-    """Compila el documento y devuelve su PDF. Lanza un ValueError que dice por qué no ha podido.
+def compile_pdf(tex: str, name: str = "circuito") -> Path:
+    """Compila el documento y devuelve su PDF, name.pdf. Lanza un ValueError que dice por qué no ha podido.
 
     Cada PDF va en su propia carpeta temporal: en Windows, el visor bloquea el que tiene abierto.
     """
@@ -25,7 +25,7 @@ def compile_pdf(tex: str) -> Path:
     if program is None:
         raise ValueError(tr("no hay LaTeX instalado (falta pdflatex). Con Ctrl+E puedes guardar el .tex"))
     folder = Path(tempfile.mkdtemp(prefix="sextant-"))
-    source = folder / "circuito.tex"
+    source = folder / f"{name}.tex"
     source.write_text(tex, encoding="utf-8")
     pdf = source.with_suffix(".pdf")
     try:

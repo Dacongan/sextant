@@ -174,6 +174,16 @@ def test_sxc_file_opens_the_circuit_editor(monkeypatch):
     assert calls == [("circuits", "filtro.sxc")] * 2 + [("circuits", None)]
 
 
+def test_sxe_file_opens_the_structure_editor(monkeypatch):
+    import sextant.tui.app as tui
+
+    calls = []
+    monkeypatch.setattr(tui, "run", lambda tool="", path=None, theme=None: calls.append((tool, path)))
+    for args in (["viga.sxe"], ["structures", "viga.sxe"], ["estructuras"]):
+        assert runner.invoke(app, args).exit_code == 0
+    assert calls == [("structures", "viga.sxe")] * 2 + [("structures", None)]
+
+
 def test_thermo_diagram_to_file(tmp_path):
     path = tmp_path / "ph.pdf"
     result = runner.invoke(app, ["thermo", "agua", "P=10bar", "T=300C",

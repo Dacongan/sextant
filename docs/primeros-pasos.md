@@ -94,7 +94,7 @@ No hace falta saberse los nombres:
 
 - **`Ctrl+F`** abre el menú de funciones. Eliges una, rellenas las casillas y `Enter` la escribe en la Hoja.
 - **`Tab`** completa un nombre a medias: `ajuste_l` + `Tab`.
-- **`Ctrl+P`** abre las herramientas con pantalla propia: Termodinámica, Psicrometría, Circuitos, Materiales…
+- **`Ctrl+P`** abre las herramientas con pantalla propia: Termodinámica, Psicrometría, Circuitos, Estructuras, Materiales…
 
 Prueba con la entalpía del vapor a 10 bar y 300 °C: `Ctrl+F`, *Termodinámica*, `estado`. También puedes escribirla:
 

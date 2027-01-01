@@ -36,7 +36,7 @@ from sextant.i18n import tr
 from sextant.tui.dialogs import Dialog
 from sextant.tui.editor_draw import SCALES, View
 from sextant.tui.editor_palette import EditorPalette
-from sextant.tui.editor_properties import EditorProperties
+from sextant.tui.editor_properties import EditorProperties, read_angle
 from sextant.tui.faults import safely
 from sextant.tui.key_bar import Key, KeyBar
 from sextant.tui.naval_view import ShipCanvas
@@ -61,6 +61,12 @@ MOVE_KEYS = [
     Binding("m", "screen.grab('move')", tr("Mover")),
     Binding("e", "screen.grab('stretch')", tr("Alargar")),
 ]
+TURN_KEYS = [
+    Binding("g", "screen.rotate", tr("Girar 90°")),
+    Binding("G", "screen.rotate(-1)", tr("Girar −90°"), key_display="G"),
+    Binding("y", "screen.mirror", tr("Reflejar")),
+    Binding("a", "screen.angle", tr("Ángulo")),
+]
 DELETE_KEYS = [
     Binding("backspace", "screen.delete", tr("Borrar"), key_display="⌫"),
     Binding("delete", "screen.delete", show=False),
@@ -84,6 +90,10 @@ VIEW_KEYS = [
     Binding("up", "screen.go(0, 1)", show=False),
     Binding("down", "screen.go(0, -1)", show=False),
 ]
+
+# Las mismas, para el pie.
+TURNS = [("g", tr("Girar 90°"), "screen.rotate"), ("G", tr("Girar −90°"), "screen.rotate(-1)")]
+MIRROR, ANGLE = ("y", tr("Reflejar"), "screen.mirror"), ("a", tr("Ángulo"), "screen.angle")
 
 
 def to_clipboard(app, text: str) -> bool:
@@ -181,9 +191,13 @@ class EditorScreen(Screen):
     CANVAS: type[EditorCanvas]
     PALETTE: type[EditorPalette]
     PROPERTIES: type[EditorProperties]
-    geometry: ModuleType          # con ends, find, hook, step, terminal_at, in_box, centre y delete, como circuit_edit.py
+    geometry: ModuleType          # con ends, find, hook, step, terminal_at, in_box, centre y delete, como circuit_edit.py;
+                                  # y, si pone TURN_KEYS, con rotate_group y mirror_group
+    STILL_OPEN = tr("El dibujo sigue abierto")       # lo que se dice si falla Sextant
     ASKS = {"save": tr("guardar en ese archivo"), "open": tr("abrir ese archivo"),
-            "tex": tr("guardar el código en ese archivo")}     # lo que hace Enter en la casilla de abajo
+            "tex": tr("guardar el código en ese archivo"),
+            "angle": tr("girar a ese ángulo")}       # lo que hace Enter en la casilla de abajo
+    HAS_DATA = False              # True si el dibujo tiene sus propios datos: salen cuando no hay nada elegido
 
     def file_for(self, path: str | Path) -> Path:
         """El archivo en el que se guarda, con su extensión."""
@@ -265,8 +279,24 @@ class EditorScreen(Screen):
         """Las primeras teclas del pie cuando no hay nada elegido."""
         return []
 
-    def answered(self, what: str, text: str) -> None:
-        """Enter en la casilla de abajo, si lo que se pedía con ask() no era un archivo."""
+    def no_turn(self, kind: str) -> str:
+        """Por qué no se gira un elemento que está en la mano, o ""."""
+        return ""
+
+    def usual_angle(self) -> float:
+        """El ángulo de lo que hay en la mano antes de girarlo."""
+        return 0
+
+    def no_mirror(self, kind: str) -> str:
+        """Por qué no se refleja un elemento, en la mano o elegido, o ""."""
+        return ""
+
+    def check_turned(self, chosen: set[int], drawing, turned: set[int]) -> None:
+        """Lanza un ValueError si, al girar o reflejar `chosen`, el dibujo que queda no vale."""
+
+    def pivot(self) -> Point:
+        """El punto sobre el que gira el elemento elegido al escribir su ángulo."""
+        raise NotImplementedError
 
     # --- La pantalla ---
 
@@ -280,6 +310,9 @@ class EditorScreen(Screen):
         self.cursor: Point = (0, 0)
         self.tool: str | None = None          # elemento que se está poniendo
         self.start: Point | None = None       # y su primer extremo
+        self.mirrored = False                 # si va reflejado lo que se pone; se conserva igual que el ángulo
+        self.angle = 0                        # del elemento que se está poniendo; el siguiente lo conserva
+        self.turning: tuple | None = None     # último giro o reflejo: (dibujo, elementos, centro)
         self.job: str | None = None           # "move", "copy" o "stretch", con lo elegido
         self.which = "end"                    # qué extremo se alarga
         self.grabbed: Point = (0, 0)          # dónde estaba el cursor al empezar a mover
@@ -376,8 +409,11 @@ class EditorScreen(Screen):
         self.query_one(EditorCanvas).show(cells, palette, rich_color(colors(self.app)["background"]))
         self.query_one(EditorPalette).show(None if self.pulled else self.tool)
         picked = set() if self.tool or self.box else self.chosen()
-        self.query_one(EditorProperties).show(
-            self.drawing.elements[min(picked)] if len(picked) == 1 else None, len(picked))
+        if not picked and self.HAS_DATA and not (self.tool or self.box):
+            self.query_one(EditorProperties).show(self.drawing, 1)
+        else:
+            self.query_one(EditorProperties).show(
+                self.drawing.elements[min(picked)] if len(picked) == 1 else None, len(picked))
         self.part("keys", KeyBar).show(self.keys())
         # layout=False: su altura es fija, y volver a colocarlo todo repintaría la pantalla entera.
         self.part("message", Static).update(Text(text, text_colors(self.app)[role]), layout=False)
@@ -446,6 +482,8 @@ class EditorScreen(Screen):
                       len(self.marked), where)
         if picked:
             return tr("Seleccionar · Enter: cambiar los datos de {} · Tab: el siguiente · {}", picked, where)
+        if self.HAS_DATA:
+            return tr("Seleccionar · Enter: cambiar los datos del dibujo · Tab: elegir un elemento · {}", where)
         return tr("Seleccionar · Enter: nada, aquí no hay ningún elemento · Tab: elegir uno · {}", where)
 
     def follow(self) -> None:
@@ -604,7 +642,7 @@ class EditorScreen(Screen):
         elif self.asking == "open":
             self.confirm_changes(partial(self.open, name), tr("Abrir sin guardar"))
         else:
-            self.answered(self.asking, name)
+            self.turn_hand(name)
 
     def ask_overwrite(self, path: Path, why: str, write: Callable[[Path], None]) -> None:
         def answer(choice: str | None) -> None:
@@ -838,9 +876,9 @@ class EditorScreen(Screen):
         self.show()
 
     def edit(self, field: str = "") -> None:
-        """Lleva el cursor a las propiedades del elemento elegido."""
+        """Lleva el cursor a las propiedades del elemento elegido o, si no hay, a las del dibujo."""
         chosen = self.chosen()
-        if self.tool or self.job or self.picked is None:
+        if self.tool or self.job or self.picked is None and (chosen or not self.HAS_DATA):
             return
         if len(chosen) > 1:                   # de un grupo, el que hay bajo el cursor
             self.choose({self.picked})
@@ -901,6 +939,74 @@ class EditorScreen(Screen):
             self.cursor = middle
             self.take("copy", middle)
             self.show()
+
+    # --- Girar y reflejar ---
+
+    def action_rotate(self, way: int = 1) -> None:
+        """g y G: 90° sobre su centro (way −1, al revés), tanto lo que hay en la mano como lo elegido."""
+        if self.tool and self.no_turn(self.tool):
+            self.note = self.no_turn(self.tool), "data"
+        elif self.tool:
+            self.note, self.angle = None, (self.angle + 90 * way) % 360
+        elif self.ready():
+            self.turn(partial(self.geometry.rotate_group, way=way), tr("No se ha girado. {}"))
+        self.show()
+
+    def turn(self, change: Callable, failed: str) -> None:
+        """Gira o refleja lo elegido sobre su centro, si lo que queda vale."""
+        chosen = self.chosen()
+        pivot = self.geometry.centre(self.drawing, chosen)
+        if self.turning and self.turning[0] is self.drawing and self.turning[1] == chosen:
+            pivot = self.turning[2]           # varios seguidos: el mismo centro, y al volver queda igual
+        try:
+            drawing, turned = change(self.drawing, chosen, pivot)
+            self.check_turned(chosen, drawing, turned)
+        except ValueError as error:
+            self.note = failed.format(error), "error"
+        else:
+            self.commit(drawing, turned)
+            self.turning = self.drawing, self.chosen(), pivot
+
+    def action_mirror(self) -> None:
+        """y: refleja de izquierda a derecha lo que hay en la mano o lo elegido, también un grupo entero."""
+        if self.tool and self.no_mirror(self.tool):
+            self.note = self.no_mirror(self.tool), "data"
+        elif self.tool:
+            self.note, self.mirrored, self.angle = None, not self.mirrored, -self.angle % 360
+        elif self.ready():
+            chosen = self.chosen()
+            why = self.no_mirror(self.drawing.elements[min(chosen)].kind) if len(chosen) == 1 else ""
+            if why:
+                self.note = why, "data"
+            else:
+                self.turn(self.geometry.mirror_group, tr("No se ha reflejado. {}"))
+        self.show()
+
+    def action_angle(self) -> None:
+        """a: un ángulo cualquiera, para lo que hay en la mano o para el elemento elegido."""
+        if self.tool and self.no_turn(self.tool):
+            self.action_rotate()              # dice por qué no se gira
+        elif self.tool:
+            self.ask("angle", tr("Ángulo, en grados"), f"{self.angle + self.usual_angle():g}",
+                     tr("0 es hacia la derecha, y crece en sentido antihorario · Enter: girar · Esc: cancelar"))
+        elif self.ready(single=True):
+            if "angle" in self.query_one(EditorProperties).boxes(self.drawing.elements[self.picked]):
+                self.edit("angle")
+            else:
+                self.note = tr("Eso no se gira"), "data"
+                self.show()
+
+    def turn_hand(self, text: str) -> None:
+        """Gira lo que hay en la mano al ángulo escrito."""
+        try:
+            self.angle, self.note = (read_angle(text) - self.usual_angle()) % 360, None
+        except ValueError as error:
+            self.note = str(error), "error"
+        else:
+            self.close_box()
+        self.show()
+
+    # --- Grupos, borrar y deshacer ---
 
     def action_mark(self) -> None:
         """Espacio: pone en el grupo el elemento elegido, o lo quita."""
@@ -963,7 +1069,7 @@ class EditorScreen(Screen):
         try:
             if not self.drawing.elements:
                 raise ValueError(self.NOTHING)
-            return safely(self.latex, document)
+            return safely(self.latex, document, still=self.STILL_OPEN)
         except ValueError as error:
             self.note = failed.format(error), "error"
             self.show()
@@ -1011,7 +1117,7 @@ class EditorScreen(Screen):
 
     def preview(self, code: str) -> None:
         try:
-            pdf = safely(self.open_pdf, code)
+            pdf = safely(self.open_pdf, code, still=self.STILL_OPEN)
             note = tr("✓ Vista previa abierta: {}", pdf), "data"
         except (OSError, ValueError) as error:
             note = NO_PREVIEW.format(error), "error"

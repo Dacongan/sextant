@@ -1,6 +1,69 @@
 # Estructuras
 
-*(Desde la v1.5.0.)* `sextant latex viga.sxe` dibuja en LaTeX una viga, un pórtico o un arco con sus apoyos, sus cargas y sus cotas, y añade el criterio de signos. Solo lo dibuja: no calcula las reacciones ni los esfuerzos. Para resolver una viga recta está [`viga`](resistencia.md#vigas).
+*Disponible desde la v1.5.0.*
+
+Un editor para dibujar vigas, pórticos y arcos con sus apoyos, sus cargas y sus cotas, con el ratón o el teclado, y llevarlos a LaTeX con el criterio de signos. Solo los dibuja: no calcula las reacciones ni los esfuerzos. Para resolver una viga recta está [`viga`](resistencia.md#vigas). Se abre con `Ctrl+P` → *Estructuras* o desde la terminal:
+
+```console
+sextant structures            # el editor, vacío
+sextant viga.sxe              # abre esa estructura; si no existe, se crea al guardar
+```
+
+<img src="capturas/estructuras.svg" alt="Editor de estructuras: un pórtico a dos aguas con una rótula, viento en un pilar, una carga en el faldón, un peso y sus cotas; a la derecha, la paleta de elementos y las propiedades de la carga elegida" width="100%">
+
+Se maneja como el de [circuitos](circuitos.md#dibujar): paleta a la derecha, `/` para buscar, `Esc` para soltar, `Ctrl+Z` para deshacer, y el pie enseña las teclas que sirven en cada momento.
+
+## Dibujar
+
+1. **Las barras**: coge una en la paleta (o `v`) y arrastra de un extremo a otro. Para seguir, arrastra desde el extremo de una barra: de ahí sale otra.
+2. **Apoyos, letras y rótulas**: un clic en la barra. Las letras van solas (A, B, C…), y el empotramiento se gira según su barra.
+3. **Cargas**: la fuerza, el peso y el momento, con un clic; la repartida, arrastrando sobre la barra. Salen con un nombre (`P`, `q`), que se cambia en sus propiedades por `q = 4 [kN/m]`.
+4. **Cotas**: `L` pone todas las que faltan.
+
+El cursor se engancha a los extremos de cada barra, a su centro, a sus tercios y cada 0,5 cm, también si es inclinada o curva. Cualquier otro sitio se escribe en las propiedades.
+
+| Tecla | Elemento | Tecla | Elemento |
+|---|---|---|---|
+| `v` | barra | `q` | carga repartida |
+| `t` | tirante | `P` | fuerza |
+| `c` · `C` | arco circular · parabólico | `W` | peso |
+| `n` | letra de un nudo | `M` | momento |
+| `r` | rótula | `l` | cota |
+| `1` · `2` · `3` | apoyo fijo · móvil · empotramiento | `L` | todas las cotas que faltan |
+
+El ángulo y la línea de guía se cogen en la paleta.
+
+Puedes dibujar en cualquier orden. Si algo está sin acabar, como un apoyo que no toca ninguna barra, abajo dice qué es; hasta que se arregle no se puede exportar, pero sí guardar.
+
+## Cambiar lo dibujado
+
+Elige un elemento con un clic o con `Tab`. Sin nada elegido, las propiedades son las del dibujo: su [escala](#la-escala), la notación y la leyenda.
+
+| Con el ratón | Tecla | Qué hace |
+|---|---|---|
+| doble clic | `Enter` | ir a las propiedades |
+| arrastrar | `m` | mover; una barra se lleva lo que tiene encima |
+| arrastrar un extremo de la elegida | `e` | alargar. Si es una barra, se mueve el nudo entero |
+| | `g` · `G` · `a` | girar 90°, al revés o a un ángulo exacto |
+| | `y` | reflejar de izquierda a derecha |
+| | `x` | invertir: el sentido de una fuerza, de un momento o de una barra, o hacia dónde crece una carga |
+| | `o` | pasar al otro lado una carga, una cota, una fuerza o la curva de un arco |
+| | `w` | dirección de una carga (perpendicular, vertical o en planta) o de una cota (paralela, horizontal o vertical) |
+| | `d` · `Retroceso` | duplicar · borrar |
+
+- **Un nudo se mueve entero.** Al mover el extremo de una barra, su letra o su rótula, se estiran todas las barras que llegan a él. Así se cambia la altura de un pórtico de una vez.
+- **Lo que está en una barra conserva su posición en ella.** Una fuerza a un tercio de la luz sigue a un tercio cuando la barra se alarga.
+- **Al borrar una barra** se borra también lo que se queda sin ella, y lo dice abajo.
+
+En la terminal, un texto puede quedar encima de una línea. En el PDF todo se coloca para que nada se pise.
+
+## Llevarlo a LaTeX
+
+- `p` abre el PDF, si tienes LaTeX instalado.
+- `Ctrl+L` copia el código, en TikZ suelto.
+- `Ctrl+E` lo guarda en un `.tex`: suelto o con macros, y como fragmento o como documento completo ([en qué se diferencian](#el-codigo)).
+
+Sin abrir el editor, desde la terminal:
 
 ```console
 sextant latex viga.sxe               # viga.tex, para incluirlo con \input
@@ -8,9 +71,11 @@ sextant latex viga.sxe --document    # un documento completo, listo para compila
 sextant latex viga.sxe --macros      # el mismo dibujo, con macros cortas
 ```
 
-La estructura se describe en un archivo `.sxe`, que es texto. Lo más rápido es partir de un ejemplo: una viga ([`viga.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/viga.sxe)), un pórtico ([`portico.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/portico.sxe)) o un arco ([`arco.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/arco.sxe)).
+Lo más rápido para empezar es partir de un ejemplo: una viga ([`viga.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/viga.sxe)), un pórtico ([`portico.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/portico.sxe)) o un arco ([`arco.sxe`](https://github.com/Dacongan/sextant/blob/main/examples/arco.sxe)).
 
 ## El archivo
+
+`Ctrl+S` guarda la estructura en un archivo `.sxe`, que es texto y también se puede escribir a mano. Si Sextant se cierra sin guardar, al abrirlo ofrece recuperarla.
 
 ```json
 {

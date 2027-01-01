@@ -12,13 +12,17 @@ from sextant.i18n import LANGUAGES, tr
 
 
 class SheetGroup(TyperGroup):
-    """`sextant archivo.sx` es lo mismo que `sextant hoja archivo.sx`, y con un .sxc, `sextant circuitos`."""
+    """`sextant archivo.sx` es lo mismo que `sextant hoja archivo.sx`, con un .sxc, `sextant circuitos`, y con
+    un .sxe, `sextant estructuras`."""
 
     def parse_args(self, ctx, args):
         # El archivo va al final, también con opciones delante: sextant --theme x ciclo.sx
         # (pero no si ya hay un subcomando: sextant solve ciclo.sx).
-        if args and args[-1].endswith((".sx", ".sxc")) and not set(self.commands) & set(args):
-            args = [*args[:-1], "hoja" if args[-1].endswith(".sx") else "circuitos", args[-1]]
+        from pathlib import Path
+
+        tools = {".sx": "hoja", ".sxc": "circuitos", ".sxe": "estructuras"}
+        if args and Path(args[-1]).suffix in tools and not set(self.commands) & set(args):
+            args = [*args[:-1], tools[Path(args[-1]).suffix], args[-1]]
         return super().parse_args(ctx, args)
 
 
@@ -38,6 +42,7 @@ app = typer.Typer(
         "  sextant psychro T=25 HR=50      aire húmedo (alias: psicro)\n\n"
         "  sextant naval                   casco en 3D, hidrostáticas y estabilidad\n\n"
         "  sextant circuits filtro.sxc     dibuja un circuito y da su código circuitikz (alias: circuitos)\n\n"
+        "  sextant structures viga.sxe     dibuja una viga o un pórtico y da su código TikZ (alias: estructuras)\n\n"
         "  sextant materials 7075-T6       propiedades y su fuente (alias: materiales)\n\n"
         "  sextant elements                tabla periódica (alias: elementos)\n\n"
         '  sextant units "250 MPa" ksi     cambia de unidad (alias: unidades)\n\n'
@@ -621,6 +626,28 @@ def circuits(path: str = typer.Argument(None, help=tr("Archivo .sxc del circuito
 
 app.command("circuits", help=tr(circuits.__doc__), epilog=CIRCUITS_EXAMPLES)(circuits)
 app.command("circuitos", hidden=True, help=tr(circuits.__doc__), epilog=CIRCUITS_EXAMPLES)(circuits)
+
+
+STRUCTURES_EXAMPLES = tr(
+    "Ejemplos:\n\n"
+    "  sextant structures             abre el editor, vacío\n\n"
+    "  sextant structures viga.sxe    abre esa estructura (si no existe, se crea al guardar)\n\n"
+    "  sextant viga.sxe               lo mismo\n\n"
+    "  sextant latex viga.sxe         su código, sin abrir el editor\n\n"
+    "Se dibuja con el teclado o el ratón. Ctrl+S guarda, Ctrl+L copia el código TikZ, p abre el PDF\n"
+    "y Esc vuelve a la Hoja."
+)
+
+
+def structures(path: str = typer.Argument(None, help=tr("Archivo .sxe de la estructura."))) -> None:
+    """Editor de estructuras: vigas, pórticos y arcos con sus cargas, en código TikZ."""
+    from sextant.tui.app import run
+
+    run("structures", path, theme=session_theme)
+
+
+app.command("structures", help=tr(structures.__doc__), epilog=STRUCTURES_EXAMPLES)(structures)
+app.command("estructuras", hidden=True, help=tr(structures.__doc__), epilog=STRUCTURES_EXAMPLES)(structures)
 
 
 ELEMENTS_EXAMPLES = tr(
